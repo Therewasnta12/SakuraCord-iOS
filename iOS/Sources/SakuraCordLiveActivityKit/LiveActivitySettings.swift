@@ -11,6 +11,8 @@ public enum LiveActivityAppGroup {
 }
 
 public struct LiveActivitySettings: Codable, Equatable, Sendable {
+    /// The master switch; when off, no activity of any kind is started and the running ones end.
+    public var liveActivitiesEnabled = true
     public var ongoingCallEnabled = true
     public var incomingCallEnabled = true
     public var scheduledEventsEnabled = true
@@ -19,6 +21,17 @@ public struct LiveActivitySettings: Codable, Equatable, Sendable {
     public var servers: [String: ServerEventPrefs] = [:]
 
     public init() {}
+
+    // Settings saved before the master switch existed have no key for it, and must not reset on that account.
+    public init(from decoder: Decoder) throws {
+        let values = try decoder.container(keyedBy: CodingKeys.self)
+        liveActivitiesEnabled = try values.decodeIfPresent(Bool.self, forKey: .liveActivitiesEnabled) ?? true
+        ongoingCallEnabled = try values.decode(Bool.self, forKey: .ongoingCallEnabled)
+        incomingCallEnabled = try values.decode(Bool.self, forKey: .incomingCallEnabled)
+        scheduledEventsEnabled = try values.decode(Bool.self, forKey: .scheduledEventsEnabled)
+        serverOrder = try values.decode([String].self, forKey: .serverOrder)
+        servers = try values.decode([String: ServerEventPrefs].self, forKey: .servers)
+    }
 
     /// A server nobody has turned on shows no events.
     public func prefs(for guildID: String) -> ServerEventPrefs { servers[guildID] ?? ServerEventPrefs() }

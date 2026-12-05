@@ -325,6 +325,11 @@ private struct Snapshot: Equatable, Sendable {
             id == me?.id ? me : model.membersByID[id]?.user ?? channel?.recipients.first { $0.id == id }
         }
         settings = LiveActivitySettingsStore.shared.settings
+        if !settings.liveActivitiesEnabled {
+            settings.ongoingCallEnabled = false
+            settings.incomingCallEnabled = false
+            settings.scheduledEventsEnabled = false
+        }
         isReady = model.connectionState == .ready
         events = model.inbox.scheduledEvents.events
         guildOrder = model.serverRailItems.flatMap { item -> [GuildID] in

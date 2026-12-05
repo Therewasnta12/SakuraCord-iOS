@@ -135,6 +135,8 @@ private struct PadBottomCard<Content: View>: View {
     @Binding var isPresented: Bool
     @ViewBuilder let content: () -> Content
     @State private var contentHeight: CGFloat = 0
+    @State private var dragOffset: CGFloat = 0
+    @State private var isScrolledToTop = true
 
     var body: some View {
         // Lower corners follow the display's own; upper ones match the profile surface the frame art is cut for.
@@ -153,12 +155,24 @@ private struct PadBottomCard<Content: View>: View {
                 // its content was actually laid out at rather than the scroll view's ideal.
                 .frame(height: min(contentHeight, UIScreen.main.bounds.height * 0.8))
                 .animation(.snappy(duration: 0.2), value: contentHeight)
+                .onScrollGeometryChange(for: Bool.self) { $0.contentOffset.y <= -$0.contentInsets.top + 0.5 } action: { isScrolledToTop = $1 }
                 .clipShape(shape)
                 // Everything inside takes its corners from this shape, less its own inset.
                 .containerShape(UnevenRoundedRectangle(topLeadingRadius: top, bottomLeadingRadius: 32, bottomTrailingRadius: 32, topTrailingRadius: top))
                 .glassEffect(.regular, in: shape)
-                .backgroundPreferenceValue(ProfileFrameAnchorKey.self) { ProfileFrameDecoration(anchor: $0, order: "back") }
-                .overlayPreferenceValue(ProfileFrameAnchorKey.self) { ProfileFrameDecoration(anchor: $0, order: "front") }
+                .backgroundPreferenceValue(ProfileFrameAnchorKey.self) { ProfileFrameDecoration(anchor: $0, order: "back").clipShape(shape) }
+                .overlayPreferenceValue(ProfileFrameAnchorKey.self) { ProfileFrameDecoration(anchor: $0, order: "front").clipShape(shape) }
+                .offset(y: dragOffset)
+                // A pull down from the top of the card carries it away; anywhere else the card scrolls.
+                .simultaneousGesture(DragGesture().onChanged { drag in
+                    if isScrolledToTop || dragOffset > 0 { dragOffset = max(0, drag.translation.height) }
+                }.onEnded { drag in
+                    if dragOffset > 0, drag.translation.height > 100 || drag.predictedEndTranslation.height > 300 {
+                        withAnimation(.smooth(duration: 0.25)) { dragOffset = UIScreen.main.bounds.height } completion: { isPresented = false }
+                    } else {
+                        withAnimation(.snappy) { dragOffset = 0 }
+                    }
+                })
         }
         .ignoresSafeArea(.container, edges: [.horizontal, .bottom])
         .presentationBackground(.clear)
