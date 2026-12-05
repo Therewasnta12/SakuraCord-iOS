@@ -22,12 +22,11 @@ let package = Package(
             name: "DiscordProtocol",
             dependencies: [
                 "SakuraCordModels",
-                .product(name: "libzstd", package: "zstd"),
                 "CGatewayReceiver",
             ],
             resources: [.process("Resources")],
             swiftSettings: motionBenchmarkSettings
         ),
-        .testTarget(name: "DiscordProtocolTests", dependencies: ["DiscordProtocol"])
+        .testTarget(name: "DiscordProtocolTests", dependencies: ["DiscordProtocol", .product(name: "libzstd", package: "zstd")])
     ]
 )
