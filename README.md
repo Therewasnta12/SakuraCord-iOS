@@ -145,13 +145,16 @@ explains how to collect a support summary and sanitized diagnostics. Use the
 
 | Path | Purpose |
 | --- | --- |
-| `App/` | Native macOS application and plugin-host targets |
-| `iOS/` | iOS build of the app, compiled with xtool ([build](docs/DEVELOPMENT.md#ios-app)) |
+| `iOS/` | **The iOS app this repository is for**, compiled with Xcode or xtool ([build](docs/DEVELOPMENT.md#ios-app)) |
+| `App/` | The upstream macOS app, kept only as the source `iOS/` is generated from. Its `App/Package.swift` (macOS 27, `SakuraCord` and `SakuraCordPluginHost` executables) is not part of the iOS build |
 | `Packages/` | Models, Discord protocol, persistence, message rendering, media, and plugin contracts |
 | `Brand/` | Logos, banners, and brand metadata |
 | `Config/` | Application entitlements |
 | `docs/` | Canonical architecture, protocol, testing, development, and release guides |
 | `script/` | Build, test, quality, packaging, and release entry points |
+
+`App/` is not an iOS target: `iOS/tools/sync_sources.py` reads `App/Sources` and writes the iOS sources into `iOS/`.
+The iOS build uses `iOS/Package.swift` and the shared manifests in `Packages/`.
 
 SwiftPM manifests are the build source of truth;
 `SakuraCord.xcworkspace` is a convenience entry point. Start with the
