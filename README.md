@@ -27,7 +27,7 @@
 </div>
 
 > [!IMPORTANT]
-> This is a port of SakuraCord to iOS. It is touch-first on iPhone, and also works with a mouse and keyboard.
+> This is a port of SakuraCord to iOS. It is touch-first on iPhone, and also works with a mouse and keyboard(if running via a iOS sim).
 > It is a very early build, so expect UI issues.
 > To compile it yourself, see [Build from source](#build-from-source). The rest of this page describes [upstream SakuraCord](https://github.com/SakuraCordApp/SakuraCord) for macOS.
 
