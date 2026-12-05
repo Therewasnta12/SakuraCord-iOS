@@ -233,9 +233,6 @@ struct PadDrawerDetailChrome: ViewModifier {
         }
     }
 
-    /// Window-wide overlays draw beneath the bar's floating items, which would sit over them.
-    private var hidesBarForOverlay: Bool { PadModalPresence.shared.isActive || model.mediaViewerPresentation != nil || model.expandedProfilePresentation != nil }
-
     private struct Destination: Equatable {
         let channelID: ChannelID?
         let requests: Bool
@@ -246,7 +243,7 @@ struct PadDrawerDetailChrome: ViewModifier {
             // Some bar items float in a layer of their own that the sliding conversation leaves behind.
             content
                 .navigationBarBackButtonHidden()
-                .toolbarVisibility(PadLayout.forModel(model).drawerIsOpen || hidesBarForOverlay ? .hidden : .automatic, for: .navigationBar)
+                .toolbarVisibility(PadLayout.forModel(model).drawerIsOpen ? .hidden : .automatic, for: .navigationBar)
                 .toolbar {
                     ToolbarItem(placement: .topBarLeading) {
                         Button("Servers and Channels", systemImage: "line.3.horizontal") {
@@ -257,7 +254,7 @@ struct PadDrawerDetailChrome: ViewModifier {
                     }
                 }
         } else {
-            content.toolbarVisibility(hidesBarForOverlay ? .hidden : .automatic, for: .navigationBar)
+            content
         }
     }
 }

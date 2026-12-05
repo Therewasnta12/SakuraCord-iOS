@@ -6,10 +6,12 @@ import WidgetKit
 struct IncomingCallActivity: Widget {
     var body: some WidgetConfiguration {
         ActivityConfiguration(for: IncomingCallAttributes.self) { context in
-            HStack(spacing: 12) {
-                CallerAvatar(attributes: context.attributes, size: 44)
-                CallerText(attributes: context.attributes)
-                Spacer()
+            VStack(spacing: 12) {
+                HStack(spacing: 12) {
+                    CallerAvatar(attributes: context.attributes, size: 44)
+                    CallerText(attributes: context.attributes)
+                    Spacer()
+                }
                 AnswerButtons(attributes: context.attributes)
             }
             .padding()
@@ -73,19 +75,19 @@ private struct AnswerButtons: View {
     var attributes: IncomingCallAttributes
 
     var body: some View {
-        HStack(spacing: 12) {
+        HStack(spacing: 10) {
             Button(intent: DeclineCallIntent(callID: attributes.callID)) {
-                Label("Decline", systemImage: "phone.down.fill")
+                Label("Decline", systemImage: "phone.down.fill").frame(maxWidth: .infinity)
             }
             .tint(.red)
             Button(intent: AcceptCallIntent(callID: attributes.callID)) {
-                Label("Accept", systemImage: attributes.isVideo ? "video.fill" : "phone.fill")
+                Label("Accept", systemImage: attributes.isVideo ? "video.fill" : "phone.fill").frame(maxWidth: .infinity)
             }
             .tint(.green)
         }
-        .labelStyle(.iconOnly)
+        .font(.subheadline.weight(.semibold))
         .buttonStyle(.borderedProminent)
-        .buttonBorderShape(.circle)
+        .buttonBorderShape(.capsule)
         .controlSize(.large)
     }
 }

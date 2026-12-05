@@ -25,7 +25,7 @@
 </div>
 
 > [!IMPORTANT]
-> This is a port of SakuraCord to iOS. It is touch-first on iPhone and works with a mouse and keyboard on iPad.
+> This is a port of SakuraCord to iOS. It is touch-first on iPhone, and also works with a mouse and keyboard.
 > It is a very early build, so expect UI issues.
 > To compile it yourself, see [Build from source](#build-from-source). The rest of this page describes [upstream SakuraCord](https://github.com/SakuraCordApp/SakuraCord) for macOS.
 
@@ -125,7 +125,7 @@ it links them once the dependencies have downloaded.
 The app requires iOS 27. Install the IPA with a sideloading tool such as
 [Impactor](https://github.com/claration/impactor), and keep its app extension,
 which screen sharing needs. See the
-[development guide](docs/DEVELOPMENT.md#ipados-app) for how the port is put together.
+[development guide](docs/DEVELOPMENT.md#ios-app) for how the port is put together.
 
 ## Contributing and support
 
@@ -144,7 +144,7 @@ explains how to collect a support summary and sanitized diagnostics. Use the
 | Path | Purpose |
 | --- | --- |
 | `App/` | Native macOS application and plugin-host targets |
-| `iOS/` | iOS build of the app, compiled with xtool ([build](docs/DEVELOPMENT.md#ipados-app)) |
+| `iOS/` | iOS build of the app, compiled with xtool ([build](docs/DEVELOPMENT.md#ios-app)) |
 | `Packages/` | Models, Discord protocol, persistence, message rendering, media, and plugin contracts |
 | `Brand/` | Logos, banners, and brand metadata |
 | `Config/` | Application entitlements |

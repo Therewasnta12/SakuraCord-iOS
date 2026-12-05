@@ -61,7 +61,9 @@ private struct CallTimer: View {
         Text(startedAt, style: .timer)
             .monospacedDigit()
             .lineLimit(1)
-            .fixedSize()
+            .minimumScaleFactor(0.6)
+            .multilineTextAlignment(.trailing)
+            .frame(maxWidth: 60, alignment: .trailing)
     }
 }
 

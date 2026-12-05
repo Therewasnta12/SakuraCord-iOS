@@ -654,7 +654,7 @@ FILE_RULES = {
         (re.compile(r"(            [.]background [{]\n                if usesWorkspaceTitlebar)( [{]\n                    WorkspaceTitlebar\()"),
          lambda m: m.group(1) + ", UIDevice.current.userInterfaceIdiom != .phone || padCompactColumn == .detail" + m.group(2)),
         (re.compile(r"(showsSearch: model[.]showsWorkspaceMessageSearch \|\| model[.]showsLocalToolbarSearch)(\n\s+\)\n\s+[.]frame\(width: 0, height: 0\))"),
-         lambda m: m.group(1) + ",\n                        drawerOffset: PadLayout.forModel(model).drawerOffset,\n                        drawerProgress: PadLayout.forModel(model).drawerProgress,\n                        isHidden: PadLayout.forModel(model).moreMenuIsOpen || PadModalPresence.shared.isActive || model.mediaViewerPresentation != nil || model.expandedProfilePresentation != nil" + m.group(2)),
+         lambda m: m.group(1) + ",\n                        drawerOffset: PadLayout.forModel(model).drawerOffset,\n                        drawerProgress: PadLayout.forModel(model).drawerProgress,\n                        isHidden: PadLayout.forModel(model).moreMenuIsOpen" + m.group(2)),
         # A phone sidebar has no column edge, so a hairline separates the server rail from the channels.
         (re.compile(r"(                ServerRailContainer\(model: model, sidebarWidth: sidebarWidth\)\n                [.]zIndex\(200\)\n)"),
          lambda m: m.group(1) + "                if UIDevice.current.userInterfaceIdiom == .phone { Rectangle().fill(.separator).frame(width: 1).ignoresSafeArea() }\n"),
@@ -1153,10 +1153,6 @@ FILE_RULES = {
     ],
     "WindowModalOverlay.swift": [
         (re.compile(r"override func resize\(withOldSuperviewSize"), "func resize(withOldSuperviewSize"),
-        (re.compile(r"(    func updateNSView\(\n        _ view: WindowModalAttachmentView,\n        context: Context\n    \) [{]\n)"),
-         lambda m: m.group(1) + "        let owner = ObjectIdentifier(context.coordinator), isPresented = presentation != nil\n        DispatchQueue.main.async { PadModalPresence.shared.set(isPresented, for: owner) }\n"),
-        (re.compile(r"(    \) [{]\n)(        coordinator[.]detach\(\)\n)"),
-         lambda m: m.group(1) + "        let owner = ObjectIdentifier(coordinator)\n        DispatchQueue.main.async { PadModalPresence.shared.set(false, for: owner) }\n" + m.group(2)),
     ],
     # iPadOS has no static code API and no way to run a downloaded app.
     "PRBuildRecovery.swift": [
@@ -1640,7 +1636,7 @@ FILE_RULES = {
          ".frame(width: geometry.size.width, height: geometry.size.height + geometry.safeAreaInsets.top + geometry.safeAreaInsets.bottom)\n"),
         # Every phone launch shows the intro's Continue; the theme step follows only until it has been set up.
         (re.compile(r"            case [.]welcome:\n                self[.]onboardingStep = [.]theme\n"),
-         "            case .welcome:\n                self.onboardingStep = UIDevice.current.userInterfaceIdiom != .phone || SakuraCordOnboardingStore.needsThemeSetup ? .theme : nil\n"),
+         "            case .welcome:\n                // The phone's welcome goes straight in; theme setup lives in Settings.\n                if UIDevice.current.userInterfaceIdiom == .phone { onOnboardingCompleted() }\n                self.onboardingStep = UIDevice.current.userInterfaceIdiom == .phone ? nil : .theme\n"),
         # Signing in is always SakuraCord pink, whatever theme a signed-in session chose.
         (re.compile(r"SakuraCordThemeStore[.]shared[.]activeTheme"), "SakuraCordGradientTheme.defaultTheme"),
         # The offline preview bar floats over the bottom of the scroll view; the card scrolls clear of it.

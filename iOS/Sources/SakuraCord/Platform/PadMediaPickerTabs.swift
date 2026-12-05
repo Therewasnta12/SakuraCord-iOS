@@ -37,14 +37,9 @@ struct PadMediaPickerTabs<Emoji: View, GIFs: View, Stickers: View>: View {
         }
         .animation(.smooth(duration: 0.25), value: tab)
         .ignoresSafeArea(edges: .bottom)
-        // Half open the sheet leaves the bar showing; taller, it would sit over the tabs.
-        .onGeometryChange(for: Bool.self) { $0.frame(in: .global).minY < UIScreen.main.bounds.height * 0.3 } action: {
-            PadModalPresence.shared.set($0, for: ObjectIdentifier(PadMediaTab.self))
-        }
         // Every opening starts on emoji.
         .onDisappear {
             tab = .emoji
-            PadModalPresence.shared.set(false, for: ObjectIdentifier(PadMediaTab.self))
         }
     }
 }

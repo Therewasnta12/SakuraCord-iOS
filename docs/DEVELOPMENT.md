@@ -224,9 +224,9 @@ failed or cancelled CI runs upload them as a seven-day artifact. A timeout fails
 validation without retrying or skipping tests. The CI build-and-test step also
 has a 30-minute outer limit covering compilation and framework staging.
 
-### iPadOS app
+### iOS app
 
-`iOS/` compiles the macOS app's own sources for iPadOS with
+`iOS/` compiles the macOS app's own sources for iOS with
 [xtool](https://github.com/xtool-org/xtool), so the two share their views,
 layout and models. It builds on macOS, Linux or WSL once `xtool setup` has
 installed the Darwin SDK:
@@ -240,7 +240,7 @@ iOS/build.sh               # writes iOS/xtool/SakuraCordPad.ipa
 `iOS/Sources/AppKit` implements the AppKit API the app uses on top of UIKit,
 including the event routing behind `mouseDown`, `keyDown` and tracking areas.
 
-Screen sharing on iPadOS runs in `iOS/Sources/SakuraCordBroadcast`, a Broadcast
+Screen sharing on iOS runs in `iOS/Sources/SakuraCordBroadcast`, a Broadcast
 Upload extension, because only an extension can capture the whole screen and a
 backgrounded app cannot use the hardware encoder. It encodes H.264 and Opus itself
 and sends finished frames to the app over a loopback socket

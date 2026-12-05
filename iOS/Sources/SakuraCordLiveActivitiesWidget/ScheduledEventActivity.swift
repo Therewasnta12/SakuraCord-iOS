@@ -6,15 +6,12 @@ import WidgetKit
 struct ScheduledEventActivity: Widget {
     var body: some WidgetConfiguration {
         ActivityConfiguration(for: ScheduledEventAttributes.self) { context in
-            VStack(alignment: .leading, spacing: 8) {
+            VStack(alignment: .leading, spacing: 10) {
                 HStack(spacing: 12) {
                     GuildIcon(attributes: context.attributes, size: 44)
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(context.attributes.guildName).font(.caption).foregroundStyle(.secondary).lineLimit(1)
-                        Text(context.attributes.eventName).font(.headline).lineLimit(2)
-                    }
-                    Spacer()
-                    EventCountdown(context: context).font(.title.weight(.semibold))
+                    EventTitle(attributes: context.attributes)
+                    Spacer(minLength: 8)
+                    EventCountdown(context: context).font(.title2.weight(.semibold)).foregroundStyle(Color.sakura)
                 }
                 EventDetails(attributes: context.attributes, others: context.state.others)
             }
@@ -27,13 +24,17 @@ struct ScheduledEventActivity: Widget {
                     GuildIcon(attributes: context.attributes, size: 40)
                 }
                 DynamicIslandExpandedRegion(.center) {
-                    HStack(spacing: 8) {
-                        Text(context.attributes.eventName).font(.headline).lineLimit(2)
-                        EventCountdown(context: context, isCompact: true).font(.subheadline).foregroundStyle(.secondary)
-                    }
+                    EventTitle(attributes: context.attributes)
                 }
                 DynamicIslandExpandedRegion(.bottom) {
-                    EventDetails(attributes: context.attributes, others: context.state.others)
+                    VStack(spacing: 6) {
+                        HStack {
+                            EventDetails(attributes: context.attributes, others: [])
+                            EventCountdown(context: context, isCompact: true)
+                                .font(.callout.weight(.semibold)).foregroundStyle(Color.sakura)
+                        }
+                        EventDetails(attributes: context.attributes, others: context.state.others, showsTime: false)
+                    }
                 }
             } compactLeading: {
                 GuildIcon(attributes: context.attributes, size: 22)
@@ -41,7 +42,7 @@ struct ScheduledEventActivity: Widget {
                 EventCountdown(context: context, isCompact: true)
                     .font(.caption.weight(.semibold))
                     .minimumScaleFactor(0.7)
-                    .frame(width: 44)
+                    .frame(maxWidth: 56, alignment: .leading)
             } minimal: {
                 GuildIcon(attributes: context.attributes, size: 22)
             }
@@ -51,30 +52,32 @@ struct ScheduledEventActivity: Widget {
     }
 }
 
-/// What the event is, which server it is from and when it starts, then any event that starts alongside it.
+private struct EventTitle: View {
+    var attributes: ScheduledEventAttributes
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(attributes.eventName).font(.headline).lineLimit(1)
+            Text(attributes.guildName).font(.caption).foregroundStyle(.secondary).lineLimit(1)
+        }
+    }
+}
+
+/// When the event starts, then any event that starts alongside it.
 private struct EventDetails: View {
     var attributes: ScheduledEventAttributes
     var others: [EventSummary]
+    var showsTime = true
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            Label {
-                Text("\(attributes.eventName) · \(attributes.guildName)").lineLimit(2)
-            } icon: {
-                Image(systemName: "calendar")
-            }
-            Label {
-                Text(startText(attributes.startDate))
-            } icon: {
-                Image(systemName: "clock")
+        VStack(alignment: .leading, spacing: 4) {
+            if showsTime {
+                Label(startText(attributes.startDate), systemImage: "clock")
             }
             ForEach(others, id: \.self) { other in
-                Label {
-                    Text("\(other.name) · \(other.guildName) · \(startText(other.start))").lineLimit(2)
-                } icon: {
-                    Image(systemName: "calendar.badge.plus")
-                }
-                .foregroundStyle(.secondary)
+                Label("\(other.name) · \(startText(other.start))", systemImage: "calendar.badge.plus")
+                    .lineLimit(1)
+                    .foregroundStyle(.secondary)
             }
         }
         .font(.caption)
@@ -108,7 +111,7 @@ private struct EventCountdown: View {
             Text(start, style: .timer)
                 .monospacedDigit()
                 .lineLimit(1)
-                .fixedSize()
+                .multilineTextAlignment(.leading)
         } else if isCompact {
             Text(context.state.status == .live ? "Live" : "Now").foregroundStyle(Color.sakura)
         } else {
