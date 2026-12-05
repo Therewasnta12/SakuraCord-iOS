@@ -1,0 +1,367 @@
+import ActivityKit
+import AVFoundation
+import Foundation
+import MediaPipeline
+import Observation
+import os
+import SakuraCordLiveActivityKit
+import SakuraCordModels
+import UIKit
+
+/// Keeps the app's Live Activities matching its calls and the scheduled events the user follows.
+@Observable
+final class LiveActivityManager {
+    static let shared = LiveActivityManager()
+
+    /// Whether the user allows Live Activities for the app in Settings.
+    private(set) var areActivitiesEnabled = ActivityAuthorizationInfo().areActivitiesEnabled
+
+    @ObservationIgnored private weak var model: AppModel?
+    /// The router holds the controller weakly.
+    @ObservationIgnored private var callController: AppModelCallController?
+    @ObservationIgnored private var didBecomeActiveToken: NotificationCenter.ObservationToken?
+    @ObservationIgnored private let eventService = ScheduledEventService()
+    @ObservationIgnored private var reconcileTask: Task<Void, Never>?
+    @ObservationIgnored private var needsReconcile = false
+    @ObservationIgnored private var wakeTask: Task<Void, Never>?
+    @ObservationIgnored private var ringStarts: [String: Date] = [:]
+    @ObservationIgnored private var lastUpdates: [String: Date] = [:]
+    @ObservationIgnored private var failedAssets: Set<String> = []
+    /// "Type/key" of each activity that was running after the last pass.
+    @ObservationIgnored private var live: Set<String> = []
+    /// Activities the user swiped away; not requested again until they stop being wanted.
+    @ObservationIgnored private var dismissed: Set<String> = []
+
+    private static let logger = Logger(subsystem: "dev.sakuracord.SakuraCordPad", category: "LiveActivities")
+    private static let ringTimeout: TimeInterval = 30
+    private static let updateInterval: TimeInterval = 1
+
+    private init() {}
+
+    func start(model: AppModel) {
+        guard self.model == nil else { return }
+        self.model = model
+        let controller = AppModelCallController(model: model)
+        callController = controller
+        LiveActivityIntentRouter.controller = controller
+        didBecomeActiveToken = NotificationCenter.default.addObserver(of: UIApplication.self, for: .didBecomeActive) { _ in
+            let manager = LiveActivityManager.shared
+            // A network or permission change may have happened while away.
+            manager.failedAssets = []
+            manager.eventService.invalidate()
+            manager.reconcile()
+        }
+        Task {
+            var last: Snapshot?
+            for await snapshot in Observations({ @MainActor in Snapshot(model) }) where snapshot != last {
+                last = snapshot
+                reconcile()
+            }
+        }
+        Task {
+            for await enabled in ActivityAuthorizationInfo().activityEnablementUpdates {
+                areActivitiesEnabled = enabled
+                reconcile()
+            }
+        }
+    }
+
+    /// A tap on the island is answered at once; the throttle is for the stream of speaking changes.
+    func reconcileForTap() {
+        lastUpdates = [:]
+        reconcile()
+    }
+
+    /// Coalesces requests into one pass at a time; a request during a pass runs another after it.
+    func reconcile() {
+        needsReconcile = true
+        guard reconcileTask == nil else { return }
+        reconcileTask = Task {
+            while needsReconcile, let model {
+                needsReconcile = false
+                await apply(Snapshot(model), now: .now)
+            }
+            reconcileTask = nil
+        }
+    }
+
+    private func apply(_ snapshot: Snapshot, now: Date) async {
+        ringStarts = ringStarts.filter { id, _ in snapshot.rings.contains { $0.id == id } }
+        for ring in snapshot.rings where ringStarts[ring.id] == nil { ringStarts[ring.id] = now }
+        let ring = snapshot.rings.first { now < ringStarts[$0.id, default: now] + Self.ringTimeout }
+
+        let candidates = ScheduledEventService.candidates(from: snapshot.events, settings: snapshot.settings)
+        let desired = ActivityPriorityResolver.capped(ActivityPriorityResolver.resolve(
+            settings: snapshot.settings, ongoingCallID: snapshot.call?.id, incomingCallID: ring?.id,
+            events: candidates, serverListOrder: snapshot.guildOrder, now: now
+        ))
+
+        var incoming: [String: Wanted<IncomingCallAttributes>] = [:]
+        var ongoing: [String: Wanted<OngoingCallAttributes>] = [:]
+        var events: [String: Wanted<ScheduledEventAttributes>] = [:]
+        for item in desired {
+            switch item.kind {
+            case .incomingCall(let id):
+                guard let ring else { continue }
+                incoming[id] = Wanted(IncomingCallAttributes(
+                    callID: id, callerName: ring.callerName,
+                    callerAvatarFile: await asset(ring.caller.avatarURL, owner: ring.caller.id),
+                    isVideo: false, ringStartedAt: ringStarts[id, default: now]
+                ), ActivityContent(
+                    state: .init(isRinging: true), staleDate: ringStarts[id, default: now] + Self.ringTimeout,
+                    relevanceScore: item.relevanceScore
+                ))
+            case .ongoingCall(let id):
+                guard let call = snapshot.call else { continue }
+                var participants: [CallParticipant] = []
+                for person in call.participants {
+                    participants.append(CallParticipant(id: person.id, avatarFile: await asset(person.avatarURL, owner: person.id)))
+                }
+                ongoing[id] = Wanted(OngoingCallAttributes(
+                    callID: id, guildID: call.guildID, channelName: call.channelName,
+                    guildName: call.guildID.flatMap { snapshot.guilds[$0]?.name }, startedAt: call.startedAt
+                ), ActivityContent(state: .init(
+                    participants: participants, speakingIDs: call.speakingIDs,
+                    isMuted: call.isMuted, isDeafened: call.isDeafened,
+                    isCameraOn: call.isCameraOn, isSpeakerOn: call.isSpeakerOn
+                ), staleDate: nil, relevanceScore: item.relevanceScore))
+            case .event(let id, let guildID, let start, let status, let alsoIDs):
+                guard let event = snapshot.events.first(where: { $0.id.description == id }) else { continue }
+                let guild = snapshot.guilds[guildID]
+                let others = alsoIDs.compactMap { otherID in
+                    snapshot.events.first { $0.id.description == otherID }.map {
+                        EventSummary(name: $0.name, guildName: snapshot.guilds[$0.guildID.description]?.name ?? "", start: $0.startTime)
+                    }
+                }
+                let channelID = event.channelID?.description
+                events[id] = Wanted(ScheduledEventAttributes(
+                    eventID: id, guildID: guildID, guildName: guild?.name ?? "",
+                    guildIconFile: await asset(guild?.iconURL, owner: guildID), eventName: event.name,
+                    startDate: start, channelID: channelID,
+                    deepLink: LiveActivityDeepLink.channel(guildID: guildID, channelID: channelID)
+                ), ActivityContent(state: .init(status: status, others: others), staleDate: start, relevanceScore: item.relevanceScore))
+            }
+        }
+
+        var wakes = [Date]()
+        // The alert expands the Dynamic Island, the way a ringing call should.
+        wakes += await sync(incoming, now: now, id: \.callID, alertOnStart: { attributes in
+            AlertConfiguration(title: "Incoming call", body: "\(attributes.callerName) is calling", sound: .default)
+        })
+        wakes += await sync(ongoing, now: now, id: \.callID)
+        // Until the gateway is ready the event list is empty, not authoritative: leave event activities and reminders alone.
+        if snapshot.isReady {
+            wakes += await syncEvents(events, snapshot: snapshot, now: now)
+            eventService.scheduleReminders(
+                for: snapshot.events, settings: snapshot.settings, guildNames: snapshot.guilds.mapValues(\.name), now: now
+            )
+        }
+
+        removeUnreferencedAssets(keeping: incoming.values.map(\.attributes.callerAvatarFile)
+            + ongoing.values.flatMap { $0.content.state.participants.map(\.avatarFile) }
+            + events.values.map(\.attributes.guildIconFile))
+
+        wakes += ringStarts.values.map { $0 + Self.ringTimeout }
+        for candidate in candidates {
+            let showAt = snapshot.settings.prefs(for: candidate.guildID).leadTime.showAt(for: candidate.start)
+            wakes += [showAt, candidate.start, candidate.start + ActivityPriorityResolver.startingGrace]
+        }
+        scheduleWake(at: wakes.filter { $0 > now }.min())
+    }
+
+    private func syncEvents(_ events: [String: Wanted<ScheduledEventAttributes>], snapshot: Snapshot, now: Date) async -> [Date] {
+        await sync(events, now: now, id: \.eventID, restartsWhen: { $0.startDate != $1.startDate }) { attributes in
+            let event = snapshot.events.first { $0.id.description == attributes.eventID }
+            let isOver = event.map {
+                $0.status == 3 || ($0.status == 1 && now >= $0.startTime + ActivityPriorityResolver.startingGrace)
+            } ?? false
+            let isFollowed = snapshot.settings.scheduledEventsEnabled && snapshot.settings.prefs(for: attributes.guildID).enabled
+            // An event that simply finished stays on the Lock Screen briefly instead of vanishing.
+            // A live event that ended is past its start, so the linger counts from now.
+            return isOver && isFollowed
+                ? .after(max(now, attributes.startDate) + ActivityPriorityResolver.startingGrace) : .immediate
+        }
+    }
+
+    /// Makes the live activities of one type match `wanted`, keyed by `id`. Returns when a throttled update is due.
+    private func sync<A: ActivityAttributes & Sendable>(
+        _ wanted: [String: Wanted<A>],
+        now: Date,
+        id: (A) -> String,
+        restartsWhen changed: (A, A) -> Bool = { _, _ in false },
+        dismissal: (A) -> ActivityUIDismissalPolicy = { _ in .immediate },
+        alertOnStart alert: (A) -> AlertConfiguration? = { _ in nil }
+    ) async -> [Date] where A.ContentState: Sendable {
+        var missing = wanted
+        var wakes: [Date] = []
+        var kept = Set<String>(), restarted = Set<String>()
+        for activity in Activity<A>.activities where [.pending, .active, .stale].contains(activity.activityState) {
+            let key = id(activity.attributes)
+            guard let target = missing[key], !changed(activity.attributes, target.attributes) else {
+                // Duplicates and restarts end at once; only an unwanted activity follows `dismissal`.
+                if wanted[key] != nil { restarted.insert(key) }
+                await activity.end(nil, dismissalPolicy: wanted[key] == nil ? dismissal(activity.attributes) : .immediate)
+                continue
+            }
+            missing[key] = nil
+            kept.insert(key)
+            let content = activity.content
+            guard content.state != target.content.state || content.staleDate != target.content.staleDate
+                || content.relevanceScore != target.content.relevanceScore else { continue }
+            let allowedAt = lastUpdates[activity.id, default: .distantPast] + Self.updateInterval
+            if now >= allowedAt {
+                lastUpdates[activity.id] = now
+                await activity.update(target.content)
+            } else {
+                wakes.append(allowedAt)
+            }
+        }
+        let prefix = "\(A.self)/"
+        live = live.filter { !$0.hasPrefix(prefix) }.union(kept.map { prefix + $0 })
+        guard areActivitiesEnabled else { return wakes }
+        // Running after the last pass, still wanted, and gone without being ended here: the user dismissed it.
+        dismissed = dismissed.filter { !$0.hasPrefix(prefix) || wanted[String($0.dropFirst(prefix.count))] != nil }
+        for key in missing.keys where live.contains(prefix + key) && !restarted.contains(key) { dismissed.insert(prefix + key) }
+        for (key, target) in missing where !dismissed.contains(prefix + key) {
+            do {
+                let activity = try Activity.request(attributes: target.attributes, content: target.content)
+                live.insert(prefix + key)
+                if let alert = alert(target.attributes) { await activity.update(target.content, alertConfiguration: alert) }
+            } catch {
+                Self.logger.error("Could not start \(String(describing: A.self), privacy: .public) \(key, privacy: .public): \(error)")
+            }
+        }
+        return wakes
+    }
+
+    private func scheduleWake(at date: Date?) {
+        wakeTask?.cancel()
+        guard let date else { return }
+        wakeTask = Task {
+            if (try? await Task.sleep(for: .seconds(date.timeIntervalSinceNow))) != nil { reconcile() }
+        }
+    }
+
+    /// Stores `url` named by its owner and Discord's image hash, so a changed image gets a new file.
+    private func asset(_ url: URL?, owner: String) async -> String? {
+        guard let url else { return nil }
+        let file = "\(owner)-\(url.deletingPathExtension().lastPathComponent).png"
+        guard !failedAssets.contains(file) else { return nil }
+        if let stored = await ActivityAssetStore.store(url, as: file) { return stored }
+        failedAssets.insert(file)
+        return nil
+    }
+
+    /// Activities that have ended stay on screen until dismissed, so their images are kept too.
+    private func removeUnreferencedAssets(keeping wanted: [String?]) {
+        var referenced = Set(wanted.compactMap(\.self))
+        for activity in Activity<IncomingCallAttributes>.activities {
+            referenced.formUnion([activity.attributes.callerAvatarFile].compactMap(\.self))
+        }
+        for activity in Activity<OngoingCallAttributes>.activities {
+            referenced.formUnion(activity.content.state.participants.compactMap(\.avatarFile))
+        }
+        for activity in Activity<ScheduledEventAttributes>.activities {
+            referenced.formUnion([activity.attributes.guildIconFile].compactMap(\.self))
+        }
+        let files = (try? FileManager.default.contentsOfDirectory(atPath: ActivityAssetStore.directory.path())) ?? []
+        ActivityAssetStore.remove(files.filter { !referenced.contains($0) }.map(Optional.some))
+    }
+}
+
+private struct Wanted<A: ActivityAttributes & Sendable> where A.ContentState: Sendable {
+    var attributes: A
+    var content: ActivityContent<A.ContentState>
+
+    init(_ attributes: A, _ content: ActivityContent<A.ContentState>) {
+        self.attributes = attributes
+        self.content = content
+    }
+}
+
+/// Everything the activities are derived from, read in one place so observing it tracks exactly what a pass uses.
+private struct Snapshot: Equatable, Sendable {
+    struct Person: Equatable, Sendable {
+        var id: String
+        var avatarURL: URL?
+    }
+
+    struct Ring: Equatable, Sendable {
+        var id: String
+        var caller: Person
+        var callerName: String
+    }
+
+    struct Call: Equatable, Sendable {
+        var id: String
+        var guildID: String?
+        var channelName: String
+        var startedAt: Date
+        var participants: [Person]
+        var speakingIDs: Set<String>
+        var isMuted: Bool
+        var isDeafened: Bool
+        var isCameraOn: Bool
+        var isSpeakerOn: Bool
+    }
+
+    struct GuildInfo: Equatable, Sendable {
+        var name: String
+        var iconURL: URL?
+    }
+
+    var settings: LiveActivitySettings
+    var events: [InboxScheduledEvent]
+    var guildOrder: [String]
+    var guilds: [String: GuildInfo]
+    var rings: [Ring]
+    var call: Call?
+    var isReady: Bool
+
+    @MainActor
+    init(_ model: AppModel) {
+        let me = model.currentUser
+        func user(_ id: UserID, in channel: Channel?) -> User? {
+            id == me?.id ? me : model.membersByID[id]?.user ?? channel?.recipients.first { $0.id == id }
+        }
+        settings = LiveActivitySettingsStore.shared.settings
+        isReady = model.connectionState == .ready
+        events = model.inbox.scheduledEvents.events
+        guildOrder = model.serverRailItems.flatMap { item -> [GuildID] in
+            switch item {
+            case .guild(let id): [id]
+            case .folder(let folder): folder.guildIDs
+            }
+        }.map(\.description)
+        guilds = Dictionary(uniqueKeysWithValues: model.serverRailGuildsByID.map {
+            ($0.key.description, GuildInfo(name: $0.value.name, iconURL: $0.value.iconURL))
+        })
+        rings = model.incomingPrivateCalls.map { call in
+            let channel = model.messagePresentationChannelsByID[call.channelID]
+            let callerID = call.ongoingRings.first { $0.recipientID == me?.id }?.senderID
+            let caller = callerID.flatMap { user($0, in: channel) }
+            return Ring(
+                id: call.channelID.description,
+                caller: Person(id: callerID?.description ?? call.channelID.description, avatarURL: caller?.avatarURL),
+                callerName: caller?.displayName ?? channel?.name ?? ""
+            )
+        }
+        // A reconnect keeps the call: an activity ended in the background cannot be started again.
+        guard [.connected, .reconnecting].contains(model.voiceSessionState), let channel = model.activeVoiceChannel,
+              let startedAt = model.voiceConnectedAt else { return }
+        var ids = model.voiceStates.values.filter { $0.channelID == channel.id }.map(\.userID).sorted()
+        if let myID = me?.id {
+            ids.removeAll { $0 == myID }
+            ids.insert(myID, at: 0)
+        }
+        var speakingIDs = Set(model.voiceParticipants.filter(\.isSpeaking).map(\.userID))
+        if model.isLocallySpeaking, let me { speakingIDs.insert(me.id.description) }
+        call = Call(
+            id: channel.id.description, guildID: channel.guildID?.description, channelName: channel.name,
+            startedAt: startedAt,
+            participants: ids.prefix(5).map { Person(id: $0.description, avatarURL: user($0, in: channel)?.avatarURL) },
+            speakingIDs: speakingIDs, isMuted: model.isVoiceMuted, isDeafened: model.isVoiceDeafened,
+            isCameraOn: model.isCameraEnabled, isSpeakerOn: AppModelCallController.isSpeakerOn
+        )
+    }
+}

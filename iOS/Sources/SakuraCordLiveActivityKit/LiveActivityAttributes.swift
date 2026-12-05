@@ -1,0 +1,143 @@
+import ActivityKit
+import Foundation
+
+/// Someone in the call, as the widget draws them. Widgets cannot load remote images,
+/// so the avatar is a file the app wrote into the App Group container.
+public struct CallParticipant: Codable, Hashable, Sendable, Identifiable {
+    public var id: String
+    public var avatarFile: String?
+
+    public init(id: String, avatarFile: String?) {
+        self.id = id
+        self.avatarFile = avatarFile
+    }
+}
+
+public struct OngoingCallAttributes: ActivityAttributes, Sendable {
+    public struct ContentState: Codable, Hashable, Sendable {
+        /// At most five, the order they are drawn in.
+        public var participants: [CallParticipant]
+        public var speakingIDs: Set<String>
+        public var isMuted: Bool
+        public var isDeafened: Bool
+        public var isCameraOn: Bool
+        /// Whether sound plays through the loudspeaker rather than the earpiece or headphones.
+        public var isSpeakerOn: Bool
+
+        public init(
+            participants: [CallParticipant], speakingIDs: Set<String>,
+            isMuted: Bool, isDeafened: Bool, isCameraOn: Bool, isSpeakerOn: Bool
+        ) {
+            self.participants = participants
+            self.speakingIDs = speakingIDs
+            self.isMuted = isMuted
+            self.isDeafened = isDeafened
+            self.isCameraOn = isCameraOn
+            self.isSpeakerOn = isSpeakerOn
+        }
+    }
+
+    /// The voice channel's ID; a Discord call has no other identity.
+    public var callID: String
+    public var guildID: String?
+    public var channelName: String
+    public var guildName: String?
+    public var startedAt: Date
+
+    public init(callID: String, guildID: String?, channelName: String, guildName: String?, startedAt: Date) {
+        self.callID = callID
+        self.guildID = guildID
+        self.channelName = channelName
+        self.guildName = guildName
+        self.startedAt = startedAt
+    }
+}
+
+public struct IncomingCallAttributes: ActivityAttributes, Sendable {
+    public struct ContentState: Codable, Hashable, Sendable {
+        public var isRinging: Bool
+        public init(isRinging: Bool) { self.isRinging = isRinging }
+    }
+
+    /// The ringing private channel's ID.
+    public var callID: String
+    public var callerName: String
+    public var callerAvatarFile: String?
+    public var isVideo: Bool
+    public var ringStartedAt: Date
+
+    public init(callID: String, callerName: String, callerAvatarFile: String?, isVideo: Bool, ringStartedAt: Date) {
+        self.callID = callID
+        self.callerName = callerName
+        self.callerAvatarFile = callerAvatarFile
+        self.isVideo = isVideo
+        self.ringStartedAt = ringStartedAt
+    }
+}
+
+/// An event that starts together with the one the activity leads with, listed when it is expanded.
+public struct EventSummary: Codable, Hashable, Sendable {
+    public var name: String
+    public var guildName: String
+    public var start: Date
+
+    public init(name: String, guildName: String, start: Date) {
+        self.name = name
+        self.guildName = guildName
+        self.start = start
+    }
+}
+
+public struct ScheduledEventAttributes: ActivityAttributes, Sendable {
+    public struct ContentState: Codable, Hashable, Sendable {
+        public var status: EventStatus
+        public var others: [EventSummary]
+        public init(status: EventStatus, others: [EventSummary] = []) {
+            self.status = status
+            self.others = others
+        }
+    }
+
+    public var eventID: String
+    public var guildID: String
+    public var guildName: String
+    public var guildIconFile: String?
+    public var eventName: String
+    /// Part of the attributes, so a moved event is ended and started again rather than updated.
+    public var startDate: Date
+    public var channelID: String?
+    public var deepLink: URL
+
+    public init(
+        eventID: String, guildID: String, guildName: String, guildIconFile: String?,
+        eventName: String, startDate: Date, channelID: String?, deepLink: URL
+    ) {
+        self.eventID = eventID
+        self.guildID = guildID
+        self.guildName = guildName
+        self.guildIconFile = guildIconFile
+        self.eventName = eventName
+        self.startDate = startDate
+        self.channelID = channelID
+        self.deepLink = deepLink
+    }
+}
+
+public enum LiveActivityDeepLink {
+    public static let scheme = "sakuracord"
+
+    /// `sakuracord://channels/{guildID}/{channelID}`; the channel part is omitted for events outside a channel.
+    public static func channel(guildID: String, channelID: String?) -> URL {
+        var url = URL(string: "\(scheme)://channels/\(guildID)")!
+        if let channelID { url.append(path: channelID) }
+        return url
+    }
+
+    /// The guild and optional channel a link points at, or nil for any other URL.
+    public static func parse(_ url: URL) -> (guildID: String, channelID: String?)? {
+        guard url.scheme == scheme, url.host() == "channels" else { return nil }
+        let parts = url.pathComponents.filter { $0 != "/" }
+        guard let guildID = parts.first else { return nil }
+        return (guildID, parts.dropFirst().first)
+    }
+}

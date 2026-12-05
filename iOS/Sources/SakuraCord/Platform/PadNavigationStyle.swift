@@ -1,0 +1,280 @@
+import SakuraCordModels
+import SwiftUI
+import UIKit
+
+/// How a phone moves between the channel list and a conversation.
+enum PadNavigationStyle: String, CaseIterable, Identifiable {
+    /// The channel list pushes the conversation, with a back button.
+    case stack
+    /// The conversation slides aside to reveal the channel list beneath it.
+    case drawer
+
+    static let storageKey = "pad.navigationStyle"
+
+    var id: Self { self }
+
+    var title: LocalizedStringKey {
+        switch self {
+        case .stack: "Back Button"
+        case .drawer: "Slide-Out Drawer"
+        }
+    }
+
+    /// The style in effect: only a phone has the choice.
+    static func effective(_ stored: PadNavigationStyle) -> PadNavigationStyle {
+        UIDevice.current.userInterfaceIdiom == .phone ? stored : .stack
+    }
+
+    /// The back-button style pushes whichever channel is selected, so a server's tile opens its
+    /// channel list; the drawer keeps the list in front and the last channel ready beneath it.
+    static var opensServersOnList: Bool {
+        UIDevice.current.userInterfaceIdiom == .phone
+            && UserDefaults.standard.string(forKey: storageKey).flatMap(Self.init(rawValue:)) ?? .drawer == .stack
+    }
+}
+
+/// The phone's own Appearance settings, ahead of the shared ones.
+struct PadAppearanceSections: View {
+    @AppStorage(PadNavigationStyle.storageKey) private var style = PadNavigationStyle.drawer
+
+    var body: some View {
+        if UIDevice.current.userInterfaceIdiom == .phone {
+            Section {
+                Picker("Navigation Style", selection: $style) {
+                    ForEach(PadNavigationStyle.allCases) { Text($0.title).tag($0) }
+                }
+                .pickerStyle(.menu)
+            } header: {
+                Text("Navigation")
+            } footer: {
+                Text("With the drawer, swipe right or tap \(Image(systemName: "line.3.horizontal")) to show your servers and channels.")
+            }
+        }
+    }
+}
+
+/// Lays the workspace over the channel list and slides it aside to reveal the list,
+/// carrying the conversation's toolbar with it.
+struct PadDrawerHost<Sidebar: View>: ViewModifier {
+    let model: AppModel
+    @Binding var compactColumn: NavigationSplitViewColumn
+    @ViewBuilder let sidebar: Sidebar
+    @AppStorage(PadNavigationStyle.storageKey) private var style = PadNavigationStyle.drawer
+    @State private var dragOffset: CGFloat = 0
+    @GestureState private var isDragging = false
+
+    /// The strip of conversation left showing while the drawer is open.
+    private static var peekWidth: CGFloat { 56 }
+
+    func body(content: Content) -> some View {
+        let usesDrawer = PadNavigationStyle.effective(style) == .drawer
+        Group {
+            if usesDrawer {
+                drawer(content)
+            } else {
+                content
+            }
+        }
+        .modifier(PadProfileCard(model: model))
+        .onChange(of: usesDrawer, initial: true) { _, usesDrawer in
+            compactColumn = usesDrawer ? .detail : .sidebar
+            // The app opens on the list to pick from, whatever conversation was open last.
+            PadLayout.forModel(model).drawerIsOpen = usesDrawer
+        }
+        // A conversation left behind keeps its composer's focus, and with it the keyboard.
+        .onChange(of: model.openThread?.id) { endEditing() }
+        .onChange(of: compactColumn) { endEditing() }
+        // A drag the system cancels never reaches onEnded, which would leave the card and toolbar part-way across.
+        .onChange(of: isDragging) { _, dragging in
+            if !dragging, dragOffset != 0 { setOpen(PadLayout.forModel(model).drawerIsOpen) }
+        }
+        .onChange(of: PadLayout.forModel(model).drawerIsOpen, initial: true) { _, isOpen in
+            withAnimation(.spring(duration: 0.35, bounce: 0.12)) { syncToolbar(open: isOpen) }
+            guard isOpen else { return }
+            endEditing()
+            PadHistoryPrefetch.forModel(model).start(model: model)
+        }
+        .onChange(of: model.selectedChannelID) { _, channelID in
+            endEditing()
+            let layout = PadLayout.forModel(model)
+            defer { layout.restoredChannelID = nil }
+            if let channelID, channelID != layout.restoredChannelID { close() }
+        }
+    }
+
+    private func drawer(_ content: Content) -> some View {
+        GeometryReader { geometry in
+            let layout = PadLayout.forModel(model)
+            let openOffset = max(0, geometry.size.width - Self.peekWidth)
+            let offset = Self.rubberBanded((layout.drawerIsOpen ? openOffset : 0) + dragOffset, within: openOffset)
+            let progress = openOffset > 0 ? min(1, max(0, offset / openOffset)) : 0
+            ZStack(alignment: .leading) {
+                NavigationStack { sidebar }
+                    .frame(width: openOffset)
+                    .opacity(progress > 0 ? 1 : 0)
+
+                // The card carries the theme itself rather than showing the window's through it.
+                content
+                    .modifier(PadDrawerCardBackground(progress: progress))
+                    .overlay {
+                        Color.black.opacity(0.3 * progress)
+                            .ignoresSafeArea()
+                            .contentShape(Rectangle())
+                            .allowsHitTesting(layout.drawerIsOpen)
+                            .onTapGesture(perform: close)
+                    }
+                    .clipShape(.rect(cornerRadius: progress > 0 ? 44 : 0, style: .continuous))
+                    .overlay {
+                        RoundedRectangle(cornerRadius: 44, style: .continuous)
+                            .strokeBorder(.white.opacity(0.45 * progress), lineWidth: 1.5)
+                            .ignoresSafeArea()
+                    }
+                    .offset(x: offset)
+                    .ignoresSafeArea()
+                    .simultaneousGesture(dragGesture(openOffset: openOffset, isOpen: layout.drawerIsOpen))
+            }
+        }
+    }
+
+    /// The window's toolbar items live outside the card, so they are told where it rests or is dragged to.
+    private func syncToolbar(open isOpen: Bool, dragging translation: CGFloat? = nil) {
+        let layout = PadLayout.forModel(model)
+        let travel = UIScreen.main.bounds.width - Self.peekWidth
+        let offset = Self.rubberBanded((isOpen ? travel : 0) + (translation ?? 0), within: travel)
+        layout.drawerOffset = offset
+        layout.drawerProgress = min(1, max(0, offset / travel))
+    }
+
+    /// Past either end the card keeps following the finger with growing resistance, and springs back on release.
+    private static func rubberBanded(_ raw: CGFloat, within limit: CGFloat) -> CGFloat {
+        let overshoot = raw < 0 ? -raw : max(0, raw - limit)
+        guard overshoot > 0, limit > 0 else { return raw }
+        let stretched = (1 - 1 / (overshoot * 0.55 / limit + 1)) * limit
+        // Nothing sits behind the card on the left, so a short stretch keeps the bare window from showing.
+        return raw < 0 ? -min(stretched, 24) : limit + stretched
+    }
+
+    /// Only a mostly horizontal drag moves the drawer, so the timeline still scrolls.
+    private func dragGesture(openOffset: CGFloat, isOpen: Bool) -> some Gesture {
+        DragGesture(minimumDistance: 24)
+            .updating($isDragging) { _, state, _ in state = true }
+            .onChanged { value in
+                // With the drawer closed a leftward drag is a message's reply swipe, not a pull on the screen.
+                guard abs(value.translation.width) > abs(value.translation.height) * 1.5,
+                      isOpen || value.translation.width > 0 else { return }
+                dragOffset = value.translation.width
+                syncToolbar(open: isOpen, dragging: dragOffset)
+            }
+            .onEnded { value in
+                // The offset settles in the same animation as the drawer, not by snapping back first.
+                let isHorizontal = abs(value.translation.width) > abs(value.translation.height) * 1.5
+                let projected = (isOpen ? openOffset : 0) + value.predictedEndTranslation.width
+                setOpen(isHorizontal ? projected > openOffset / 2 : isOpen)
+            }
+    }
+
+    private func close() { setOpen(false) }
+
+    private func endEditing() {
+        UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
+    }
+
+    private func setOpen(_ isOpen: Bool) {
+        withAnimation(.spring(duration: 0.35, bounce: 0.12)) {
+            PadLayout.forModel(model).drawerIsOpen = isOpen
+            dragOffset = 0
+            syncToolbar(open: isOpen)
+        }
+    }
+}
+
+/// The conversation card is opaque at rest and fully open, and liquid glass in between so the list shows through,
+/// turning more solid the further it is dragged.
+private struct PadDrawerCardBackground: ViewModifier {
+    let progress: CGFloat
+
+    func body(content: Content) -> some View {
+        // Fades in over the first stretch, so a drag doesn't start with a flash from solid to glass.
+        let glass = (1 - progress) * min(1, progress * 8)
+        content
+            .background {
+                SakuraCordThemeBackground()
+                    .compositingGroup()
+                    .opacity(1 - glass)
+                    .ignoresSafeArea()
+                    .allowsHitTesting(false)
+                    .accessibilityHidden(true)
+            }
+            .background {
+                if glass > 0 {
+                    Rectangle().fill(.clear).glassEffect(.regular, in: .rect).opacity(glass).ignoresSafeArea()
+                }
+            }
+            .containerBackground(.clear, for: .navigation)
+    }
+}
+
+/// In the drawer style the conversation has no channel list to go back to; it opens the drawer instead.
+struct PadDrawerDetailChrome: ViewModifier {
+    let model: AppModel
+    @AppStorage(PadNavigationStyle.storageKey) private var style = PadNavigationStyle.drawer
+
+    func body(content: Content) -> some View {
+        // Much of the conversation is native views that SwiftUI transitions can't reach, so the
+        // whole page slides in from the trailing edge whenever a different destination opens.
+        chrome(content).toolbarBackgroundVisibility(.hidden, for: .navigationBar).scrollEdgeEffectHidden(true, for: .top).keyframeAnimator(initialValue: CGFloat.zero, trigger: Destination(channelID: model.selectedChannelID, requests: model.isMessageRequestsPresented)) { page, x in
+            // No fade: partial opacity makes the glass-heavy page render offscreen every frame.
+            page.offset(x: x)
+        } keyframes: { _ in
+            MoveKeyframe(80)
+            // Holds while the new conversation lays out, so its first heavy frame doesn't eat the spring's start.
+            LinearKeyframe(80, duration: 0.05)
+            SpringKeyframe(0, duration: 0.35)
+        }
+    }
+
+    /// Window-wide overlays draw beneath the bar's floating items, which would sit over them.
+    private var hidesBarForOverlay: Bool { PadModalPresence.shared.isActive || model.mediaViewerPresentation != nil || model.expandedProfilePresentation != nil }
+
+    private struct Destination: Equatable {
+        let channelID: ChannelID?
+        let requests: Bool
+    }
+
+    @ViewBuilder private func chrome(_ content: Content) -> some View {
+        if PadNavigationStyle.effective(style) == .drawer {
+            // Some bar items float in a layer of their own that the sliding conversation leaves behind.
+            content
+                .navigationBarBackButtonHidden()
+                .toolbarVisibility(PadLayout.forModel(model).drawerIsOpen || hidesBarForOverlay ? .hidden : .automatic, for: .navigationBar)
+                .toolbar {
+                    ToolbarItem(placement: .topBarLeading) {
+                        Button("Servers and Channels", systemImage: "line.3.horizontal") {
+                            withAnimation(.spring(duration: 0.35, bounce: 0.12)) {
+                                PadLayout.forModel(model).drawerIsOpen = true
+                            }
+                        }
+                    }
+                }
+        } else {
+            content.toolbarVisibility(hidesBarForOverlay ? .hidden : .automatic, for: .navigationBar)
+        }
+    }
+}
+
+/// The default input bar can draw its buttons inside the text box.
+enum PadComposerStyle {
+    static let connectedKey = "pad.connectedComposer"
+}
+
+struct PadConnectedComposerToggle: View {
+    @AppStorage(PadComposerStyle.connectedKey) private var connected = false
+
+    var body: some View {
+        Toggle(isOn: $connected) {
+            Text("Connected text box")
+            Text("Puts the attach and send buttons inside the text box.")
+        }
+        .tint(PadAccent.vivid)
+    }
+}

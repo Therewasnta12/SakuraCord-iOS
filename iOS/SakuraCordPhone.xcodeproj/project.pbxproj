@@ -1,0 +1,569 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 77;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		08DA3CD5E70DE23EAF6F0288 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = E4DFBCEC3576AEB5EA93A817 /* Assets.xcassets */; };
+		2DCDB057738F183A5EDA59D7 /* SakuraCordPad in Frameworks */ = {isa = PBXBuildFile; productRef = 23F52345AABBD718B611CCDA /* SakuraCordPad */; };
+		2E28AF0BEEDD446957EC0708 /* SakuraCord Nightly.icon in Resources */ = {isa = PBXBuildFile; fileRef = 23EBCBE7EA979AAC81AF6348 /* SakuraCord Nightly.icon */; };
+		5F17F081A1DC0AD6D60E62BE /* WidgetKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 36FFC399A8F043D3DEAC1864 /* WidgetKit.framework */; };
+		A0050E261CEDCD7BFBFA7364 /* Stub.swift in Sources */ = {isa = PBXBuildFile; fileRef = B0B1A668323286A58347C98A /* Stub.swift */; };
+		C80069061582569647977075 /* SakuraCordLiveActivities.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = E65587D8B29A614FC8282386 /* SakuraCordLiveActivities.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		DA9C78D52D3D594EC01D5A12 /* SwiftUI.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 6E55E9AF18C4CCB4C74B15A2 /* SwiftUI.framework */; };
+		DDB4DB09FCFF277DD2DD717D /* SakuraCordLiveActivitiesWidget in Frameworks */ = {isa = PBXBuildFile; productRef = 373D6AE1544738E29AC36590 /* SakuraCordLiveActivitiesWidget */; };
+		EFBC37629CFCEBA1A205117E /* Stub.swift in Sources */ = {isa = PBXBuildFile; fileRef = BDCFE367399353918C214155 /* Stub.swift */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		7C66A14027F6955BE61A9051 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = D9C0F229A2E80400CF4E732A /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = BA35158617FD3A7F873437DE;
+			remoteInfo = SakuraCordLiveActivities;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXCopyFilesBuildPhase section */
+		73ADC9BCAFC95E6DAFC7DC2A /* Embed Foundation Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				C80069061582569647977075 /* SakuraCordLiveActivities.appex in Embed Foundation Extensions */,
+			);
+			name = "Embed Foundation Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXCopyFilesBuildPhase section */
+
+/* Begin PBXFileReference section */
+		07C1F7E08FB8544599E9765B /* SakuraCordPhone.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = SakuraCordPhone.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		219AA57446A737490779F083 /* iOS */ = {isa = PBXFileReference; lastKnownFileType = folder; name = iOS; path = .; sourceTree = SOURCE_ROOT; };
+		23EBCBE7EA979AAC81AF6348 /* SakuraCord Nightly.icon */ = {isa = PBXFileReference; lastKnownFileType = wrapper.icon; path = "SakuraCord Nightly.icon"; sourceTree = "<group>"; };
+		36FFC399A8F043D3DEAC1864 /* WidgetKit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = WidgetKit.framework; path = System/Library/Frameworks/WidgetKit.framework; sourceTree = SDKROOT; };
+		52BABA05C3D88AB8F7061043 /* SakuraCordPhone.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = SakuraCordPhone.entitlements; sourceTree = "<group>"; };
+		6E55E9AF18C4CCB4C74B15A2 /* SwiftUI.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = SwiftUI.framework; path = System/Library/Frameworks/SwiftUI.framework; sourceTree = SDKROOT; };
+		B0B1A668323286A58347C98A /* Stub.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Stub.swift; sourceTree = "<group>"; };
+		BDCFE367399353918C214155 /* Stub.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Stub.swift; sourceTree = "<group>"; };
+		CE1A960B8553A71929F2AA6D /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
+		E4DFBCEC3576AEB5EA93A817 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		E65587D8B29A614FC8282386 /* SakuraCordLiveActivities.appex */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = "wrapper.app-extension"; path = SakuraCordLiveActivities.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		F58AE5FC229127AD44EC1450 /* SakuraCordLiveActivities.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = SakuraCordLiveActivities.entitlements; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		774F2E78C456ACCB369E94A1 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				2DCDB057738F183A5EDA59D7 /* SakuraCordPad in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		868159724201963FE5A38D37 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				DDB4DB09FCFF277DD2DD717D /* SakuraCordLiveActivitiesWidget in Frameworks */,
+				5F17F081A1DC0AD6D60E62BE /* WidgetKit.framework in Frameworks */,
+				DA9C78D52D3D594EC01D5A12 /* SwiftUI.framework in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		2128E17DB74C4CC74D957D6F /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				E65587D8B29A614FC8282386 /* SakuraCordLiveActivities.appex */,
+				07C1F7E08FB8544599E9765B /* SakuraCordPhone.app */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		62C740BCCE4714B5BAA3B771 /* Packaging */ = {
+			isa = PBXGroup;
+			children = (
+				23EBCBE7EA979AAC81AF6348 /* SakuraCord Nightly.icon */,
+			);
+			name = Packaging;
+			path = ../App/Packaging;
+			sourceTree = "<group>";
+		};
+		6EEA7029A6313AA41F8696D1 = {
+			isa = PBXGroup;
+			children = (
+				BFD08D2BF9BE54CD14D5E758 /* LiveActivitiesWidget */,
+				7167ACD0C64CC9B7D4662765 /* Packages */,
+				62C740BCCE4714B5BAA3B771 /* Packaging */,
+				8F25A6CE5E335ABCB90782D8 /* PhoneApp */,
+				A1B074730A7E1DD9A879D426 /* Frameworks */,
+				2128E17DB74C4CC74D957D6F /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		7167ACD0C64CC9B7D4662765 /* Packages */ = {
+			isa = PBXGroup;
+			children = (
+				219AA57446A737490779F083 /* iOS */,
+			);
+			name = Packages;
+			sourceTree = "<group>";
+		};
+		8F25A6CE5E335ABCB90782D8 /* PhoneApp */ = {
+			isa = PBXGroup;
+			children = (
+				E4DFBCEC3576AEB5EA93A817 /* Assets.xcassets */,
+				52BABA05C3D88AB8F7061043 /* SakuraCordPhone.entitlements */,
+				B0B1A668323286A58347C98A /* Stub.swift */,
+			);
+			path = PhoneApp;
+			sourceTree = "<group>";
+		};
+		A1B074730A7E1DD9A879D426 /* Frameworks */ = {
+			isa = PBXGroup;
+			children = (
+				6E55E9AF18C4CCB4C74B15A2 /* SwiftUI.framework */,
+				36FFC399A8F043D3DEAC1864 /* WidgetKit.framework */,
+			);
+			name = Frameworks;
+			sourceTree = "<group>";
+		};
+		BFD08D2BF9BE54CD14D5E758 /* LiveActivitiesWidget */ = {
+			isa = PBXGroup;
+			children = (
+				CE1A960B8553A71929F2AA6D /* Info.plist */,
+				F58AE5FC229127AD44EC1450 /* SakuraCordLiveActivities.entitlements */,
+				BDCFE367399353918C214155 /* Stub.swift */,
+			);
+			path = LiveActivitiesWidget;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		8E1389A189D568E1A76FA0BC /* SakuraCordPhone */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 711068593A23A11A6DCE26FD /* Build configuration list for PBXNativeTarget "SakuraCordPhone" */;
+			buildPhases = (
+				419DDF97624563DA4321B176 /* Sources */,
+				63D9BC0D14FA104E951F9F59 /* Resources */,
+				774F2E78C456ACCB369E94A1 /* Frameworks */,
+				73ADC9BCAFC95E6DAFC7DC2A /* Embed Foundation Extensions */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				DB29B8B996FCEBD8E389D834 /* PBXTargetDependency */,
+			);
+			name = SakuraCordPhone;
+			packageProductDependencies = (
+				23F52345AABBD718B611CCDA /* SakuraCordPad */,
+			);
+			productName = SakuraCordPhone;
+			productReference = 07C1F7E08FB8544599E9765B /* SakuraCordPhone.app */;
+			productType = "com.apple.product-type.application";
+		};
+		BA35158617FD3A7F873437DE /* SakuraCordLiveActivities */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 2C31D96B6BA6E67889B6F1B1 /* Build configuration list for PBXNativeTarget "SakuraCordLiveActivities" */;
+			buildPhases = (
+				8EF0F6D006AE4216BBE8B388 /* Sources */,
+				868159724201963FE5A38D37 /* Frameworks */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = SakuraCordLiveActivities;
+			packageProductDependencies = (
+				373D6AE1544738E29AC36590 /* SakuraCordLiveActivitiesWidget */,
+			);
+			productName = SakuraCordLiveActivities;
+			productReference = E65587D8B29A614FC8282386 /* SakuraCordLiveActivities.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		D9C0F229A2E80400CF4E732A /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = YES;
+				LastUpgradeCheck = 1430;
+				TargetAttributes = {
+					8E1389A189D568E1A76FA0BC = {
+						DevelopmentTeam = "";
+					};
+					BA35158617FD3A7F873437DE = {
+						DevelopmentTeam = "";
+					};
+				};
+			};
+			buildConfigurationList = 23D4D893BF1F275C32F310F1 /* Build configuration list for PBXProject "SakuraCordPhone" */;
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				Base,
+				en,
+			);
+			mainGroup = 6EEA7029A6313AA41F8696D1;
+			minimizedProjectReferenceProxies = 1;
+			packageReferences = (
+				B498434555C737B6251BA91F /* XCLocalSwiftPackageReference "." */,
+			);
+			preferredProjectObjectVersion = 77;
+			productRefGroup = 2128E17DB74C4CC74D957D6F /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				8E1389A189D568E1A76FA0BC /* SakuraCordPhone */,
+				BA35158617FD3A7F873437DE /* SakuraCordLiveActivities */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		63D9BC0D14FA104E951F9F59 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				08DA3CD5E70DE23EAF6F0288 /* Assets.xcassets in Resources */,
+				2E28AF0BEEDD446957EC0708 /* SakuraCord Nightly.icon in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		419DDF97624563DA4321B176 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				A0050E261CEDCD7BFBFA7364 /* Stub.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		8EF0F6D006AE4216BBE8B388 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				EFBC37629CFCEBA1A205117E /* Stub.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		DB29B8B996FCEBD8E389D834 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = BA35158617FD3A7F873437DE /* SakuraCordLiveActivities */;
+			targetProxy = 7C66A14027F6955BE61A9051 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
+/* Begin XCBuildConfiguration section */
+		1B113A4B944CC8B47D7598CF /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				CURRENT_PROJECT_VERSION = 1;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				DEVELOPMENT_TEAM = "";
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"$(inherited)",
+					"DEBUG=1",
+				);
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 27.0;
+				MARKETING_VERSION = 1.0;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				MTL_FAST_MATH = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Debug;
+		};
+		2B04344CEAA8D8A8C20C1783 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = "SakuraCord Nightly";
+				CODE_SIGN_ENTITLEMENTS = PhoneApp/SakuraCordPhone.entitlements;
+				CODE_SIGN_IDENTITY = "iPhone Developer";
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = SakuraCord;
+				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
+				INFOPLIST_KEY_NSCameraUsageDescription = "SakuraCord uses the camera for video calls.";
+				INFOPLIST_KEY_NSMicrophoneUsageDescription = "SakuraCord uses the microphone for voice channels and calls.";
+				INFOPLIST_KEY_NSPhotoLibraryAddUsageDescription = "SakuraCord can save images you choose to your library.";
+				INFOPLIST_KEY_NSPhotoLibraryUsageDescription = "SakuraCord lets you attach photos to messages.";
+				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
+				INFOPLIST_KEY_UIRequiresFullScreen = NO;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations = UIInterfaceOrientationPortrait;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				OTHER_LDFLAGS = (
+					"-Xlinker",
+					"-u",
+					"-Xlinker",
+					_main,
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = dev.sakuracord.SakuraCordPad;
+				SDKROOT = iphoneos;
+				SWIFT_OBJC_INTEROP_MODE = objcxx;
+				SWIFT_VERSION = 6;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		79B3E7E0505590BE275E6F53 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = LiveActivitiesWidget/SakuraCordLiveActivities.entitlements;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = LiveActivitiesWidget/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = SakuraCord;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				OTHER_LDFLAGS = (
+					"-Xlinker",
+					"-u",
+					"-Xlinker",
+					_main,
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = dev.sakuracord.SakuraCordPad.LiveActivities;
+				SDKROOT = iphoneos;
+				SWIFT_VERSION = 6;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+		C343AC2DCBA30BFD291F1AA4 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = "SakuraCord Nightly";
+				CODE_SIGN_ENTITLEMENTS = PhoneApp/SakuraCordPhone.entitlements;
+				CODE_SIGN_IDENTITY = "iPhone Developer";
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = SakuraCord;
+				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
+				INFOPLIST_KEY_NSCameraUsageDescription = "SakuraCord uses the camera for video calls.";
+				INFOPLIST_KEY_NSMicrophoneUsageDescription = "SakuraCord uses the microphone for voice channels and calls.";
+				INFOPLIST_KEY_NSPhotoLibraryAddUsageDescription = "SakuraCord can save images you choose to your library.";
+				INFOPLIST_KEY_NSPhotoLibraryUsageDescription = "SakuraCord lets you attach photos to messages.";
+				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
+				INFOPLIST_KEY_UIRequiresFullScreen = NO;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations = UIInterfaceOrientationPortrait;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				OTHER_LDFLAGS = (
+					"-Xlinker",
+					"-u",
+					"-Xlinker",
+					_main,
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = dev.sakuracord.SakuraCordPad;
+				SDKROOT = iphoneos;
+				SWIFT_OBJC_INTEROP_MODE = objcxx;
+				SWIFT_VERSION = 6;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+		CEE8F6E08802F57382613842 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				CURRENT_PROJECT_VERSION = 1;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				DEVELOPMENT_TEAM = "";
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 27.0;
+				MARKETING_VERSION = 1.0;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				MTL_FAST_MATH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Release;
+		};
+		D0F88E2D599125A9076E2D23 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = LiveActivitiesWidget/SakuraCordLiveActivities.entitlements;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = LiveActivitiesWidget/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = SakuraCord;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				OTHER_LDFLAGS = (
+					"-Xlinker",
+					"-u",
+					"-Xlinker",
+					_main,
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = dev.sakuracord.SakuraCordPad.LiveActivities;
+				SDKROOT = iphoneos;
+				SWIFT_VERSION = 6;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		23D4D893BF1F275C32F310F1 /* Build configuration list for PBXProject "SakuraCordPhone" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				1B113A4B944CC8B47D7598CF /* Debug */,
+				CEE8F6E08802F57382613842 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		2C31D96B6BA6E67889B6F1B1 /* Build configuration list for PBXNativeTarget "SakuraCordLiveActivities" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				D0F88E2D599125A9076E2D23 /* Debug */,
+				79B3E7E0505590BE275E6F53 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		711068593A23A11A6DCE26FD /* Build configuration list for PBXNativeTarget "SakuraCordPhone" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				2B04344CEAA8D8A8C20C1783 /* Debug */,
+				C343AC2DCBA30BFD291F1AA4 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+/* End XCConfigurationList section */
+
+/* Begin XCLocalSwiftPackageReference section */
+		B498434555C737B6251BA91F /* XCLocalSwiftPackageReference "." */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = .;
+		};
+/* End XCLocalSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		23F52345AABBD718B611CCDA /* SakuraCordPad */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = SakuraCordPad;
+		};
+		373D6AE1544738E29AC36590 /* SakuraCordLiveActivitiesWidget */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = SakuraCordLiveActivitiesWidget;
+		};
+/* End XCSwiftPackageProductDependency section */
+	};
+	rootObject = D9C0F229A2E80400CF4E732A /* Project object */;
+}
