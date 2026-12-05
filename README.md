@@ -33,8 +33,8 @@
 
 ## A Discord client that belongs on iOS
 
-SakuraCord preserves the visual language and familiar rhythm of Discord, then
-reimagines the experience through Liquid Glass and native macOS design instead
+SakuraCord preserves the visual language and feeling of Discord, then
+reimagines the experience through Liquid Glass and native iOS design instead
 of wrapping the web app in an Electron runtime.
 
 The result keeps Discord's familiarity while looking and behaving like a native
@@ -44,7 +44,7 @@ Mac app.
   <tr>
     <td width="50%" valign="top">
       <h3>🌸 Native by design</h3>
-      SwiftUI surfaces, real iOS windows, menus, shortcuts, settings, and
+      SwiftUI surfaces, real iOS menus, shortcuts, settings, and
       Liquid Glass presentation.
     </td>
     <td width="50%" valign="top">
