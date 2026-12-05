@@ -9,9 +9,16 @@ final class PadAnimatedEmojiOverlay {
     private var canvases: [Int: AnimatedImageCanvas] = [:]
     private var decoded: [String: DecodedAnimatedImage] = [:]
     private var loading: Set<String> = []
+    private var editObserver: (any NSObjectProtocol)?
     private static let clear = UIGraphicsImageRenderer(size: CGSize(width: 1, height: 1)).image { _ in }
 
     func sync(in textView: NSTextView) {
+        // Typing and inserting change the storage without a layout pass of the view itself.
+        if editObserver == nil {
+            editObserver = NotificationCenter.default.addObserver(forName: NSTextStorage.didProcessEditingNotification, object: textView.textStorage, queue: .main) { [weak self, weak textView] _ in
+                Task { @MainActor in if let self, let textView { self.sync(in: textView) } }
+            }
+        }
         let storage = textView.textStorage
         let layoutManager = textView.layoutManager
         var live: Set<Int> = []
@@ -20,17 +27,10 @@ final class PadAnimatedEmojiOverlay {
                   let attachment = storage.attribute(.attachment, at: range.location, effectiveRange: nil) as? NSTextAttachment
             else { return }
             guard let image = decoded[token] else { load(token, in: textView); return }
-            let glyph = layoutManager.glyphIndexForCharacter(at: range.location)
-            let line = layoutManager.lineFragmentRect(forGlyphAt: glyph, effectiveRange: nil)
-            let baseline = layoutManager.location(forGlyphAt: glyph)
-            let size = attachment.bounds.size
+            let glyphs = layoutManager.glyphRange(forCharacterRange: range, actualCharacterRange: nil)
+            let box = layoutManager.boundingRect(forGlyphRange: glyphs, in: textView.textContainer)
             let canvas = canvases[range.location] ?? makeCanvas(at: range.location, in: textView)
-            canvas.frame = CGRect(
-                x: line.minX + baseline.x + textView.textContainerInset.left,
-                y: line.minY + baseline.y - attachment.bounds.origin.y - size.height + textView.textContainerInset.top,
-                width: size.width,
-                height: size.height
-            )
+            canvas.frame = box.offsetBy(dx: textView.textContainerInset.left, dy: textView.textContainerInset.top)
             canvas.display(image, animates: true, isLooping: true)
             live.insert(range.location)
             if attachment.image !== Self.clear {

@@ -120,7 +120,9 @@ struct ActivityPriorityResolverTests {
 
     @Test func disabledServerOrMasterSwitchShowsNoEvents() {
         let events = [event("e", guild: "a", inMinutes: 10)]
-        #expect(resolve(settings(enabled: []), ongoing: nil, incoming: nil, events: events).isEmpty)
+        var serverOff = settings()
+        serverOff.servers["a"] = ServerEventPrefs(enabled: false)
+        #expect(resolve(serverOff, ongoing: nil, incoming: nil, events: events).isEmpty)
         var off = settings()
         off.scheduledEventsEnabled = false
         #expect(resolve(off, ongoing: nil, incoming: nil, events: events).isEmpty)

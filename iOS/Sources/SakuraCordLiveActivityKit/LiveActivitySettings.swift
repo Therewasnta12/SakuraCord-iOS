@@ -33,15 +33,15 @@ public struct LiveActivitySettings: Codable, Equatable, Sendable {
         servers = try values.decode([String: ServerEventPrefs].self, forKey: .servers)
     }
 
-    /// A server nobody has turned on shows no events.
+    /// Every server's events show until the server is turned off.
     public func prefs(for guildID: String) -> ServerEventPrefs { servers[guildID] ?? ServerEventPrefs() }
 }
 
 public struct ServerEventPrefs: Codable, Equatable, Sendable {
-    public var enabled = false
+    public var enabled = true
     public var leadTime = LeadTime.thirtyMinutes
 
-    public init(enabled: Bool = false, leadTime: LeadTime = .thirtyMinutes) {
+    public init(enabled: Bool = true, leadTime: LeadTime = .thirtyMinutes) {
         self.enabled = enabled
         self.leadTime = leadTime
     }

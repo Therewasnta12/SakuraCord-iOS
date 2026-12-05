@@ -16,13 +16,11 @@ struct OngoingCallActivity: Widget {
                         Text(context.attributes.channelName).font(.headline).lineLimit(1)
                     }
                     Spacer()
-                    CallTimer(startedAt: context.attributes.startedAt).font(.title3)
+                    CallTimer(startedAt: context.attributes.startedAt).font(.title3).foregroundStyle(.green)
                 }
-                HStack {
-                    AvatarStack(state: context.state, size: 28)
-                    Spacer()
-                    CallControls(state: context.state)
-                }
+                AvatarStack(state: context.state, size: 32)
+                // On its own row, so five buttons keep their full width instead of sharing it with the avatars.
+                CallControls(state: context.state)
             }
             .padding()
             .sakuraActivityStyle()
