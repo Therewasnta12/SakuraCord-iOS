@@ -29,9 +29,6 @@
 > It is a very early build, so expect UI issues.
 > To compile it yourself, see [Build from source](#build-from-source). The rest of this page describes [upstream SakuraCord](https://github.com/SakuraCordApp/SakuraCord) for macOS.
 
-> [!WARNING]
-> This is my first ever iOS related project, I don't even own a mac therefore I had to build/compile this with xtool, support would be appreciated.
-> I did this in my free time therefore this won't be as maintained as the mac build, pull requests would be appreciated.
 ---
 
 ## A Discord client that belongs on iOS
