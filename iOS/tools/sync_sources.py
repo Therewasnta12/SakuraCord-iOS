@@ -1508,7 +1508,7 @@ FILE_RULES = {
          lambda m: m.group(1) + m.group(2) + "textView.textDropDelegate = PadComposerDrops.refusing\n"),
         # UIKit returns focus to the composer when a menu closes, even with a modal open over it.
         (re.compile(r"(final class ComposerNSTextView: ComposerFocusReportingTextView [{]\n)"),
-         r"\g<1>    override var canBecomeFirstResponder: Bool {\n        WindowModalCoordinator.allowsInput(for: self) && super.canBecomeFirstResponder\n    }\n\n"),
+         r"\g<1>    override var canBecomeFirstResponder: Bool {\n        WindowModalCoordinator.allowsInput(for: self) && super.canBecomeFirstResponder\n    }\n\n    private let padAnimatedEmoji = PadAnimatedEmojiOverlay()\n\n    override func layoutSubviews() {\n        super.layoutSubviews()\n        padAnimatedEmoji.sync(in: self)\n    }\n\n"),
         (re.compile(r"layoutManager[.]usedRect\(for: textContainer\)[.]maxY"), "textView.ak_fittingTextHeight(width: proposedWidth)"),
         (re.compile(r"guard let textView = responder as[?] NSTextView else [{] return false [}]"),
          "guard let textView = responder as? NSTextView else { return responder is UITextField }"),
