@@ -25,9 +25,9 @@
 </div>
 
 > [!IMPORTANT]
-> This is a port of SakuraCord to iOS (iPhone and iPad), touch-first on iPhone and mouse-and-keyboard friendly on iPad.
->  in Addition, I would also like to mention this is a really early build!!! expect a ton of UI issues.
-> Build it with `iOS/build.sh` ([instructions](docs/DEVELOPMENT.md#ipados-app)). The rest of this page describes [upstream SakuraCord](https://github.com/SakuraCordApp/SakuraCord) for macOS.
+> This is a port of SakuraCord to iOS. It is touch-first on iPhone and works with a mouse and keyboard on iPad.
+> It is a very early build, so expect UI issues.
+> To compile it yourself, see [Build from source](#build-from-source). The rest of this page describes [upstream SakuraCord](https://github.com/SakuraCordApp/SakuraCord) for macOS.
 
 > [!WARNING]
 > This is my first ever iOS related project, I don't even own a mac therefore I had to build/compile this with xtool, support would be appreciated.
