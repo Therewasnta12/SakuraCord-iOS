@@ -1,0 +1,81 @@
+name: Build iOS App for Both Branches
+
+on:
+  # Allows you to run this workflow manually from the Actions tab
+  workflow_dispatch:
+
+jobs:
+  build:
+    name: Build ${{ matrix.branch }} branch
+    # Use the Xcode 27 runner image for iOS 27 support[reference:0]
+    runs-on: xcode-27
+    strategy:
+      fail-fast: false
+      matrix:
+        # Define the two branches to build[reference:1]
+        branch: [main, rust]
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ matrix.branch }}
+
+      - name: Show Xcode version
+        run: xcodebuild -version
+
+      - name: Resolve Swift Package Dependencies
+        run: |
+          # If your project uses an Xcode project/workspace, use:
+          # xcodebuild -resolvePackageDependencies -workspace <YourApp.xcworkspace> -scheme <YourScheme>
+          # If it's a pure Swift Package, use:
+          swift package resolve
+
+      - name: Archive the App (Unsigned)
+        run: |
+          # Replace <YourApp.xcworkspace> and <YourScheme> with your actual values.
+          # The CODE_SIGNING_ALLOWED=NO flags create an unsigned archive, which is
+          # useful if you don't have signing certificates configured on the runner.
+          xcodebuild clean archive \
+            -workspace <YourApp.xcworkspace> \
+            -scheme <YourScheme> \
+            -configuration Release \
+            -destination 'generic/platform=iOS' \
+            -archivePath ./build/${{ matrix.branch }}.xcarchive \
+            CODE_SIGN_IDENTITY="" \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGNING_ALLOWED=NO
+
+      - name: Export IPA
+        run: |
+          # Create a minimal ExportOptions.plist for an unsigned IPA.
+          cat > ExportOptions.plist <<EOF
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0">
+          <dict>
+              <key>method</key>
+              <string>development</string>
+              <key>signingStyle</key>
+              <string>manual</string>
+              <key>stripSwiftSymbols</key>
+              <true/>
+              <key>compileBitcode</key>
+              <false/>
+          </dict>
+          </plist>
+          EOF
+
+          # Export the archive to an IPA[reference:3]
+          xcodebuild -exportArchive \
+            -archivePath ./build/${{ matrix.branch }}.xcarchive \
+            -exportOptionsPlist ExportOptions.plist \
+            -exportPath ./build/${{ matrix.branch }}-ipa
+
+      - name: Upload IPA Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ipa-${{ matrix.branch }}
+          # The IPA file is typically located in the export path.
+          path: ./build/${{ matrix.branch }}-ipa/*.ipa
+          if-no-files-found: error
