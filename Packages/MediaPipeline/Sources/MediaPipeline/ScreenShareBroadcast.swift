@@ -434,8 +434,8 @@ public final class ScreenShareCaptureEngine: NSObject, @unchecked Sendable {
             channel.close()
             return
         }
-        let result = lock.withLock { () -> (accepted: Bool, first: Bool, listener: NWListener?) in
-            guard !isStopped, self.channel == nil || self.channel === channel else { return (false, false, nil) }
+        let result = lock.withLock { () -> (first: Bool, listener: NWListener?)? in
+            guard !isStopped, self.channel == nil || self.channel === channel else { return nil }
             let first = self.channel == nil
             self.channel = channel
             let source = CGSize(width: hello.width, height: hello.height)
@@ -444,9 +444,9 @@ public final class ScreenShareCaptureEngine: NSObject, @unchecked Sendable {
             if isEncoding { generation &+= 1 }
             let current = first ? listener : nil
             if first { listener = nil }
-            return (true, first, current)
+            return (first, current)
         }
-        guard result.accepted else {
+        guard let result else {
             channel.close()
             return
         }

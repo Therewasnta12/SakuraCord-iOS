@@ -614,7 +614,7 @@ extension DiscordRESTProvider {
         admitCachedPrivateRecipientUsersToMessageSearch()
         // After the lazy channels above, whose recipients these may describe.
         let sharedServerPresenceChanged = supplemental.mergedPresences.guilds.joined()
-            .reduce(false) { cacheSharedServerPresence($1) || $0 }
+            .map { cacheSharedServerPresence($0) }.contains(true)
         for presence in supplemental.mergedPresences.friends {
             cachePrivatePresence(presence)
         }
