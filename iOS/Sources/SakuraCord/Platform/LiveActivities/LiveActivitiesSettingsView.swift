@@ -23,6 +23,12 @@ struct LiveActivitiesSettingsView: View {
                 }
             }
 
+            Section {
+                Toggle("Live Activities", isOn: $store.settings.liveActivitiesEnabled)
+            } footer: {
+                Text("Shows calls and scheduled server events on the Lock Screen and in the Dynamic Island.")
+            }
+
             Section("Calls") {
                 Toggle(isOn: $store.settings.ongoingCallEnabled) {
                     Text("Ongoing call")
@@ -33,6 +39,7 @@ struct LiveActivitiesSettingsView: View {
                     Text("Shows who is calling with Accept and Decline.")
                 }
             }
+            .disabled(!store.settings.liveActivitiesEnabled)
 
             Section {
                 NavigationLink {
@@ -43,6 +50,7 @@ struct LiveActivitiesSettingsView: View {
             } footer: {
                 Text("Calls always come first. Choose which servers' events show and in what order.")
             }
+            .disabled(!store.settings.liveActivitiesEnabled)
         }
         .tint(PadAccent.vivid)
         .task {
