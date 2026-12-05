@@ -457,7 +457,7 @@ public actor DiscordRESTProvider: PendingCredentialChatProvider {
         accountID = handle.accountID
         restSession = resolvedSession
         restSessionConfiguration = session == nil ? defaultRESTConfiguration : nil
-        gatewayTransport = URLSessionGatewayTransport(session: gatewaySession)
+        gatewayTransport = session == nil ? RustGatewayTransport() : URLSessionGatewayTransport(session: gatewaySession)
         gatewayCodec = ETFGatewayCodec()
         gatewayEncoding = DiscordProductionBaseline.current.desktopGatewayEncoding
         gatewayCompression = .zstdStream
@@ -493,7 +493,7 @@ public actor DiscordRESTProvider: PendingCredentialChatProvider {
         accountID = nil
         restSession = resolvedSession
         restSessionConfiguration = session == nil ? defaultRESTConfiguration : nil
-        gatewayTransport = URLSessionGatewayTransport(session: gatewaySession)
+        gatewayTransport = session == nil ? RustGatewayTransport() : URLSessionGatewayTransport(session: gatewaySession)
         gatewayCodec = ETFGatewayCodec()
         gatewayEncoding = DiscordProductionBaseline.current.desktopGatewayEncoding
         gatewayCompression = .zstdStream

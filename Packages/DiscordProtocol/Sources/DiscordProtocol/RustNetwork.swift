@@ -1,0 +1,145 @@
+import CGatewayReceiver
+import Foundation
+
+/// Runs a blocking Rust call off the cooperative pool. With `cancellable`, cancelling the task returns at
+/// once and the call's result is dropped; a WebSocket read must not be dropped that way or it would swallow a message.
+private final class Completion<T: Sendable>: @unchecked Sendable {
+    private let lock = NSLock()
+    private var continuation: CheckedContinuation<T, any Error>?
+    private var isDone = false
+    private var isCancelled = false
+
+    func install(_ continuation: CheckedContinuation<T, any Error>) {
+        lock.lock()
+        defer { lock.unlock() }
+        if isCancelled {
+            isDone = true
+            continuation.resume(throwing: CancellationError())
+        } else {
+            self.continuation = continuation
+        }
+    }
+
+    func finish(_ result: Result<T, any Error>) {
+        lock.lock()
+        let pending = isDone ? nil : continuation
+        isDone = true
+        lock.unlock()
+        pending?.resume(with: result)
+    }
+
+    func cancel() {
+        lock.lock()
+        isCancelled = true
+        let pending = isDone ? nil : continuation
+        isDone = true
+        lock.unlock()
+        pending?.resume(throwing: CancellationError())
+    }
+}
+
+enum RustBlocking {
+    static func run<T: Sendable>(cancellable: Bool = false, _ work: @escaping @Sendable () throws -> T) async throws -> T {
+        let completion = Completion<T>()
+        let body: @Sendable () async throws -> T = {
+            try await withCheckedThrowingContinuation { continuation in
+                completion.install(continuation)
+                DispatchQueue.global(qos: .userInitiated).async { completion.finish(Result { try work() }) }
+            }
+        }
+        guard cancellable else { return try await body() }
+        return try await withTaskCancellationHandler(operation: body, onCancel: { completion.cancel() })
+    }
+}
+
+/// The Gateway WebSocket, in Rust (`rust/gateway_receiver/src/net.rs`).
+struct RustGatewayTransport: GatewayTransport {
+    func connect(to url: URL, maximumMessageSize: Int) async throws -> any GatewaySocket {
+        let address = url.absoluteString
+        return try await RustBlocking.run {
+            var handle: OpaquePointer?
+            guard gw_ws_connect(address, maximumMessageSize, &handle) == 0, let handle else {
+                throw URLError(.cannotConnectToHost)
+            }
+            return RustGatewaySocket(handle: handle)
+        }
+    }
+}
+
+private final class RustGatewaySocket: GatewaySocket, @unchecked Sendable {
+    private let handle: OpaquePointer
+
+    init(handle: OpaquePointer) { self.handle = handle }
+
+    deinit { gw_ws_free(handle) }
+
+    func receive() async throws -> GatewaySocketMessage {
+        try await RustBlocking.run {
+            var kind: Int32 = 0
+            var out: UnsafeMutablePointer<UInt8>?
+            var count = 0
+            guard gw_ws_receive(self.handle, &kind, &out, &count) == 0, let out else {
+                throw URLError(.networkConnectionLost)
+            }
+            defer { gw_free(out, count) }
+            let data = Data(bytes: out, count: count)
+            return kind == 0 ? .text(String(decoding: data, as: UTF8.self)) : .data(data)
+        }
+    }
+
+    func send(_ data: Data) async throws {
+        try await RustBlocking.run {
+            let status = data.withUnsafeBytes { gw_ws_send(self.handle, $0.bindMemory(to: UInt8.self).baseAddress ?? UnsafePointer(bitPattern: 1), $0.count) }
+            guard status == 0 else { throw URLError(.networkConnectionLost) }
+        }
+    }
+
+    func close(code: Int) async {
+        _ = try? await RustBlocking.run { gw_ws_close(self.handle, Int32(code)) }
+    }
+
+    func closeCode() async -> Int? {
+        let code = gw_ws_close_code(handle)
+        return code < 0 ? nil : Int(code)
+    }
+}
+
+/// The REST client, in Rust. Uploads and injected sessions stay on `URLSession`.
+enum RustHTTPClient {
+    static func data(for request: URLRequest) async throws -> (Data, HTTPURLResponse) {
+        guard let url = request.url, let method = request.httpMethod else { throw URLError(.badURL) }
+        let headers = (request.allHTTPHeaderFields ?? [:]).map { "\($0.key): \($0.value)" }.joined(separator: "\n")
+        let body = request.httpBody ?? Data()
+        let timeout = UInt32(max(1, request.timeoutInterval) * 1000)
+        let reply = try await RustBlocking.run(cancellable: true) { () -> Data in
+            var out: UnsafeMutablePointer<UInt8>?
+            var count = 0
+            let status = body.withUnsafeBytes {
+                gw_http_request(method, url.absoluteString, headers, $0.bindMemory(to: UInt8.self).baseAddress ?? UnsafePointer(bitPattern: 1), $0.count, timeout, &out, &count)
+            }
+            switch status {
+            case 0: break
+            case 1: throw URLError(.badURL)
+            case 2: throw URLError(.timedOut)
+            default: throw URLError(.networkConnectionLost)
+            }
+            guard let out else { throw URLError(.badServerResponse) }
+            defer { gw_free(out, count) }
+            return Data(bytes: out, count: count)
+        }
+        let bytes = [UInt8](reply)
+        let status = Int(bytes[0]) | Int(bytes[1]) << 8
+        let headerLength = Int(bytes[2]) | Int(bytes[3]) << 8 | Int(bytes[4]) << 16 | Int(bytes[5]) << 24
+        var fields: [String: String] = [:]
+        for line in String(decoding: bytes[6 ..< 6 + headerLength], as: UTF8.self).split(separator: "\n") {
+            guard let colon = line.firstIndex(of: ":") else { continue }
+            let name = String(line[..<colon])
+            let value = line[line.index(after: colon)...].trimmingCharacters(in: .whitespaces)
+            fields[name] = fields[name].map { "\($0), \(value)" } ?? value
+        }
+        guard let response = HTTPURLResponse(url: url, statusCode: status, httpVersion: "HTTP/1.1", headerFields: fields) else {
+            throw URLError(.badServerResponse)
+        }
+        return (Data(bytes[(6 + headerLength)...]), response)
+    }
+}

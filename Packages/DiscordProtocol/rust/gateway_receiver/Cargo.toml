@@ -10,6 +10,10 @@ crate-type = ["staticlib"]
 serde_json = "1"
 flate2 = { version = "1", default-features = false, features = ["rust_backend"] }
 zstd = { version = "0.13", default-features = false }
+tungstenite = { version = "0.26", default-features = false, features = ["handshake"] }
+rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }
+webpki-roots = "0.26"
+ureq = { version = "3", default-features = false, features = ["rustls", "gzip"] }
 
 [profile.release]
 opt-level = 3

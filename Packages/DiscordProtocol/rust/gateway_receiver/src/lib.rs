@@ -6,6 +6,7 @@
 //!   0 null | 1 false | 2 true | 3 f64 (8 bytes) | 4 string: u32 len + UTF-8
 //!   5 array: u32 count + values | 6 object: u32 count + (u32 key len + UTF-8 key + value)*
 
+mod net;
 mod stream;
 
 use serde_json::Value;
@@ -71,6 +72,118 @@ pub unsafe extern "C" fn gw_parse(data: *const u8, len: usize, out: *mut *mut u8
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn gw_free(ptr: *mut u8, len: usize) {
     drop(unsafe { Vec::from_raw_parts(ptr, len, len) });
+}
+
+fn release(buffer: Vec<u8>, out: *mut *mut u8, out_len: *mut usize) {
+    let mut buffer = std::mem::ManuallyDrop::new(buffer.into_boxed_slice().into_vec());
+    unsafe {
+        *out = buffer.as_mut_ptr();
+        *out_len = buffer.len();
+    }
+}
+
+pub struct GwSocket(net::Socket);
+
+/// # Safety
+/// `url` is a NUL-terminated string; `out` is valid for writes.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn gw_ws_connect(url: *const std::ffi::c_char, max_message: usize, out: *mut *mut GwSocket) -> i32 {
+    let Ok(url) = unsafe { std::ffi::CStr::from_ptr(url) }.to_str() else { return 1 };
+    match net::Socket::connect(url, max_message) {
+        Some(socket) => {
+            unsafe { *out = Box::into_raw(Box::new(GwSocket(socket))) };
+            0
+        }
+        None => 1,
+    }
+}
+
+/// Blocks for the next data message. Returns 0 with `*kind` 0 (text) or 1 (binary), 1 once closed, 2 on failure.
+///
+/// # Safety
+/// `socket` is live; `kind`, `out` and `out_len` are valid for writes.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn gw_ws_receive(socket: *mut GwSocket, kind: *mut i32, out: *mut *mut u8, out_len: *mut usize) -> i32 {
+    match unsafe { &(*socket).0 }.receive() {
+        net::Received::Text(bytes) => {
+            unsafe { *kind = 0 };
+            release(bytes, out, out_len);
+            0
+        }
+        net::Received::Binary(bytes) => {
+            unsafe { *kind = 1 };
+            release(bytes, out, out_len);
+            0
+        }
+        net::Received::Closed => 1,
+        net::Received::Failed => 2,
+    }
+}
+
+/// # Safety
+/// `socket` is live; `data` has `len` readable bytes.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn gw_ws_send(socket: *mut GwSocket, data: *const u8, len: usize) -> i32 {
+    let bytes = unsafe { std::slice::from_raw_parts(data, len) };
+    if unsafe { &(*socket).0 }.send(bytes) { 0 } else { 1 }
+}
+
+/// # Safety
+/// `socket` is live.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn gw_ws_close(socket: *mut GwSocket, code: i32) {
+    unsafe { &(*socket).0 }.close(code as u16);
+}
+
+/// # Safety
+/// `socket` is live.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn gw_ws_close_code(socket: *mut GwSocket) -> i32 {
+    unsafe { &(*socket).0 }.close_code()
+}
+
+/// # Safety
+/// `socket` came from `gw_ws_connect` and is not used afterwards.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn gw_ws_free(socket: *mut GwSocket) {
+    if !socket.is_null() {
+        drop(unsafe { Box::from_raw(socket) });
+    }
+}
+
+/// Performs one HTTPS request. On success `*out` holds a u16 status, a u32 header length, the `Name: value`
+/// header lines, then the body. Returns 1 for an invalid request, 2 on timeout, 3 on a connection failure.
+///
+/// # Safety
+/// The strings are NUL-terminated; `body` has `body_len` readable bytes; `out` and `out_len` are valid for writes.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn gw_http_request(
+    method: *const std::ffi::c_char,
+    url: *const std::ffi::c_char,
+    headers: *const std::ffi::c_char,
+    body: *const u8,
+    body_len: usize,
+    timeout_ms: u32,
+    out: *mut *mut u8,
+    out_len: *mut usize,
+) -> i32 {
+    let text = |p: *const std::ffi::c_char| unsafe { std::ffi::CStr::from_ptr(p) }.to_str().ok();
+    let (Some(method), Some(url), Some(headers)) = (text(method), text(url), text(headers)) else { return 1 };
+    let body = unsafe { std::slice::from_raw_parts(body, body_len) };
+    match net::http(method, url, headers, body, std::time::Duration::from_millis(timeout_ms as u64)) {
+        Ok(response) => {
+            let mut buffer = Vec::with_capacity(6 + response.headers.len() + response.body.len());
+            buffer.extend_from_slice(&response.status.to_le_bytes());
+            put_len(&mut buffer, response.headers.len());
+            buffer.extend_from_slice(response.headers.as_bytes());
+            buffer.extend_from_slice(&response.body);
+            release(buffer, out, out_len);
+            0
+        }
+        Err(net::HttpFailure::Invalid) => 1,
+        Err(net::HttpFailure::TimedOut) => 2,
+        Err(net::HttpFailure::Connection) => 3,
+    }
 }
 
 pub struct GwDecoder(StreamDecoder);
@@ -184,6 +297,25 @@ mod tests {
         let joined: Vec<u8> = frames.concat();
         let payloads = decoder.append(&joined).ok().unwrap();
         assert_eq!(payloads, vec![br#"{"op":10}"#.to_vec(), br#"{"op":11}"#.to_vec()]);
+    }
+
+    /// Live checks against Discord's public, unauthenticated endpoints: `cargo test -- --ignored`.
+    #[test]
+    #[ignore]
+    fn http_gets_the_public_gateway_url() {
+        let r = net::http("GET", "https://discord.com/api/v10/gateway", "User-Agent: sakuracord-test", &[], std::time::Duration::from_secs(20)).ok().unwrap();
+        assert_eq!(r.status, 200);
+        assert!(String::from_utf8_lossy(&r.body).contains("wss://gateway.discord.gg"));
+    }
+
+    #[test]
+    #[ignore]
+    fn websocket_receives_hello() {
+        let socket = net::Socket::connect("wss://gateway.discord.gg/?v=10&encoding=json", 1 << 20).expect("connects");
+        let net::Received::Text(hello) = socket.receive() else { panic!("expected text") };
+        assert!(String::from_utf8_lossy(&hello).contains("\"op\":10"));
+        socket.close(1000);
+        assert_eq!(socket.close_code(), 1000);
     }
 
     #[test]

@@ -569,10 +569,15 @@ extension DiscordRESTProvider {
                         attempt: prepared.attempt,
                         generation: prepared.sessionGeneration
                     ) : nil
-                (data, rawResponse) = try await prepared.session.data(
-                    for: prepared.request,
-                    delegate: metricsDelegate
-                )
+                // The production session is the Rust client; an injected session or one with stub protocols (tests) keeps URLSession.
+                if let configuration = restSessionConfiguration, configuration.protocolClasses?.isEmpty ?? true {
+                    (data, rawResponse) = try await RustHTTPClient.data(for: prepared.request)
+                } else {
+                    (data, rawResponse) = try await prepared.session.data(
+                        for: prepared.request,
+                        delegate: metricsDelegate
+                    )
+                }
             } catch {
                 finishRateLimitReservation(prepared.reservation)
                 apiDiagnostics.recordHTTPFailure(
