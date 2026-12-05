@@ -147,13 +147,18 @@ FILE_RULES = {
         (re.compile(r"(StableReactionPickerPresenter[(]\n\s+isPresented: )([$]showSoundboard)(,)"),
          lambda m: m.group(1) + "padPopoverBinding(" + m.group(2) + ")" + m.group(3)),
         (re.compile(r"(                    SoundboardPickerView[(]model: model[)]\n\s+[}]\n(\s+)[.]frame[(]maxWidth: [.]infinity, maxHeight: [.]infinity[)]\n)"),
-         lambda m: m.group(1) + m.group(2) + ".sheet(isPresented: padSheetBinding($showSoundboard)) { SoundboardPickerView(model: model).presentationDetents([.medium, .large]) }\n"),
+         lambda m: m.group(1) + m.group(2) + ".sheet(isPresented: padSheetBinding($showSoundboard)) { SoundboardPickerView(model: model).presentationDetents([.medium, .belowBar]) }\n"),
         # A phone is too narrow for the whole dock, so the last fallback scrolls instead of running off the screen.
         (re.compile(r"(                controlRow[(]showsTitles: false[)]\n                    [.]fixedSize[(]horizontal: true, vertical: false[)]\n)"),
          lambda m: m.group(1).replace("                controlRow(showsTitles: false)\n                    .fixedSize(horizontal: true, vertical: false)\n",
              "                controlRow(showsTitles: false)\n                    .fixedSize(horizontal: true, vertical: false)\n                ScrollView(.horizontal) { controlRow(showsTitles: false).padding(.horizontal, InterfaceScale.metric(12)) }\n                    .scrollIndicators(.hidden)\n                    .defaultScrollAnchor(.trailing)\n")),
     ],
     "AppModelProfiles.swift": [
+        # Member lists open the phone's bottom card too, not the inspector beside the list.
+        (re.compile(r"(    func selectMember[(]_ member: Member[)] [{]\n)"),
+         lambda m: m.group(1) + "        if UIDevice.current.userInterfaceIdiom == .phone {\n            PadLayout.forModel(self).profileRequestID = presentProfile(for: member, in: selectedGuildID, destination: .contextual)\n            return\n        }\n"),
+        (re.compile(r"(    func showInspectorProfile[(]for user: User[)] [{]\n)"),
+         lambda m: m.group(1) + "        if UIDevice.current.userInterfaceIdiom == .phone {\n            PadLayout.forModel(self).profileRequestID = showProfile(for: user)\n            return\n        }\n"),
         # The phone has one profile surface, the bottom card; the floating expanded profile does not suit it.
         (re.compile(r"(    func expandProfile[(]_ presentation: ProfilePresentationState[)] [{]\n)"),
          lambda m: m.group(1) + "        if UIDevice.current.userInterfaceIdiom == .phone {\n            PadLayout.forModel(self).profileRequestID = showProfile(for: presentation.member.user)\n            return\n        }\n"),
@@ -292,7 +297,7 @@ FILE_RULES = {
         (re.compile(r"( *)StableReactionPickerPresenter\(\n( *)isPresented: [$]showEmojiPicker,"),
          lambda m: m.group(1) + "StableReactionPickerPresenter(\n" + m.group(2) + "isPresented: UIDevice.current.userInterfaceIdiom == .phone ? .constant(false) : $showEmojiPicker,"),
         (re.compile(r"( *)(composerMediaPicker\n)( *)[}]\n( *)[.]frame\(width: accessoryButtonSize, height: accessoryButtonSize\)\n"),
-         lambda m: m.group(0) + m.group(4) + ".sheet(isPresented: UIDevice.current.userInterfaceIdiom == .phone ? $showEmojiPicker : .constant(false)) {\n" + m.group(4) + "    composerMediaPicker\n" + m.group(4) + "        .presentationDetents([.medium, .large])\n" + m.group(4) + "        .presentationDragIndicator(.visible)\n" + m.group(4) + "        .presentationBackground { ZStack { SakuraCordThemeBackground(); Rectangle().fill(.clear).glassEffect(.clear, in: .rect) }.ignoresSafeArea() }\n" + m.group(4) + "}\n"),
+         lambda m: m.group(0) + m.group(4) + ".sheet(isPresented: UIDevice.current.userInterfaceIdiom == .phone ? $showEmojiPicker : .constant(false)) {\n" + m.group(4) + "    composerMediaPicker\n" + m.group(4) + "        .presentationDetents([.medium, .belowBar])\n" + m.group(4) + "        .presentationDragIndicator(.visible)\n" + m.group(4) + "        .presentationBackground { ZStack { SakuraCordThemeBackground(); Rectangle().fill(.clear).glassEffect(.clear, in: .rect) }.ignoresSafeArea() }\n" + m.group(4) + "}\n"),
     ],
     "NativeTimelineCanvasInteractions.swift": [
         # A phone opens a video in the viewer, as it does an image, instead of playing it in the timeline.
@@ -1284,6 +1289,9 @@ FILE_RULES = {
          "static var columns: Int { max(2, min(3, Int((ChatChromeMetrics.emojiPickerWidth - 70) / 148))) }"),
     ],
     "ChannelSidebarView.swift": [
+        # The card must keep its profile until it has slid away, or it collapses the moment it starts closing.
+        (re.compile(r"(            guard !isPresented, let profileRequestID else [{] return [}]\n)            model[.]dismissContextualProfile[(]requestID: profileRequestID[)]\n            self[.]profileRequestID = nil\n"),
+         lambda m: m.group(1) + "            Task {\n                try? await Task.sleep(for: .milliseconds(450))\n                guard !isYouPopoverPresented, self.profileRequestID == profileRequestID else { return }\n                model.dismissContextualProfile(requestID: profileRequestID)\n                self.profileRequestID = nil\n            }\n"),
         # The drawer covers the call's channel, so opening it from the voice panel also slides the drawer away.
         (re.compile(r"(                        voiceModel[.]navigate[(]to: channelID[)]\n)"),
          lambda m: m.group(1) + "                        withAnimation(.spring(duration: 0.35, bounce: 0.12)) { PadLayout.forModel(voiceModel).drawerIsOpen = false }\n"),
@@ -1332,7 +1340,7 @@ FILE_RULES = {
         (re.compile(r"(measuredFooterHeight: floatingFooterHeight\n *\))"), lambda m: m.group(1) + " + (UIDevice.current.userInterfaceIdiom == .phone ? 12 : 0)"),
         (re.compile(r'"Accept this request to reply[.]"'), 'UIDevice.current.userInterfaceIdiom == .phone ? "Accept to reply." : "Accept this request to reply."'),
         (re.compile(r"(            [}] else [{]\n                composerSlot\n            [}]\n        [}])(\n    [}]\n\n    private var composerSlot)"),
-         lambda m: m.group(1) + "\n        .padding(.bottom, clearsHomeIndicator ? PadSafeArea.bottom * 0.1 : 0)" + m.group(2)),
+         lambda m: m.group(1) + "\n        .padding(.bottom, clearsHomeIndicator ? PadSafeArea.bottom * 0.1 : 0)\n        .modifier(PadKeyboardGap())" + m.group(2)),
         (re.compile(r"(private struct ChatDetailFooter: View [{]\n)"),
          lambda m: m.group(1) + "    @Environment(\\.padFooterClearsHomeIndicator) private var clearsHomeIndicator\n"),
     ],

@@ -43,3 +43,12 @@ struct PadMediaPickerTabs<Emoji: View, GIFs: View, Stickers: View>: View {
         }
     }
 }
+
+/// As tall as a sheet gets without covering the navigation bar, which draws over any sheet.
+struct PadBelowBarDetent: CustomPresentationDetent {
+    static func height(in context: Context) -> CGFloat? { context.maxDetentValue - 64 }
+}
+
+extension PresentationDetent {
+    static let belowBar = PresentationDetent.custom(PadBelowBarDetent.self)
+}

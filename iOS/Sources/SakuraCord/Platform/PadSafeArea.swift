@@ -200,3 +200,15 @@ func padPopoverBinding(_ binding: Binding<Bool>) -> Binding<Bool> {
 func padSheetBinding(_ binding: Binding<Bool>) -> Binding<Bool> {
     UIDevice.current.userInterfaceIdiom == .phone ? binding : .constant(false)
 }
+
+/// The keyboard's safe area already clears the home indicator, so a footer above it closes the gap that leaves.
+struct PadKeyboardGap: ViewModifier {
+    @State private var isKeyboardUp = false
+
+    func body(content: Content) -> some View {
+        content
+            .padding(.bottom, isKeyboardUp ? -PadSafeArea.bottom : 0)
+            .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillShowNotification)) { _ in isKeyboardUp = true }
+            .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillHideNotification)) { _ in isKeyboardUp = false }
+    }
+}

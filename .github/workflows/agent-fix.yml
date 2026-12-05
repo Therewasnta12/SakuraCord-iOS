@@ -31,7 +31,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
-          ref: nightly
+          ref: main
           fetch-depth: 0
           persist-credentials: false
       - uses: actions/checkout@v7
@@ -162,7 +162,7 @@ jobs:
           if [ -n "$existing" ]; then
             GH_TOKEN="$APP_TOKEN" gh pr edit "$existing" --title "$title" --body-file pr.md
           else
-            GH_TOKEN="$APP_TOKEN" gh pr create --draft --base nightly --head "$BRANCH" --title "$title" --body-file pr.md
+            GH_TOKEN="$APP_TOKEN" gh pr create --draft --base main --head "$BRANCH" --title "$title" --body-file pr.md
           fi
       - name: Report no change
         if: steps.changes.outputs.changed != 'true'

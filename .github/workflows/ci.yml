@@ -2,7 +2,7 @@ name: CI
 
 on:
   push:
-    branches: [main, nightly]
+    branches: [main]
     tags: ['v*']
   pull_request:
   workflow_dispatch:
@@ -131,11 +131,11 @@ jobs:
       - name: Archive SwiftPM build cache
         id: cache-archive
         continue-on-error: true
-        if: github.event_name == 'push' && (github.ref == 'refs/heads/nightly' || github.ref == 'refs/heads/main')
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         run: node "$CI_CONTROL_ROOT/script/ci_reuse.mjs" archive ${{ matrix.suite }}
       - name: Save SwiftPM build cache
         continue-on-error: true
-        if: (github.event_name == 'push' && (github.ref == 'refs/heads/nightly' || github.ref == 'refs/heads/main')) && steps.cache-archive.outcome == 'success'
+        if: (github.event_name == 'push' && github.ref == 'refs/heads/main') && steps.cache-archive.outcome == 'success'
         uses: actions/upload-artifact@v7
         with:
           name: ${{ steps.build-cache.outputs.key }}
