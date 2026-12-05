@@ -32,6 +32,13 @@ fn tls_config() -> Arc<ClientConfig> {
         .clone()
 }
 
+/// The Gateway URL has no path (`wss://host?v=9`), but a handshake request line needs one; URLSession adds it.
+fn handshake_url(uri: &tungstenite::http::Uri) -> Option<String> {
+    let target = uri.path_and_query().map_or("", |p| p.as_str());
+    let separator = if target.starts_with('/') { "" } else { "/" };
+    Some(format!("wss://{}{separator}{target}", uri.authority()?))
+}
+
 pub struct Socket {
     ws: Mutex<WebSocket<Tls>>,
     closed: AtomicBool,
@@ -52,6 +59,7 @@ impl Socket {
             return None;
         }
         let host = uri.host()?.to_owned();
+        let url = &handshake_url(&uri)?;
         let tcp = TcpStream::connect((host.as_str(), uri.port_u16().unwrap_or(443))).ok()?;
         tcp.set_nodelay(true).ok()?;
         tcp.set_read_timeout(Some(Duration::from_secs(20))).ok()?;
@@ -157,4 +165,15 @@ pub fn http(method: &str, url: &str, headers: &str, body: &[u8], timeout: Durati
         .read_to_end(&mut body)
         .map_err(|e| if e.kind() == ErrorKind::TimedOut { HttpFailure::TimedOut } else { HttpFailure::Connection })?;
     Ok(HttpResponse { status, headers, body })
+}
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn handshake_url_gets_a_root_path() {
+        let url = |s: &str| super::handshake_url(&s.parse().unwrap()).unwrap();
+        assert_eq!(url("wss://gateway.discord.gg?v=9&encoding=etf"), "wss://gateway.discord.gg/?v=9&encoding=etf");
+        assert_eq!(url("wss://gateway.discord.gg"), "wss://gateway.discord.gg/");
+        assert_eq!(url("wss://h:8443/a?b=1"), "wss://h:8443/a?b=1");
+    }
 }
