@@ -16,7 +16,7 @@ else
   DMG_NAME="$(sakuracord_release_dmg_name "$RELEASE_VERSION")"
 fi
 OUTPUT_PATH="${1:-$ROOT_DIR/dist/$DMG_NAME}"
-SETTINGS="$ROOT_DIR/App/Packaging/DMG/settings.py"
+SETTINGS="$ROOT_DIR/macOS/Packaging/DMG/settings.py"
 
 if [[ "$OUTPUT_PATH" != /* ]]; then
   OUTPUT_PATH="$ROOT_DIR/$OUTPUT_PATH"
@@ -52,7 +52,7 @@ fi
 codesign --verify --deep --strict --verbose=2 "$APP_COPY"
 
 export SAKURACORD_DMG_APP_BUNDLE="$APP_COPY"
-export SAKURACORD_DMG_BACKGROUND="$ROOT_DIR/App/Packaging/DMG/background.png"
+export SAKURACORD_DMG_BACKGROUND="$ROOT_DIR/macOS/Packaging/DMG/background.png"
 "$DMGBUILD" -s "$SETTINGS" SakuraCord "$DMG_TEMP_DIR/$DMG_NAME"
 hdiutil verify "$DMG_TEMP_DIR/$DMG_NAME"
 rm -f "$OUTPUT_PATH"

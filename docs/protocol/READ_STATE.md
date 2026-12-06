@@ -4,13 +4,13 @@
 
 ## Owners and checks
 
-[AccountReadStateModel](../../App/Sources/SakuraCord/Models/AccountReadStateModel.swift)
-owns acknowledgement state; [InboxState](../../App/Sources/SakuraCord/Models/InboxState.swift)
+[AccountReadStateModel](../../macOS/Sources/SakuraCord/Models/AccountReadStateModel.swift)
+owns acknowledgement state; [InboxState](../../macOS/Sources/SakuraCord/Models/InboxState.swift)
 owns Inbox presentation. Network operations live in
 [DiscordRESTInbox.swift](../../Packages/DiscordProtocol/Sources/DiscordProtocol/DiscordRESTInbox.swift) and
 [DiscordRESTInboxEvents.swift](../../Packages/DiscordProtocol/Sources/DiscordProtocol/DiscordRESTInboxEvents.swift).
-Relevant checks are [AccountReadStateModelTests.swift](../../App/Tests/SakuraCordAppTests/AccountReadStateModelTests.swift),
-[InboxTests.swift](../../App/Tests/SakuraCordAppTests/InboxTests.swift) and
+Relevant checks are [AccountReadStateModelTests.swift](../../macOS/Tests/SakuraCordAppTests/AccountReadStateModelTests.swift),
+[InboxTests.swift](../../macOS/Tests/SakuraCordAppTests/InboxTests.swift) and
 [InboxContractTests.swift](../../Packages/DiscordProtocol/Tests/DiscordProtocolTests/InboxContractTests.swift).
 
 ## Acknowledgement authority

@@ -11,7 +11,7 @@ import pathlib
 import re
 
 IPAD = pathlib.Path(__file__).resolve().parent.parent
-MAC = IPAD.parent / "App/Sources/SakuraCord"
+MAC = IPAD.parent / "macOS/Sources/SakuraCord"
 OUT = IPAD / "Sources/SakuraCord/Generated"
 OVERRIDES = IPAD / "Overrides"
 FOLDERS = ["App", "Models", "Services", "Support", "Views"]

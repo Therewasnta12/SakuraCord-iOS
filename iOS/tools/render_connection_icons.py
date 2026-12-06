@@ -9,7 +9,7 @@ import pathlib
 import subprocess
 
 IPAD = pathlib.Path(__file__).resolve().parent.parent
-SOURCE = IPAD.parent / "App/Sources/SakuraCord/Resources/ConnectionIcons"
+SOURCE = IPAD.parent / "macOS/Sources/SakuraCord/Resources/ConnectionIcons"
 OUT = IPAD / "Sources/SakuraCord/Resources/ConnectionIconsPNG"
 SIZE = 120
 

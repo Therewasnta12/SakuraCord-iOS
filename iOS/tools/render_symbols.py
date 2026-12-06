@@ -11,7 +11,7 @@ import subprocess
 import tempfile
 
 IPAD = pathlib.Path(__file__).resolve().parent.parent
-ASSETS = IPAD.parent / "App/Sources/SakuraCord/Resources/Assets.xcassets"
+ASSETS = IPAD.parent / "macOS/Sources/SakuraCord/Resources/Assets.xcassets"
 OUT = IPAD / "Sources/SakuraCord/Resources"
 SYMBOLS = {
     "discord.symbolset/discord.svg": "discord",

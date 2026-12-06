@@ -7,8 +7,8 @@
 | Contract | Source | Representative checks |
 | --- | --- | --- |
 | Records, full read, mutations | [DiscordRESTRelationships.swift](../../Packages/DiscordProtocol/Sources/DiscordProtocol/DiscordRESTRelationships.swift) | [RelationshipContractTests.swift](../../Packages/DiscordProtocol/Tests/DiscordProtocolTests/RelationshipContractTests.swift) |
-| Friends projection | [FriendsState.swift](../../App/Sources/SakuraCord/Models/FriendsState.swift); [AppModelFriends.swift](../../App/Sources/SakuraCord/Models/AppModelFriends.swift) | [FriendsListPolicyTests.swift](../../App/Tests/SakuraCordAppTests/FriendsListPolicyTests.swift) |
-| Ignore presentation and group warning | [IgnoredUsersState.swift](../../App/Sources/SakuraCord/Models/IgnoredUsersState.swift); [DiscordRESTProviderChannelState.swift](../../Packages/DiscordProtocol/Sources/DiscordProtocol/DiscordRESTProviderChannelState.swift) | [IgnoredUsersTests.swift](../../App/Tests/SakuraCordAppTests/IgnoredUsersTests.swift); [RelationshipContractTests.swift](../../Packages/DiscordProtocol/Tests/DiscordProtocolTests/RelationshipContractTests.swift) |
+| Friends projection | [FriendsState.swift](../../macOS/Sources/SakuraCord/Models/FriendsState.swift); [AppModelFriends.swift](../../macOS/Sources/SakuraCord/Models/AppModelFriends.swift) | [FriendsListPolicyTests.swift](../../macOS/Tests/SakuraCordAppTests/FriendsListPolicyTests.swift) |
+| Ignore presentation and group warning | [IgnoredUsersState.swift](../../macOS/Sources/SakuraCord/Models/IgnoredUsersState.swift); [DiscordRESTProviderChannelState.swift](../../Packages/DiscordProtocol/Sources/DiscordProtocol/DiscordRESTProviderChannelState.swift) | [IgnoredUsersTests.swift](../../macOS/Tests/SakuraCordAppTests/IgnoredUsersTests.swift); [RelationshipContractTests.swift](../../Packages/DiscordProtocol/Tests/DiscordProtocolTests/RelationshipContractTests.swift) |
 
 Reference: official stable 633029 (FriendsStore, RelationshipStore and the
 relationship action modules), observed against the first-party client in

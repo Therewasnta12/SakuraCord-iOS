@@ -1,5 +1,5 @@
 included:
-  - App/Sources
+  - macOS/Sources
   - Packages
 excluded:
   - "**/.build"

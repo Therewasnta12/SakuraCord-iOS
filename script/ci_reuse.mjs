@@ -14,8 +14,8 @@ const archives = {
     'MessageRendering', 'SakuraCordPluginSDK'].map(name => `Packages/${name}/.build/out`),
   protocol: ['Packages/DiscordProtocol/.build/out'],
   media: ['Packages/DaveKit/.build/out', 'Packages/MediaPipeline/.build/out'],
-  app: ['App/.build/out'],
-  release: ['App/.build/out'],
+  app: ['macOS/.build/out'],
+  release: ['macOS/.build/out'],
 };
 
 export function canRestoreCompilerCache(configuration, event, ref) {

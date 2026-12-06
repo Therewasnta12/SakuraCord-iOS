@@ -13,7 +13,7 @@ Install the shader compiler if needed with `xcodebuild -downloadComponent MetalT
 complete the required [developer and agent bootstrap](README.md#developer-and-agent-bootstrap)
 before committing or pushing.
 
-The application package lives in `App/`. SwiftPM manifests are the build source
+The macOS application package lives in `macOS/`. SwiftPM manifests are the build source
 of truth, while `SakuraCord.xcworkspace` is a convenience entry point.
 
 ## Launch modes
@@ -116,8 +116,8 @@ machine credential preference is enabled (see Local credential mode).
 
 A `https://sakuracord.app/settings/<page>/<control>` link renders a navigation
 card. Page-only links open that settings page. The
-[settings catalogue](../App/Sources/SakuraCord/Models/Settings/SettingsCatalog.swift)
-and [deep-link mapping](../App/Sources/SakuraCord/Models/Settings/SettingsDeepLinkDestination.swift)
+[settings catalogue](../macOS/Sources/SakuraCord/Models/Settings/SettingsCatalog.swift)
+and [deep-link mapping](../macOS/Sources/SakuraCord/Models/Settings/SettingsDeepLinkDestination.swift)
 own supported destinations; do not maintain a second exhaustive URL inventory.
 
 Examples include `settings/profiles`, `settings/appearance/messages`,
@@ -226,17 +226,20 @@ has a 30-minute outer limit covering compilation and framework staging.
 
 ### iOS app
 
-`iOS/` compiles the macOS app's own sources for iOS with
-[xtool](https://github.com/xtool-org/xtool), so the two share their views,
-layout and models. It builds on macOS, Linux or WSL once `xtool setup` has
-installed the Darwin SDK:
+`iOS/` compiles the macOS app's own sources for iOS, so the two share their views,
+layout and models. `iOS/SakuraCordPhone.xcodeproj` is generated from `iOS/project.yml`
+with XcodeGen and owns every iOS target (the app, `AppKitShim`, the Live Activity kit and
+widget, and the broadcast extension); only the libraries in `Packages/` remain Swift packages:
 
 ```sh
-iOS/build.sh               # writes iOS/xtool/SakuraCordPad.ipa
+cd iOS
+python3 tools/sync_sources.py
+xcodegen generate
+open SakuraCordPhone.xcodeproj
 ```
 
 `iOS/tools/sync_sources.py` generates `iOS/Sources/SakuraCord/Generated` from
-`App/Sources/SakuraCord`, applying its syntax rewrites; run by `build.sh`.
+`macOS/Sources/SakuraCord`, applying its syntax rewrites.
 `iOS/Sources/AppKit` implements the AppKit API the app uses on top of UIKit,
 including the event routing behind `mouseDown`, `keyDown` and tracking areas.
 

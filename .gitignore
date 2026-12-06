@@ -22,7 +22,7 @@ sparkle-private-key
 *.p12
 *.mobileprovision
 Package.resolved
-!App/Package.resolved
-!iOS/Package.resolved
+!macOS/Package.resolved
+!iOS/SakuraCordPhone.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved
 __pycache__/
 *.pyc

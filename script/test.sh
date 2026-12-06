@@ -74,7 +74,7 @@ run_package_tests() {
 
 case "$TARGET" in
   app)
-    run_tests "$ROOT_DIR/App"
+    run_tests "$ROOT_DIR/macOS"
     ;;
   protocol)
     run_tests "$ROOT_DIR/Packages/DiscordProtocol"
@@ -96,7 +96,7 @@ case "$TARGET" in
     ;;
   all)
     run_package_tests
-    run_tests "$ROOT_DIR/App"
+    run_tests "$ROOT_DIR/macOS"
     ;;
   *)
     echo "usage: $0 [app|protocol|dave|media|packages|packages-core|all]" >&2

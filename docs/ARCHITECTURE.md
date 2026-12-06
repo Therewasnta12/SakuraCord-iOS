@@ -9,8 +9,8 @@ For commands, use [Development](DEVELOPMENT.md). For wire behaviour, use the
 
 | Package | Owns |
 | --- | --- |
-| [App](../App/Package.swift) | SwiftUI scenes, AppKit presentation, account/workspace coordination, settings, authentication UI, plugin-host executable. |
-| [iOS](../iOS/Package.swift) | iOS build of App: the UIKit-backed AppKit layer, generated sources and iOS-only overrides. |
+| [App](../macOS/Package.swift) | SwiftUI scenes, AppKit presentation, account/workspace coordination, settings, authentication UI, plugin-host executable. |
+| [iOS](../iOS/project.yml) | iOS build of the macOS app: the UIKit-backed AppKit layer, generated sources and iOS-only overrides. |
 | [SakuraCordModels](../Packages/SakuraCordModels/Package.swift) | Domain values, typed IDs, messages, commands, interactions, provider events. |
 | [DiscordProtocol](../Packages/DiscordProtocol/Package.swift) | Provider boundary, REST/Gateway, DTOs, scheduling, credentials, offline fixtures. |
 | [SakuraCordPersistence](../Packages/SakuraCordPersistence/Package.swift) | Account-scoped GRDB storage and migrations for user-authored drafts and created invite links. |
@@ -35,15 +35,15 @@ are mapped in [Testing](TESTING.md#choose-the-verification-boundary).
 
 | Work | App model / state | Provider or service | Presentation |
 | --- | --- | --- | --- |
-| Send, retry, drafts | [MessageComposerState.swift](../App/Sources/SakuraCord/Models/MessageComposerState.swift); [AppModelOutgoing.swift](../App/Sources/SakuraCord/Models/AppModelOutgoing.swift) | [DiscordRESTProvider.swift](../Packages/DiscordProtocol/Sources/DiscordProtocol/DiscordRESTProvider.swift) | [ComposerView.swift](../App/Sources/SakuraCord/Views/ComposerView.swift) |
-| History and rendering | [AppModelHistory.swift](../App/Sources/SakuraCord/Models/AppModelHistory.swift); threads: [AppModelThreadHistory.swift](../App/Sources/SakuraCord/Models/AppModelThreadHistory.swift) | [History provider](../Packages/DiscordProtocol/Sources/DiscordProtocol/DiscordRESTProviderMessageHistory.swift); [MessageRendering](../Packages/MessageRendering/Sources) | [NativeMessageTimelineView.swift](../App/Sources/SakuraCord/Views/NativeMessageTimelineView.swift) |
-| Inbox and read state | [InboxState.swift](../App/Sources/SakuraCord/Models/InboxState.swift); [AccountReadStateModel.swift](../App/Sources/SakuraCord/Models/AccountReadStateModel.swift) | [DiscordRESTInbox.swift](../Packages/DiscordProtocol/Sources/DiscordProtocol/DiscordRESTInbox.swift) | [InboxPopoverView.swift](../App/Sources/SakuraCord/Views/InboxPopoverView.swift) |
-| Friends and relationships | [FriendsState.swift](../App/Sources/SakuraCord/Models/FriendsState.swift); [AppModelFriends.swift](../App/Sources/SakuraCord/Models/AppModelFriends.swift) | [DiscordRESTRelationships.swift](../Packages/DiscordProtocol/Sources/DiscordProtocol/DiscordRESTRelationships.swift) | [FriendsView.swift](../App/Sources/SakuraCord/Views/FriendsView.swift) |
-| Joining, onboarding, Guide | [AppModelOnboarding.swift](../App/Sources/SakuraCord/Models/AppModelOnboarding.swift); [AppModelGuildGuide.swift](../App/Sources/SakuraCord/Models/AppModelGuildGuide.swift) | [DiscordRESTOnboarding.swift](../Packages/DiscordProtocol/Sources/DiscordProtocol/DiscordRESTOnboarding.swift); [DiscordRESTGuildGuide.swift](../Packages/DiscordProtocol/Sources/DiscordProtocol/DiscordRESTGuildGuide.swift) | [GuildCustomizationView.swift](../App/Sources/SakuraCord/Views/GuildCustomizationView.swift) |
-| Profiles and account settings | [ProfileEditorState.swift](../App/Sources/SakuraCord/Models/Settings/ProfileEditorState.swift) | [DiscordRESTProfileSaving.swift](../Packages/DiscordProtocol/Sources/DiscordProtocol/DiscordRESTProfileSaving.swift) | [ProfilesSettingsPage.swift](../App/Sources/SakuraCord/Views/Settings/ProfilesSettingsPage.swift) |
-| Attachment preparation | [AppModelComposerAttachments.swift](../App/Sources/SakuraCord/Models/AppModelComposerAttachments.swift) | [MediaPipeline](../Packages/MediaPipeline/Sources) | [AttachmentSettingsSection.swift](../App/Sources/SakuraCord/Views/Settings/AttachmentSettingsSection.swift) |
-| Bug reports and suggestions | [IssueReportStore.swift](../App/Sources/SakuraCord/Models/IssueReportStore.swift); [AppModelIssueReports.swift](../App/Sources/SakuraCord/Models/AppModelIssueReports.swift) | [IssueReportHubClient.swift](../App/Sources/SakuraCord/Services/IssueReportHubClient.swift) (sakuracord.app); [report-service sign-in](protocol/SESSION.md#report-service-sign-in) | [IssueReportView.swift](../App/Sources/SakuraCord/Views/IssueReport/IssueReportView.swift) |
-| Voice and screen sharing | [AppModelVoice.swift](../App/Sources/SakuraCord/Models/AppModelVoice.swift); [AppModelScreenSharing.swift](../App/Sources/SakuraCord/Models/AppModelScreenSharing.swift) | [DiscordVoiceSession.swift](../Packages/MediaPipeline/Sources/MediaPipeline/DiscordVoiceSession.swift) | [ScreenShareWindowOverlay.swift](../App/Sources/SakuraCord/Views/ScreenShareWindowOverlay.swift) |
+| Send, retry, drafts | [MessageComposerState.swift](../macOS/Sources/SakuraCord/Models/MessageComposerState.swift); [AppModelOutgoing.swift](../macOS/Sources/SakuraCord/Models/AppModelOutgoing.swift) | [DiscordRESTProvider.swift](../Packages/DiscordProtocol/Sources/DiscordProtocol/DiscordRESTProvider.swift) | [ComposerView.swift](../macOS/Sources/SakuraCord/Views/ComposerView.swift) |
+| History and rendering | [AppModelHistory.swift](../macOS/Sources/SakuraCord/Models/AppModelHistory.swift); threads: [AppModelThreadHistory.swift](../macOS/Sources/SakuraCord/Models/AppModelThreadHistory.swift) | [History provider](../Packages/DiscordProtocol/Sources/DiscordProtocol/DiscordRESTProviderMessageHistory.swift); [MessageRendering](../Packages/MessageRendering/Sources) | [NativeMessageTimelineView.swift](../macOS/Sources/SakuraCord/Views/NativeMessageTimelineView.swift) |
+| Inbox and read state | [InboxState.swift](../macOS/Sources/SakuraCord/Models/InboxState.swift); [AccountReadStateModel.swift](../macOS/Sources/SakuraCord/Models/AccountReadStateModel.swift) | [DiscordRESTInbox.swift](../Packages/DiscordProtocol/Sources/DiscordProtocol/DiscordRESTInbox.swift) | [InboxPopoverView.swift](../macOS/Sources/SakuraCord/Views/InboxPopoverView.swift) |
+| Friends and relationships | [FriendsState.swift](../macOS/Sources/SakuraCord/Models/FriendsState.swift); [AppModelFriends.swift](../macOS/Sources/SakuraCord/Models/AppModelFriends.swift) | [DiscordRESTRelationships.swift](../Packages/DiscordProtocol/Sources/DiscordProtocol/DiscordRESTRelationships.swift) | [FriendsView.swift](../macOS/Sources/SakuraCord/Views/FriendsView.swift) |
+| Joining, onboarding, Guide | [AppModelOnboarding.swift](../macOS/Sources/SakuraCord/Models/AppModelOnboarding.swift); [AppModelGuildGuide.swift](../macOS/Sources/SakuraCord/Models/AppModelGuildGuide.swift) | [DiscordRESTOnboarding.swift](../Packages/DiscordProtocol/Sources/DiscordProtocol/DiscordRESTOnboarding.swift); [DiscordRESTGuildGuide.swift](../Packages/DiscordProtocol/Sources/DiscordProtocol/DiscordRESTGuildGuide.swift) | [GuildCustomizationView.swift](../macOS/Sources/SakuraCord/Views/GuildCustomizationView.swift) |
+| Profiles and account settings | [ProfileEditorState.swift](../macOS/Sources/SakuraCord/Models/Settings/ProfileEditorState.swift) | [DiscordRESTProfileSaving.swift](../Packages/DiscordProtocol/Sources/DiscordProtocol/DiscordRESTProfileSaving.swift) | [ProfilesSettingsPage.swift](../macOS/Sources/SakuraCord/Views/Settings/ProfilesSettingsPage.swift) |
+| Attachment preparation | [AppModelComposerAttachments.swift](../macOS/Sources/SakuraCord/Models/AppModelComposerAttachments.swift) | [MediaPipeline](../Packages/MediaPipeline/Sources) | [AttachmentSettingsSection.swift](../macOS/Sources/SakuraCord/Views/Settings/AttachmentSettingsSection.swift) |
+| Bug reports and suggestions | [IssueReportStore.swift](../macOS/Sources/SakuraCord/Models/IssueReportStore.swift); [AppModelIssueReports.swift](../macOS/Sources/SakuraCord/Models/AppModelIssueReports.swift) | [IssueReportHubClient.swift](../macOS/Sources/SakuraCord/Services/IssueReportHubClient.swift) (sakuracord.app); [report-service sign-in](protocol/SESSION.md#report-service-sign-in) | [IssueReportView.swift](../macOS/Sources/SakuraCord/Views/IssueReport/IssueReportView.swift) |
+| Voice and screen sharing | [AppModelVoice.swift](../macOS/Sources/SakuraCord/Models/AppModelVoice.swift); [AppModelScreenSharing.swift](../macOS/Sources/SakuraCord/Models/AppModelScreenSharing.swift) | [DiscordVoiceSession.swift](../Packages/MediaPipeline/Sources/MediaPipeline/DiscordVoiceSession.swift) | [ScreenShareWindowOverlay.swift](../macOS/Sources/SakuraCord/Views/ScreenShareWindowOverlay.swift) |
 
 Friends uses the existing native member canvas for visible-row drawing, media
 reuse and accessibility. `FriendsState` sorts hydrated relationships when their
@@ -54,7 +54,7 @@ caches and request-note reveal state are session-scoped.
 
 ## Runtime and account lifetime
 
-[AppModel](../App/Sources/SakuraCord/Models/AppModel.swift) is a Main Actor observable
+[AppModel](../macOS/Sources/SakuraCord/Models/AppModel.swift) is a Main Actor observable
 projection over `ChatProvider` and the account database. Feature stores own
 local loading, selection, optimistic edits and errors; AppModel coordinates
 navigation and account lifetime. High-frequency state such as typing belongs
@@ -226,13 +226,13 @@ Safe Storage keys and imported secrets never enter diagnostics, GRDB or plugins.
 ## Settings and presentation boundaries
 
 The settings catalogue owns searchable controls and deep-link identities.
-[SettingsTransferService](../App/Sources/SakuraCord/Services/Settings/SettingsTransferService.swift)
+[SettingsTransferService](../macOS/Sources/SakuraCord/Services/Settings/SettingsTransferService.swift)
 exports only allowlisted local preferences to versioned
 `.sakurasettings` files. Imports validate each entry, preserve omitted/unsupported
 values and apply changes through existing owners. Credentials, account content,
 Discord-synchronized values, trusted domains and OS permission grants are excluded.
 External-link confirmation defaults to a bundled, worldwide list in
-`App/Sources/SakuraCord/Resources/trusted-domains.json`. Bundled entries are exact
+`macOS/Sources/SakuraCord/Resources/trusted-domains.json`. Bundled entries are exact
 hostnames: no blanket subdomain trust. File-sharing, raw-content and arbitrary
 page-publishing hosts (including Dropbox, Google Sites and Discord attachment
 CDNs) require confirmation by default. Ordinary GitHub pages remain trusted;
@@ -268,7 +268,7 @@ Platform-owned preferences use their platform services. Download bookmarks are
 usable only when accessible on the receiving Mac.
 
 Interface size is an app-wide factor owned by
-[InterfaceScale](../App/Sources/SakuraCord/Support/InterfaceScale.swift), because
+[InterfaceScale](../macOS/Sources/SakuraCord/Support/InterfaceScale.swift), because
 macOS text styles ignore Dynamic Type. New fonts use `Font.interface`,
 `.interfaceSystem` or the `NSFont.interface…` constructors with base sizes;
 layout lengths use `InterfaceScale.metric`. Scale each value once: sizes derived
@@ -288,7 +288,7 @@ their platform behaviour; event monitors must respect modal ownership.
 Side chats (threads and forum posts, thread creation, voice channel chat, Guide
 resources and Browse Channels previews) are one concept. AppModel's
 `sideConversations` is their single source of truth;
-[AppModelSideConversations.swift](../App/Sources/SakuraCord/Models/AppModelSideConversations.swift)
+[AppModelSideConversations.swift](../macOS/Sources/SakuraCord/Models/AppModelSideConversations.swift)
 owns opening, closing and mutual exclusion. A thread opens above a context side
 chat and returns to it when closed. `WorkspacePresentation` alone decides the
 workspace's primary content and trailing column for the views, toolbar,

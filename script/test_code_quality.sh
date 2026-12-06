@@ -66,7 +66,7 @@ expect_commit_failure() {
 
 mkdir -p \
   "$FIXTURE_ROOT/.githooks" \
-  "$FIXTURE_ROOT/App/Sources" \
+  "$FIXTURE_ROOT/macOS/Sources" \
   "$FIXTURE_ROOT/script"
 cp "$ROOT_DIR/.swiftformat" "$FIXTURE_ROOT/.swiftformat"
 cp "$ROOT_DIR/.swiftlint.yml" "$FIXTURE_ROOT/.swiftlint.yml"
@@ -78,7 +78,7 @@ cp "$ROOT_DIR/script/pre_commit_code_quality.sh" "$FIXTURE_ROOT/script/pre_commi
 cp "$ROOT_DIR/script/pre_push_code_quality.sh" "$FIXTURE_ROOT/script/pre_push_code_quality.sh"
 cp \
   "$ROOT_DIR/script/fixtures/code_quality/Corrected.swift.fixture" \
-  "$FIXTURE_ROOT/App/Sources/Fixture.swift"
+  "$FIXTURE_ROOT/macOS/Sources/Fixture.swift"
 chmod +x \
   "$FIXTURE_ROOT/.githooks/pre-commit" \
   "$FIXTURE_ROOT/.githooks/pre-push" \
@@ -96,8 +96,8 @@ git -C "$FIXTURE_ROOT" config core.hooksPath .githooks
 
 cp \
   "$ROOT_DIR/script/fixtures/code_quality/Misformatted.swift.fixture" \
-  "$FIXTURE_ROOT/App/Sources/Fixture.swift"
-git -C "$FIXTURE_ROOT" add App/Sources/Fixture.swift
+  "$FIXTURE_ROOT/macOS/Sources/Fixture.swift"
+git -C "$FIXTURE_ROOT" add macOS/Sources/Fixture.swift
 expect_commit_failure
 git -C "$FIXTURE_ROOT" commit --no-verify -qm "Deliberately misformat fixture"
 BAD_SHA="$(git -C "$FIXTURE_ROOT" rev-parse HEAD)"
@@ -108,8 +108,8 @@ expect_hook_failure \
 
 SAKURACORD_CODE_QUALITY_ROOT="$FIXTURE_ROOT" \
   SAKURACORD_CODE_QUALITY_TOOLS_DIR="$TOOLS_DIR" \
-  "$FIXTURE_ROOT/script/code_quality.sh" fix --files App/Sources/Fixture.swift
-git -C "$FIXTURE_ROOT" add App/Sources/Fixture.swift
+  "$FIXTURE_ROOT/script/code_quality.sh" fix --files macOS/Sources/Fixture.swift
+git -C "$FIXTURE_ROOT" add macOS/Sources/Fixture.swift
 (
   cd "$FIXTURE_ROOT"
   ./.githooks/pre-commit
@@ -133,8 +133,8 @@ NOTES_BEFORE="$(shasum -a 256 "$FIXTURE_ROOT/Notes.txt")"
 
 cp \
   "$ROOT_DIR/script/fixtures/code_quality/Misformatted.swift.fixture" \
-  "$FIXTURE_ROOT/App/Sources/Fixture.swift"
-git -C "$FIXTURE_ROOT" add App/Sources/Fixture.swift
+  "$FIXTURE_ROOT/macOS/Sources/Fixture.swift"
+git -C "$FIXTURE_ROOT" add macOS/Sources/Fixture.swift
 
 expect_commit_failure
 
@@ -162,8 +162,8 @@ fi
 
 cp \
   "$ROOT_DIR/script/fixtures/code_quality/LintInvalid.swift.fixture" \
-  "$FIXTURE_ROOT/App/Sources/LintFixture.swift"
-git -C "$FIXTURE_ROOT" add App/Sources/LintFixture.swift
+  "$FIXTURE_ROOT/macOS/Sources/LintFixture.swift"
+git -C "$FIXTURE_ROOT" add macOS/Sources/LintFixture.swift
 
 expect_commit_failure
 
@@ -173,8 +173,8 @@ expect_hook_failure \
 
 cp \
   "$ROOT_DIR/script/fixtures/code_quality/LintCorrected.swift.fixture" \
-  "$FIXTURE_ROOT/App/Sources/LintFixture.swift"
-git -C "$FIXTURE_ROOT" add App/Sources/LintFixture.swift
+  "$FIXTURE_ROOT/macOS/Sources/LintFixture.swift"
+git -C "$FIXTURE_ROOT" add macOS/Sources/LintFixture.swift
 
 (
   cd "$FIXTURE_ROOT"
@@ -185,7 +185,7 @@ git -C "$FIXTURE_ROOT" add App/Sources/LintFixture.swift
     | ./.githooks/pre-push
 )
 
-printf '\n// swiftlint:disable file_length\n' >>"$FIXTURE_ROOT/App/Sources/Fixture.swift"
+printf '\n// swiftlint:disable file_length\n' >>"$FIXTURE_ROOT/macOS/Sources/Fixture.swift"
 set +e
 SUPPRESSION_OUTPUT="$(
   SAKURACORD_CODE_QUALITY_ROOT="$FIXTURE_ROOT" \
@@ -205,7 +205,7 @@ if [[ "$SUPPRESSION_OUTPUT" != *"File-length suppressions and blanket disables a
 fi
 
 sed -i '' 's/swiftlint:disable file_length/swiftlint:disable all/' \
-  "$FIXTURE_ROOT/App/Sources/Fixture.swift"
+  "$FIXTURE_ROOT/macOS/Sources/Fixture.swift"
 set +e
 SUPPRESSION_OUTPUT="$(
   SAKURACORD_CODE_QUALITY_ROOT="$FIXTURE_ROOT" \
@@ -233,23 +233,23 @@ import sys
 root = Path(sys.argv[1])
 policy = root / '.swiftlint.yml'
 policy.write_text(policy.read_text().replace('warning: 2000', 'warning: 20'))
-(root / 'App/Sources/Fixture.swift').write_text(
+(root / 'macOS/Sources/Fixture.swift').write_text(
     'enum Fixture {\n' + ''.join(f'    static let value{index} = {index}\n' for index in range(14)) + '}\n')
 PYFIXTURE
-git -C "$FIXTURE_ROOT" add .swiftlint.yml App/Sources/Fixture.swift
+git -C "$FIXTURE_ROOT" add .swiftlint.yml macOS/Sources/Fixture.swift
 git -C "$FIXTURE_ROOT" commit -qm "Shared merge fixture"
 git -C "$FIXTURE_ROOT" branch nightly
 BASE_REMOTE="$FIXTURE_ROOT/.build/base.git"
 git clone --bare --quiet "$FIXTURE_ROOT" "$BASE_REMOTE"
 git -C "$FIXTURE_ROOT" config "url.$BASE_REMOTE.insteadOf" https://github.com/SakuraCordApp/SakuraCord.git
 git -C "$FIXTURE_ROOT" switch --quiet -c feature-merge
-python3 - "$FIXTURE_ROOT/App/Sources/Fixture.swift" <<'PYFIXTURE'
+python3 - "$FIXTURE_ROOT/macOS/Sources/Fixture.swift" <<'PYFIXTURE'
 from pathlib import Path
 import sys
 p = Path(sys.argv[1])
 p.write_text(p.read_text().replace('}\n', '    static let feature0 = 0\n    static let feature1 = 1\n    static let feature2 = 2\n}\n'))
 PYFIXTURE
-git -C "$FIXTURE_ROOT" add App/Sources/Fixture.swift
+git -C "$FIXTURE_ROOT" add macOS/Sources/Fixture.swift
 git -C "$FIXTURE_ROOT" commit -qm "Feature under limit"
 FEATURE_SHA="$(git -C "$FIXTURE_ROOT" rev-parse HEAD)"
 (
@@ -259,13 +259,13 @@ FEATURE_SHA="$(git -C "$FIXTURE_ROOT" rev-parse HEAD)"
 
 # Advance the remote after the first check; the next push must fetch it again.
 git -C "$FIXTURE_ROOT" switch --quiet nightly
-python3 - "$FIXTURE_ROOT/App/Sources/Fixture.swift" <<'PYFIXTURE'
+python3 - "$FIXTURE_ROOT/macOS/Sources/Fixture.swift" <<'PYFIXTURE'
 from pathlib import Path
 import sys
 p = Path(sys.argv[1])
 p.write_text(p.read_text().replace('enum Fixture {\n', 'enum Fixture {\n    static let base0 = 0\n    static let base1 = 1\n    static let base2 = 2\n'))
 PYFIXTURE
-git -C "$FIXTURE_ROOT" add App/Sources/Fixture.swift
+git -C "$FIXTURE_ROOT" add macOS/Sources/Fixture.swift
 git -C "$FIXTURE_ROOT" commit -qm "Base under limit"
 git -C "$FIXTURE_ROOT" push --quiet "$BASE_REMOTE" nightly
 git -C "$FIXTURE_ROOT" switch --quiet feature-merge
@@ -288,7 +288,7 @@ expect_hook_failure \
 
 # Splitting out the added declarations makes the combined tree pass.
 git -C "$FIXTURE_ROOT" reset --hard "$FEATURE_SHA" >/dev/null
-python3 - "$FIXTURE_ROOT/App/Sources" <<'PYFIXTURE'
+python3 - "$FIXTURE_ROOT/macOS/Sources" <<'PYFIXTURE'
 from pathlib import Path
 import sys
 root = Path(sys.argv[1])
@@ -298,7 +298,7 @@ added = [line for line in lines if 'static let feature' in line]
 p.write_text(''.join(line for line in lines if line not in added))
 (root / 'AddedFixture.swift').write_text('enum AddedFixture {\n' + ''.join(added) + '}\n')
 PYFIXTURE
-git -C "$FIXTURE_ROOT" add App/Sources
+git -C "$FIXTURE_ROOT" add macOS/Sources
 git -C "$FIXTURE_ROOT" commit -qm "Split feature declarations"
 (
   cd "$FIXTURE_ROOT"

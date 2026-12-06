@@ -17,7 +17,7 @@ Representative verification:
 [VoiceConnectionTests.swift](../../Packages/MediaPipeline/Tests/MediaPipelineTests/VoiceConnectionTests.swift),
 [VoiceGatewayProtocolTests.swift](../../Packages/MediaPipeline/Tests/MediaPipelineTests/VoiceGatewayProtocolTests.swift),
 [VoiceTransportTests.swift](../../Packages/MediaPipeline/Tests/MediaPipelineTests/VoiceTransportTests.swift) and
-[SoundboardTests.swift](../../App/Tests/SakuraCordAppTests/SoundboardTests.swift).
+[SoundboardTests.swift](../../macOS/Tests/SakuraCordAppTests/SoundboardTests.swift).
 
 ## Control planes and recovery
 

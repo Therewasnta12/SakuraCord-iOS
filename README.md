@@ -106,24 +106,6 @@ to ones you own. Pick an iPhone running iOS 27 or a simulator and press Run. Fro
 terminal, `xcodebuild -project SakuraCordPhone.xcodeproj -scheme SakuraCordPhone -destination 'generic/platform=iOS Simulator' build`
 builds for the simulator without signing.
 
-### With xtool (no Mac needed)
-
-[xtool](https://github.com/xtool-org/xtool) builds on macOS, Linux or Windows through
-WSL. You need xtool, its Darwin SDK with the iOS 27 SDK, Python 3 and Git. On Linux and
-WSL you also need Swift 6.4 on your `PATH`.
-
-```sh
-git clone https://github.com/Therewasnta12/SakuraCord-iOS.git
-cd SakuraCord-iOS
-xtool setup
-iOS/build.sh
-```
-
-`xtool setup` installs the Darwin SDK and only needs to run once. `iOS/build.sh`
-makes a release build and writes it to `iOS/xtool/SakuraCordPad.ipa`. On Linux or
-WSL, if the first build can't find the OpenSSL headers, run `iOS/build.sh` again:
-it links them once the dependencies have downloaded.
-
 The app requires iOS 27. Install the IPA with a sideloading tool such as
 [Impactor](https://github.com/claration/impactor), and keep its app extension,
 which screen sharing needs. See the
@@ -145,19 +127,18 @@ explains how to collect a support summary and sanitized diagnostics. Use the
 
 | Path | Purpose |
 | --- | --- |
-| `iOS/` | **The iOS app this repository is for**, compiled with Xcode or xtool ([build](docs/DEVELOPMENT.md#ios-app)) |
-| `App/` | The upstream macOS app, kept only as the source `iOS/` is generated from. Its `App/Package.swift` (macOS 27, `SakuraCord` and `SakuraCordPluginHost` executables) is not part of the iOS build |
+| `iOS/` | **The iOS app this repository is for**, compiled with Xcode ([build](docs/DEVELOPMENT.md#ios-app)) |
+| `macOS/` | The upstream macOS app, kept only as the source `iOS/` is generated from. Nothing in it is built for iOS |
 | `Packages/` | Models, Discord protocol, persistence, message rendering, media, and plugin contracts |
 | `Brand/` | Logos, banners, and brand metadata |
 | `Config/` | Application entitlements |
 | `docs/` | Canonical architecture, protocol, testing, development, and release guides |
 | `script/` | Build, test, quality, packaging, and release entry points |
 
-`App/` is not an iOS target: `iOS/tools/sync_sources.py` reads `App/Sources` and writes the iOS sources into `iOS/`.
-The iOS build uses `iOS/Package.swift` and the shared manifests in `Packages/`.
+`macOS/` is not an iOS target: `iOS/tools/sync_sources.py` reads `macOS/Sources` and writes the iOS sources into `iOS/`.
+The iOS app is `iOS/SakuraCordPhone.xcodeproj`, generated from `iOS/project.yml`; it links the shared libraries in `Packages/`.
 
-SwiftPM manifests are the build source of truth;
-`SakuraCord.xcworkspace` is a convenience entry point. Start with the
+`SakuraCord.xcworkspace` is a convenience entry point for the macOS sources and packages. Start with the
 [documentation index](docs/README.md), then use the
 [architecture guide](docs/ARCHITECTURE.md) or
 [protocol baseline](docs/PROTOCOL_BASELINE.md) for deeper work.

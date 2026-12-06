@@ -1,5 +1,3 @@
-// The widget's @main entry point lives in the SakuraCordLiveActivitiesWidget library; this target only links it.
-import SakuraCordLiveActivitiesWidget
 import AppIntents
 import SakuraCordLiveActivityKit
 

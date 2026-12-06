@@ -6,7 +6,7 @@
 
 [DiscordRESTProvider](../../Packages/DiscordProtocol/Sources/DiscordProtocol/DiscordRESTProvider.swift)
 and its neighbouring feature files own network requests. App's
-[composer state](../../App/Sources/SakuraCord/Models/MessageComposerState.swift) owns drafts
+[composer state](../../macOS/Sources/SakuraCord/Models/MessageComposerState.swift) owns drafts
 and the outbox; MediaPipeline owns local media transformations.
 
 | Contract | Representative checks |
@@ -14,7 +14,7 @@ and the outbox; MediaPipeline owns local media transformations.
 | DM/history/send budgets | [DirectMessageProviderContractTests.swift](../../Packages/DiscordProtocol/Tests/DiscordProtocolTests/DirectMessageProviderContractTests.swift); [ProviderRequestContractTests.swift](../../Packages/DiscordProtocol/Tests/DiscordProtocolTests/ProviderRequestContractTests.swift); [MessageSendRateLimitContractTests.swift](../../Packages/DiscordProtocol/Tests/DiscordProtocolTests/MessageSendRateLimitContractTests.swift) |
 | Search, forwarding and pins | [MessageSearchContractTests.swift](../../Packages/DiscordProtocol/Tests/DiscordProtocolTests/MessageSearchContractTests.swift); [MessageForwardingContractTests.swift](../../Packages/DiscordProtocol/Tests/DiscordProtocolTests/MessageForwardingContractTests.swift); [PinnedMessagesContractTests.swift](../../Packages/DiscordProtocol/Tests/DiscordProtocolTests/PinnedMessagesContractTests.swift) |
 | Polls and threads | [PollContractTests.swift](../../Packages/DiscordProtocol/Tests/DiscordProtocolTests/PollContractTests.swift); [ForumProviderContractTests.swift](../../Packages/DiscordProtocol/Tests/DiscordProtocolTests/ForumProviderContractTests.swift); [ThreadActionContractTests.swift](../../Packages/DiscordProtocol/Tests/DiscordProtocolTests/ThreadActionContractTests.swift); [ThreadPolicyTests.swift](../../Packages/SakuraCordModels/Tests/SakuraCordModelsTests/ThreadPolicyTests.swift) |
-| Uploads | [UploadPrivacyContractTests.swift](../../Packages/DiscordProtocol/Tests/DiscordProtocolTests/UploadPrivacyContractTests.swift); [UploadCancellationContractTests.swift](../../Packages/DiscordProtocol/Tests/DiscordProtocolTests/UploadCancellationContractTests.swift); [AttachmentUploadURLValidationTests.swift](../../Packages/DiscordProtocol/Tests/DiscordProtocolTests/AttachmentUploadURLValidationTests.swift); [UploadPrivacyPreparationTests.swift](../../App/Tests/SakuraCordAppTests/UploadPrivacyPreparationTests.swift) |
+| Uploads | [UploadPrivacyContractTests.swift](../../Packages/DiscordProtocol/Tests/DiscordProtocolTests/UploadPrivacyContractTests.swift); [UploadCancellationContractTests.swift](../../Packages/DiscordProtocol/Tests/DiscordProtocolTests/UploadCancellationContractTests.swift); [AttachmentUploadURLValidationTests.swift](../../Packages/DiscordProtocol/Tests/DiscordProtocolTests/AttachmentUploadURLValidationTests.swift); [UploadPrivacyPreparationTests.swift](../../macOS/Tests/SakuraCordAppTests/UploadPrivacyPreparationTests.swift) |
 
 ## Sends and history
 
@@ -423,7 +423,7 @@ These gates follow first-party modules 406704, 307623, 57907, and 375500 in the
 2026-10-06 official client. Sidebar action failures use a visible application alert,
 including when the forum browser is not presented.
 
-See [SidebarThreadPresentation.swift](../../App/Sources/SakuraCord/Models/SidebarThreadPresentation.swift).
+See [SidebarThreadPresentation.swift](../../macOS/Sources/SakuraCord/Models/SidebarThreadPresentation.swift).
 Observed in official web build `b70721f9bc10ca0b` (desktop host 0.0.411) on
 2026-10-06, where it matched 5 of 51 joined forum posts exactly.
 
@@ -551,9 +551,9 @@ The picker reproduces the official client's ordering (desktop build of
 Discord's client-side built-ins last, Frequently Used as the five
 highest-scoring browse commands among the 100 most frecent, and typed search
 ranked by Discord's match tiers, then frecency score, then name, at most 20.
-[ApplicationCommandPickerEngine.swift](../../App/Sources/SakuraCord/Models/ApplicationCommandPickerEngine.swift)
-and [DiscordFrecencyStore.swift](../../App/Sources/SakuraCord/Models/DiscordFrecencyStore.swift)
-own those rules; [ApplicationCommandFrecencyTests.swift](../../App/Tests/SakuraCordAppTests/ApplicationCommandFrecencyTests.swift)
+[ApplicationCommandPickerEngine.swift](../../macOS/Sources/SakuraCord/Models/ApplicationCommandPickerEngine.swift)
+and [DiscordFrecencyStore.swift](../../macOS/Sources/SakuraCord/Models/DiscordFrecencyStore.swift)
+own those rules; [ApplicationCommandFrecencyTests.swift](../../macOS/Tests/SakuraCordAppTests/ApplicationCommandFrecencyTests.swift)
 pins them. The command list uses the emoji picker's bounded native viewport and shared
 section rail. Section headings scroll in the list, pin at the top, and are pushed
 out by the next section; command rows are clipped below the pinned heading.
@@ -818,7 +818,7 @@ HTTPS result and inserts the URL into the originating draft; it never sends the
 message. Account limits and host caps are maintained by their implementation,
 not a second documentation constant table.
 
-See [external-host checks](../../App/Tests/SakuraCordAppTests/ExternalAttachmentUploaderTests.swift)
+See [external-host checks](../../macOS/Tests/SakuraCordAppTests/ExternalAttachmentUploaderTests.swift)
 and [metadata fixtures](../../Packages/MediaPipeline/Tests/MediaPipelineTests/UploadMetadataTests.swift)
 for failure/privacy boundaries. Detailed container algorithms belong beside that
 code, not in the transport-wide baseline.

@@ -7,8 +7,8 @@
     "bottom": "#E2A7D8"
   },
   "iconSources": [
-    "App/Packaging/SakuraCord.icon",
-    "App/Packaging/SakuraCord Flower.icon"
+    "macOS/Packaging/SakuraCord.icon",
+    "macOS/Packaging/SakuraCord Flower.icon"
   ],
   "exportedIconVariants": [
     "apple-app-icon",

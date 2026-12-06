@@ -96,7 +96,7 @@ APP_ICON_SOURCE="${SAKURACORD_APP_ICON:-$SAKURACORD_APP_ICON_SOURCE}"
 if [[ "$APP_ICON_SOURCE" = /* ]]; then
   APP_ICON="$APP_ICON_SOURCE"
 else
-  APP_ICON="$ROOT_DIR/App/Packaging/$APP_ICON_SOURCE"
+  APP_ICON="$ROOT_DIR/macOS/Packaging/$APP_ICON_SOURCE"
 fi
 if [[ "$MODE" == "package" || "$MODE" == "package-release" ]]; then
   sakuracord_resolve_code_sign_identity 0
@@ -194,8 +194,8 @@ xcrun actool \
   --output-partial-info-plist "$ICON_PARTIAL_PLIST" \
   --warnings --notices --errors \
   "$ICON_STAGING_DIR/$APP_ICON_NAME.icon" \
-  "$ROOT_DIR/App/Packaging/SettingsDocument.xcassets" \
-  "$ROOT_DIR/App/Packaging/Appearance.xcassets"
+  "$ROOT_DIR/macOS/Packaging/SettingsDocument.xcassets" \
+  "$ROOT_DIR/macOS/Packaging/Appearance.xcassets"
 rm -f "$ICON_PARTIAL_PLIST"
 
 cat >"$CONTENTS/Info.plist" <<PLIST

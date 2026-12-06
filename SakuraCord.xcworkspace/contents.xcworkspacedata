@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <Workspace version="1.0">
-   <FileRef location="group:App"></FileRef>
+   <FileRef location="group:macOS"></FileRef>
    <FileRef location="group:Packages/SakuraCordModels"></FileRef>
    <FileRef location="group:Packages/DiscordProtocol"></FileRef>
    <FileRef location="group:Packages/SakuraCordPersistence"></FileRef>
