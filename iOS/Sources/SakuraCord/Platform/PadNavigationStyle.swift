@@ -94,6 +94,10 @@ struct PadDrawerHost<Sidebar: View>: ViewModifier {
             endEditing()
             PadHistoryPrefetch.forModel(model).start(model: model)
         }
+        // Channels & Roles and the server guide are pages, not channels: picking one should reveal it too.
+        .onChange(of: model.guildWorkspacePage) { _, page in
+            if page != nil { close() }
+        }
         .onChange(of: model.selectedChannelID) { _, channelID in
             endEditing()
             let layout = PadLayout.forModel(model)

@@ -17,19 +17,6 @@ struct GuildCustomizationView: View {
         VStack(spacing: 0) {
             ScrollView {
                 VStack(alignment: .leading, spacing: InterfaceScale.metric(24)) {
-                    #if os(iOS)
-                    // The toolbar's centre picker has no room on a phone.
-                    if model.hasCustomizationQuestions(in: guildID) {
-                        Picker("Channels & Roles", selection: Binding(
-                            get: { model.isBrowsingGuildChannels },
-                            set: { model.showGuildCustomizationChannels($0) }
-                        )) {
-                            Text("Customize").tag(false)
-                            Text("Browse Channels").tag(true)
-                        }
-                        .pickerStyle(.segmented)
-                    }
-                    #endif
                     if let error = entry.error {
                         HStack {
                             Label(error, systemImage: "exclamationmark.triangle").foregroundStyle(.red)
