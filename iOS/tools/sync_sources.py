@@ -183,6 +183,9 @@ FILE_RULES = {
          lambda m: m.group(1) + "            let fade = CATransition()\n            fade.type = .fade\n            fade.duration = 0.22\n            scrollView.layer.add(fade, forKey: \"contentChange\")\n"),
     ],
     "FriendsView.swift": [
+        # Focusing on appear made the tab wait for the keyboard to rise before it settled; a phone focuses on tap.
+        (re.compile(r"        [.]onAppear [{] focusedField = [.]username [}]\n"),
+         "        .onAppear { if UIDevice.current.userInterfaceIdiom != .phone { focusedField = .username } }\n"),
         # A phone shows the person first; their card's Message button opens the chat.
         (re.compile(r"(                guard let row = model[.]friends[.]row\(for: member[.]id\) else [{] return [}]\n)(                if row[.]relationship[.]type == [.]friend [{])"),
          lambda m: m.group(1) + "                if UIDevice.current.userInterfaceIdiom == .phone, row.relationship.note == nil || model.friends.revealedRequestIDs.contains(row.id) {\n                    return model.padShowProfile(row.user)\n                }\n" + m.group(2)),
