@@ -1319,6 +1319,15 @@ private extension DiscordVoiceSession {
             }
         }
         capturedAudioTask = captureTask
+        let levels = eventContinuation
+        let lastStep = OSAllocatedUnfairLock(initialState: -1)
+        await MainActor.run {
+            audio.inputLevelHandler = { level in
+                let step = VoiceInputLevel.step(level)
+                guard lastStep.withLock({ old in defer { old = step }; return old != step }) else { return }
+                levels.yield(.localInputLevel(step))
+            }
+        }
         do {
             try await audio.start(
                 inputDeviceID: configuration.inputDeviceID,

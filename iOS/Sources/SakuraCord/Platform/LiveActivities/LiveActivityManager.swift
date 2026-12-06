@@ -123,7 +123,7 @@ final class LiveActivityManager {
                 ), ActivityContent(state: .init(
                     participants: participants, speakingIDs: call.speakingIDs,
                     isMuted: call.isMuted, isDeafened: call.isDeafened,
-                    isCameraOn: call.isCameraOn, isSpeakerOn: call.isSpeakerOn
+                    isCameraOn: call.isCameraOn, isSpeakerOn: call.isSpeakerOn, inputLevel: call.inputLevel
                 ), staleDate: nil, relevanceScore: item.relevanceScore))
             case .event(let id, let guildID, let start, let status, let alsoIDs):
                 guard let event = snapshot.events.first(where: { $0.id.description == id }) else { continue }
@@ -303,6 +303,7 @@ private struct Snapshot: Equatable, Sendable {
         var isDeafened: Bool
         var isCameraOn: Bool
         var isSpeakerOn: Bool
+        var inputLevel: Int
     }
 
     struct GuildInfo: Equatable, Sendable {
@@ -366,7 +367,8 @@ private struct Snapshot: Equatable, Sendable {
             startedAt: startedAt,
             participants: ids.prefix(5).map { Person(id: $0.description, avatarURL: user($0, in: channel)?.avatarURL) },
             speakingIDs: speakingIDs, isMuted: model.isVoiceMuted, isDeafened: model.isVoiceDeafened,
-            isCameraOn: model.isCameraEnabled, isSpeakerOn: AppModelCallController.isSpeakerOn
+            isCameraOn: model.isCameraEnabled, isSpeakerOn: AppModelCallController.isSpeakerOn,
+            inputLevel: model.isVoiceMuted ? 0 : model.voiceInputLevel
         )
     }
 }

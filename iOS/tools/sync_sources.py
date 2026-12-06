@@ -148,10 +148,14 @@ FILE_RULES = {
          lambda m: m.group(1) + "padPopoverBinding(" + m.group(2) + ")" + m.group(3)),
         (re.compile(r"(                    SoundboardPickerView[(]model: model[)]\n\s+[}]\n(\s+)[.]frame[(]maxWidth: [.]infinity, maxHeight: [.]infinity[)]\n)"),
          lambda m: m.group(1) + m.group(2) + ".sheet(isPresented: padSheetBinding($showSoundboard)) { SoundboardPickerView(model: model).presentationDetents([.medium, .belowBar]) }\n"),
-        # A phone is too narrow for the whole dock, so the last fallback scrolls instead of running off the screen.
+        # A phone is too narrow for the whole dock, so its last fallback wraps onto a second row instead of cutting buttons off.
         (re.compile(r"(                controlRow[(]showsTitles: false[)]\n                    [.]fixedSize[(]horizontal: true, vertical: false[)]\n)"),
-         lambda m: m.group(1).replace("                controlRow(showsTitles: false)\n                    .fixedSize(horizontal: true, vertical: false)\n",
-             "                controlRow(showsTitles: false)\n                    .fixedSize(horizontal: true, vertical: false)\n                ScrollView(.horizontal) { controlRow(showsTitles: false).padding(.horizontal, InterfaceScale.metric(12)) }\n                    .scrollIndicators(.hidden)\n                    .defaultScrollAnchor(.trailing)\n")),
+         lambda m: m.group(1) + "                controlRow(showsTitles: false).padding(.horizontal, InterfaceScale.metric(12))\n"),
+        (re.compile(r"(    private func controlRow[(]showsTitles: Bool[)] -> some View [{]\n)        HStack[(]spacing: InterfaceScale[.]metric[(]8[)][)] [{]"),
+         lambda m: m.group(1) + "        (UIDevice.current.userInterfaceIdiom == .phone ? AnyLayout(PadWrapLayout(spacing: InterfaceScale.metric(8))) : AnyLayout(HStackLayout(spacing: InterfaceScale.metric(8)))) {"),
+        # The tinted glass washes out to grey over bright themes; hanging up stays solid red.
+        (re.compile(r"        [.]glassEffect[(]\n            [.]regular[.]tint[(]Color[(]hex: 0xDA373C[)][)][.]interactive[(][)],\n            in: Capsule[(][)]\n        [)]\n        [.]help[(]\"Disconnect\"[)]"),
+         lambda m: "        .background(Color(hex: 0xDA373C), in: Capsule())\n        .help(\"Disconnect\")"),
     ],
     "AppModelProfiles.swift": [
         # Member lists open the phone's bottom card too, not the inspector beside the list.
@@ -244,6 +248,8 @@ FILE_RULES = {
         (re.compile(r"\n    private var windowOpacityHelp: String [{].*?\n    [}]\n", re.S), ""),
         (re.compile(r'                LabeledContent\("Window Opacity"\) [{].*?[.]settingsControlAnchor\([.]windowOpacity, state: state\)\n\n', re.S), ""),
         (re.compile(r"theme, appearance, and window opacity to"), "theme and appearance to"),
+        # The accent is the theme's first colour; a plain picker is easier than finding it on the wheel.
+        (re.compile(r"(                GradientThemeEditor[(]\n)"), lambda m: "                PadAccentColorRow()\n\n" + m.group(1)),
     ],
     # The floating dropdown positions itself from scroll and window-resize notifications that never
     # fire on a phone, so it lands wherever the keyboard moved the field. A popover tracks its anchor.
@@ -799,6 +805,10 @@ FILE_RULES = {
     # A post's pane is already the full view on a phone.
     "ThreadActionsMenu.swift": [
         (re.compile(r"if surface == [.]sidePane [{]\n( *sections[.]append\(\[ThreadMenuEntry\(\n *id: \"full-view\")"), lambda m: "if surface == .sidePane, UIDevice.current.userInterfaceIdiom != .phone {\n" + m.group(1)),
+        # The phone's menu card is headed by the thread's name, so it is clear which thread the actions are for.
+        (re.compile(r"(    let sections: \[\[ThreadMenuEntry\]\]\n)"), lambda m: m.group(1) + "    var title = \"\"\n"),
+        (re.compile(r"(        if !destructive[.]isEmpty [{] sections[.]append\(destructive\) [}]\n        self[.]sections = sections\n)"), lambda m: m.group(1) + "        title = thread.name\n"),
+        (re.compile(r"        let menu = NSMenu\(\)\n        menu[.]autoenablesItems = false\n        for \(index, section\)"), lambda m: m.group(0).replace("NSMenu()", "NSMenu(title: actionsMenu.title)")),
     ],
     "NativeTimelineCodeCopyControl.swift": [
         (re.compile(r"guard let layer else [{] return [}]"), "guard let layer: CALayer = layer else { return }"),
@@ -1217,6 +1227,9 @@ FILE_RULES = {
         (re.compile(r"contentWidth: CGFloat [{] InterfaceScale[.]metric\(464\) [}]"), "contentWidth: CGFloat { min(InterfaceScale.metric(464), UIScreen.main.bounds.width - 24) }"),
     ],
     "AccountSwitcherView.swift": [
+        # On a phone the card takes the sheet's width and sits under the close button, instead of floating in a sea of padding.
+        (re.compile(r"[.]padding[(][.]horizontal, InterfaceScale[.]metric\(34\)\)\n( +)[.]padding[(][.]vertical, InterfaceScale[.]metric\(72\)\)\n +[.]frame[(]maxWidth: [.]infinity, minHeight: geometry[.]size[.]height[)]"),
+         lambda m: ".padding(.horizontal, UIDevice.current.userInterfaceIdiom == .phone ? 12 : InterfaceScale.metric(34))\n" + m.group(1) + ".padding(.vertical, UIDevice.current.userInterfaceIdiom == .phone ? 72 : InterfaceScale.metric(72))\n" + m.group(1) + ".frame(maxWidth: .infinity, minHeight: geometry.size.height, alignment: UIDevice.current.userInterfaceIdiom == .phone ? .top : .center)"),
         # The current account has no button, and its reserved width left the name no room on a phone.
         (re.compile(r"(            [}] else if isActive [{]\n)                Color[.]clear\n                    [.]frame\(width: InterfaceScale[.]metric\(78\), height: 1\)\n                    [.]accessibilityHidden\(true\)\n"), lambda m: m.group(1) + "                EmptyView()\n"),
         # Fixed widths from the Mac overflow a phone-width screen.

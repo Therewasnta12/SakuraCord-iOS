@@ -570,6 +570,7 @@ extension AppModel {
         activeVoiceChannel = nil
         voiceParticipants = []
         isLocallySpeaking = false
+        voiceInputLevel = 0
         voiceVideoFrames = [:]
         if notifyDiscord, let ownUserID = snapshot?.currentUser.id {
             voiceStates[ownUserID] = nil
@@ -951,6 +952,8 @@ extension AppModel {
             voiceVideoFrames[userID] = nil
         case .localSpeakingChanged(let speaking):
             isLocallySpeaking = speaking
+        case .localInputLevel(let level):
+            voiceInputLevel = level
         case .encryptionReady(let version):
             voiceEncryptionVersion = version
         case .videoFrame(let userID, let frame):

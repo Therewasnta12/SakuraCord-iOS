@@ -23,17 +23,32 @@ public struct OngoingCallAttributes: ActivityAttributes, Sendable {
         public var isCameraOn: Bool
         /// Whether sound plays through the loudspeaker rather than the earpiece or headphones.
         public var isSpeakerOn: Bool
+        /// How loud your microphone is, `0...4`; the waveform in the island is drawn from it.
+        public var inputLevel: Int
 
         public init(
             participants: [CallParticipant], speakingIDs: Set<String>,
-            isMuted: Bool, isDeafened: Bool, isCameraOn: Bool, isSpeakerOn: Bool
+            isMuted: Bool, isDeafened: Bool, isCameraOn: Bool, isSpeakerOn: Bool, inputLevel: Int = 0
         ) {
+            self.inputLevel = inputLevel
             self.participants = participants
             self.speakingIDs = speakingIDs
             self.isMuted = isMuted
             self.isDeafened = isDeafened
             self.isCameraOn = isCameraOn
             self.isSpeakerOn = isSpeakerOn
+        }
+
+        // Activities started before `inputLevel` existed still decode.
+        public init(from decoder: Decoder) throws {
+            let c = try decoder.container(keyedBy: CodingKeys.self)
+            participants = try c.decode([CallParticipant].self, forKey: .participants)
+            speakingIDs = try c.decode(Set<String>.self, forKey: .speakingIDs)
+            isMuted = try c.decode(Bool.self, forKey: .isMuted)
+            isDeafened = try c.decode(Bool.self, forKey: .isDeafened)
+            isCameraOn = try c.decode(Bool.self, forKey: .isCameraOn)
+            isSpeakerOn = try c.decode(Bool.self, forKey: .isSpeakerOn)
+            inputLevel = try c.decodeIfPresent(Int.self, forKey: .inputLevel) ?? 0
         }
     }
 
