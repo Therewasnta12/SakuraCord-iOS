@@ -288,8 +288,9 @@ private final class MenuPresenter: NSObject, UIContextMenuInteractionDelegate {
         configuration _: UIContextMenuConfiguration,
         dismissalPreviewForItemWithIdentifier _: any NSCopying
     ) -> UITargetedPreview? {
-        guard let preview = targetedPreview, let view else { return nil }
-        view.addSubview(preview.view)
+        // A targeted preview's view is placed in its container by UIKit; it is removed once the close finishes.
+        guard let preview = targetedPreview else { return nil }
+        dismissalPreviewView?.removeFromSuperview()
         dismissalPreviewView = preview.view
         return preview
     }
@@ -302,6 +303,7 @@ private final class MenuPresenter: NSObject, UIContextMenuInteractionDelegate {
         isEnding = true
         let finish = { [self] in
             dismissalPreviewView?.removeFromSuperview()
+            dismissalPreviewView = nil
             view?.removeInteraction(interaction)
             menu.delegate?.menuDidClose?(menu)
             NotificationCenter.default.post(name: NSMenu.didEndTrackingNotification, object: menu)
