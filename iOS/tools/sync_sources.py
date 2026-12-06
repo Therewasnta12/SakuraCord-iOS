@@ -1334,6 +1334,9 @@ FILE_RULES = {
         # The phone sidebar fills the screen, so the macOS content card's outline only draws a stray frame.
         (re.compile(r"(            [.]stroke\()Color\(nsColor: [.]separatorColor\)(, lineWidth: separatorLineWidth\))"),
          lambda m: m.group(1) + "UIDevice.current.userInterfaceIdiom == .phone ? Color.clear : Color(nsColor: .separatorColor)" + m.group(2)),
+        # The first category under the server's page rows isn't a list Section, so it takes the same pill itself.
+        (re.compile(r"(            [}] else if followsPageDestinations [{]\n                categoryHeader\n                    [.]font\([.]interface\([.]subheadline\)[.]weight\([.]semibold\)\))"),
+         lambda m: m.group(1) + "\n                    .padSectionHeaderPill()"),
         (re.compile(r"(Section [{] channelRows [}] header: [{]\n\s+categoryHeader\n\s+[.]interfaceFontOverride\([.]interface\([.]subheadline\)[.]weight\([.]bold\)\))"),
          lambda m: m.group(1) + "\n                        .padSectionHeaderPill()"),
         # A phone's plain list paints opaque rows over the theme; macOS's sidebar rows are clear.
