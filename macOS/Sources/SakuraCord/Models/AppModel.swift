@@ -213,6 +213,9 @@ final class AppModel {
         }
     }
     var visibleChannelGroups: [ChannelGroup] = []
+    static let favoriteChannelsKey = "favoriteChannels"
+    /// "guildID:channelID:name" entries, stored on this device only.
+    var favoriteChannels = PRBuildProfile.defaults.stringArray(forKey: AppModel.favoriteChannelsKey) ?? []
     var pinnedDirectMessageIDs: Set<ChannelID> {
         guard let settings = readState.settingsByGuild[nil]
         else { return [] }
