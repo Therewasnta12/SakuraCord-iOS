@@ -144,6 +144,7 @@ targets:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: dev.sakuracord.SakuraCordPad.LiveActivities
         SWIFT_VERSION: 6
+        SWIFT_OBJC_INTEROP_MODE: objcxx
         SWIFT_DEFAULT_ACTOR_ISOLATION: MainActor
         GENERATE_INFOPLIST_FILE: YES
         INFOPLIST_FILE: LiveActivitiesWidget/Info.plist

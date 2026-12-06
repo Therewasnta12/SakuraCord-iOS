@@ -4180,6 +4180,7 @@
 				PRODUCT_BUNDLE_IDENTIFIER = dev.sakuracord.SakuraCordPad.LiveActivities;
 				SDKROOT = iphoneos;
 				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
+				SWIFT_OBJC_INTEROP_MODE = objcxx;
 				SWIFT_VERSION = 6;
 				TARGETED_DEVICE_FAMILY = "1,2";
 			};
@@ -4356,6 +4357,7 @@
 				PRODUCT_BUNDLE_IDENTIFIER = dev.sakuracord.SakuraCordPad.LiveActivities;
 				SDKROOT = iphoneos;
 				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
+				SWIFT_OBJC_INTEROP_MODE = objcxx;
 				SWIFT_VERSION = 6;
 				TARGETED_DEVICE_FAMILY = "1,2";
 			};

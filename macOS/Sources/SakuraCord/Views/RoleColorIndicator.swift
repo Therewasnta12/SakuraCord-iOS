@@ -29,7 +29,8 @@ struct RoleColorIndicator: View {
     let size: CGFloat
 
     var body: some View {
-        let color = SakuraCordAccentColor.color(forRoleColorHex: colorHex)
+        // The dot shows the role's own colour; the contrast-adjusted one is for text and turns light roles near-black.
+        let color = colorHex.flatMap { $0 == 0 ? nil : Color(hex: $0) } ?? SakuraCordAccentColor.color
         let usesAccentFallback = SakuraCordAccentColor.usesAccentFallback(
             forRoleColorHex: colorHex
         )
