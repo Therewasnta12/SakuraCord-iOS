@@ -125,9 +125,11 @@ private struct InterfaceMessagesSection: View {
     @Binding var value: AppearanceSettingsSnapshot
     let reset: () -> Void
     let state: SettingsViewState
+    @AppStorage(InterfaceTypographyMetrics.messageTextSizeKey) private var messageTextSize = 15.0
 
     private var isUsingDefaults: Bool {
-        value.serverMessageAppearance == .defaultStyle
+        messageTextSize == 15
+            && value.serverMessageAppearance == .defaultStyle
             && value.directMessageAppearance == .defaultStyle
             && value.groupMessageAppearance == .defaultStyle
             && value.messageSpacing
@@ -166,7 +168,11 @@ private struct InterfaceMessagesSection: View {
             )
             .settingsControlAnchor(.messageDensity, state: state)
 
-            Button("Reset to Defaults", action: reset)
+            Stepper(value: $messageTextSize, in: InterfaceTypographyMetrics.messageTextSizeRange, step: 1) {
+                LabeledContent("Font size", value: "\(Int(messageTextSize)) pt")
+            }
+
+            Button("Reset to Defaults") { messageTextSize = 15; reset() }
                 .disabled(isUsingDefaults)
                 .settingsControlAnchor(.resetMessageAppearance, state: state)
         } header: {

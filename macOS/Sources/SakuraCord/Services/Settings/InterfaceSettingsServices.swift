@@ -1,7 +1,13 @@
 import Foundation
 
 nonisolated enum InterfaceTypographyMetrics {
-    static let messageTextSize: CGFloat = 15
+    static let messageTextSizeKey = "messageTextSize"
+    static let messageTextSizeRange: ClosedRange<Double> = 12...24
+    /// Read once per layout pass; a change reaches text laid out after it, and every message after a relaunch.
+    static var messageTextSize: CGFloat {
+        let stored = UserDefaults.standard.object(forKey: messageTextSizeKey) as? Double ?? 15
+        return CGFloat(min(max(stored, messageTextSizeRange.lowerBound), messageTextSizeRange.upperBound))
+    }
     static let interfaceTextSize: CGFloat = 13
 }
 
