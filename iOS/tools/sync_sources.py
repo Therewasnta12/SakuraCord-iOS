@@ -1301,6 +1301,9 @@ FILE_RULES = {
          "static var columns: Int { max(2, min(3, Int((ChatChromeMetrics.emojiPickerWidth - 70) / 148))) }"),
     ],
     "ChannelSidebarView.swift": [
+        # A phone's category pill spans the sidebar, so its chevron sits at the trailing edge instead of leaving the pill empty.
+        (re.compile(r"(                            Text\(name\)\n)(                            Image\(systemName: isExpanded \? \"chevron[.]down\" : \"chevron[.]right\"\)\n.*?\n.*?\n)                            Spacer\(minLength: 0\)\n"),
+         lambda m: m.group(1) + "                            Spacer(minLength: 0)\n" + m.group(2)),
         # The card must keep its profile until it has slid away, or it collapses the moment it starts closing.
         (re.compile(r"(            guard !isPresented, let profileRequestID else [{] return [}]\n)            model[.]dismissContextualProfile[(]requestID: profileRequestID[)]\n            self[.]profileRequestID = nil\n"),
          lambda m: m.group(1) + "            Task {\n                try? await Task.sleep(for: .milliseconds(450))\n                guard !isYouPopoverPresented, self.profileRequestID == profileRequestID else { return }\n                model.dismissContextualProfile(requestID: profileRequestID)\n                self.profileRequestID = nil\n            }\n"),
