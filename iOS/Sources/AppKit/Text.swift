@@ -47,14 +47,19 @@ open class NSTextView: UITextView, UITextViewDelegate {
     public var usesRuler = false
     public var usesFontPanel = false
     public var usesInspectorBar = false
-    public var insertionPointColor: UIColor? { didSet { tintColor = insertionPointColor } }
+    // The composer reapplies these on every SwiftUI update. Writing a text trait on the focused
+    // view, even unchanged, makes the keyboard rebuild its layout, so only real changes are written.
+    public var insertionPointColor: UIColor? { didSet { if insertionPointColor != oldValue { tintColor = insertionPointColor } } }
     public var selectedTextAttributes: [NSAttributedString.Key: Any] = [:]
-    public var isContinuousSpellCheckingEnabled = false { didSet { spellCheckingType = isContinuousSpellCheckingEnabled ? .yes : .no } }
+    public var isContinuousSpellCheckingEnabled = false { didSet { setIfChanged(\.spellCheckingType, isContinuousSpellCheckingEnabled ? .yes : .no) } }
     public var isGrammarCheckingEnabled = false
-    public var isAutomaticSpellingCorrectionEnabled = false { didSet { autocorrectionType = isAutomaticSpellingCorrectionEnabled ? .yes : .no } }
-    public var isAutomaticQuoteSubstitutionEnabled = false { didSet { smartQuotesType = isAutomaticQuoteSubstitutionEnabled ? .yes : .no } }
-    public var isAutomaticDashSubstitutionEnabled = false { didSet { smartDashesType = isAutomaticDashSubstitutionEnabled ? .yes : .no } }
+    public var isAutomaticSpellingCorrectionEnabled = false { didSet { setIfChanged(\.autocorrectionType, isAutomaticSpellingCorrectionEnabled ? .yes : .no) } }
+    public var isAutomaticQuoteSubstitutionEnabled = false { didSet { setIfChanged(\.smartQuotesType, isAutomaticQuoteSubstitutionEnabled ? .yes : .no) } }
+    public var isAutomaticDashSubstitutionEnabled = false { didSet { setIfChanged(\.smartDashesType, isAutomaticDashSubstitutionEnabled ? .yes : .no) } }
     public var isAutomaticTextReplacementEnabled = false
+    private func setIfChanged<Value: Equatable>(_ trait: ReferenceWritableKeyPath<NSTextView, Value>, _ value: Value) {
+        if self[keyPath: trait] != value { self[keyPath: trait] = value }
+    }
     public var isAutomaticLinkDetectionEnabled = false
     public var isAutomaticDataDetectionEnabled = false
     public var allowsDocumentBackgroundColorChange = false
