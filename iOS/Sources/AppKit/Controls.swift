@@ -170,7 +170,10 @@ open class NSVisualEffectView: UIView {
     public enum State: Sendable { case followsWindowActiveState, active, inactive }
 
     private let effect = UIVisualEffectView(effect: UIBlurEffect(style: .systemMaterial))
-    public var material: Material = .sidebar
+    // Row selection and hover are glass bubbles; a blur there read as frosted next to the rest of the app.
+    public var material: Material = .sidebar {
+        didSet { effect.effect = material == .selection ? UIGlassEffect() : UIBlurEffect(style: .systemMaterial) }
+    }
     public var blendingMode: BlendingMode = .behindWindow
     public var state: State = .followsWindowActiveState
     public var isEmphasized = false
@@ -191,7 +194,9 @@ open class NSGlassEffectView: UIView {
     public enum Style: Sendable { case regular, clear }
 
     private let effect = UIVisualEffectView(effect: UIGlassEffect())
-    public var style: Style = .regular
+    public var style: Style = .regular {
+        didSet { effect.effect = UIGlassEffect(style: style == .clear ? .clear : .regular) }
+    }
     public var effectIsInteractive = false
 
     public var contentView: UIView? {
