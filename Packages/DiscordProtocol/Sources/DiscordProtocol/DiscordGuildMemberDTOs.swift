@@ -247,9 +247,11 @@ extension GuildMemberDTO {
 
 struct GuildRoleColorsDTO: Decodable {
     var primaryColor: UInt32?
+    var secondaryColor: UInt32?
 
     enum CodingKeys: String, CodingKey {
         case primaryColor = "primary_color"
+        case secondaryColor = "secondary_color"
     }
 }
 
@@ -298,6 +300,7 @@ struct GuildRoleDTO: Decodable {
             name: name,
             position: position,
             colorHex: colorHex,
+            secondaryColorHex: colors?.secondaryColor.flatMap { $0 == 0 ? nil : $0 },
             iconURL: iconURL,
             unicodeEmoji: unicodeEmoji,
             isMentionable: mentionable ?? false,

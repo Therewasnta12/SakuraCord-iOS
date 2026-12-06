@@ -104,7 +104,8 @@ nonisolated struct NativeIdentityTextPresentation: @unchecked Sendable {
     }
 
     @MainActor
-    func draw(in frame: CGRect, color: NSColor, context: CGContext, isUnderlined: Bool = false) {
+    /// A `gradientEnd` fills the glyphs from `color` to it across the text, as Discord draws gradient role names.
+    func draw(in frame: CGRect, color: NSColor, gradientEnd: NSColor? = nil, context: CGContext, isUnderlined: Bool = false) {
         guard frame.width > 0, frame.height > 0 else { return }
         context.saveGState()
         context.clip(to: frame)
@@ -114,7 +115,16 @@ nonisolated struct NativeIdentityTextPresentation: @unchecked Sendable {
         context.setFillColor(color.cgColor)
         let baseline = frame.height / 2 - glyphBounds.midY
         context.textPosition = CGPoint(x: 0, y: baseline)
-        CTLineDraw(line, context)
+        if let gradientEnd,
+           let gradient = CGGradient(colorsSpace: nil, colors: [color.cgColor, gradientEnd.cgColor] as CFArray, locations: nil) {
+            context.saveGState()
+            context.setTextDrawingMode(.clip)
+            CTLineDraw(line, context)
+            context.drawLinearGradient(gradient, start: .zero, end: CGPoint(x: min(width, frame.width), y: 0), options: [])
+            context.restoreGState()
+        } else {
+            CTLineDraw(line, context)
+        }
         if isUnderlined {
             context.setStrokeColor(color.cgColor)
             context.setLineWidth(1)

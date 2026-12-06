@@ -168,12 +168,13 @@ extension NativeTimelineRowPainter {
                 author?.user
                 ?? message.author
             if let context = NSGraphicsContext.current?.cgContext {
+                let showsRoleColor = !presentedAuthor.isBot && input.model?.accessibilitySettings.roleColorDisplay == .inNames
                 input.layout.authorText?.draw(
                     in: frame,
                     color: presentedAuthor.isBot
                         ? .sakuraCordAccentColor
-                        : input.model?.accessibilitySettings.roleColorDisplay != .inNames
-                        ? .labelColor : roleColor(author?.roleColorHex) ?? .labelColor,
+                        : !showsRoleColor ? .labelColor : roleColor(author?.roleColorHex) ?? .labelColor,
+                    gradientEnd: showsRoleColor ? roleColor(author?.roleSecondaryColorHex) : nil,
                     context: context, isUnderlined: input.isAuthorHovered
                 )
             }
@@ -194,6 +195,13 @@ extension NativeTimelineRowPainter {
     private static func drawMessageIdentityMetadata(
         _ input: NativeTimelineMessageDrawInput
     ) {
+        if let frame = input.layout.roleIconFrame, let role = input.layout.roleIcon {
+            if let url = role.iconURL, let image = mediaImage(for: .media(url, maximumPixelDimension: 64)) {
+                drawImage(image, in: frame, cornerRadius: 0, fillsFrame: false)
+            } else if let emoji = role.unicodeEmoji {
+                (emoji as NSString).draw(in: frame, withAttributes: [.font: NSFont.systemFont(ofSize: frame.height * 0.8)])
+            }
+        }
         if let frame = input.layout.botBadgeFrame,
            let context = NSGraphicsContext.current?.cgContext {
             NativeAppBadgePresentation.draw(in: frame, color: .sakuraCordAccentColor, context: context, text: input.layout.botBadgeText)
