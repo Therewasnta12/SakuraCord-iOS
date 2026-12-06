@@ -80,12 +80,15 @@ extension UIView {
     }
 
     public var visibleRect: CGRect {
+        // Only clipping ancestors and the window bound what shows on iOS; converting through every
+        // SwiftUI layer cost the timeline several milliseconds per scrolled frame.
         var rect = bounds
-        var view: UIView = self
-        while let parent = view.superview {
-            let clipped = parent.bounds.intersection(view.convert(view.bounds, to: parent))
-            rect = rect.intersection(parent.convert(clipped, to: self))
-            view = parent
+        var ancestor = superview
+        while let view = ancestor {
+            if view.clipsToBounds || view is UIScrollView || view is UIWindow {
+                rect = rect.intersection(view.convert(view.bounds, to: self))
+            }
+            ancestor = view.superview
         }
         return rect
     }
