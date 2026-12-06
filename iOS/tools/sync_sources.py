@@ -139,6 +139,12 @@ PAD_CONNECTED_LAYOUT = """    // The buttons sit inside the box, so each one's c
 """
 
 FILE_RULES = {
+    # On a phone the Apps submenu opens as its own card, so it lists each app with its commands and nothing else.
+    "ApplicationCommandAppsMenu.swift": [
+        (re.compile(r"if !sections[.]frequent[.]isEmpty [{]"), "if UIDevice.current.userInterfaceIdiom != .phone, !sections.frequent.isEmpty {"),
+        (re.compile(r'(\n( +))menu[.]addItem\([.]sectionHeader\(title: "Apps"\)\)'),
+         lambda m: m.group(1) + 'if UIDevice.current.userInterfaceIdiom != .phone { menu.addItem(.sectionHeader(title: "Apps")) }'),
+    ],
     "SoundboardPickerView.swift": [
         (re.compile(r"        [.]frame[(]width: ChatChromeMetrics[.]emojiPickerWidth, height: InterfaceScale[.]metric[(]420[)][)]\n"),
          "        .frame(maxWidth: UIDevice.current.userInterfaceIdiom == .phone ? .infinity : ChatChromeMetrics.emojiPickerWidth, maxHeight: UIDevice.current.userInterfaceIdiom == .phone ? .infinity : InterfaceScale.metric(420))\n"),
