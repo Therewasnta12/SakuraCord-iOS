@@ -162,7 +162,9 @@ private struct PadBottomCard<Content: View>: View {
                 .glassEffect(.regular, in: shape)
                 .backgroundPreferenceValue(ProfileFrameAnchorKey.self) { ProfileFrameDecoration(anchor: $0, order: "back").clipShape(shape) }
                 .overlayPreferenceValue(ProfileFrameAnchorKey.self) { ProfileFrameDecoration(anchor: $0, order: "front").clipShape(shape) }
-                .offset(y: dragOffset)
+                // Moved at render time, so the glass, frame art and content shift in one pass instead of
+                // each catching up on its own layout update (which drew as ghosted, torn copies).
+                .visualEffect { [dragOffset] content, _ in content.offset(y: dragOffset) }
                 // A pull down from the top of the card carries it away; anywhere else the card scrolls.
                 .simultaneousGesture(DragGesture().onChanged { drag in
                     if isScrolledToTop || dragOffset > 0 { dragOffset = max(0, drag.translation.height) }
