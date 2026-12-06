@@ -22,6 +22,7 @@ struct ComposerView: View {
     @State private var showPhotosPicker = false
     @State private var showComposerActions = false
     @State private var showPollCreator = false
+    @State private var showScheduler = false
     @State private var showGIFPicker = false
     @State private var showStickerPicker = false
     @State private var showEmojiPicker = false
@@ -158,6 +159,15 @@ struct ComposerView: View {
                                         showPollCreator = true
                                     } label: {
                                         Label("Create a Poll", systemImage: "chart.bar.xaxis")
+                                            .frame(maxWidth: .infinity, alignment: .leading).padding(InterfaceScale.metric(8))
+                                    }
+                                }
+                                if !isCreatingThread, activeConversationID != nil {
+                                    Button {
+                                        showComposerActions = false
+                                        showScheduler = true
+                                    } label: {
+                                        Label("Schedule Message", systemImage: "clock")
                                             .frame(maxWidth: .infinity, alignment: .leading).padding(InterfaceScale.metric(8))
                                     }
                                 }
@@ -387,6 +397,9 @@ struct ComposerView: View {
             if let channelID = activeConversationID {
                 PollCreationView(model: model, channelID: channelID)
             }
+        }
+        .windowModal(isPresented: $showScheduler, cornerRadius: InterfaceScale.metric(32), cornerStyle: .circular) {
+            ScheduleMessageView(model: model, destination: conversation)
         }
         .modifier(ComposerPhotosPicker(
             model: model,

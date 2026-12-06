@@ -1220,6 +1220,16 @@ public enum ChatCapability: String, Codable, CaseIterable, Hashable, Sendable {
 }
 
 public extension ChatProvider {
+    func scheduledMessages() async throws -> [ScheduledMessage] { [] }
+    func scheduleMessage(_ content: String, in channelID: ChannelID, replyTo: MessageID?, at date: Date) async throws -> ScheduledMessage {
+        throw ChatProviderError.invalidRequest("Scheduled messages are unavailable.")
+    }
+    func sendScheduledMessageNow(_ id: ScheduledMessageID) async throws {
+        throw ChatProviderError.invalidRequest("Scheduled messages are unavailable.")
+    }
+    func cancelScheduledMessage(_ id: ScheduledMessageID) async throws {
+        throw ChatProviderError.invalidRequest("Scheduled messages are unavailable.")
+    }
     func setPollAnswers(_ answerIDs: [Int], messageID: MessageID, channelID: ChannelID) async throws {
         throw ChatProviderError.invalidRequest("Poll voting is unavailable.")
     }
