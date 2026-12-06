@@ -493,7 +493,12 @@ nonisolated struct ChannelGroup: Identifiable, Equatable, Sendable {
     let position: Int
     var channels: [Channel]
 
-    static func make(from channels: [Channel]) -> [ChannelGroup] {
+    static let pinnedGroupID = "pinned"
+
+    /// Pinned channels leave their category for a Pinned Channels section at the top.
+    static func make(from channels: [Channel], pinnedIDs: Set<ChannelID> = []) -> [ChannelGroup] {
+        let pinned = channels.filter { pinnedIDs.contains($0.id) }
+        let channels = pinned.isEmpty ? channels : channels.filter { !pinnedIDs.contains($0.id) }
         var result: [ChannelGroup] = []
         var indexByID: [String: Int] = [:]
         result.reserveCapacity(min(channels.count, 32))
@@ -517,7 +522,7 @@ nonisolated struct ChannelGroup: Identifiable, Equatable, Sendable {
         for index in result.indices {
             result[index].channels.sort(by: channelOrder)
         }
-        return result.sorted { lhs, rhs in
+        let sorted = result.sorted { lhs, rhs in
             if lhs.name == nil, rhs.name != nil {
                 return true
             }
@@ -526,6 +531,12 @@ nonisolated struct ChannelGroup: Identifiable, Equatable, Sendable {
             }
             return lhs.position < rhs.position
         }
+        guard !pinned.isEmpty else { return sorted }
+        let pinnedGroup = ChannelGroup(
+            id: pinnedGroupID, categoryID: nil, guildID: pinned[0].guildID,
+            name: "Pinned Channels", position: -1, channels: pinned.sorted(by: channelOrder)
+        )
+        return [pinnedGroup] + sorted
     }
 
     private static func channelOrder(_ lhs: Channel, _ rhs: Channel) -> Bool {
@@ -804,6 +815,13 @@ private struct ChannelGroupRows: View {
                             copyLink: {}
                         )
                     }
+                } else if let name = group.name {
+                    // Pinned Channels has no category to collapse.
+                    HStack {
+                        Text(name)
+                        Spacer(minLength: 0)
+                    }
+                    .foregroundStyle(Color.primary.opacity(0.5))
                 }
             }
     }
@@ -1472,7 +1490,11 @@ private struct ChannelRow: View {
                             channelID: channel.id
                         )
                     )
-                }
+                },
+                pinAction: channel.guildID == nil ? .unavailable : .available(
+                    isPinned: model.pinnedChannelIDs.contains(channel.id),
+                    toggle: { model.togglePinnedChannel(channel.id) }
+                )
             )
         }
     }

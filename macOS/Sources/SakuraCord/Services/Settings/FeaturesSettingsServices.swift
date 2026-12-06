@@ -1,3 +1,4 @@
+import SakuraCordModels
 import Foundation
 
 nonisolated struct FeaturesSettingsSnapshot: Equatable, Sendable {
@@ -77,11 +78,21 @@ extension AppModel {
         }
     }
 
+    /// Pinned on this device only: Discord's own pinned-channel setting isn't part of SakuraCord's protocol baseline.
+    func togglePinnedChannel(_ channelID: ChannelID) {
+        if pinnedChannelIDs.remove(channelID) == nil { pinnedChannelIDs.insert(channelID) }
+        PRBuildProfile.defaults.set(pinnedChannelIDs.map(\.description), forKey: Self.pinnedChannelIDsKey)
+        refreshVisibleChannelGroups()
+    }
+
     func refreshVisibleChannelGroups() {
         visibleChannelGroups = AppPerformanceSignposts.measureSync("ChannelSidebarGrouping") {
-            ChannelGroup.make(from: featuresSettings.showHiddenChannels
-                ? visibleChannels
-                : visibleChannels.filter { !hiddenChannelIDs.contains($0.id) })
+            ChannelGroup.make(
+                from: featuresSettings.showHiddenChannels
+                    ? visibleChannels
+                    : visibleChannels.filter { !hiddenChannelIDs.contains($0.id) },
+                pinnedIDs: pinnedChannelIDs
+            )
         }
     }
 }

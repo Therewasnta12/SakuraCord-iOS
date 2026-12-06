@@ -213,6 +213,10 @@ final class AppModel {
         }
     }
     var visibleChannelGroups: [ChannelGroup] = []
+    static let pinnedChannelIDsKey = "pinnedChannelIDs"
+    var pinnedChannelIDs = Set(
+        (PRBuildProfile.defaults.stringArray(forKey: AppModel.pinnedChannelIDsKey) ?? []).compactMap(ChannelID.init)
+    )
     var pinnedDirectMessageIDs: Set<ChannelID> {
         guard let settings = readState.settingsByGuild[nil]
         else { return [] }
