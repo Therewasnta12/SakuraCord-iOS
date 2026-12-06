@@ -166,8 +166,9 @@ private struct PadBottomCard<Content: View>: View {
                 // A pull down from the top of the card carries it away; anywhere else the card scrolls.
                 .simultaneousGesture(DragGesture().onChanged { drag in
                     if isScrolledToTop || dragOffset > 0 { dragOffset = max(0, drag.translation.height) }
-                }.onEnded { drag in
-                    if dragOffset > 0, drag.translation.height > 100 || drag.predictedEndTranslation.height > 300 {
+                }.onEnded { _ in
+                    // Only a drag that carries the card's top to the screen's bottom edge dismisses it.
+                    if dragOffset >= min(contentHeight, UIScreen.main.bounds.height * 0.8) {
                         withAnimation(.smooth(duration: 0.25)) { dragOffset = UIScreen.main.bounds.height } completion: { isPresented = false }
                     } else {
                         withAnimation(.snappy) { dragOffset = 0 }

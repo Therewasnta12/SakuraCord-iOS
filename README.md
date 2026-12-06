@@ -3,7 +3,7 @@
 <div align="center">
   <img src="Brand/Banners/SakuraCord-README-Header.svg" width="1200" alt="SakuraCord">
 
-  <p>A fast, native Discord client shaped around SwiftUI, macOS, and the way desktop chat should feel!</p>
+  <p>A fast, native Discord client shaped around SwiftUI, iOS, and the way mobile chat should feel!</p>
 
   <p>
     <a href="https://github.com/SakuraCordApp/SakuraCord/releases/latest"><picture><source media="(prefers-color-scheme: dark)" srcset="https://shieldcn.dev/github/release/SakuraCordApp/SakuraCord.svg?label=Release&amp;mode=dark&amp;size=sm"><img alt="Latest release" src="https://shieldcn.dev/github/release/SakuraCordApp/SakuraCord.svg?label=Release&amp;mode=light&amp;size=sm"></picture></a>
@@ -29,7 +29,7 @@
 > [!IMPORTANT]
 > This is a port of SakuraCord to iOS. It is touch-first on iPhone, and also works with a mouse and keyboard(if running via a iOS sim).
 > It is a very early build, so expect UI issues.
-> To compile it yourself, see [Build from source](#build-from-source). The rest of this page describes [upstream SakuraCord](https://github.com/SakuraCordApp/SakuraCord) for macOS.
+> To compile it yourself, see [Build from source](#build-from-source).
 
 ---
 
@@ -72,7 +72,7 @@ Mac app.
 ## Download
 
 Download the [latest SakuraCord .ipa](https://github.com/Therewasnta12/SakuraCord-iOS/releases/)
-for iOS 27 or newer, open it, and move SakuraCord into Applications.
+for iOS 27 or newer, side load it via Impactor sideloader and open it.
 
 SakuraCord is an independent project and is not affiliated with Discord.
 Discord does not provide a supported third-party platform for normal-account
@@ -143,17 +143,6 @@ The iOS app is `iOS/SakuraCordPhone.xcodeproj`, generated from `iOS/project.yml`
 [architecture guide](docs/ARCHITECTURE.md) or
 [protocol baseline](docs/PROTOCOL_BASELINE.md) for deeper work.
 
-## Sponsors
-
-Thank you to the sponsors supporting SakuraCord's development.
-
-<p align="center">
-  <a href="https://github.com/charlie-hotel">
-    <img src="Brand/Sponsors/charlie-hotel.svg" width="80" height="80" alt="charlie-hotel's avatar"><br>
-    <strong>charlie-hotel</strong>
-  </a>
-</p>
-
 ## Follow along
 
 <table>
@@ -179,5 +168,5 @@ Thank you to the sponsors supporting SakuraCord's development.
 </table>
 
 <div align="center">
-  <sub>Made for macOS with Swift, SwiftUI, and a little sakura pink.</sub>
+  <sub>Made for iOS with Swift, SwiftUI, and a little sakura pink(and a pebble).</sub>
 </div>
