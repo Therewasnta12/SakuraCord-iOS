@@ -21,20 +21,22 @@ struct ScheduledEventActivity: Widget {
         } dynamicIsland: { context in
             DynamicIsland {
                 DynamicIslandExpandedRegion(.leading) {
-                    GuildIcon(attributes: context.attributes, size: 36)
+                    GuildIcon(attributes: context.attributes, size: 36).padding(.leading, 6)
                 }
                 DynamicIslandExpandedRegion(.trailing) {
                     EventCountdown(context: context, isCompact: true)
                         .font(.title3.weight(.semibold)).foregroundStyle(Color.sakura)
                         .minimumScaleFactor(0.7)
-                        .frame(maxWidth: 72, alignment: .trailing)
+                        // Wide enough for h:mm:ss, which 72pt clipped to "1:1…".
+                        .frame(maxWidth: 110, alignment: .trailing)
+                        .padding(.trailing, 6)
                 }
                 DynamicIslandExpandedRegion(.center) {
                     EventTitle(attributes: context.attributes)
                 }
                 DynamicIslandExpandedRegion(.bottom) {
                     EventDetails(attributes: context.attributes, others: context.state.others)
-                        .padding(.top, 2)
+                        .padding(.horizontal, 8).padding(.top, 8).padding(.bottom, 4)
                 }
             } compactLeading: {
                 GuildIcon(attributes: context.attributes, size: 22)
