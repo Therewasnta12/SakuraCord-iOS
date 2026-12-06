@@ -420,6 +420,31 @@ enum NativeEmojiCatalogMetadata {
     )
 
     static func value(forShortcode shortcode: String) -> String? { valuesByShortcode[shortcode] }
+
+    /// Code spans and blocks are matched first so their text is kept; custom emoji tags are skipped by the lookbehind.
+    private static let shortcodeExpression = RegularExpressionFactory.make(
+        "```[\\s\\S]*?```|`[^`\\n]*`|(?<!<)(?<!<a):([a-z0-9_+\\-]+):(?::skin-tone-([1-5]):)?"
+    )
+    private static let skinTones: [NativeEmojiSkinTone] = [.light, .mediumLight, .medium, .mediumDark, .dark]
+
+    /// Discord sends `:name:` as the emoji itself, so an outgoing message converts known shortcodes before sending.
+    static func replacingShortcodes(in text: String) -> String {
+        guard text.contains(":") else { return text }
+        let source = text as NSString
+        var result = ""
+        var cursor = 0
+        for match in shortcodeExpression.matches(in: text, range: NSRange(location: 0, length: source.length)) {
+            let nameRange = match.range(at: 1)
+            guard nameRange.location != NSNotFound,
+                  let emoji = NativeEmojiCatalog.items.first(where: { $0.shortcodes.contains(source.substring(with: nameRange)) })
+            else { continue }
+            let toneRange = match.range(at: 2)
+            let tone = toneRange.location == NSNotFound ? NativeEmojiSkinTone.standard : skinTones[Int(source.substring(with: toneRange))! - 1]
+            result += source.substring(with: NSRange(location: cursor, length: match.range.location - cursor)) + emoji.value(for: tone)
+            cursor = NSMaxRange(match.range)
+        }
+        return result + source.substring(from: cursor)
+    }
     static func shortcode(for value: String) -> String? {
         NativeEmojiCatalog.items.first(where: {
             $0.value == value || $0.skinToneVariants.values.contains(value)
