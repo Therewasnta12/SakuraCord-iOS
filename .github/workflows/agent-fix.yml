@@ -46,7 +46,7 @@ jobs:
         uses: actions/cache@v6
         with:
           path: .codex-runtime/swiftpm-cache
-          key: swiftpm-${{ runner.os }}-${{ runner.arch }}-xcode-27-${{ hashFiles('App/Package.resolved', 'App/Package.swift', 'Packages/**/Package.swift') }}
+          key: swiftpm-${{ runner.os }}-${{ runner.arch }}-xcode-27-${{ hashFiles('macOS/Package.resolved', 'macOS/Package.swift', 'Packages/**/Package.swift') }}
           restore-keys: |
             swiftpm-${{ runner.os }}-${{ runner.arch }}-xcode-27-
       - name: Resolve dependencies and tools before going offline

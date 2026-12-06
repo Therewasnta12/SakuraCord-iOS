@@ -1,5 +1,3 @@
-// The @main entry point lives in the SakuraCordPad library; this target only links it.
-import SakuraCordPad
 import AppIntents
 import SakuraCordLiveActivityKit
 

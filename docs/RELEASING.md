@@ -242,9 +242,9 @@ key in an offline secret store, and configure the repository secrets:
 
 ```sh
 swift package --package-path App resolve
-find App/.build/artifacts -path '*/bin/generate_keys' -type f
-App/.build/artifacts/sparkle/Sparkle/bin/generate_keys
-App/.build/artifacts/sparkle/Sparkle/bin/generate_keys -x sparkle-private-key
+find macOS/.build/artifacts -path '*/bin/generate_keys' -type f
+macOS/.build/artifacts/sparkle/Sparkle/bin/generate_keys
+macOS/.build/artifacts/sparkle/Sparkle/bin/generate_keys -x sparkle-private-key
 
 gh secret set SPARKLE_ED_PRIVATE_KEY < sparkle-private-key
 gh secret set SPARKLE_ED_PUBLIC_KEY

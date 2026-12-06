@@ -87,7 +87,7 @@ jobs:
       - name: Resolve Sparkle release tools
         run: |
           for attempt in 1 2 3; do
-            if swift package --package-path "$SAKURACORD_RELEASE_CONTROL_ROOT/App" resolve; then
+            if swift package --package-path "$SAKURACORD_RELEASE_CONTROL_ROOT/macOS" resolve; then
               break
             fi
             if [[ "$attempt" -eq 3 ]]; then

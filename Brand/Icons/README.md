@@ -1,7 +1,7 @@
 # SakuraCord icon variants
 
 These PNG exports provide ready-to-use icon shapes without replacing the
-editable Icon Composer projects in `App/Packaging`.
+editable Icon Composer projects in `macOS/Packaging`.
 
 ## Apple App Icon
 

@@ -12,27 +12,95 @@ options:
   deploymentTarget:
     iOS: "27.0"
 packages:
-  SakuraCordPad:
-    path: .
+  SakuraCordModels: {path: ../Packages/SakuraCordModels}
+  DiscordProtocol: {path: ../Packages/DiscordProtocol}
+  SakuraCordPersistence: {path: ../Packages/SakuraCordPersistence}
+  MessageRendering: {path: ../Packages/MessageRendering}
+  MediaPipeline: {path: ../Packages/MediaPipeline}
+  SakuraCordPluginSDK: {path: ../Packages/SakuraCordPluginSDK}
+  Lottie:
+    url: https://github.com/airbnb/lottie-ios.git
+    exactVersion: 4.6.1
+  HCaptcha:
+    url: https://github.com/llsc12/hcaptcha
+    revision: 29de12bd290c5cc9c61b3e3c15fe9a9d21449465
 schemes:
   SakuraCordPhone:
     build:
       targets:
         SakuraCordPhone: all
+        SakuraCordLiveActivityKitTests: [test]
     run:
       config: Debug
+    test:
+      targets:
+        - SakuraCordLiveActivityKitTests
+targetTemplates:
+  SwiftModule:
+    platform: iOS
+    settings:
+      base:
+        SWIFT_VERSION: 6
+        SWIFT_STRICT_CONCURRENCY: complete
+        SWIFT_DEFAULT_ACTOR_ISOLATION: MainActor
+        SWIFT_OBJC_INTEROP_MODE: objcxx
+        # Linked into the app that uses them, not shipped as separate frameworks.
+        MACH_O_TYPE: staticlib
+        SKIP_INSTALL: YES
+        DEFINES_MODULE: YES
+        GENERATE_INFOPLIST_FILE: YES
+        CODE_SIGNING_ALLOWED: NO
 targets:
+  # The UIKit-backed stand-in for the AppKit surface the shared macOS sources use. Named AppKitShim so a dependency's `canImport(AppKit)` stays false.
+  AppKitShim:
+    templates: [SwiftModule]
+    type: framework
+    sources: [Sources/AppKit]
+  # Shared by the app and its Live Activities widget: settings, attributes, intents and the priority rules.
+  SakuraCordLiveActivityKit:
+    templates: [SwiftModule]
+    type: framework
+    sources: [Sources/SakuraCordLiveActivityKit]
+    settings:
+      base:
+        SWIFT_DEFAULT_ACTOR_ISOLATION: nonisolated
+  SakuraCordLiveActivityKitTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources: [Tests/SakuraCordLiveActivityKitTests]
+    dependencies:
+      - target: SakuraCordLiveActivityKit
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: dev.sakuracord.SakuraCordPad.KitTests
+        SWIFT_VERSION: 6
+        GENERATE_INFOPLIST_FILE: YES
   SakuraCordPhone:
     type: application
     platform: iOS
     sources:
       - PhoneApp
-      - path: "../App/Packaging/SakuraCord Nightly.icon"
+      - path: Sources/SakuraCord
+        excludes: ["Resources/**"]
+      - path: Sources/SakuraCord/Resources
+        buildPhase: resources
+      - path: "../macOS/Packaging/SakuraCord Nightly.icon"
         buildPhase: resources
     dependencies:
-      - package: SakuraCordPad
-        product: SakuraCordPad
+      - target: AppKitShim
+        embed: false
+      - target: SakuraCordLiveActivityKit
+        embed: false
       - target: SakuraCordLiveActivities
+      - target: SakuraCordBroadcast
+      - package: SakuraCordModels
+      - package: DiscordProtocol
+      - package: SakuraCordPersistence
+      - package: MessageRendering
+      - package: MediaPipeline
+      - package: SakuraCordPluginSDK
+      - package: Lottie
+      - package: HCaptcha
     entitlements:
       path: PhoneApp/SakuraCordPhone.entitlements
       properties:
@@ -41,6 +109,8 @@ targets:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: dev.sakuracord.SakuraCordPad
         SWIFT_VERSION: 6
+        SWIFT_STRICT_CONCURRENCY: complete
+        SWIFT_DEFAULT_ACTOR_ISOLATION: MainActor
         ASSETCATALOG_COMPILER_APPICON_NAME: "SakuraCord Nightly"
         SWIFT_OBJC_INTEROP_MODE: objcxx
         GENERATE_INFOPLIST_FILE: YES
@@ -54,16 +124,16 @@ targets:
         INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents: YES
         INFOPLIST_KEY_UIRequiresFullScreen: NO
         INFOPLIST_KEY_UISupportedInterfaceOrientations: UIInterfaceOrientationPortrait
-        OTHER_LDFLAGS: ["-Xlinker", "-u", "-Xlinker", "_main"]
-  # Draws the Live Activities; its @main lives in the SakuraCordLiveActivitiesWidget library.
+  # Draws the Live Activities.
   SakuraCordLiveActivities:
     type: app-extension
     platform: iOS
     sources:
       - LiveActivitiesWidget
+      - Sources/SakuraCordLiveActivitiesWidget
     dependencies:
-      - package: SakuraCordPad
-        product: SakuraCordLiveActivitiesWidget
+      - target: SakuraCordLiveActivityKit
+        embed: false
       - sdk: WidgetKit.framework
       - sdk: SwiftUI.framework
     entitlements:
@@ -74,7 +144,24 @@ targets:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: dev.sakuracord.SakuraCordPad.LiveActivities
         SWIFT_VERSION: 6
+        SWIFT_DEFAULT_ACTOR_ISOLATION: MainActor
         GENERATE_INFOPLIST_FILE: YES
         INFOPLIST_FILE: LiveActivitiesWidget/Info.plist
         INFOPLIST_KEY_CFBundleDisplayName: SakuraCord
-        OTHER_LDFLAGS: ["-Xlinker", "-u", "-Xlinker", "_main"]
+  # Screen sharing from the system's broadcast picker.
+  SakuraCordBroadcast:
+    type: app-extension
+    platform: iOS
+    sources: [Sources/SakuraCordBroadcast]
+    dependencies:
+      - package: MediaPipeline
+      - sdk: ReplayKit.framework
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: dev.sakuracord.SakuraCordPad.Broadcast
+        SWIFT_VERSION: 6
+        SWIFT_OBJC_INTEROP_MODE: objcxx
+        INFOPLIST_FILE: Broadcast-Info.plist
+        GENERATE_INFOPLIST_FILE: YES
+        # iOS instantiates SampleHandler by name, so no symbol pulls it from the archive.
+        OTHER_LDFLAGS: ["-ObjC"]

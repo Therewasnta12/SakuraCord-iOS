@@ -96,14 +96,14 @@ run_check() {
 
   bootstrap_tools
   cd "$ROOT_DIR"
-  if [[ -d App ]]; then
-    source_paths+=(App)
+  if [[ -d macOS ]]; then
+    source_paths+=(macOS)
   fi
   if [[ -d Packages ]]; then
     source_paths+=(Packages)
   fi
   if [[ "${#source_paths[@]}" -eq 0 ]]; then
-    echo "No App or Packages source directory exists under $ROOT_DIR." >&2
+    echo "No macOS or Packages source directory exists under $ROOT_DIR." >&2
     return 1
   fi
 
@@ -152,8 +152,8 @@ validate_fix_path() {
     echo "Fix paths must be repository-relative and may not contain '..': $path" >&2
     return 1
   fi
-  if [[ "$path" != *.swift || ( "$path" != App/* && "$path" != Packages/* ) ]]; then
-    echo "Fix paths must be Swift files under App or Packages: $path" >&2
+  if [[ "$path" != *.swift || ( "$path" != macOS/* && "$path" != Packages/* ) ]]; then
+    echo "Fix paths must be Swift files under macOS or Packages: $path" >&2
     return 1
   fi
   if ! git -C "$ROOT_DIR" ls-files --error-unmatch -- "$path" >/dev/null 2>&1; then

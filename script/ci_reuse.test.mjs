@@ -23,7 +23,7 @@ const jobs = suites.map(suite => ({ name: `build (${suite})`, conclusion: 'succe
 test('compiler archives preserve exact fractional output timestamps after extraction', t => {
   const directory = mkdtempSync(join(tmpdir(), 'sakuracord-compiler-archive-'));
   t.after(() => rmSync(directory, { recursive: true, force: true }));
-  const outputs = join(directory, 'App/.build/out');
+  const outputs = join(directory, 'macOS/.build/out');
   mkdirSync(outputs, { recursive: true });
   const object = join(outputs, 'fixture.o');
   writeFileSync(object, 'compiled output');

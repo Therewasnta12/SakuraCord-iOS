@@ -1,5 +1,5 @@
 {
-  "originHash" : "c236084d807cbac6e693b1cc4161f59f7cf10e1a9e5a8cef9d611f5a8241c8f7",
+  "originHash" : "50d8a1c9c8453b0ae963dadb578a4efd4a5fea4a25f81de75777f6576c75614c",
   "pins" : [
     {
       "identity" : "grdb.swift",
@@ -50,8 +50,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/apple/swift-log",
       "state" : {
-        "revision" : "e3da04078777e6a1b72ce19981fbd6539b0847d8",
-        "version" : "1.17.0"
+        "revision" : "c7413d967b97aae67c46452bf7645bdb7b200e8e",
+        "version" : "1.17.2"
       }
     },
     {

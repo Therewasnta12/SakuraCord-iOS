@@ -79,7 +79,7 @@ Discord can answer any authenticated route with a 400 carrying `captcha_key` and
 a supported `captcha_service`: hCaptcha, reCAPTCHA, reCAPTCHA Enterprise with
 `user_flow` as its action, or Turnstile. Like the official client's global HTTP
 interceptor, the [central transport](../Packages/DiscordProtocol/Sources/DiscordProtocol/DiscordCaptchaChallenge.swift)
-hands it to the app's one [presentation](../App/Sources/SakuraCord/Models/HumanCaptchaStore.swift);
+hands it to the app's one [presentation](../macOS/Sources/SakuraCord/Models/HumanCaptchaStore.swift);
 concurrent challenges wait their turn instead of stacking. After completion the
 identical request (method, path, query, body and headers, including context) is
 replayed once, with one attempt, adding `X-Captcha-Key` plus the challenge's

@@ -26,4 +26,4 @@ Each logo family contains PNGs at 1024, 512, 256, 128, 64, and 32 pixels.
   72×72 profile-badge export, with the buds centered within a 60×60 artwork
   area to match the flower badge.
 
-The editable source projects live in `App/Packaging`.
+The editable source projects live in `macOS/Packaging`.
