@@ -1273,6 +1273,10 @@ FILE_RULES = {
 """ + m.group(1)),
     ],
     # containerShape needs a RoundedRectangle; __KEEP stops the global concentric rule.
+    # Inside a padded card, concentric corners shrink by the padding to nothing, which squared the answer rows.
+    "OnboardingQuestion.swift": [
+        (re.compile(r"RoundedRectangle\(cornerRadius: "), "RoundedRectangle__KEEP(cornerRadius: "),
+    ],
     "GuildCustomizationView.swift": [
         (re.compile(r"(let shape = )RoundedRectangle\(cornerRadius: "), lambda m: m.group(1) + "RoundedRectangle__KEEP(cornerRadius: "),
     ],
