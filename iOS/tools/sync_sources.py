@@ -1290,6 +1290,9 @@ FILE_RULES = {
     ],
     "ThreadBrowserPopoverView.swift": [
         (re.compile(r"frame\(width: InterfaceScale[.]metric\(440\)"), "frame(width: min(InterfaceScale.metric(440), UIScreen.main.bounds.width - 24)"),
+        # A touch keyboard covers half the list, so search waits for a tap instead of opening it.
+        (re.compile(r"(        [.]task [{]\n            await Task[.]yield\(\)\n            )isSearchFocused = true"),
+         lambda m: m.group(1) + "isSearchFocused = UIDevice.current.userInterfaceIdiom != .phone"),
     ],
     "InboxScheduledEventView.swift": [
         (re.compile(r"frame\(width: InterfaceScale[.]metric\(440\)"), "frame(width: min(InterfaceScale.metric(440), UIScreen.main.bounds.width - 24)"),
