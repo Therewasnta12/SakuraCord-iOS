@@ -119,7 +119,7 @@ extension AppModel {
     ) {
         switch relationship?.type ?? .none {
         case .none, .implicit:
-            guard !user.username.isEmpty else { break }
+            guard !user.username.isEmpty, !user.isBot else { break }
             add("add-friend", "Add Friend", "person.badge.plus", .relationship, !pending) { model in
                 let type = model.relationships.first { $0.id == user.id }?.type ?? .none
                 guard type == .none || type == .implicit else { return }

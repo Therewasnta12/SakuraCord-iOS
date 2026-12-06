@@ -55,7 +55,7 @@ struct PadProfileCard: ViewModifier {
                 model.openDirectMessage(with: user)
             }
             .buttonStyle(.glassProminent)
-            if relationship == .none || relationship == .implicit, !user.username.isEmpty {
+            if relationship == .none || relationship == .implicit, !user.username.isEmpty, !user.isBot {
                 Button("Add Friend", systemImage: "person.badge.plus") { model.sendFriendRequest(to: user, location: .profile) }
                     .buttonStyle(.glass)
             } else if relationship == .outgoingRequest {
