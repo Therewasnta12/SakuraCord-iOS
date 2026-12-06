@@ -26,28 +26,47 @@ struct OngoingCallActivity: Widget {
             .sakuraActivityStyle()
         } dynamicIsland: { context in
             DynamicIsland {
+                // Each region stays short: the corner ones are clipped by the island's curve.
                 DynamicIslandExpandedRegion(.leading) {
-                    AvatarStack(state: context.state, size: 24)
+                    AvatarStack(state: context.state, size: 28, limit: 3)
                 }
-                // The corner regions are cut by the island's curve, so the timer sits beside the title instead.
+                DynamicIslandExpandedRegion(.trailing) {
+                    CallTimer(startedAt: context.attributes.startedAt).font(.title3.weight(.semibold)).foregroundStyle(.green)
+                }
                 DynamicIslandExpandedRegion(.center) {
-                    HStack(spacing: 8) {
+                    VStack(spacing: 1) {
                         Text(context.attributes.channelName).font(.headline).lineLimit(1)
-                        CallTimer(startedAt: context.attributes.startedAt).font(.subheadline).foregroundStyle(.green)
+                        if let guildName = context.attributes.guildName {
+                            Text(guildName).font(.caption2).foregroundStyle(.secondary).lineLimit(1)
+                        }
                     }
                 }
                 DynamicIslandExpandedRegion(.bottom) {
                     CallControls(state: context.state)
+                        .padding(.top, 4)
                 }
             } compactLeading: {
-                // Like the Phone app: the running time in green on the left, the sound on the right.
-                CallTimer(startedAt: context.attributes.startedAt).font(.caption.weight(.semibold)).foregroundStyle(.green)
+                // Whoever is talking, or the first person in the call; the ring lights while they speak.
+                LeadingParticipant(state: context.state)
             } compactTrailing: {
                 CallWaveform(state: context.state)
             } minimal: {
                 CallWaveform(state: context.state)
             }
             .keylineTint(.green)
+        }
+    }
+}
+
+/// The speaker the compact island shows on its left.
+private struct LeadingParticipant: View {
+    var state: OngoingCallAttributes.ContentState
+
+    var body: some View {
+        if let participant = state.participants.first(where: { state.speakingIDs.contains($0.id) }) ?? state.participants.first {
+            ParticipantAvatar(participant: participant, isSpeaking: state.speakingIDs.contains(participant.id), size: 22)
+        } else {
+            Image(systemName: "phone.fill").foregroundStyle(.green)
         }
     }
 }
@@ -61,20 +80,31 @@ private struct CallTimer: View {
             .lineLimit(1)
             .minimumScaleFactor(0.6)
             .multilineTextAlignment(.trailing)
-            .frame(maxWidth: 60, alignment: .trailing)
+            .frame(maxWidth: 64, alignment: .trailing)
     }
 }
 
-/// A green waveform that moves while someone is speaking, and a red slashed microphone while you are muted.
+/// Bars that rise and fall with how loud your microphone is, and a red slashed microphone while you are muted.
+/// A Live Activity cannot animate on its own, so each update redraws the bars for the new level.
 private struct CallWaveform: View {
     var state: OngoingCallAttributes.ContentState
+    private static let shape: [CGFloat] = [0.5, 0.8, 1, 0.7, 0.45]
 
     var body: some View {
-        Image(systemName: state.isMuted ? "mic.slash.fill" : "waveform")
-            .foregroundStyle(state.isMuted ? .red : .green)
-            .symbolEffect(.variableColor.iterative.dimInactiveLayers, options: .repeating, isActive: !state.isMuted && !state.speakingIDs.isEmpty)
-            .contentTransition(.symbolEffect(.replace))
-            .accessibilityLabel(state.isMuted ? "Muted" : "In call")
+        if state.isMuted {
+            Image(systemName: "mic.slash.fill").foregroundStyle(.red).accessibilityLabel("Muted")
+        } else {
+            HStack(spacing: 2) {
+                ForEach(Self.shape.indices, id: \.self) { index in
+                    Capsule()
+                        .fill(.green)
+                        .frame(width: 3, height: 4 + 14 * Self.shape[index] * CGFloat(state.inputLevel) / 4)
+                }
+            }
+            .frame(height: 18)
+            .animation(.easeOut(duration: 0.2), value: state.inputLevel)
+            .accessibilityLabel("In call")
+        }
     }
 }
 
@@ -93,10 +123,11 @@ private struct ParticipantAvatar: View {
 private struct AvatarStack: View {
     var state: OngoingCallAttributes.ContentState
     var size: CGFloat
+    var limit = 5
 
     var body: some View {
         HStack(spacing: -size * 0.3) {
-            ForEach(state.participants) { participant in
+            ForEach(state.participants.prefix(limit)) { participant in
                 ParticipantAvatar(participant: participant, isSpeaking: state.speakingIDs.contains(participant.id), size: size)
             }
         }

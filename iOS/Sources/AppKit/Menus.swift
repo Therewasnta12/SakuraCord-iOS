@@ -267,8 +267,9 @@ private final class MenuPresenter: NSObject, UIContextMenuInteractionDelegate {
         configurationForMenuAtLocation _: CGPoint
     ) -> UIContextMenuConfiguration? {
         let elements = menu.elements
+        let title = menu.title
         return UIContextMenuConfiguration(identifier: nil, previewProvider: nil) { _ in
-            UIMenu(children: elements)
+            UIMenu(title: title, children: elements)
         }
     }
 

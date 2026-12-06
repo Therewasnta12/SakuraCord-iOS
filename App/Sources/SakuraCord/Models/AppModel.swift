@@ -552,6 +552,7 @@ final class AppModel {
     var voiceConnectedAt: Date?
     var voiceParticipants: [VoiceRemoteParticipant] = []
     var isLocallySpeaking = false
+    var voiceInputLevel = 0
     var voiceVideoFrames: [String: VoiceVideoFrame] = [:]
     var voiceEncryptionVersion: UInt16?
     var voiceLatencyMilliseconds: Int?

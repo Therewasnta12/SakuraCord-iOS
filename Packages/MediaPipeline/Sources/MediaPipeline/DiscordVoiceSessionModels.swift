@@ -92,12 +92,20 @@ public struct VoiceRemoteParticipant: Equatable, Sendable {
     }
 }
 
+public enum VoiceInputLevel {
+    public static let maximum = 4
+
+    static func step(_ level: Float) -> Int { min(Int((level * Float(maximum + 1)).rounded(.down)), maximum) }
+}
+
 public enum VoiceSessionEvent: Equatable, Sendable {
     case stateChanged(VoiceSessionState)
     case latencyUpdated(milliseconds: Int)
     case participantChanged(VoiceRemoteParticipant)
     case participantLeft(userID: String)
     case localSpeakingChanged(Bool)
+    /// The microphone loudness in steps `0...VoiceInputLevel.maximum`, sent only when the step changes.
+    case localInputLevel(Int)
     case encryptionReady(protocolVersion: UInt16)
     case videoFrame(userID: String, frame: VoiceVideoFrame)
     case videoStopped(userID: String)

@@ -19,13 +19,16 @@ struct IncomingCallActivity: Widget {
         } dynamicIsland: { context in
             DynamicIsland {
                 DynamicIslandExpandedRegion(.leading) {
-                    CallerAvatar(attributes: context.attributes, size: 40)
+                    CallerAvatar(attributes: context.attributes, size: 36)
+                }
+                DynamicIslandExpandedRegion(.trailing) {
+                    RingGlyph(isVideo: context.attributes.isVideo).font(.title3)
                 }
                 DynamicIslandExpandedRegion(.center) {
                     CallerText(attributes: context.attributes)
                 }
                 DynamicIslandExpandedRegion(.bottom) {
-                    AnswerButtons(attributes: context.attributes)
+                    AnswerButtons(attributes: context.attributes).padding(.top, 4)
                 }
             } compactLeading: {
                 CallerAvatar(attributes: context.attributes, size: 22)

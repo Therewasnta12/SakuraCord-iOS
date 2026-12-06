@@ -653,7 +653,7 @@ extension AppModel {
                 screenShareErrorMessage = message
             }
         case .latencyUpdated, .participantChanged, .participantLeft,
-             .localSpeakingChanged, .encryptionReady:
+             .localSpeakingChanged, .localInputLevel, .encryptionReady:
             break
         }
     }
