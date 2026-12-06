@@ -29,7 +29,7 @@
 > [!IMPORTANT]
 > This is a port of SakuraCord to iOS. It is touch-first on iPhone, and also works with a mouse and keyboard(if running via a iOS sim).
 > It is a very early build, so expect UI issues.
-> To compile it yourself, see [Build from source](#build-from-source). The rest of this page describes [upstream SakuraCord](https://github.com/SakuraCordApp/SakuraCord) for macOS.
+> To compile it yourself, see [Build from source](#build-from-source).
 
 ---
 
@@ -72,7 +72,7 @@ Mac app.
 ## Download
 
 Download the [latest SakuraCord .ipa](https://github.com/Therewasnta12/SakuraCord-iOS/releases/)
-for iOS 27 or newer, open it, and move SakuraCord into Applications.
+for iOS 27 or newer, side load it via Impactor sideloader and open it.
 
 SakuraCord is an independent project and is not affiliated with Discord.
 Discord does not provide a supported third-party platform for normal-account
