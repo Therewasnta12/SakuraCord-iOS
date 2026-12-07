@@ -1,0 +1,6 @@
+{
+  "schemaVersion": 1,
+  "tagName": "v1.0.0-Beta-3",
+  "githubDescription": "SakuraCord iOS v1.0.0 Beta 3 makes the timeline and composer faster and moves several phone menus to native sheets and menus.\n\n## Messages and composer\n\n- Improved the timeline so it draws in reusable tiles instead of jumping while scrolling.\n- Fixed sending lag caused by rebuilding the keyboard on every composer update.\n- Changed the reaction picker to open as a sheet.\n\n## Menus and navigation\n\n- Changed the More button to a system menu.\n- Fixed app commands appearing outside the Apps menu.\n- Fixed the threads sheet.\n- Fixed the Add Friend tab waiting for the keyboard before opening.\n\n## Profiles and settings\n\n- Fixed profile frame art being clipped by the profile card.\n- Changed the About page to show 1.0 Beta 3.\n\n**Full Changelog:** [beta...SakuraCord-V1](https://github.com/Therewasnta12/SakuraCord-iOS/compare/beta...SakuraCord-V1)",
+  "discordAnnouncement": "**Faster timeline and native phone menus 🌙**\n\n**Highlights**\n- Smoother timeline scrolling and no more lag when sending\n- Reaction picker as a sheet, More as a system menu\n- Fixes for threads, Add Friend, the Apps menu and profile frames"
+}

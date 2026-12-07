@@ -86,6 +86,9 @@ targets:
         buildPhase: resources
       - path: "../macOS/Packaging/SakuraCord Nightly.icon"
         buildPhase: resources
+      - path: Releases
+        type: folder
+        buildPhase: resources
     dependencies:
       - target: AppKitShim
         embed: false

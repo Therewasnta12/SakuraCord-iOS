@@ -1,0 +1,6 @@
+{
+  "schemaVersion": 1,
+  "tagName": "v1.0.0-Beta-1",
+  "githubDescription": "SakuraCord iOS v1.0.0 Beta 1 is the first iOS build, ported from SakuraCord v0.1.7 Beta 7 to iOS 27. Performance problems and interface glitches are known; please report them in Issues.\n\n## Installing\n\n- The published IPA is a debug build and does not install. Build it yourself from the SakuraCord-V1 branch; the Xcode project is in the iOS folder.\n\n## Interface\n\n- Added the phone layout, with the Customize and Browse Channels picker inline and an accent colour wheel.\n- Fixed the profile card tearing while it is dragged, and drew selection rows and clear glass correctly.\n- Fixed the category chevron, title pills, scheduled-event Dynamic Island and onboarding answer rows on phone.",
+  "discordAnnouncement": "**The first SakuraCord for iPhone 🌙**\n\n**Highlights**\n- SakuraCord v0.1.7 Beta 7 ported to iOS 27\n- Build it yourself from the SakuraCord-V1 branch; the published IPA is a debug build\n- Performance and interface issues are known, report them in Issues"
+}
