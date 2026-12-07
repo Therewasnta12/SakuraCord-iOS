@@ -291,7 +291,7 @@ FILE_RULES = {
         (re.compile(r"\n    private var windowOpacityHelp: String [{].*?\n    [}]\n", re.S), ""),
         (re.compile(r'                LabeledContent\("Window Opacity"\) [{].*?[.]settingsControlAnchor\([.]windowOpacity, state: state\)\n\n', re.S), ""),
         (re.compile(r"theme, appearance, and window opacity to"), "theme and appearance to"),
-        # The accent is the theme's first colour; a plain picker is easier than finding it on the wheel.
+        # A plain accent picker sits above the theme editor, which no longer owns the accent.
         (re.compile(r"(                GradientThemeEditor[(]\n)"), lambda m: "                PadAccentColorRow()\n\n" + m.group(1)),
     ],
     # The floating dropdown positions itself from scroll and window-resize notifications that never
@@ -1216,6 +1216,9 @@ FILE_RULES = {
     ],
     # The accent drives icons and tints, and the darkened text variant reads as near-black on a phone's light theme.
     "ThemeServices.swift": [
+        # The accent wheel keeps its own colour so picking it leaves the theme's gradient alone.
+        (re.compile(r"(func accentNSColor\(\) -> NSColor [{]\n        let theme = committedTheme\n        let accentColor = )theme[.]activeColors[.]first [?][?] SakuraCordGradientTheme[.]defaultTheme[.]colors\[0\]"),
+         lambda m: m.group(1) + "PadAccentStore.shared.resolved"),
         (re.compile(r"(            let source = SakuraCordThemeRGB\(\n                hue: accentColor[.]hue,\n                saturation: accentColor[.]saturation,\n                brightness: 0[.]82\n            \)\n)            return NSColor\(theme[.]readableForeground\(source, for: themeAppearance\)\)"),
          lambda m: m.group(1) + "            return UIDevice.current.userInterfaceIdiom == .phone ? NSColor(source) : NSColor(theme.readableForeground(source, for: themeAppearance))"),
     ],
