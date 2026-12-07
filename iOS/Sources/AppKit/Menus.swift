@@ -75,8 +75,7 @@ public final class NSMenuItem: NSObject {
         // A UIAction cannot draw a custom view, so a view-only row would be a blank line.
         if view != nil, text.isEmpty { return nil }
         if let submenu {
-            // A phone's submenu opens as a second card over the first; inline, it expands in place.
-            return UIMenu(title: text, image: image, options: UIDevice.current.userInterfaceIdiom == .phone ? .displayInline : [], children: submenu.elements)
+            return UIMenu(title: text, image: image, children: submenu.elements)
         }
         let action = UIAction(title: text, subtitle: subtitle, image: image) { [self] _ in perform() }
         action.state = switch state {
