@@ -444,35 +444,23 @@ FILE_RULES = {
             }
 """ + m.group(2)),
         (re.compile(r"(    var presentsPanels = true\n)"),
-         lambda m: m.group(1) + "    var gathersEverything = false\n    var privateChannel: Channel?\n    @Namespace private var padMenuSpace\n"),
+         lambda m: m.group(1) + "    var gathersEverything = false\n    var privateChannel: Channel?\n"),
         # A phone's menu grows out of its button, as a system menu does, rather than appearing beside it.
         (re.compile(r"(        )Button [{]\n            presenter[.]show\(menu\)\n        [}] label: [{]\n            Label\(\"More\", systemImage: \"chevron[.]right[.]2\"\)\n        [}]\n"),
          lambda m: m.group(1) + """Group {
         if UIDevice.current.userInterfaceIdiom == .phone {
-            Button { PadLayout.forModel(model).moreMenuIsOpen = true } label: {
-                Label("More", systemImage: "chevron.right.2")
-            }
-            .matchedTransitionSource(id: "more", in: padMenuSpace)
-            .popover(isPresented: Bindable(PadLayout.forModel(model)).moreMenuIsOpen) {
-                VStack(alignment: .leading, spacing: 0) {
-                    ForEach(Array(menu.sections.joined())) { entry in
-                        if case .action(let run) = entry.content {
-                            // Threads' symbol is the app's own, which only its loader resolves.
-                            Button {
-                                PadLayout.forModel(model).moreMenuIsOpen = false
-                                run()
-                            } label: {
-                                Label { Text(entry.title) } icon: { entry.systemImage.map(SakuraCordSystemSymbol.swiftUIImage(named:)).frame(width: 24) }
-                                    .padding(.horizontal, 16).padding(.vertical, 11)
-                                    .frame(maxWidth: .infinity, alignment: .leading)
-                            }
-                            .buttonStyle(.plain)
+            // A system menu morphs out of its button and back into it, which a popover cannot.
+            Menu {
+                ForEach(Array(menu.sections.joined())) { entry in
+                    if case .action(let run) = entry.content {
+                        // Threads' symbol is the app's own, which only its loader resolves.
+                        Button(action: run) {
+                            Label { Text(entry.title) } icon: { entry.systemImage.map(SakuraCordSystemSymbol.swiftUIImage(named:)) }
                         }
                     }
                 }
-                .fixedSize()
-                .navigationTransition(.zoom(sourceID: "more", in: padMenuSpace))
-                .presentationCompactAdaptation(.popover)
+            } label: {
+                Label("More", systemImage: "chevron.right.2")
             }
         } else {
             Button {
@@ -1150,7 +1138,7 @@ FILE_RULES = {
                 if overlay.superview !== host || (order.firstIndex(of: overlay) ?? 0) > (order.firstIndex(of: bar.navigationBar) ?? 0) {
                     host.insertSubview(overlay, belowSubview: bar.navigationBar)
                 }
-            } else if overlay.superview !== host || (host.subviews.last !== overlay && !PadLayout.moreMenuIsPresented) {
+            } else if overlay.superview !== host || (host.subviews.last.map { $0 !== overlay && !String(describing: type(of: $0)).contains("ContextMenu") } ?? false) {
                 host.addSubview(overlay)
             }
             let frame = CGRect(x: 0, y: 0, width: host.bounds.width, height: UIWindow.ak_toolbarCenterY * 2)
