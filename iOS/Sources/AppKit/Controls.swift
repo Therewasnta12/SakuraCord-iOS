@@ -462,6 +462,8 @@ open class NSPopover: NSObject {
         controller.view.autoresizingMask = [.flexibleWidth, .flexibleHeight]
         container.effect.contentView.addSubview(controller.view)
         host.view.addSubview(container)
+        // SwiftUI keeps re-ordering the toolbar's glass above later siblings; a popover belongs over it.
+        container.layer.zPosition = 1000
         controller.didMove(toParent: host)
         self.container = container
         Self.open.append(self)
