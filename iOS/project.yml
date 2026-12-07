@@ -74,6 +74,7 @@ targets:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: dev.sakuracord.SakuraCordPad.KitTests
         SWIFT_VERSION: 6
+        SWIFT_OBJC_INTEROP_MODE: objcxx
         GENERATE_INFOPLIST_FILE: YES
   SakuraCordPhone:
     type: application
