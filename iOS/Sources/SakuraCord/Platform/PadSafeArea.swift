@@ -183,9 +183,10 @@ private struct PadBottomCard<Content: View>: View {
 }
 
 enum PadAccent {
-    /// The accent's hue kept bright, rather than darkened for text contrast.
+    /// The chosen accent, or the theme's own hue kept bright rather than darkened for text contrast.
     @MainActor static var vivid: Color {
-        let source = PadAccentStore.shared.resolved
+        if let accent = PadAccentStore.shared.choice.uiColor { return Color(accent) }
+        let source = SakuraCordThemeStore.shared.committedTheme.activeColors.first ?? SakuraCordGradientTheme.defaultTheme.colors[0]
         let rgb = SakuraCordThemeRGB(hue: source.hue, saturation: max(source.saturation, 0.55), brightness: 0.86)
         return Color(red: rgb.red, green: rgb.green, blue: rgb.blue)
     }

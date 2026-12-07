@@ -1216,9 +1216,9 @@ FILE_RULES = {
     ],
     # The accent drives icons and tints, and the darkened text variant reads as near-black on a phone's light theme.
     "ThemeServices.swift": [
-        # The accent wheel keeps its own colour so picking it leaves the theme's gradient alone.
-        (re.compile(r"(func accentNSColor\(\) -> NSColor [{]\n        let theme = committedTheme\n        let accentColor = )theme[.]activeColors[.]first [?][?] SakuraCordGradientTheme[.]defaultTheme[.]colors\[0\]"),
-         lambda m: m.group(1) + "PadAccentStore.shared.resolved"),
+        # A chosen accent tints controls without touching the theme's gradient.
+        (re.compile(r"(func accentNSColor\(\) -> NSColor [{]\n)"),
+         lambda m: m.group(1) + "        if let accent = PadAccentStore.shared.choice.uiColor { return accent }\n"),
         (re.compile(r"(            let source = SakuraCordThemeRGB\(\n                hue: accentColor[.]hue,\n                saturation: accentColor[.]saturation,\n                brightness: 0[.]82\n            \)\n)            return NSColor\(theme[.]readableForeground\(source, for: themeAppearance\)\)"),
          lambda m: m.group(1) + "            return UIDevice.current.userInterfaceIdiom == .phone ? NSColor(source) : NSColor(theme.readableForeground(source, for: themeAppearance))"),
     ],
