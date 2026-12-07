@@ -419,6 +419,20 @@ FILE_RULES = {
         (re.compile(r"[.]frame\(minHeight: 36\)"), ".frame(minHeight: 44)"),
         (re.compile(r"[.]frame\(minWidth: 36\)"), ".frame(minWidth: 44)"),
         (re.compile(r"static let iconSize: CGFloat = 17"), "static let iconSize: CGFloat = 21"),
+        # A phone shows threads as a sheet; the anchored panel squeezes under the toolbar there.
+        (re.compile(r"isPresented: isEnabled && model[.]threadBrowser[.]isPresented,"),
+         "isPresented: isEnabled && model.threadBrowser.isPresented && UIDevice.current.userInterfaceIdiom != .phone,"),
+        (re.compile(r"(        [)] [{] ThreadBrowserPopoverView\(model: model\) [}]\n            [.]frame\(maxWidth: [.]infinity, maxHeight: [.]infinity\)\n)(    [}]\n[}])"),
+         lambda m: m.group(1) + """            .sheet(isPresented: padSheetBinding(Binding(
+                get: { isEnabled && model.threadBrowser.isPresented },
+                set: { if !$0 { model.dismissThreadBrowser() } }
+            ))) {
+                ThreadBrowserPopoverView(model: model)
+                    .padding(.top, 16)
+                    .presentationDetents([.medium, .large])
+                    .presentationDragIndicator(.visible)
+            }
+""" + m.group(2)),
         (re.compile(r"(    var presentsPanels = true\n)"),
          lambda m: m.group(1) + "    var gathersEverything = false\n    var privateChannel: Channel?\n    @Namespace private var padMenuSpace\n"),
         # A phone's menu grows out of its button, as a system menu does, rather than appearing beside it.
@@ -1292,7 +1306,12 @@ FILE_RULES = {
         (re.compile(r"frame\(width: InterfaceScale[.]metric\(440\)"), "frame(width: min(InterfaceScale.metric(440), UIScreen.main.bounds.width - 24)"),
     ],
     "ThreadBrowserPopoverView.swift": [
-        (re.compile(r"frame\(width: InterfaceScale[.]metric\(440\)"), "frame(width: min(InterfaceScale.metric(440), UIScreen.main.bounds.width - 24)"),
+        # On a phone it fills its sheet; a fixed height taller than the sheet pushes the search header off the top.
+        (re.compile(r"frame\(width: InterfaceScale[.]metric\(440\), height: InterfaceScale[.]metric\(560\)\)"),
+         "frame(width: UIDevice.current.userInterfaceIdiom == .phone ? nil : InterfaceScale.metric(440), height: UIDevice.current.userInterfaceIdiom == .phone ? nil : InterfaceScale.metric(560))"),
+        # A touch keyboard covers half the list, so search waits for a tap instead of opening it.
+        (re.compile(r"(        [.]task [{]\n            await Task[.]yield\(\)\n            )isSearchFocused = true"),
+         lambda m: m.group(1) + "isSearchFocused = UIDevice.current.userInterfaceIdiom != .phone"),
     ],
     "InboxScheduledEventView.swift": [
         (re.compile(r"frame\(width: InterfaceScale[.]metric\(440\)"), "frame(width: min(InterfaceScale.metric(440), UIScreen.main.bounds.width - 24)"),
