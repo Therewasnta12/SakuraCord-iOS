@@ -18,7 +18,7 @@
 	<key>NSSupportsLiveActivities</key>
 	<true/>
 	<key>SakuraCordReleaseDisplayVersion</key>
-	<string>$(MARKETING_VERSION) Beta 3</string>
+	<string>$(MARKETING_VERSION) Beta 2</string>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>
