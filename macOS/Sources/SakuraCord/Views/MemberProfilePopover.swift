@@ -313,6 +313,10 @@ struct MemberProfilePopover<Footer: View>: View {
                         .padding(.horizontal, InterfaceScale.metric(18))
                 }
 
+                if let listening = member.listeningActivity, editor == nil {
+                    ListeningActivityCard(activity: listening)
+                        .padding(.horizontal, InterfaceScale.metric(16))
+                }
                 if let profile, showsDetails {
                     if editor == nil, !isCurrentUser {
                         ProfileMutualSummary(
