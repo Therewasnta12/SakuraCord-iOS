@@ -189,6 +189,8 @@ private final class MenuPresenter: NSObject, UIContextMenuInteractionDelegate {
     private var interaction: UIContextMenuInteraction?
     private var isEnding = false
     private var replacement: (() -> Void)?
+    /// UIKit only animates the close back into a preview that is on screen; without one the menu just vanishes.
+    private var dismissalPreviewView: UIView?
 
     /// Left to itself, UIKit lifts the whole view the interaction is on. Each call builds a fresh preview:
     /// UIKit reparents the one it lifts, so reusing it for the dismissal makes the row jump back.
@@ -285,7 +287,11 @@ private final class MenuPresenter: NSObject, UIContextMenuInteractionDelegate {
         configuration _: UIContextMenuConfiguration,
         dismissalPreviewForItemWithIdentifier _: any NSCopying
     ) -> UITargetedPreview? {
-        targetedPreview
+        // A targeted preview's view is placed in its container by UIKit; it is removed once the close finishes.
+        guard let preview = targetedPreview else { return nil }
+        dismissalPreviewView?.removeFromSuperview()
+        dismissalPreviewView = preview.view
+        return preview
     }
 
     func contextMenuInteraction(
@@ -295,6 +301,8 @@ private final class MenuPresenter: NSObject, UIContextMenuInteractionDelegate {
     ) {
         isEnding = true
         let finish = { [self] in
+            dismissalPreviewView?.removeFromSuperview()
+            dismissalPreviewView = nil
             view?.removeInteraction(interaction)
             menu.delegate?.menuDidClose?(menu)
             NotificationCenter.default.post(name: NSMenu.didEndTrackingNotification, object: menu)
