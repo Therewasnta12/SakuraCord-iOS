@@ -1467,6 +1467,9 @@ FILE_RULES = {
     # A touch can come to rest at the loaded edge without a gesture starting there,
     # which is the only intent macOS looks for, and newer pages then never load.
     "NativeMessageTimelineCoordinatorScrolling.swift": [
+        # The canvas spans the whole document, so scrolling never jumps a window that repaints
+        # every row at once; NSViewportBackingView draws only the tiles that come into reach.
+        (re.compile(r"static let overscan: CGFloat = 320"), "static let overscan: CGFloat = 1_000_000"),
         (re.compile(r"(let hasIntent = switch direction [{]\s*case [.]earlier: hasEarlierHistoryScrollIntent\s*case [.]later: )hasLaterHistoryScrollIntent"),
          lambda m: m.group(1) + "initialPositionConversation == parent.conversation"),
     ],
