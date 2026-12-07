@@ -139,6 +139,35 @@ PAD_CONNECTED_LAYOUT = """    // The buttons sit inside the box, so each one's c
 """
 
 FILE_RULES = {
+    # The port credits the projects it is built on: its own repository and each one it came from.
+    "AboutSettingsServices.swift": [
+        (re.compile(r'(    case source = "https://github[.]com/SakuraCordApp/SakuraCord"\n)'),
+         lambda m: m.group(1) + '    case iPadPort = "https://github.com/woofbrush/SakuraCord-iPad"\n'
+         '    case iOSPort = "https://github.com/Therewasnta12/SakuraCord-iOS"\n'),
+        (re.compile(r'case [.]source: LocalizedStringResource[(]"Source", bundle: #bundle[)]'),
+         'case .source: LocalizedStringResource("Original Project", bundle: #bundle)\n'
+         '        case .iPadPort: LocalizedStringResource("iPadOS Port", bundle: #bundle)\n'
+         '        case .iOSPort: LocalizedStringResource("This Port", bundle: #bundle)'),
+        (re.compile(r"case [.]source: [.]aboutSource"), "case .source, .iPadPort, .iOSPort: .aboutSource"),
+    ],
+    "AboutSettingsPage.swift": [
+        (re.compile(r"    private var projectLinks: some View [{]\n        Section [{]\n            ForEach[(]AboutProjectLink[.]allCases[)] [{] link in"),
+         """    @ViewBuilder
+    private var projectLinks: some View {
+        let sources: [AboutProjectLink] = [.source, .iPadPort, .iOSPort]
+        projectLinkSection("External Links", AboutProjectLink.allCases.filter { !sources.contains($0) })
+        projectLinkSection("Source", sources)
+    }
+
+    private func projectLinkSection(_ header: LocalizedStringKey, _ links: [AboutProjectLink]) -> some View {
+        Section {
+            ForEach(links) { link in"""),
+        (re.compile(r'Text[(]"External Links", bundle: #bundle[)]'), "Text(header, bundle: #bundle)"),
+        (re.compile(r'case [.]source:\n(            Image[(]"github")'), lambda m: "case .source, .iPadPort, .iOSPort:\n" + m.group(1)),
+        # The logo ships as a loose PNG here, which SwiftUI's named Image does not look up.
+        (re.compile(r'Image[(]"SakuraCordAboutLogo", bundle: [.]module[)]'),
+         'Image(uiImage: UIImage(named: "SakuraCordAboutLogo", in: .module, compatibleWith: nil)!)'),
+    ],
     "SoundboardPickerView.swift": [
         (re.compile(r"        [.]frame[(]width: ChatChromeMetrics[.]emojiPickerWidth, height: InterfaceScale[.]metric[(]420[)][)]\n"),
          "        .frame(maxWidth: UIDevice.current.userInterfaceIdiom == .phone ? .infinity : ChatChromeMetrics.emojiPickerWidth, maxHeight: UIDevice.current.userInterfaceIdiom == .phone ? .infinity : InterfaceScale.metric(420))\n"),
