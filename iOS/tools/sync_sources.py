@@ -720,6 +720,9 @@ FILE_RULES = {
          lambda m: m.group(1) + ", UIDevice.current.userInterfaceIdiom != .phone || padCompactColumn == .detail" + m.group(2)),
         (re.compile(r"(showsSearch: model[.]showsWorkspaceMessageSearch \|\| model[.]showsLocalToolbarSearch)(\n\s+\)\n\s+[.]frame\(width: 0, height: 0\))"),
          lambda m: m.group(1) + ",\n                        drawerOffset: PadLayout.forModel(model).drawerOffset,\n                        drawerProgress: PadLayout.forModel(model).drawerProgress" + m.group(2)),
+        # The pad search item joins the toolbar on Browse Channels; at low priority the switch was dropped then, with no way back.
+        (re.compile(r"(                    if width > 0 [{] customizationModePickerWidth = width [}]\n                [}]\n            [}]\n)            [.]visibilityPriority\([.]low\)\n"),
+         lambda m: m.group(1)),
         # A phone sidebar has no column edge, so a hairline separates the server rail from the channels.
         (re.compile(r"(                ServerRailContainer\(model: model, sidebarWidth: sidebarWidth\)\n                [.]zIndex\(200\)\n)"),
          lambda m: m.group(1) + "                if UIDevice.current.userInterfaceIdiom == .phone { Rectangle().fill(.separator).frame(width: 1).ignoresSafeArea() }\n"),
