@@ -71,8 +71,12 @@ open class NSScrollView: UIScrollView, UIScrollViewDelegate, @unchecked Sendable
     }
 
     private func insetBelowToolbar() {
-        guard window != nil else { return }
-        let top = max(0, max(UIWindow.ak_toolbarBottomY, window?.ak_toolbarFloorY ?? 0) - convert(bounds, to: nil).minY)
+        guard let window else { return }
+        let frame = convert(bounds, to: nil)
+        // The list runs to the screen's bottom edge, so its last row must scroll clear of the home indicator.
+        let bottom = max(0, frame.maxY - (window.bounds.height - window.safeAreaInsets.bottom))
+        if abs(contentInset.bottom - bottom) > 0.5 { contentInset.bottom = bottom }
+        let top = max(0, max(UIWindow.ak_toolbarBottomY, window.ak_toolbarFloorY) - frame.minY)
         guard abs(contentInset.top - top) > 0.5 else { return }
         let restsAtTop = contentOffset.y <= -contentInset.top + 0.5
         contentInset.top = top
