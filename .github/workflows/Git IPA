@@ -1,0 +1,118 @@
+name: Build SakuraCord Unsigned IPA
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - Sakuracord-beta2
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build unsigned iOS IPA
+    runs-on: xcode-27.2
+    timeout-minutes: 90
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Verify Xcode
+        run: |
+          xcodebuild -version
+          xcrun --sdk iphoneos --show-sdk-version
+
+      - name: Install XcodeGen
+        run: |
+          brew install xcodegen
+          xcodegen --version
+
+      - name: Generate iOS sources
+        working-directory: iOS
+        run: |
+          python3 tools/sync_sources.py
+
+      - name: Generate Xcode project
+        working-directory: iOS
+        run: |
+          xcodegen generate
+
+      - name: Resolve dependencies
+        working-directory: iOS
+        run: |
+          xcodebuild \
+            -resolvePackageDependencies \
+            -project SakuraCordPhone.xcodeproj \
+            -scheme SakuraCordPhone
+
+      - name: Build unsigned iOS application
+        working-directory: iOS
+        run: |
+          set -o pipefail
+
+          xcodebuild \
+            -project SakuraCordPhone.xcodeproj \
+            -scheme SakuraCordPhone \
+            -configuration Release \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath "$PWD/build" \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            build
+
+      - name: Verify application and extensions
+        working-directory: iOS
+        run: |
+          APP="$PWD/build/Build/Products/Release-iphoneos/SakuraCordPhone.app"
+
+          test -d "$APP" || {
+            echo "ERROR: Application was not built."
+            exit 1
+          }
+
+          test -d "$APP/PlugIns/SakuraCordLiveActivities.appex" || {
+            echo "ERROR: Live Activities extension missing."
+            exit 1
+          }
+
+          test -d "$APP/PlugIns/SakuraCordBroadcast.appex" || {
+            echo "ERROR: Broadcast extension missing."
+            exit 1
+          }
+
+          echo "Application:"
+          echo "$APP"
+
+          echo "Embedded extensions:"
+          find "$APP/PlugIns" -maxdepth 1 -name "*.appex" -print
+
+      - name: Package unsigned IPA
+        working-directory: iOS
+        run: |
+          APP="$PWD/build/Build/Products/Release-iphoneos/SakuraCordPhone.app"
+
+          rm -rf Payload SakuraCord.ipa
+          mkdir Payload
+
+          cp -R "$APP" Payload/SakuraCordPhone.app
+
+          /usr/bin/ditto \
+            -c -k --sequesterRsrc --keepParent \
+            Payload SakuraCord.ipa
+
+          echo "IPA created:"
+          ls -lh SakuraCord.ipa
+
+          echo "IPA contents:"
+          unzip -l SakuraCord.ipa
+
+      - name: Upload unsigned IPA
+        uses: actions/upload-artifact@v4
+        with:
+          name: SakuraCord-Unsigned-IPA
+          path: iOS/SakuraCord.ipa
+          if-no-files-found: error
+          retention-days: 30
