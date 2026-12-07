@@ -86,6 +86,9 @@ struct PadToolbarSafeArea<Content: View>: View {
 struct PadToolbarSearchField: View {
     let model: AppModel
     @FocusState private var isFocused: Bool
+    // Focusing stalls the main thread (keyboard, filters, timeline relayout) for about half a second,
+    // so the capsule opens on the tap and focus follows once its spring has mostly run.
+    @State private var isOpening = false
 
     var body: some View {
         if PadToolbarSearch.shared.isVisible {
@@ -109,7 +112,7 @@ struct PadToolbarSearchField: View {
         let wantsFocus = friendsSearch ? friends.isSearchFocused
             : local ? onboarding.isChannelSearchFocused : search.isInputFocused
         let layout = PadLayout.forModel(model)
-        let isCollapsed = layout.collapsesSearch && !isFocused && text.isEmpty && tokens.isEmpty
+        let isCollapsed = layout.collapsesSearch && !isFocused && !isOpening && text.isEmpty && tokens.isEmpty
         return HStack(spacing: 6) {
             Image(systemName: "magnifyingglass")
                 .font(.system(size: 18, weight: .semibold))
@@ -157,7 +160,14 @@ struct PadToolbarSearchField: View {
         .clipShape(Capsule())
         .glassEffect(layout.collapsesSearch ? .regular.interactive() : .identity, in: Capsule())
         .contentShape(Capsule())
-        .onTapGesture { isFocused = true }
+        .onTapGesture {
+            guard !isFocused else { return }
+            isOpening = true
+            Task {
+                try? await Task.sleep(for: .milliseconds(250))
+                isFocused = true
+            }
+        }
         .opacity(PadToolbarSearch.shared.alpha)
         .allowsHitTesting(PadToolbarSearch.shared.alpha > 0.01)
         // UIKit resizes a toolbar item's glass in one step, so a collapsing field keeps its item at
@@ -189,6 +199,7 @@ struct PadToolbarSearchField: View {
             if isFocused != wanted { isFocused = wanted }
         }
         .onChange(of: isFocused) { _, focused in
+            isOpening = false
             if friendsSearch {
                 friends.isSearchFocused = focused
             } else if local {
