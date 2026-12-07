@@ -1,5 +1,32 @@
 # Changelog
 
+## 1.0 Beta 3
+
+SakuraCord 1.0 Beta 3 smooths out menus, popovers and scrolling on iPhone, and fills in the in-app changelog.
+
+### Menus and toolbar
+
+- Added a closing animation to long-press menus, so they shrink back into the item you pressed instead of vanishing.
+- Changed menu submenus to open as nested menus on iPhone.
+- Fixed popovers appearing underneath the toolbar's glass.
+- Improved the search button so the search bar opens straight away instead of stalling while the keyboard appears.
+- Fixed the Channels & Roles switcher disappearing on Browse Channels.
+
+### Messages
+
+- Improved timeline scrolling performance.
+
+### Servers
+
+- Fixed the server guide banner making the guide wider than the screen.
+
+### About and changelog
+
+- Added release notes for every iOS beta to the in-app Changelog.
+- Fixed the Changelog and Third-Party Acknowledgements pages showing plain white instead of your theme.
+
+**Full Changelog:** [893ca94...Sakuracord-beta2](https://github.com/Therewasnta12/SakuraCord-iOS/compare/893ca94...Sakuracord-beta2)
+
 ## 1.0 Beta 2
 
 SakuraCord 1.0 Beta 2 makes reactions and the thread browser work properly on iPhone, smooths out scrolling and typing, and tidies several phone menus.
