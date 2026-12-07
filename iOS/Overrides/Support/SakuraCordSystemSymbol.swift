@@ -19,7 +19,7 @@ enum SakuraCordSystemSymbol {
     /// SwiftUI's named lookup reads asset catalogs, and this build's images are loose files.
     static func bundledImage(_ name: String) -> Image {
         UIImage(named: name, in: .module, compatibleWith: nil)
-            .map { Image(uiImage: $0).renderingMode(.template) }
+            .map { Image(uiImage: $0.withRenderingMode(.alwaysTemplate)) }
             ?? Image(systemName: "questionmark.square.dashed")
     }
 

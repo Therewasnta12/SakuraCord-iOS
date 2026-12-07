@@ -493,9 +493,10 @@ FILE_RULES = {
             Menu {
                 ForEach(Array(menu.sections.joined())) { entry in
                     if case .action(let run) = entry.content {
-                        // Threads' symbol is the app's own, which only its loader resolves.
+                        // Threads' symbol is the app's own, which only its loader resolves; a menu
+                        // tints only a bare template Image, so it takes no view modifiers here.
                         Button(action: run) {
-                            Label { Text(entry.title) } icon: { entry.systemImage.map(SakuraCordSystemSymbol.swiftUIImage(named:)) }
+                            Label { Text(entry.title) } icon: { entry.systemImage.map { $0 == SakuraCordSystemSymbol.thread ? SakuraCordSystemSymbol.bundledImage($0) : Image(systemName: $0) } }
                         }
                     }
                 }
