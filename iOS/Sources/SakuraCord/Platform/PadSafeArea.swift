@@ -160,8 +160,8 @@ private struct PadBottomCard<Content: View>: View {
                 // Everything inside takes its corners from this shape, less its own inset.
                 .containerShape(UnevenRoundedRectangle(topLeadingRadius: top, bottomLeadingRadius: 32, bottomTrailingRadius: 32, topTrailingRadius: top))
                 .glassEffect(.regular, in: shape)
-                .backgroundPreferenceValue(ProfileFrameAnchorKey.self) { ProfileFrameDecoration(anchor: $0, order: "back").clipShape(shape) }
-                .overlayPreferenceValue(ProfileFrameAnchorKey.self) { ProfileFrameDecoration(anchor: $0, order: "front").clipShape(shape) }
+                .backgroundPreferenceValue(ProfileFrameAnchorKey.self) { ProfileFrameDecoration(anchor: $0, order: "back") }
+                .overlayPreferenceValue(ProfileFrameAnchorKey.self) { ProfileFrameDecoration(anchor: $0, order: "front") }
                 // Moved at render time, so the glass, frame art and content shift in one pass instead of
                 // each catching up on its own layout update (which drew as ghosted, torn copies).
                 .visualEffect { [dragOffset] content, _ in content.offset(y: dragOffset) }

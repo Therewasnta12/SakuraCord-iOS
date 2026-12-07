@@ -168,6 +168,12 @@ FILE_RULES = {
         (re.compile(r'Image[(]"SakuraCordAboutLogo", bundle: [.]module[)]'),
          'Image(uiImage: UIImage(named: "SakuraCordAboutLogo", in: .module, compatibleWith: nil)!)'),
     ],
+    # On a phone the Apps submenu opens as its own card, so it lists each app with its commands and nothing else.
+    "ApplicationCommandAppsMenu.swift": [
+        (re.compile(r"if !sections[.]frequent[.]isEmpty [{]"), "if UIDevice.current.userInterfaceIdiom != .phone, !sections.frequent.isEmpty {"),
+        (re.compile(r'(\n( +))menu[.]addItem\([.]sectionHeader\(title: "Apps"\)\)'),
+         lambda m: m.group(1) + 'if UIDevice.current.userInterfaceIdiom != .phone { menu.addItem(.sectionHeader(title: "Apps")) }'),
+    ],
     "SoundboardPickerView.swift": [
         (re.compile(r"        [.]frame[(]width: ChatChromeMetrics[.]emojiPickerWidth, height: InterfaceScale[.]metric[(]420[)][)]\n"),
          "        .frame(maxWidth: UIDevice.current.userInterfaceIdiom == .phone ? .infinity : ChatChromeMetrics.emojiPickerWidth, maxHeight: UIDevice.current.userInterfaceIdiom == .phone ? .infinity : InterfaceScale.metric(420))\n"),
@@ -212,6 +218,9 @@ FILE_RULES = {
          lambda m: m.group(1) + "            let fade = CATransition()\n            fade.type = .fade\n            fade.duration = 0.22\n            scrollView.layer.add(fade, forKey: \"contentChange\")\n"),
     ],
     "FriendsView.swift": [
+        # Focusing on appear made the tab wait for the keyboard to rise before it settled; a phone focuses on tap.
+        (re.compile(r"        [.]onAppear [{] focusedField = [.]username [}]\n"),
+         "        .onAppear { if UIDevice.current.userInterfaceIdiom != .phone { focusedField = .username } }\n"),
         # A phone shows the person first; their card's Message button opens the chat.
         (re.compile(r"(                guard let row = model[.]friends[.]row\(for: member[.]id\) else [{] return [}]\n)(                if row[.]relationship[.]type == [.]friend [{])"),
          lambda m: m.group(1) + "                if UIDevice.current.userInterfaceIdiom == .phone, row.relationship.note == nil || model.friends.revealedRequestIDs.contains(row.id) {\n                    return model.padShowProfile(row.user)\n                }\n" + m.group(2)),
@@ -335,6 +344,10 @@ FILE_RULES = {
          lambda m: m.group(0) + m.group(4) + ".sheet(isPresented: UIDevice.current.userInterfaceIdiom == .phone ? $showEmojiPicker : .constant(false)) {\n" + m.group(4) + "    composerMediaPicker\n" + m.group(4) + "        .presentationDetents([.medium, .belowBar])\n" + m.group(4) + "        .presentationDragIndicator(.visible)\n" + m.group(4) + "        .presentationBackground { ZStack { SakuraCordThemeBackground(); Rectangle().fill(.clear).glassEffect(.clear, in: .rect) }.ignoresSafeArea() }\n" + m.group(4) + "}\n"),
     ],
     "NativeTimelineCanvasInteractions.swift": [
+        # A phone's picker is a bottom sheet; closing the picker closes the sheet too.
+        (re.compile(r"(\n( +))(self[.]reactionPickerCoordinator[.]close\()"), lambda m: m.group(1) + "PadReactionSheet.dismiss()" + m.group(1) + m.group(3)),
+        (re.compile(r"(\n        )(reactionPickerCoordinator[.]update\(\n            sourceView: reactionPickerSource,)"),
+         lambda m: m.group(1) + "if PadReactionSheet.present(content, from: self) { return }" + m.group(1) + m.group(2)),
         # A phone opens a video in the viewer, as it does an image, instead of playing it in the timeline.
         (re.compile(r"if region[.]isVideo, !region[.]isSpoiler"), "if region.isVideo, UIDevice.current.userInterfaceIdiom != .phone, !region.isSpoiler"),
         (re.compile(r"guard let hit,\n(\s+)let reaction = hit.reaction,"), lambda m: f"guard isFrontmostAtPointer,\n{m.group(1)}let hit,\n{m.group(1)}let reaction = hit.reaction,"),
@@ -350,6 +363,12 @@ FILE_RULES = {
         (re.compile(r"width: max\(0, contentSize[.]width\)"), "width: max(0, nsContentSize.width)"),
     ],
     # The pickers open over the button that triggered them, and a glass arrow says which.
+    # A phone's reaction picker is a bottom sheet like the composer's, not a screen-sized popover pointing at a tiny button.
+    "MessageInteractionOverlays.swift": [
+        (re.compile(r"(            StableReactionPickerPresenter\(\n                isPresented: )([$]isPickerPresented)(,\n.*?\) [{]\n)(                EmojiPickerView\(.*?\n                \)\n)(            [}]\n            [.]frame\(\n                width: width,\n                height: height\n            \)\n        [}]\n)", re.S),
+         lambda m: m.group(1) + "padPopoverBinding(" + m.group(2) + ")" + m.group(3) + m.group(4) + m.group(5)
+         + "        .sheet(isPresented: padSheetBinding($isPickerPresented)) {\n" + m.group(4) + "                    .padding(.top, 16)\n                    .presentationDetents([.medium, .large])\n                    .presentationDragIndicator(.visible)\n        }\n"),
+    ],
     "StableReactionPickerPopover.swift": [
         (re.compile(r"(            popover[.]behavior = behavior\n)"), lambda m: m.group(1) + "            popover.showsArrow = true\n"),
     ],
@@ -445,36 +464,38 @@ FILE_RULES = {
         (re.compile(r"[.]frame\(minHeight: 36\)"), ".frame(minHeight: 44)"),
         (re.compile(r"[.]frame\(minWidth: 36\)"), ".frame(minWidth: 44)"),
         (re.compile(r"static let iconSize: CGFloat = 17"), "static let iconSize: CGFloat = 21"),
+        # A phone shows threads as a sheet; the anchored panel squeezes under the toolbar there.
+        (re.compile(r"isPresented: isEnabled && model[.]threadBrowser[.]isPresented,"),
+         "isPresented: isEnabled && model.threadBrowser.isPresented && UIDevice.current.userInterfaceIdiom != .phone,"),
+        (re.compile(r"(        [)] [{] ThreadBrowserPopoverView\(model: model\) [}]\n            [.]frame\(maxWidth: [.]infinity, maxHeight: [.]infinity\)\n)(    [}]\n[}])"),
+         lambda m: m.group(1) + """            .sheet(isPresented: padSheetBinding(Binding(
+                get: { isEnabled && model.threadBrowser.isPresented },
+                set: { if !$0 { model.dismissThreadBrowser() } }
+            ))) {
+                ThreadBrowserPopoverView(model: model)
+                    .padding(.top, 16)
+                    .presentationDetents([.medium, .large])
+                    .presentationDragIndicator(.visible)
+            }
+""" + m.group(2)),
         (re.compile(r"(    var presentsPanels = true\n)"),
-         lambda m: m.group(1) + "    var gathersEverything = false\n    var privateChannel: Channel?\n    @Namespace private var padMenuSpace\n"),
+         lambda m: m.group(1) + "    var gathersEverything = false\n    var privateChannel: Channel?\n"),
         # A phone's menu grows out of its button, as a system menu does, rather than appearing beside it.
         (re.compile(r"(        )Button [{]\n            presenter[.]show\(menu\)\n        [}] label: [{]\n            Label\(\"More\", systemImage: \"chevron[.]right[.]2\"\)\n        [}]\n"),
          lambda m: m.group(1) + """Group {
         if UIDevice.current.userInterfaceIdiom == .phone {
-            Button { PadLayout.forModel(model).moreMenuIsOpen = true } label: {
-                Label("More", systemImage: "chevron.right.2")
-            }
-            .matchedTransitionSource(id: "more", in: padMenuSpace)
-            .popover(isPresented: Bindable(PadLayout.forModel(model)).moreMenuIsOpen) {
-                VStack(alignment: .leading, spacing: 0) {
-                    ForEach(Array(menu.sections.joined())) { entry in
-                        if case .action(let run) = entry.content {
-                            // Threads' symbol is the app's own, which only its loader resolves.
-                            Button {
-                                PadLayout.forModel(model).moreMenuIsOpen = false
-                                run()
-                            } label: {
-                                Label { Text(entry.title) } icon: { entry.systemImage.map(SakuraCordSystemSymbol.swiftUIImage(named:)).frame(width: 24) }
-                                    .padding(.horizontal, 16).padding(.vertical, 11)
-                                    .frame(maxWidth: .infinity, alignment: .leading)
-                            }
-                            .buttonStyle(.plain)
+            // A system menu morphs out of its button and back into it, which a popover cannot.
+            Menu {
+                ForEach(Array(menu.sections.joined())) { entry in
+                    if case .action(let run) = entry.content {
+                        // Threads' symbol is the app's own, which only its loader resolves.
+                        Button(action: run) {
+                            Label { Text(entry.title) } icon: { entry.systemImage.map(SakuraCordSystemSymbol.swiftUIImage(named:)) }
                         }
                     }
                 }
-                .fixedSize()
-                .navigationTransition(.zoom(sourceID: "more", in: padMenuSpace))
-                .presentationCompactAdaptation(.popover)
+            } label: {
+                Label("More", systemImage: "chevron.right.2")
             }
         } else {
             Button {
@@ -1152,7 +1173,7 @@ FILE_RULES = {
                 if overlay.superview !== host || (order.firstIndex(of: overlay) ?? 0) > (order.firstIndex(of: bar.navigationBar) ?? 0) {
                     host.insertSubview(overlay, belowSubview: bar.navigationBar)
                 }
-            } else if overlay.superview !== host || (host.subviews.last !== overlay && !PadLayout.moreMenuIsPresented) {
+            } else if overlay.superview !== host || (host.subviews.last.map { $0 !== overlay && !String(describing: type(of: $0)).contains("ContextMenu") } ?? false) {
                 host.addSubview(overlay)
             }
             let frame = CGRect(x: 0, y: 0, width: host.bounds.width, height: UIWindow.ak_toolbarCenterY * 2)
@@ -1318,7 +1339,12 @@ FILE_RULES = {
         (re.compile(r"frame\(width: InterfaceScale[.]metric\(440\)"), "frame(width: min(InterfaceScale.metric(440), UIScreen.main.bounds.width - 24)"),
     ],
     "ThreadBrowserPopoverView.swift": [
-        (re.compile(r"frame\(width: InterfaceScale[.]metric\(440\)"), "frame(width: min(InterfaceScale.metric(440), UIScreen.main.bounds.width - 24)"),
+        # On a phone it fills its sheet; a fixed height taller than the sheet pushes the search header off the top.
+        (re.compile(r"frame\(width: InterfaceScale[.]metric\(440\), height: InterfaceScale[.]metric\(560\)\)"),
+         "frame(width: UIDevice.current.userInterfaceIdiom == .phone ? nil : InterfaceScale.metric(440), height: UIDevice.current.userInterfaceIdiom == .phone ? nil : InterfaceScale.metric(560))"),
+        # A touch keyboard covers half the list, so search waits for a tap instead of opening it.
+        (re.compile(r"(        [.]task [{]\n            await Task[.]yield\(\)\n            )isSearchFocused = true"),
+         lambda m: m.group(1) + "isSearchFocused = UIDevice.current.userInterfaceIdiom != .phone"),
     ],
     "InboxScheduledEventView.swift": [
         (re.compile(r"frame\(width: InterfaceScale[.]metric\(440\)"), "frame(width: min(InterfaceScale.metric(440), UIScreen.main.bounds.width - 24)"),
@@ -1493,6 +1519,9 @@ FILE_RULES = {
     # A touch can come to rest at the loaded edge without a gesture starting there,
     # which is the only intent macOS looks for, and newer pages then never load.
     "NativeMessageTimelineCoordinatorScrolling.swift": [
+        # The canvas spans the whole document, so scrolling never jumps a window that repaints
+        # every row at once; NSViewportBackingView draws only the tiles that come into reach.
+        (re.compile(r"static let overscan: CGFloat = 320"), "static let overscan: CGFloat = 1_000_000"),
         (re.compile(r"(let hasIntent = switch direction [{]\s*case [.]earlier: hasEarlierHistoryScrollIntent\s*case [.]later: )hasLaterHistoryScrollIntent"),
          lambda m: m.group(1) + "initialPositionConversation == parent.conversation"),
     ],

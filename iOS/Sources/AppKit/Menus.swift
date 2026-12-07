@@ -76,7 +76,10 @@ public final class NSMenuItem: NSObject {
         if view != nil, text.isEmpty { return nil }
         if let submenu {
             // A phone's submenu opens as a second card over the first; inline, it expands in place.
-            return UIMenu(title: text, image: image, options: UIDevice.current.userInterfaceIdiom == .phone ? .displayInline : [], children: submenu.elements)
+            // One holding submenus of its own, such as Apps, stays a card so its contents stay grouped under it.
+            let children = submenu.elements
+            let inline = UIDevice.current.userInterfaceIdiom == .phone && !submenu.items.contains { $0.submenu != nil }
+            return UIMenu(title: text, image: image, options: inline ? .displayInline : [], children: children)
         }
         let action = UIAction(title: text, subtitle: subtitle, image: image) { [self] _ in perform() }
         action.state = switch state {
