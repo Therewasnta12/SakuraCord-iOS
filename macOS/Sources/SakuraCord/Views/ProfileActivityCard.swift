@@ -1,43 +1,56 @@
 import SakuraCordModels
 import SwiftUI
 
-/// Discord's "Listening to Spotify" profile card: cover, track, artist, album and a time bar.
-struct ListeningActivityCard: View {
-    let activity: ListeningActivity
+/// Discord's profile activity card: what someone is playing, streaming, listening to,
+/// watching or competing in, with its image and a time bar or elapsed time.
+struct ProfileActivityCard: View {
+    let activity: ProfileActivity
 
     var body: some View {
         VStack(alignment: .leading, spacing: InterfaceScale.metric(8)) {
-            Text("Listening to \(activity.service)")
+            Text(activity.heading)
                 .font(.interface(.caption).weight(.semibold))
                 .foregroundStyle(.secondary)
             HStack(spacing: InterfaceScale.metric(10)) {
-                AsyncImage(url: activity.artworkURL) { image in
+                AsyncImage(url: activity.imageURL) { image in
                     image.resizable().scaledToFill()
                 } placeholder: {
-                    Image(systemName: "music.note").foregroundStyle(.secondary)
+                    Image(systemName: activity.type == 2 ? "music.note" : "gamecontroller")
+                        .foregroundStyle(.secondary)
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
                         .background(.quaternary)
                 }
                 .frame(width: InterfaceScale.metric(60), height: InterfaceScale.metric(60))
                 .clipShape(.rect(cornerRadius: InterfaceScale.metric(8)))
                 VStack(alignment: .leading, spacing: InterfaceScale.metric(2)) {
-                    Text(activity.title).font(.interface(.subheadline).weight(.semibold)).lineLimit(1)
-                    if let artist = activity.artist { Text("by \(artist)").lineLimit(1) }
-                    if let album = activity.album { Text("on \(album)").lineLimit(1) }
+                    // A song's title is its details; a game's own name leads.
+                    Text(activity.type == 2 ? activity.details ?? activity.name : activity.name)
+                        .font(.interface(.subheadline).weight(.semibold)).foregroundStyle(.primary)
+                    if activity.type == 2 {
+                        if let artist = activity.state { Text("by \(artist)") }
+                        if let album = activity.imageText { Text("on \(album)") }
+                    } else {
+                        if let details = activity.details { Text(details) }
+                        if let state = activity.state { Text(state) }
+                    }
+                    if activity.end == nil, let start = activity.start {
+                        Text(start, style: .timer).monospacedDigit() + Text(" elapsed")
+                    }
                 }
+                .lineLimit(1)
                 .font(.interface(.caption))
                 .foregroundStyle(.secondary)
             }
             if let start = activity.start, let end = activity.end, end > start {
                 TimelineView(.periodic(from: .now, by: 1)) { context in
-                    let elapsed = min(max(context.date.timeIntervalSince(start), 0), end.timeIntervalSince(start))
+                    let total = end.timeIntervalSince(start)
+                    let elapsed = min(max(context.date.timeIntervalSince(start), 0), total)
                     VStack(spacing: InterfaceScale.metric(2)) {
-                        ProgressView(value: elapsed, total: end.timeIntervalSince(start))
-                            .tint(.primary)
+                        ProgressView(value: elapsed, total: total).tint(.primary)
                         HStack {
                             Text(Duration.seconds(elapsed), format: .time(pattern: .minuteSecond))
                             Spacer()
-                            Text(Duration.seconds(end.timeIntervalSince(start)), format: .time(pattern: .minuteSecond))
+                            Text(Duration.seconds(total), format: .time(pattern: .minuteSecond))
                         }
                         .font(.interface(.caption2).monospacedDigit())
                         .foregroundStyle(.secondary)

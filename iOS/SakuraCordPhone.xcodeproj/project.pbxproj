@@ -277,6 +277,7 @@
 		51171B66CAECA6F8BBE03659 /* ProfileServerTagPicker.swift in Sources */ = {isa = PBXBuildFile; fileRef = 412ED0A5BA61BDD144EA65F1 /* ProfileServerTagPicker.swift */; };
 		511F8812340402F2DFFB4655 /* MessageSearchAutocompleteView.swift in Sources */ = {isa = PBXBuildFile; fileRef = FF757EFB65530F1D7BD90D3F /* MessageSearchAutocompleteView.swift */; };
 		512A6618A1ECC3A7ED01E764 /* SettingsCatalog+SoftwareUpdates.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8E66B7F548612F6287598B0A /* SettingsCatalog+SoftwareUpdates.swift */; };
+		514FB6FB8AD651F8412819BE /* ProfileActivityCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = C18D88BBEC993FE78A84F483 /* ProfileActivityCard.swift */; };
 		516EE15D95CEEB3423C30754 /* DiscordMFAForm.swift in Sources */ = {isa = PBXBuildFile; fileRef = 88B5F027B2F9BB4289BD4EF7 /* DiscordMFAForm.swift */; };
 		517668F3FB186B5F2B1305C1 /* MediaPipeline in Frameworks */ = {isa = PBXBuildFile; productRef = 828C7638B5BD3A1B9D5DC7C4 /* MediaPipeline */; };
 		51AD8F383EE1240463FCD1ED /* NativeMessageTimelineLayoutPreparation.swift in Sources */ = {isa = PBXBuildFile; fileRef = C5B33E564A6F1F1537F087D9 /* NativeMessageTimelineLayoutPreparation.swift */; };
@@ -456,7 +457,6 @@
 		884E79706096E60D72922DE1 /* SelectionFieldModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2634F1315AC1294DD7653C4 /* SelectionFieldModel.swift */; };
 		8868E13C54AE980FD4F90F03 /* TypingBubbleIndicator.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3D656FE6D0E5D92CB922E0F0 /* TypingBubbleIndicator.swift */; };
 		889258BCA0135C14C7360519 /* ComposerPromisedFileStorage.swift in Sources */ = {isa = PBXBuildFile; fileRef = D495A2C1ECADC7AFE057FA9D /* ComposerPromisedFileStorage.swift */; };
-		89512C950C940AEF4F659EE8 /* ListeningActivityCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4B0BA45695D3A2453BEF5829 /* ListeningActivityCard.swift */; };
 		89A1B49BD8F1E38C04857F90 /* pad-0fa530ba9c04ac32.png in Resources */ = {isa = PBXBuildFile; fileRef = 95B801AEB25B009BB952AE98 /* pad-0fa530ba9c04ac32.png */; };
 		89D5AC379CD16D3D7D2D9EE9 /* AutomaticSearchFocusGuard.swift in Sources */ = {isa = PBXBuildFile; fileRef = DF234A5F526857E8FC421560 /* AutomaticSearchFocusGuard.swift */; };
 		8A0C4E0EA16247D0AA884B87 /* NativeTimelineCodeCopyControl.swift in Sources */ = {isa = PBXBuildFile; fileRef = D38F96BA9AEB824CCA39258A /* NativeTimelineCodeCopyControl.swift */; };
@@ -1151,7 +1151,6 @@
 		4972CB10306214D30B934A3B /* NativeTimelineCanvasView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NativeTimelineCanvasView.swift; sourceTree = "<group>"; };
 		4A391ABD15EC0F1BC0F8838D /* NativeNotificationService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NativeNotificationService.swift; sourceTree = "<group>"; };
 		4A702C96543CD8494F8835F3 /* AccountDevicesSettingsPage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AccountDevicesSettingsPage.swift; sourceTree = "<group>"; };
-		4B0BA45695D3A2453BEF5829 /* ListeningActivityCard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ListeningActivityCard.swift; sourceTree = "<group>"; };
 		4B128C2BF13F67C7BF508BE8 /* SelectionFieldOptionLabel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SelectionFieldOptionLabel.swift; sourceTree = "<group>"; };
 		4BB9403ABCC19918204B57C6 /* AppModelGuildChannelSelection.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppModelGuildChannelSelection.swift; sourceTree = "<group>"; };
 		4BBBA7C2DAC73FD9D1B40A04 /* NativeInvitePreview.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NativeInvitePreview.swift; sourceTree = "<group>"; };
@@ -1553,6 +1552,7 @@
 		C0F74247C513D90700808057 /* VoiceSidebarPresentationModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VoiceSidebarPresentationModel.swift; sourceTree = "<group>"; };
 		C129CF577A5B43D0E0CD4AC6 /* PickerSectionRail.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PickerSectionRail.swift; sourceTree = "<group>"; };
 		C15CC41917944E5C7DD741FA /* SettingsCatalog+About.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "SettingsCatalog+About.swift"; sourceTree = "<group>"; };
+		C18D88BBEC993FE78A84F483 /* ProfileActivityCard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProfileActivityCard.swift; sourceTree = "<group>"; };
 		C1B492B26E1B89CAB32E6193 /* ComposerIconLayout.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ComposerIconLayout.swift; sourceTree = "<group>"; };
 		C1BA9CE86643FE5BB02FC6E2 /* pad-10d4972595802406.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "pad-10d4972595802406.png"; sourceTree = "<group>"; };
 		C206FFA8F7DF8DF1F1F828C7 /* RoleMembersPopover.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RoleMembersPopover.swift; sourceTree = "<group>"; };
@@ -2463,7 +2463,6 @@
 				3276F047EF1167CA191FDDFA /* InteractionModalView.swift */,
 				B0A636FF16556586A78D16CF /* JoinServerView.swift */,
 				61BEAD88720B3DEE3CF057EA /* LeaveGroupConfirmationView.swift */,
-				4B0BA45695D3A2453BEF5829 /* ListeningActivityCard.swift */,
 				3443344467DAC9201D454A16 /* LocalAttachmentThumbnail.swift */,
 				8397CCC545453A4C6617F650 /* LottieStickerFrameRenderer.swift */,
 				7FD75FDE859F18C1EF4F1396 /* MarkdownDocumentLayout.swift */,
@@ -2618,6 +2617,7 @@
 				773395E1815FD4A8505C13FA /* PollVotersView.swift */,
 				42FC21C4F514ACA89C5D93D7 /* PreparedAnimatedImage.swift */,
 				6F7B9551DBB6A9DF17651CA6 /* PresenceIndicator.swift */,
+				C18D88BBEC993FE78A84F483 /* ProfileActivityCard.swift */,
 				5DEAA082D45FDF6DED6F080E /* ProfileApplicationWidgetCard.swift */,
 				95B74ADBBA85B3A53DFBF2F3 /* ProfileCardActions.swift */,
 				8DBCC7CCEC4906846C622828 /* ProfileCosmeticEnvironment.swift */,
@@ -3459,7 +3459,6 @@
 				E1C96CED72F435F6717FA329 /* KeyboardShortcutSettingsServices.swift in Sources */,
 				2E73A68B0071B361F138951F /* KeyboardShortcutsSettingsPage.swift in Sources */,
 				E372B411878CC46A0404ECFD /* LeaveGroupConfirmationView.swift in Sources */,
-				89512C950C940AEF4F659EE8 /* ListeningActivityCard.swift in Sources */,
 				CDD216DF2280F0F2EE0AB015 /* LiveActivitiesSettingsView.swift in Sources */,
 				83ECC2EA423B2E2E8AB96F52 /* LiveActivityManager.swift in Sources */,
 				82EAD42137FAA8E4D017E7E3 /* LiveActivityServerEventsView.swift in Sources */,
@@ -3670,6 +3669,7 @@
 				098E56F1F1FD423E7B490D55 /* PresenceIndicator.swift in Sources */,
 				8126D5EADAD57090A1C4496A /* PrivacySafetySettingsPage.swift in Sources */,
 				998DD7534C6AEADD9208CB72 /* PrivacySafetySettingsServices.swift in Sources */,
+				514FB6FB8AD651F8412819BE /* ProfileActivityCard.swift in Sources */,
 				162496E94B12395EE9830F06 /* ProfileAddWidgetPicker.swift in Sources */,
 				C088D561331D823AEC00C8FD /* ProfileApplicationWidgetCard.swift in Sources */,
 				1D0786A6FE7620DAA07D67A5 /* ProfileBannerColorTile.swift in Sources */,

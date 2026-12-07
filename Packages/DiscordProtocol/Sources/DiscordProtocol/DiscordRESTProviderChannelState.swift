@@ -233,7 +233,7 @@ extension DiscordRESTProvider {
                 primaryActivity?.displayText
                     ?? member.customStatus
             member.isListeningToMusic = primaryActivity?.type == 2
-            member.listeningActivity = activities.lazy.compactMap(\.listeningActivity).first
+            member.activities = activities.compactMap(\.profileActivity)
         }
         cachedPrivateMembersByID[userID] = member
     }

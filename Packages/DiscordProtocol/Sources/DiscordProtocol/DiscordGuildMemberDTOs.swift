@@ -84,14 +84,15 @@ struct GuildActivityDTO: Decodable {
         case applicationID = "application_id"
     }
 
-    var listeningActivity: ListeningActivity? {
-        guard type == 2, let name, ListeningActivity.services.contains(name), let details, !details.isEmpty else { return nil }
-        return ListeningActivity(
-            service: name,
-            title: details,
-            artist: state,
-            album: assets?.largeText,
-            artworkURL: assets?.largeImage.flatMap(artworkURL),
+    var profileActivity: ProfileActivity? {
+        guard let type, type != 4, let name, !name.isEmpty else { return nil }
+        return ProfileActivity(
+            type: type,
+            name: name,
+            details: details,
+            state: state,
+            imageText: assets?.largeText,
+            imageURL: assets?.largeImage.flatMap(artworkURL),
             start: timestamps?.start.map { Date(timeIntervalSince1970: $0 / 1000) },
             end: timestamps?.end.map { Date(timeIntervalSince1970: $0 / 1000) }
         )
@@ -259,7 +260,7 @@ struct GuildMemberDTO: Decodable {
                 ? communicationDisabledUntil.flatMap(DiscordDate.parse) : previousCommunicationDisabledUntil,
             joinedAt: joinedAt.flatMap(DiscordDate.parse)
         )
-        member.listeningActivity = activities.lazy.compactMap(\.listeningActivity).first
+        member.activities = activities.compactMap(\.profileActivity)
         return member
     }
 
