@@ -281,6 +281,7 @@
 		516EE15D95CEEB3423C30754 /* DiscordMFAForm.swift in Sources */ = {isa = PBXBuildFile; fileRef = 88B5F027B2F9BB4289BD4EF7 /* DiscordMFAForm.swift */; };
 		517668F3FB186B5F2B1305C1 /* MediaPipeline in Frameworks */ = {isa = PBXBuildFile; productRef = 828C7638B5BD3A1B9D5DC7C4 /* MediaPipeline */; };
 		51AD8F383EE1240463FCD1ED /* NativeMessageTimelineLayoutPreparation.swift in Sources */ = {isa = PBXBuildFile; fileRef = C5B33E564A6F1F1537F087D9 /* NativeMessageTimelineLayoutPreparation.swift */; };
+		51D6C8843886A7BFE3D0DB9E /* AppleMusicPresence.swift in Sources */ = {isa = PBXBuildFile; fileRef = AD44EB1C36AF5DA5B93A8489 /* AppleMusicPresence.swift */; };
 		523F6331569BBC003C237CCB /* SettingsArchive.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8B5194A5393DEE8049C0BF1C /* SettingsArchive.swift */; };
 		532FD8A36FD44E1C6B487861 /* AppModelInboxForums.swift in Sources */ = {isa = PBXBuildFile; fileRef = AC2ABADFC26D660334171815 /* AppModelInboxForums.swift */; };
 		534855788F8579D9FE33515E /* ComposerAutocompleteContexts.swift in Sources */ = {isa = PBXBuildFile; fileRef = B68B74085976AF1F51CA4C0D /* ComposerAutocompleteContexts.swift */; };
@@ -1483,6 +1484,7 @@
 		AC9829794C0D4D3C0AA46E63 /* MemberProfilePopover.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MemberProfilePopover.swift; sourceTree = "<group>"; };
 		ACAA458672073161C959B012 /* ActivityAssetStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ActivityAssetStore.swift; sourceTree = "<group>"; };
 		ACB17B8CC5FFF4AB20AB034B /* ScheduledEventActivity.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScheduledEventActivity.swift; sourceTree = "<group>"; };
+		AD44EB1C36AF5DA5B93A8489 /* AppleMusicPresence.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppleMusicPresence.swift; sourceTree = "<group>"; };
 		AD4E705BFEE1426BDEBAC9C4 /* GIFPickerView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GIFPickerView.swift; sourceTree = "<group>"; };
 		AD502DCDC76E73BBD29A8960 /* StickerPickerView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StickerPickerView.swift; sourceTree = "<group>"; };
 		ADA8AFC82DB1EE31FBB010F1 /* NativeTimelineUploadRings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NativeTimelineUploadRings.swift; sourceTree = "<group>"; };
@@ -1839,6 +1841,7 @@
 		269CD3BA99CE3F4DC124D96C /* Platform */ = {
 			isa = PBXGroup;
 			children = (
+				AD44EB1C36AF5DA5B93A8489 /* AppleMusicPresence.swift */,
 				16E527D79EEC5A867AA18EAD /* BundleModule.swift */,
 				8288C4AD6AF82C9614513D1F /* MetalShaderSurface.swift */,
 				7D7C845055EC05F49E2442EB /* PadAccentColorRow.swift */,
@@ -3261,6 +3264,7 @@
 				D673BC9E811E6942B4018417 /* AppUpdateController.swift in Sources */,
 				DBCEAF4A7128913BAE53C985 /* AppearanceSettingsPage.swift in Sources */,
 				38FBCA427C05514DE1128FBC /* AppearanceSettingsServices.swift in Sources */,
+				51D6C8843886A7BFE3D0DB9E /* AppleMusicPresence.swift in Sources */,
 				A3A25F7342EE3DB62AFEAB9F /* AppleTranslationCoordinator.swift in Sources */,
 				DBD94613DE9CAD81538B1E8B /* AppleTranslationSessionRunner.swift in Sources */,
 				A2783C7AAAAE02C75412840D /* ApplicationCommandAppsMenu.swift in Sources */,
@@ -4135,6 +4139,7 @@
 				INFOPLIST_FILE = Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = SakuraCord;
 				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
+				INFOPLIST_KEY_NSAppleMusicUsageDescription = "SakuraCord can show the song playing in Apple Music as your Discord status when you turn on Share Apple Music.";
 				INFOPLIST_KEY_NSCameraUsageDescription = "SakuraCord uses the camera for video calls.";
 				INFOPLIST_KEY_NSMicrophoneUsageDescription = "SakuraCord uses the microphone for voice channels and calls.";
 				INFOPLIST_KEY_NSPhotoLibraryAddUsageDescription = "SakuraCord can save images you choose to your library.";
@@ -4242,6 +4247,7 @@
 				INFOPLIST_FILE = Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = SakuraCord;
 				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
+				INFOPLIST_KEY_NSAppleMusicUsageDescription = "SakuraCord can show the song playing in Apple Music as your Discord status when you turn on Share Apple Music.";
 				INFOPLIST_KEY_NSCameraUsageDescription = "SakuraCord uses the camera for video calls.";
 				INFOPLIST_KEY_NSMicrophoneUsageDescription = "SakuraCord uses the microphone for voice channels and calls.";
 				INFOPLIST_KEY_NSPhotoLibraryAddUsageDescription = "SakuraCord can save images you choose to your library.";
