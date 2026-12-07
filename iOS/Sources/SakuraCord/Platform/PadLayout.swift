@@ -25,9 +25,6 @@ final class PadLayout {
     /// How far the conversation card has slid right, and the fraction of its full travel.
     var drawerOffset: CGFloat = 0
     var drawerProgress: CGFloat = 0
-    var moreMenuIsOpen = false { didSet { Self.moreMenuIsPresented = moreMenuIsOpen } }
-    /// Read by the title overlay, which otherwise returns above the window's newest view: the » menu draws over the title pills.
-    static var moreMenuIsPresented = false
     /// The channel a server switch restored, which the drawer leaves open over rather than closing as for a pick.
     @ObservationIgnored var restoredChannelID: ChannelID?
     /// The profile the phone's one profile card is showing.
