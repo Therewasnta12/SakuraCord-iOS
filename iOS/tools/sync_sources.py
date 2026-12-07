@@ -309,6 +309,10 @@ FILE_RULES = {
          lambda m: m.group(0) + m.group(4) + ".sheet(isPresented: UIDevice.current.userInterfaceIdiom == .phone ? $showEmojiPicker : .constant(false)) {\n" + m.group(4) + "    composerMediaPicker\n" + m.group(4) + "        .presentationDetents([.medium, .belowBar])\n" + m.group(4) + "        .presentationDragIndicator(.visible)\n" + m.group(4) + "        .presentationBackground { ZStack { SakuraCordThemeBackground(); Rectangle().fill(.clear).glassEffect(.clear, in: .rect) }.ignoresSafeArea() }\n" + m.group(4) + "}\n"),
     ],
     "NativeTimelineCanvasInteractions.swift": [
+        # A phone's picker is a bottom sheet; closing the picker closes the sheet too.
+        (re.compile(r"(\n( +))(self[.]reactionPickerCoordinator[.]close\()"), lambda m: m.group(1) + "PadReactionSheet.dismiss()" + m.group(1) + m.group(3)),
+        (re.compile(r"(\n        )(reactionPickerCoordinator[.]update\(\n            sourceView: reactionPickerSource,)"),
+         lambda m: m.group(1) + "if PadReactionSheet.present(content, from: self) { return }" + m.group(1) + m.group(2)),
         # A phone opens a video in the viewer, as it does an image, instead of playing it in the timeline.
         (re.compile(r"if region[.]isVideo, !region[.]isSpoiler"), "if region.isVideo, UIDevice.current.userInterfaceIdiom != .phone, !region.isSpoiler"),
         (re.compile(r"guard let hit,\n(\s+)let reaction = hit.reaction,"), lambda m: f"guard isFrontmostAtPointer,\n{m.group(1)}let hit,\n{m.group(1)}let reaction = hit.reaction,"),
@@ -324,6 +328,12 @@ FILE_RULES = {
         (re.compile(r"width: max\(0, contentSize[.]width\)"), "width: max(0, nsContentSize.width)"),
     ],
     # The pickers open over the button that triggered them, and a glass arrow says which.
+    # A phone's reaction picker is a bottom sheet like the composer's, not a screen-sized popover pointing at a tiny button.
+    "MessageInteractionOverlays.swift": [
+        (re.compile(r"(            StableReactionPickerPresenter\(\n                isPresented: )([$]isPickerPresented)(,\n.*?\) [{]\n)(                EmojiPickerView\(.*?\n                \)\n)(            [}]\n            [.]frame\(\n                width: width,\n                height: height\n            \)\n        [}]\n)", re.S),
+         lambda m: m.group(1) + "padPopoverBinding(" + m.group(2) + ")" + m.group(3) + m.group(4) + m.group(5)
+         + "        .sheet(isPresented: padSheetBinding($isPickerPresented)) {\n" + m.group(4) + "                    .padding(.top, 16)\n                    .presentationDetents([.medium, .large])\n                    .presentationDragIndicator(.visible)\n        }\n"),
+    ],
     "StableReactionPickerPopover.swift": [
         (re.compile(r"(            popover[.]behavior = behavior\n)"), lambda m: m.group(1) + "            popover.showsArrow = true\n"),
     ],

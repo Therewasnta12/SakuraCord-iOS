@@ -538,6 +538,7 @@
 		A0A35514AA98EAD07FD193CA /* ChannelContextMenuBridge.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5A32D75AB3AD086611BA4ABE /* ChannelContextMenuBridge.swift */; };
 		A0CD08B3521B7916C71CC344 /* ApplicationCommandDocumentRow.swift in Sources */ = {isa = PBXBuildFile; fileRef = 399F93364BA790FBB7A98182 /* ApplicationCommandDocumentRow.swift */; };
 		A1D8294BB1ECDA58A72407A2 /* ComposerShortcutCommands.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9A6A145B7067D961B2BCF24E /* ComposerShortcutCommands.swift */; };
+		A2049283EAADB87D89C1C89F /* PadReactionSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2C2FE5C9EE1D65A69B347A21 /* PadReactionSheet.swift */; };
 		A23E1212AFD955C5E113D9F4 /* UploadPrivacyPreparation.swift in Sources */ = {isa = PBXBuildFile; fileRef = EB1AC8C402F966F6884761A0 /* UploadPrivacyPreparation.swift */; };
 		A2783C7AAAAE02C75412840D /* ApplicationCommandAppsMenu.swift in Sources */ = {isa = PBXBuildFile; fileRef = F77C81727779CC65C2FD735C /* ApplicationCommandAppsMenu.swift */; };
 		A2CEEB6FEC4AF96B7BE4FE2D /* PadPasteboardAttachments.swift in Sources */ = {isa = PBXBuildFile; fileRef = EF152F69A28490E5954C56A4 /* PadPasteboardAttachments.swift */; };
@@ -1064,6 +1065,7 @@
 		2BAFB9C85DFCA1A190661C48 /* DirectMessageInboxView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DirectMessageInboxView.swift; sourceTree = "<group>"; };
 		2BE9ACDCC8D12DB6A07F26E4 /* NativeMemberActivityPresentation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NativeMemberActivityPresentation.swift; sourceTree = "<group>"; };
 		2C0E9F9E8715677B130FE404 /* ServerRailView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ServerRailView.swift; sourceTree = "<group>"; };
+		2C2FE5C9EE1D65A69B347A21 /* PadReactionSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PadReactionSheet.swift; sourceTree = "<group>"; };
 		2C6B5C8B1134DD2677906AF9 /* DiscordAccountImporter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DiscordAccountImporter.swift; sourceTree = "<group>"; };
 		2C8141F085C184B05EC2EF02 /* SoundboardPickerView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SoundboardPickerView.swift; sourceTree = "<group>"; };
 		2CC4DCB38AD341BE7183BB47 /* AboutSettingsServices.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AboutSettingsServices.swift; sourceTree = "<group>"; };
@@ -1854,6 +1856,7 @@
 				EB39C066A9D338B0C8132C3F /* PadNavigationStyle.swift */,
 				EF152F69A28490E5954C56A4 /* PadPasteboardAttachments.swift */,
 				82E695C48BB4E6E3BC480C11 /* PadProfileCard.swift */,
+				2C2FE5C9EE1D65A69B347A21 /* PadReactionSheet.swift */,
 				E049937D961553B37BA08839 /* PadSafeArea.swift */,
 				909BCF4369E720F72E28BD46 /* PadServerRailReorder.swift */,
 				8EC3CF326B956F4E91C8CF60 /* PadTimelineSwipe.swift */,
@@ -3645,6 +3648,7 @@
 				6A1D6D366D77A23DE32E40B3 /* PadNavigationStyle.swift in Sources */,
 				A2CEEB6FEC4AF96B7BE4FE2D /* PadPasteboardAttachments.swift in Sources */,
 				918DE339378495F2087AF951 /* PadProfileCard.swift in Sources */,
+				A2049283EAADB87D89C1C89F /* PadReactionSheet.swift in Sources */,
 				1686C8DCC9249D8F033425A3 /* PadSafeArea.swift in Sources */,
 				809D23A249C82316D6F44611 /* PadServerRailReorder.swift in Sources */,
 				0F6DCD97A90F5149553355FE /* PadTimelineSwipe.swift in Sources */,
