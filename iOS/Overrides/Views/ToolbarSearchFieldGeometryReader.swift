@@ -172,7 +172,8 @@ struct PadToolbarSearchField: View {
         .allowsHitTesting(PadToolbarSearch.shared.alpha > 0.01)
         // UIKit resizes a toolbar item's glass in one step, so a collapsing field keeps its item at
         // full width with the item's glass hidden, and only its own capsule grows and shrinks.
-        .frame(width: layout.collapsesSearch ? layout.expandedSearchWidth : nil, alignment: .trailing)
+        // Collapsed, it takes only its button's width, so centred items such as the Channels & Roles switch keep their room.
+        .frame(width: layout.collapsesSearch && !isCollapsed ? layout.expandedSearchWidth : nil, alignment: .trailing)
         // Outside the growing capsule, so its reported frame, which the whole page reads, holds still while the capsule springs.
         .background {
             PadSearchFieldAnchor(
