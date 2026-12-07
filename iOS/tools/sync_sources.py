@@ -249,6 +249,11 @@ FILE_RULES = {
         (re.compile(r"(            [.]settingsControlAnchor\([.]composerBarAppearance, state: state\)\n)"),
          lambda m: m.group(1) + "            if value.composerBarAppearance == .defaultStyle { PadConnectedComposerToggle() }\n"),
     ],
+    # With no Form to see through, the empty Changelog and Acknowledgements pages showed the sheet's plain white.
+    "AboutDocumentPages.swift": [
+        (re.compile(r'(\n        [.]navigationTitle\("(?:Changelog|Third-Party Acknowledgements)"\))'),
+         lambda m: m.group(1) + "\n        .containerBackground(for: .navigation) { SakuraCordThemeBackground() }"),
+    ],
     # The split view's own background is opaque white; the themed gradient has to be its background.
     "SakuraCordSessionLoadingView.swift": [
         (re.compile(r"(        [}]\n)(        [.]toolbar [{]\n            if !isAccountSwitch)"),
