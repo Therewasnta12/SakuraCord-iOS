@@ -2,9 +2,9 @@ name: iOS · Build and Test
 
 on:
   push:
-    branches: [main, Rust]
+    branches: [SakuraCord-V1, Rust, Sakuracord-beta2, Sakuracord-Beta3]
   pull_request:
-    branches: [main, Rust]
+    branches: [SakuraCord-V1, Rust, Sakuracord-beta2, Sakuracord-Beta3]
   workflow_dispatch:
 
 permissions:
