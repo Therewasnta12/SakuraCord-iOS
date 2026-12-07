@@ -157,7 +157,8 @@ private struct PadWindowRoot: View {
                 }
                 .task {
                     AppAccentColorController.shared.start()
-                    _ = try? await UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .badge, .sound])
+                    // An unanswered permission prompt must not hold the launch on the restoring backdrop.
+                    Task { _ = try? await UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .badge, .sound]) }
                     if model === primary {
                         appDelegate.model = model
                         await appDelegate.startSession(for: model)
