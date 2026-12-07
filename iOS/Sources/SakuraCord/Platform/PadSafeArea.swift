@@ -199,6 +199,7 @@ private struct PadSettingsSidebarChrome: ViewModifier {
             content
                 .listStyle(.insetGrouped)
                 .scrollContentBackground(.hidden)
+                .scrollEdgeEffectStyle(.soft, for: .top)
                 .navigationTitle("Settings")
                 .toolbar {
                     ToolbarItem(placement: .topBarTrailing) { Button(role: .close) { dismiss() } }
