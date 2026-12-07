@@ -139,6 +139,35 @@ PAD_CONNECTED_LAYOUT = """    // The buttons sit inside the box, so each one's c
 """
 
 FILE_RULES = {
+    # The port credits the projects it is built on: its own repository and each one it came from.
+    "AboutSettingsServices.swift": [
+        (re.compile(r'(    case source = "https://github[.]com/SakuraCordApp/SakuraCord"\n)'),
+         lambda m: m.group(1) + '    case iPadPort = "https://github.com/woofbrush/SakuraCord-iPad"\n'
+         '    case iOSPort = "https://github.com/Therewasnta12/SakuraCord-iOS"\n'),
+        (re.compile(r'case [.]source: LocalizedStringResource[(]"Source", bundle: #bundle[)]'),
+         'case .source: LocalizedStringResource("Original Project", bundle: #bundle)\n'
+         '        case .iPadPort: LocalizedStringResource("iPadOS Port", bundle: #bundle)\n'
+         '        case .iOSPort: LocalizedStringResource("This Port", bundle: #bundle)'),
+        (re.compile(r"case [.]source: [.]aboutSource"), "case .source, .iPadPort, .iOSPort: .aboutSource"),
+    ],
+    "AboutSettingsPage.swift": [
+        (re.compile(r"    private var projectLinks: some View [{]\n        Section [{]\n            ForEach[(]AboutProjectLink[.]allCases[)] [{] link in"),
+         """    @ViewBuilder
+    private var projectLinks: some View {
+        let sources: [AboutProjectLink] = [.source, .iPadPort, .iOSPort]
+        projectLinkSection("External Links", AboutProjectLink.allCases.filter { !sources.contains($0) })
+        projectLinkSection("Source", sources)
+    }
+
+    private func projectLinkSection(_ header: LocalizedStringKey, _ links: [AboutProjectLink]) -> some View {
+        Section {
+            ForEach(links) { link in"""),
+        (re.compile(r'Text[(]"External Links", bundle: #bundle[)]'), "Text(header, bundle: #bundle)"),
+        (re.compile(r'case [.]source:\n(            Image[(]"github")'), lambda m: "case .source, .iPadPort, .iOSPort:\n" + m.group(1)),
+        # The logo ships as a loose PNG here, which SwiftUI's named Image does not look up.
+        (re.compile(r'Image[(]"SakuraCordAboutLogo", bundle: [.]module[)]'),
+         'Image(uiImage: UIImage(named: "SakuraCordAboutLogo", in: .module, compatibleWith: nil)!)'),
+    ],
     # On a phone the Apps submenu opens as its own card, so it lists each app with its commands and nothing else.
     "ApplicationCommandAppsMenu.swift": [
         (re.compile(r"if !sections[.]frequent[.]isEmpty [{]"), "if UIDevice.current.userInterfaceIdiom != .phone, !sections.frequent.isEmpty {"),
@@ -219,6 +248,11 @@ FILE_RULES = {
     "InputBarSettingsSection.swift": [
         (re.compile(r"(            [.]settingsControlAnchor\([.]composerBarAppearance, state: state\)\n)"),
          lambda m: m.group(1) + "            if value.composerBarAppearance == .defaultStyle { PadConnectedComposerToggle() }\n"),
+    ],
+    # With no Form to see through, the empty Changelog and Acknowledgements pages showed the sheet's plain white.
+    "AboutDocumentPages.swift": [
+        (re.compile(r'(\n        [.]navigationTitle\("(?:Changelog|Third-Party Acknowledgements)"\))'),
+         lambda m: m.group(1) + "\n        .containerBackground(for: .navigation) { SakuraCordThemeBackground() }"),
     ],
     # The split view's own background is opaque white; the themed gradient has to be its background.
     "SakuraCordSessionLoadingView.swift": [
@@ -686,6 +720,9 @@ FILE_RULES = {
          lambda m: m.group(1) + ", UIDevice.current.userInterfaceIdiom != .phone || padCompactColumn == .detail" + m.group(2)),
         (re.compile(r"(showsSearch: model[.]showsWorkspaceMessageSearch \|\| model[.]showsLocalToolbarSearch)(\n\s+\)\n\s+[.]frame\(width: 0, height: 0\))"),
          lambda m: m.group(1) + ",\n                        drawerOffset: PadLayout.forModel(model).drawerOffset,\n                        drawerProgress: PadLayout.forModel(model).drawerProgress" + m.group(2)),
+        # The pad search item joins the toolbar on Browse Channels; at low priority the switch was dropped then, with no way back.
+        (re.compile(r"(                    if width > 0 [{] customizationModePickerWidth = width [}]\n                [}]\n            [}]\n)            [.]visibilityPriority\([.]low\)\n"),
+         lambda m: m.group(1)),
         # A phone sidebar has no column edge, so a hairline separates the server rail from the channels.
         (re.compile(r"(                ServerRailContainer\(model: model, sidebarWidth: sidebarWidth\)\n                [.]zIndex\(200\)\n)"),
          lambda m: m.group(1) + "                if UIDevice.current.userInterfaceIdiom == .phone { Rectangle().fill(.separator).frame(width: 1).ignoresSafeArea() }\n"),
