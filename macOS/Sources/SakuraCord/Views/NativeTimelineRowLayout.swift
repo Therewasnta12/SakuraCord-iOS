@@ -172,6 +172,8 @@ struct NativeTimelineRowLayout {
         let presentation: NativeServerTagPresentation
     }
     var serverTagRegion: ServerTagRegion?
+    var roleIconFrame: CGRect?
+    var roleIcon: GuildRole?
     var timestampText: NativeIdentityTextPresentation?
     var editedText: NativeIdentityTextPresentation?
     var botBadgeFrame: CGRect?

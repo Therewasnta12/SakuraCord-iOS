@@ -630,7 +630,8 @@ FILE_RULES = {
         (re.compile(r"(                MemberInspectorToolbarButton\(model: model\)\n            [}]\n)(        [}]\n        [.]titlebarButtons\(\))"),
          lambda m: m.group(1) + "            ConversationOverflowToolbarMenu(\n                model: model,\n                pinsChannelID: pinsChannelID,\n                offersThreads: offersThreads,\n                presentsPanels: presentsPanels,\n                gathersEverything: true,\n                privateChannel: selectedPrivateChannel\n            )\n" + m.group(2)),
         (re.compile(r"(private func fullWidthTitlebarActions\([^\n]*-> some View [{]\n)(        HStack\(spacing: ChatChromeMetrics[.]toolbarItemEdgeInset\) [{].*?\n        [}])\n(        [.]titlebarButtons\(\))", re.S),
-         lambda m: m.group(1) + "        ViewThatFits(in: .horizontal) {\n" + m.group(2) + "\n            HStack(spacing: ChatChromeMetrics.toolbarItemEdgeInset) {\n                ConversationOverflowToolbarMenu(model: model, pinsChannelID: thread.id, offersThreads: false, presentsPanels: presentsPanels, gathersEverything: true)\n                ThreadActionsToolbarMenu(model: model, thread: thread, surface: .fullView)\n            }\n        }\n" + m.group(3)),
+         # A toolbar item is offered more width than the bar has, so on a phone the full row "fits" and squeezes the title under it.
+         lambda m: m.group(1) + "        ViewThatFits(in: .horizontal) {\n        if UIDevice.current.userInterfaceIdiom != .phone {\n" + m.group(2) + "\n        }\n            HStack(spacing: ChatChromeMetrics.toolbarItemEdgeInset) {\n                ConversationOverflowToolbarMenu(model: model, pinsChannelID: thread.id, offersThreads: false, presentsPanels: presentsPanels, gathersEverything: true)\n                ThreadActionsToolbarMenu(model: model, thread: thread, surface: .fullView)\n            }\n        }\n" + m.group(3)),
         (re.compile(r"[.]navigationSplitViewColumnWidth\(\s*min: ChatChromeMetrics[.]serverRailWidth"),
          lambda m: ".toolbar(removing: .sidebarToggle)\n            .toolbar { ToolbarItem(placement: .topBarTrailing) { if UIDevice.current.userInterfaceIdiom != .phone { padSidebarToggle } } }\n            .navigationTitle(sidebarDisplayName)\n            .ignoresSafeArea(.container, edges: .bottom)\n            .toolbarTitleDisplayMode(.inline)\n            " + m.group(0)),
         # The server name is the sidebar page's own title on a phone, not an overlay on the conversation.
@@ -1503,6 +1504,25 @@ FILE_RULES = {
          "content: AnyView(columnContent(column).background { if UIDevice.current.userInterfaceIdiom == .phone { SakuraCordThemeBackground().ignoresSafeArea() } })"),
     ],
     # A touch menu ends at the point it is given; from a toolbar button's leading corner it hung off to the button's left.
+    # A phone's typing bubble carries the typist's picture beside it, where an incoming bubble's avatar sits,
+    # rather than a stack of avatars inside the bubble; in a DM too, so the bubble moves over to make room.
+    "TypingBubbleIndicator.swift": [
+        (re.compile(r"(        let typists = showsAvatars)\n"), lambda m: m.group(1) + " && UIDevice.current.userInterfaceIdiom != .phone\n"),
+        (re.compile(r"(incomingBubbleMinX\(\n +showsAvatar: showsAvatars)(,)"), lambda m: m.group(1) + " || UIDevice.current.userInterfaceIdiom == .phone" + m.group(2)),
+        (re.compile(r"(        [.]frame\(maxWidth: [.]infinity, alignment: [.]leading\)\n)(        [.]transaction [{] [$]0[.]animation = nil [}]\n)"),
+         lambda m: m.group(1) + """        .overlay(alignment: .bottomLeading) {
+            if UIDevice.current.userInterfaceIdiom == .phone, presentation != nil,
+               let typist = model.typingState.usersNewestFirst(in: channel.id).first {
+                AvatarView(name: typist.displayName, url: typist.avatarURL, size: NativeTimelineBubbleLayout.avatarDiameter, animates: false)
+                    .id(typist.id)
+                    .padding(.leading, MessageRowLayoutMetrics.horizontalInset + MessageRowLayoutMetrics.avatarDiameter - NativeTimelineBubbleLayout.avatarDiameter)
+                    // Level with the bubble's body, above its tail.
+                    .padding(.bottom, TypingBubble.size.height - TypingBubble.bodyHeight)
+                    .accessibilityHidden(true)
+            }
+        }
+""" + m.group(2)),
+    ],
     "ThreadToolbarActions.swift": [
         (re.compile(r"at: NSPoint\(x: 0, y: -4\), in: anchor"),
          "at: UIDevice.current.userInterfaceIdiom == .phone ? NSPoint(x: anchor.bounds.maxX, y: anchor.bounds.maxY + 4) : NSPoint(x: 0, y: -4), in: anchor"),

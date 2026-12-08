@@ -1,4 +1,5 @@
 import ActivityKit
+import MediaPlayer
 import SakuraCordLiveActivityKit
 import SakuraCordModels
 import SwiftUI
@@ -9,6 +10,7 @@ struct LiveActivitiesSettingsView: View {
     let state: SettingsViewState
     @State private var activitiesEnabled = ActivityAuthorizationInfo().areActivitiesEnabled
     @Environment(\.openURL) private var openURL
+    @AppStorage(AppleMusicPresence.enabledKey) private var sharesAppleMusic = false
 
     var body: some View {
         @Bindable var store = LiveActivitySettingsStore.shared
@@ -27,6 +29,17 @@ struct LiveActivitiesSettingsView: View {
                 Toggle("Live Activities", isOn: $store.settings.liveActivitiesEnabled)
             } footer: {
                 Text("Shows calls and scheduled server events on the Lock Screen and in the Dynamic Island.")
+            }
+
+            Section {
+                Toggle("Share Apple Music", isOn: $sharesAppleMusic)
+                    .onChange(of: sharesAppleMusic) { _, on in
+                        if on { MPMediaLibrary.requestAuthorization { _ in } }
+                    }
+            } header: {
+                Text("Listening Status")
+            } footer: {
+                Text("Shows the song playing in Apple Music as your Discord status. iOS doesn't let apps see Spotify or other music apps.")
             }
 
             Section("Calls") {

@@ -17,6 +17,10 @@ public extension DiscordRESTProvider {
         await sendPresenceIfChanged()
         try await savePendingStatusEdit(edit, userInitiated: true)
     }
+    func setSharedActivity(_ activity: ProfileActivity?) async {
+        sharedActivity = activity
+        await sendPresenceIfChanged()
+    }
 }
 
 // Official stable622805 module617617 `editInfo.protoToSave` and `offlineEditDataVersion`.
@@ -71,7 +75,7 @@ extension DiscordRESTProvider {
     func sendPresenceIfChanged() async {
         deferredPresenceTask?.cancel()
         deferredPresenceTask = nil
-        guard gatewayReady, presenceStatus != lastSentPresenceStatus else { return }
+        guard gatewayReady, presenceStatus != lastSentPresenceStatus || sharedActivity != lastSentActivity else { return }
         let now = Date.now
         presenceSendWindowEnds.removeAll { $0 <= now }
         let budgetReopens = presenceSendWindowEnds.count >= 5 ? presenceSendWindowEnds.first ?? now : now
@@ -99,18 +103,33 @@ extension DiscordRESTProvider {
 
     func sendPresence() async throws {
         let status = presenceStatus
+        let activity = sharedActivity
         presenceSendWindowEnds.append(Date.now.addingTimeInterval(20))
         lastSentPresenceStatus = status
+        lastSentActivity = activity
         do {
             try await sendGateway([
                 "op": 3,
-                "d": ["since": 0, "activities": [], "status": status.rawValue, "afk": false]
+                "d": ["since": 0, "activities": activity.map { [Self.gatewayActivity($0)] } ?? [], "status": status.rawValue, "afk": false]
                     as [String: Any],
             ])
         } catch {
             if lastSentPresenceStatus == status { lastSentPresenceStatus = nil }
+            if lastSentActivity == activity { lastSentActivity = nil }
             throw error
         }
+    }
+
+    private static func gatewayActivity(_ activity: ProfileActivity) -> [String: Any] {
+        var value: [String: Any] = ["type": activity.type, "name": activity.name]
+        if let details = activity.details { value["details"] = details }
+        if let state = activity.state { value["state"] = state }
+        if let album = activity.imageText { value["assets"] = ["large_text": album] }
+        var timestamps: [String: Any] = [:]
+        if let start = activity.start { timestamps["start"] = Int(start.timeIntervalSince1970 * 1000) }
+        if let end = activity.end { timestamps["end"] = Int(end.timeIntervalSince1970 * 1000) }
+        if !timestamps.isEmpty { value["timestamps"] = timestamps }
+        return value
     }
 }
 

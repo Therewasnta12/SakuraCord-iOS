@@ -123,6 +123,8 @@ public protocol ChatProvider: Sendable {
     func sendSoundboardSound(_ sound: SoundboardSound, in channelID: ChannelID) async throws
     func currentStatus() async -> PresenceStatus
     func updateStatus(_ status: PresenceStatus) async throws
+    /// Shares an activity, or none, alongside the status.
+    func setSharedActivity(_ activity: ProfileActivity?) async
     func updateProfileCustomStatus(_ status: ProfileCustomStatus?) async throws -> ProfileCustomStatus?
     func messages(in channelID: ChannelID, before: MessageID?, limit: Int) async throws -> MessagePage
     func messages(
@@ -369,6 +371,7 @@ public protocol PendingCredentialChatProvider: ChatProvider {
 }
 
 public extension ChatProvider {
+    func setSharedActivity(_ activity: ProfileActivity?) async {}
     func updateGuildRailLayout(_ items: [GuildRailItem]) async throws {
         throw ChatProviderError.invalidRequest("Rearranging servers is unavailable for this session.")
     }
