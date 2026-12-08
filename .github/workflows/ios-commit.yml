@@ -1,0 +1,20 @@
+name: iOS · Commit
+
+# Verifies a plain commit without opening a PR: runs the full iOS pipeline (dependencies, build + tests,
+# Debug IPA in build/debug) for every push to a branch. Merge commits are skipped because the merged PR
+# already builds the Release IPA.
+on:
+  push:
+    branches: ['**']
+
+permissions:
+  contents: write
+
+concurrency:
+  group: ios-commit-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  ios:
+    if: ${{ !startsWith(github.event.head_commit.message, 'Merge pull request') }}
+    uses: ./.github/workflows/ios.yml
