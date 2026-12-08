@@ -168,6 +168,9 @@ public actor DiscordRESTProvider: PendingCredentialChatProvider {
     var guildLayoutDataVersion: UInt32?
     var inboxSettingsFieldVersions: [Int: UInt32] = [:]
     var lastSentPresenceStatus: PresenceStatus?
+    /// The activity this device shares, such as the song playing in Apple Music.
+    var sharedActivity: ProfileActivity?
+    var lastSentActivity: ProfileActivity?
     var presenceSendWindowEnds: [Date] = []
     var deferredPresenceTask: Task<Void, Never>?
     var globalRateLimitDate: Date = .distantPast

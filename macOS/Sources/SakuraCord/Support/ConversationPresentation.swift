@@ -405,6 +405,9 @@ nonisolated enum ConversationPermissionResolver {
 nonisolated struct MessageAuthorPresentation: Equatable {
     let user: User
     let roleColorHex: UInt32?
+    var roleSecondaryColorHex: UInt32?
+    /// The highest role with an icon, which Discord shows beside the name.
+    var iconRole: GuildRole?
 
     static func resolve(
         message: Message,
@@ -458,11 +461,8 @@ nonisolated struct MessageAuthorPresentation: Equatable {
     ) -> Self {
         if let member {
             let roleIDs = Set(member.roleIDs)
-            return Self(
-                user: member.user,
-                roleColorHex: topRoleColor(in: member.roles)
-                    ?? topRoleColor(in: roles.filter { roleIDs.contains($0.id) })
-            )
+            // The member's own roles may be partial, so the guild's copies of its role IDs fill the gaps.
+            return make(user: member.user, roles: member.roles + roles.filter { roleIDs.contains($0.id) })
         }
 
         var user = originalUser
@@ -470,26 +470,29 @@ nonisolated struct MessageAuthorPresentation: Equatable {
             user.displayName = guildMember.nickname ?? user.displayName
             user.avatarURL = guildMember.avatarURL ?? user.avatarURL
         }
+        let roleIDs = Set(guildMember?.roleIDs ?? [])
+        return make(user: user, roles: roles.filter { roleIDs.contains($0.id) })
+    }
+
+    private static func make(user: User, roles: [GuildRole]) -> Self {
+        let colorRole = topRole(in: roles) { $0.colorHex != nil }
         return Self(
             user: user,
-            roleColorHex: roleColor(for: guildMember, roles: roles)
+            roleColorHex: colorRole?.colorHex,
+            roleSecondaryColorHex: colorRole?.secondaryColorHex,
+            iconRole: topRole(in: roles) { $0.iconURL != nil || $0.unicodeEmoji != nil }
         )
     }
 
-    private static func roleColor(
-        for guildMember: MessageGuildMember?,
-        roles: [GuildRole]
-    ) -> UInt32? {
-        guard let guildMember else { return nil }
-        let roleIDs = Set(guildMember.roleIDs)
-        return topRoleColor(in: roles.filter { roleIDs.contains($0.id) })
+    static func topRoleColor(in roles: [GuildRole]) -> UInt32? {
+        topRole(in: roles) { $0.colorHex != nil }?.colorHex
     }
 
-    static func topRoleColor(in roles: [GuildRole]) -> UInt32? {
-        roles.lazy.filter { $0.colorHex != nil }.max { lhs, rhs in
+    private static func topRole(in roles: [GuildRole], where include: (GuildRole) -> Bool) -> GuildRole? {
+        roles.lazy.filter(include).max { lhs, rhs in
             if lhs.position != rhs.position { return lhs.position < rhs.position }
             return lhs.id.rawValue < rhs.id.rawValue
-        }?.colorHex
+        }
     }
 }
 

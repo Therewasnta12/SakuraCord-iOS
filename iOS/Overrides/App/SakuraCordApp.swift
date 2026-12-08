@@ -45,6 +45,7 @@ struct SakuraCordApp: App {
         // Here rather than in a window, so a Live Activity button that launches the app in the background finds the controller.
         LiveActivityManager.shared.start(model: appModel)
         AppDependencyManager.shared.add(dependency: appModel)
+        AppleMusicPresence.shared.start(model: appModel)
         NSApp.textKeyEquivalentHandler = { [weak appModel] event in
             guard let appModel, let chord = KeyboardShortcutChord(event: event),
                   let action = KeyboardShortcutAction.allCases.first(where: {
