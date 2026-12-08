@@ -3,6 +3,7 @@ name: iOS
 # Stages: dependencies (clean + pull packages into the Dependencies/ cache), then build + run tests on
 # the simulator and the device IPA in parallel. Open PRs get a Debug IPA in build/debug; merged PRs and
 # v* tags get a Release IPA in build/release, committed to the base branch (and attached to tag releases).
+# Plain commits (via ios-commit.yml) and manual runs get a Debug IPA.
 on:
   pull_request:
     types: [opened, synchronize, reopened, closed]
@@ -10,6 +11,7 @@ on:
   push:
     tags: ['v*']
   workflow_dispatch:
+  workflow_call:
 
 permissions:
   contents: write
@@ -63,8 +65,8 @@ jobs:
     runs-on: xcode-27
     timeout-minutes: 90
     env:
-      CONFIG: ${{ github.event_name == 'pull_request' && !github.event.pull_request.merged && 'Debug' || 'Release' }}
-      OUT: ${{ github.event_name == 'pull_request' && !github.event.pull_request.merged && 'build/debug' || 'build/release' }}
+      CONFIG: ${{ (github.event.pull_request.merged || startsWith(github.ref, 'refs/tags/')) && 'Release' || 'Debug' }}
+      OUT: ${{ (github.event.pull_request.merged || startsWith(github.ref, 'refs/tags/')) && 'build/release' || 'build/debug' }}
     steps:
       - uses: actions/checkout@v4
         with:
