@@ -10,13 +10,16 @@ final class PadAnimatedEmojiOverlay {
     private var decoded: [String: DecodedAnimatedImage] = [:]
     private var loading: Set<String> = []
     private var editObserver: (any NSObjectProtocol)?
+    // Held here so the edit observer captures only self; capturing the view itself is a data-race send under Swift 6.
+    private weak var observedTextView: NSTextView?
     private static let clear = UIGraphicsImageRenderer(size: CGSize(width: 1, height: 1)).image { _ in }
 
     func sync(in textView: NSTextView) {
         // Typing and inserting change the storage without a layout pass of the view itself.
         if editObserver == nil {
-            editObserver = NotificationCenter.default.addObserver(forName: NSTextStorage.didProcessEditingNotification, object: textView.textStorage, queue: .main) { [weak self, weak textView] _ in
-                Task { @MainActor in if let self, let textView { self.sync(in: textView) } }
+            observedTextView = textView
+            editObserver = NotificationCenter.default.addObserver(forName: NSTextStorage.didProcessEditingNotification, object: textView.textStorage, queue: .main) { [weak self] _ in
+                MainActor.assumeIsolated { if let self, let textView = self.observedTextView { self.sync(in: textView) } }
             }
         }
         let storage = textView.textStorage
