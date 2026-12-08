@@ -7,8 +7,9 @@ import UIKit
 struct PadMediaZoomGestures: UIViewRepresentable {
     let imageFrame: CGRect
     let isZoomed: Bool
-    let magnifyChanged: (CGFloat) -> Void
-    let magnifyEnded: (CGFloat) -> Void
+    /// The pinch's scale and the point between the fingers, in the view's coordinates.
+    let magnifyChanged: (CGFloat, CGPoint) -> Void
+    let magnifyEnded: (CGFloat, CGPoint) -> Void
     let dragChanged: (CGSize) -> Void
     let dragEnded: (CGSize) -> Void
     let doubleTapped: () -> Void
@@ -86,9 +87,11 @@ struct PadMediaZoomGestures: UIViewRepresentable {
         }
 
         @objc private func pinched(_ pinch: UIPinchGestureRecognizer) {
+            guard let view else { return }
+            let location = pinch.location(in: view)
             switch pinch.state {
-            case .began, .changed: parent?.magnifyChanged(pinch.scale)
-            case .ended, .cancelled, .failed: parent?.magnifyEnded(pinch.scale)
+            case .began, .changed: parent?.magnifyChanged(pinch.scale, location)
+            case .ended, .cancelled, .failed: parent?.magnifyEnded(pinch.scale, location)
             default: break
             }
         }

@@ -1,0 +1,54 @@
+name: iOS · Release
+
+# Run workflow asks for a release name, builds a Release IPA with the full iOS pipeline, then publishes a
+# GitHub release with that name and the IPA attached. The tag is the name with spaces turned into dashes.
+on:
+  workflow_dispatch:
+    inputs:
+      name:
+        description: Release name (e.g. "SakuraCord 1.2 Beta 3")
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  # Fails in seconds, before the ~25 min build, if the name can't be a tag or the release already exists.
+  check-name:
+    runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.tag.outputs.tag }}
+    steps:
+      - id: tag
+        env:
+          NAME: ${{ inputs.name }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag=$(printf '%s' "$NAME" | tr -s '[:space:]' '-' | sed 's/^-*//; s/-*$//')
+          git check-ref-format "refs/tags/$tag" || { echo "::error::\"$NAME\" can't be used as a tag name"; exit 1; }
+          if gh release view "$tag" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "::error::A release with tag $tag already exists"; exit 1
+          fi
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+
+  ios:
+    needs: check-name
+    uses: ./.github/workflows/ios.yml
+    with:
+      release: true
+
+  publish:
+    needs: [check-name, ios]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: SakuraCord-Release-ipa-${{ github.run_number }}
+      - env:
+          NAME: ${{ inputs.name }}
+          TAG: ${{ needs.check-name.outputs.tag }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$TAG" SakuraCord-unsigned.ipa -R "$GITHUB_REPOSITORY" \
+            --target "$GITHUB_SHA" --title "$NAME" --generate-notes

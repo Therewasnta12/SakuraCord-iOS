@@ -53,7 +53,7 @@ struct LiveActivityServerEventsView: View {
             ForEach(Array(ordered.enumerated()), id: \.element.id) { index, guild in
                 HStack(spacing: 12) {
                     Text("\(index + 1)").font(.callout.monospacedDigit().weight(.semibold))
-                        .foregroundStyle(PadAccent.vivid).frame(width: 20)
+                        .foregroundStyle(PadAccent.vivid).frame(minWidth: 20)
                     GuildIconView(name: guild.name, iconURL: guild.iconURL, size: iconSize, cornerRadius: iconSize / 2, animates: false)
                         .accessibilityHidden(true)
                     Text(guild.name).lineLimit(2)

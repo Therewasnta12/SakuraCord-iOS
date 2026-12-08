@@ -1,0 +1,40 @@
+name: iOS setup
+description: Clean, generate the Xcode project, and restore cached Swift packages from Dependencies/.
+inputs:
+  resolve:
+    description: Resolve and download packages (only the dependencies job does this).
+    default: 'false'
+runs:
+  using: composite
+  steps:
+    - name: Clean
+      shell: bash
+      run: rm -rf "$RUNNER_TEMP/dd"
+    - name: Install XcodeGen
+      shell: bash
+      run: brew list xcodegen >/dev/null 2>&1 || brew install xcodegen
+    # Only the Rust branch carries the gateway receiver crate.
+    - name: Build GatewayReceiver.xcframework
+      if: hashFiles('Packages/DiscordProtocol/rust/build.sh') != ''
+      shell: bash
+      run: Packages/DiscordProtocol/rust/build.sh
+    - name: Generate project
+      shell: bash
+      working-directory: iOS
+      run: |
+        python3 tools/sync_sources.py
+        xcodegen generate
+    - name: Restore Dependencies cache
+      id: cache
+      uses: actions/cache@v4
+      with:
+        path: Dependencies/SourcePackages
+        key: spm-${{ runner.os }}-${{ hashFiles('iOS/**/Package.resolved', 'iOS/project.yml') }}
+        restore-keys: spm-${{ runner.os }}-
+    - name: Pull dependencies
+      if: inputs.resolve == 'true'
+      shell: bash
+      working-directory: iOS
+      run: |
+        xcodebuild -resolvePackageDependencies -project SakuraCordPhone.xcodeproj -scheme SakuraCordPhone \
+          -clonedSourcePackagesDirPath "$GITHUB_WORKSPACE/Dependencies/SourcePackages"

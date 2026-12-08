@@ -80,12 +80,15 @@ extension UIView {
     }
 
     public var visibleRect: CGRect {
+        // Only clipping ancestors and the window bound what shows on iOS; converting through every
+        // SwiftUI layer cost the timeline several milliseconds per scrolled frame.
         var rect = bounds
-        var view: UIView = self
-        while let parent = view.superview {
-            let clipped = parent.bounds.intersection(view.convert(view.bounds, to: parent))
-            rect = rect.intersection(parent.convert(clipped, to: self))
-            view = parent
+        var ancestor = superview
+        while let view = ancestor {
+            if view.clipsToBounds || view is UIScrollView || view is UIWindow {
+                rect = rect.intersection(view.convert(view.bounds, to: self))
+            }
+            ancestor = view.superview
         }
         return rect
     }
@@ -652,11 +655,7 @@ extension UIWindow {
 
     @objc func ak_swizzled_sendEvent(_ event: UIEvent) {
         if event.type == .touches, let touch = event.allTouches?.first {
-            // A consumed press keeps its whole touch: views that never saw it begin would otherwise see it end.
-            if touch === Self.ak_consumedTouch {
-                if touch.phase == .ended || touch.phase == .cancelled { Self.ak_consumedTouch = nil }
-                return
-            }
+            let isConsumed = touch === Self.ak_consumedTouch
             let location = touch.location(in: nil)
             NSEvent.lastLocation = location
             NSEvent.currentModifiers = NSEvent.ModifierFlags(event.modifierFlags)
@@ -676,10 +675,16 @@ extension UIWindow {
                     clickCount: touch.tapCount,
                     buttonNumber: isSecondary ? 1 : 0
                 )
-                if NSEvent.dispatch(mouse) == nil {
+                // As on macOS, the monitor that took the press also sees it move and end: a list selects its row on release.
+                if NSEvent.dispatch(mouse) == nil, !isConsumed {
                     if touch.phase == .began { Self.ak_consumedTouch = touch }
                     return
                 }
+            }
+            // A consumed press keeps its whole touch: views that never saw it begin would otherwise see it end.
+            if isConsumed {
+                if touch.phase == .ended || touch.phase == .cancelled { Self.ak_consumedTouch = nil }
+                return
             }
         }
         ak_swizzled_sendEvent(event)
@@ -833,19 +838,21 @@ final class PointerRouter: NSObject, UIGestureRecognizerDelegate {
     }
 }
 
-/// Draws a very tall canvas through a surface a few screens high that follows the
-/// scroll position. AppKit tiles large layer-backed views; a UIKit layer beyond the
-/// GPU texture limit renders nothing.
+/// Draws a very tall canvas through fixed tiles that reach a screen past the visible
+/// area. AppKit tiles large layer-backed views; a UIKit layer beyond the GPU texture
+/// limit renders nothing. Scrolling draws only the tile coming into reach, so no
+/// frame has to rasterize several screens at once.
 public final class NSViewportBackingView: UIView {
     public var drawContent: ((CGRect) -> Void)?
     private weak var owner: UIView?
     private var scrollObserver: (any NSObjectProtocol)?
+    private var tiles: [Int: Tile] = [:]
+    private static let tileHeight: CGFloat = 512
 
     override public init(frame: CGRect) {
         super.init(frame: frame)
         isOpaque = false
         backgroundColor = .clear
-        contentMode = .redraw
         isUserInteractionEnabled = false
     }
 
@@ -867,24 +874,62 @@ public final class NSViewportBackingView: UIView {
 
     public func reposition() {
         guard let owner else { return }
+        if abs(frame.width - owner.bounds.width) >= 0.5 {
+            tiles.values.forEach { $0.removeFromSuperview() }
+            tiles = [:]
+        }
+        // Sharing the owner's coordinates lets tiles and dirty rects use them unchanged.
+        frame = owner.bounds
+        bounds.origin = owner.bounds.origin
         let visible = owner.enclosingScrollView.map { owner.convert($0.bounds, from: $0) } ?? owner.bounds
-        let needed = visible.insetBy(dx: 0, dy: -96).intersection(owner.bounds)
-        let widthMatches = abs(frame.width - owner.bounds.width) < 0.5
-        guard !needed.isNull, !(widthMatches && frame.contains(needed)) else { return }
-        frame = visible.insetBy(dx: 0, dy: -visible.height).intersection(owner.bounds)
-        setNeedsDisplay()
+        let reach = visible.insetBy(dx: 0, dy: -visible.height).intersection(bounds)
+        let height = Self.tileHeight
+        let base = bounds.minY
+        let rows = reach.isEmpty ? [] : Array(Int((reach.minY - base) / height) ... Int((reach.maxY - base - 0.5) / height))
+        var spare = tiles.filter { !rows.contains($0.key) }.map(\.value)
+        tiles = tiles.filter { rows.contains($0.key) }
+        for row in rows {
+            let tileFrame = CGRect(x: bounds.minX, y: base + CGFloat(row) * height, width: bounds.width, height: height)
+                .intersection(bounds)
+            if let tile = tiles[row], tile.frame == tileFrame { continue }
+            let tile = tiles[row] ?? spare.popLast() ?? Tile(backing: self)
+            tile.frame = tileFrame
+            tile.setNeedsDisplay()
+            tiles[row] = tile
+        }
+        spare.forEach { $0.removeFromSuperview() }
     }
 
     public func invalidate(_ rect: CGRect?) {
-        guard let rect else { return setNeedsDisplay() }
-        setNeedsDisplay(rect.offsetBy(dx: -frame.minX, dy: -frame.minY))
+        for tile in tiles.values {
+            guard let rect else {
+                tile.setNeedsDisplay()
+                continue
+            }
+            let dirty = rect.intersection(tile.frame)
+            if !dirty.isEmpty { tile.setNeedsDisplay(dirty.offsetBy(dx: -tile.frame.minX, dy: -tile.frame.minY)) }
+        }
     }
 
-    override public func draw(_ rect: CGRect) {
-        guard let context = UIGraphicsGetCurrentContext() else { return }
-        context.saveGState()
-        context.translateBy(x: -frame.minX, y: -frame.minY)
-        drawContent?(rect.offsetBy(dx: frame.minX, dy: frame.minY))
-        context.restoreGState()
+    private final class Tile: UIView {
+        private weak var backing: NSViewportBackingView?
+
+        init(backing: NSViewportBackingView) {
+            self.backing = backing
+            super.init(frame: .zero)
+            isOpaque = false
+            backgroundColor = .clear
+            contentMode = .redraw
+            isUserInteractionEnabled = false
+            backing.addSubview(self)
+        }
+
+        required init?(coder: NSCoder) { super.init(coder: coder) }
+
+        override func draw(_ rect: CGRect) {
+            guard let context = UIGraphicsGetCurrentContext() else { return }
+            context.translateBy(x: -frame.minX, y: -frame.minY)
+            backing?.drawContent?(rect.offsetBy(dx: frame.minX, dy: frame.minY))
+        }
     }
 }

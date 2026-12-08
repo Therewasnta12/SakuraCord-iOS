@@ -139,6 +139,41 @@ PAD_CONNECTED_LAYOUT = """    // The buttons sit inside the box, so each one's c
 """
 
 FILE_RULES = {
+    # The port credits the projects it is built on: its own repository and each one it came from.
+    "AboutSettingsServices.swift": [
+        (re.compile(r'(    case source = "https://github[.]com/SakuraCordApp/SakuraCord"\n)'),
+         lambda m: m.group(1) + '    case iPadPort = "https://github.com/woofbrush/SakuraCord-iPad"\n'
+         '    case iOSPort = "https://github.com/Therewasnta12/SakuraCord-iOS"\n'),
+        (re.compile(r'case [.]source: LocalizedStringResource[(]"Source", bundle: #bundle[)]'),
+         'case .source: LocalizedStringResource("Original Project", bundle: #bundle)\n'
+         '        case .iPadPort: LocalizedStringResource("iPadOS Port", bundle: #bundle)\n'
+         '        case .iOSPort: LocalizedStringResource("This Port", bundle: #bundle)'),
+        (re.compile(r"case [.]source: [.]aboutSource"), "case .source, .iPadPort, .iOSPort: .aboutSource"),
+    ],
+    "AboutSettingsPage.swift": [
+        (re.compile(r"    private var projectLinks: some View [{]\n        Section [{]\n            ForEach[(]AboutProjectLink[.]allCases[)] [{] link in"),
+         """    @ViewBuilder
+    private var projectLinks: some View {
+        let sources: [AboutProjectLink] = [.source, .iPadPort, .iOSPort]
+        projectLinkSection("External Links", AboutProjectLink.allCases.filter { !sources.contains($0) })
+        projectLinkSection("Source", sources)
+    }
+
+    private func projectLinkSection(_ header: LocalizedStringKey, _ links: [AboutProjectLink]) -> some View {
+        Section {
+            ForEach(links) { link in"""),
+        (re.compile(r'Text[(]"External Links", bundle: #bundle[)]'), "Text(header, bundle: #bundle)"),
+        (re.compile(r'case [.]source:\n(            Image[(]"github")'), lambda m: "case .source, .iPadPort, .iOSPort:\n" + m.group(1)),
+        # The logo ships as a loose PNG here, which SwiftUI's named Image does not look up.
+        (re.compile(r'Image[(]"SakuraCordAboutLogo", bundle: [.]module[)]'),
+         'Image(uiImage: UIImage(named: "SakuraCordAboutLogo", in: .module, compatibleWith: nil)!)'),
+    ],
+    # On a phone the Apps submenu opens as its own card, so it lists each app with its commands and nothing else.
+    "ApplicationCommandAppsMenu.swift": [
+        (re.compile(r"if !sections[.]frequent[.]isEmpty [{]"), "if UIDevice.current.userInterfaceIdiom != .phone, !sections.frequent.isEmpty {"),
+        (re.compile(r'(\n( +))menu[.]addItem\([.]sectionHeader\(title: "Apps"\)\)'),
+         lambda m: m.group(1) + 'if UIDevice.current.userInterfaceIdiom != .phone { menu.addItem(.sectionHeader(title: "Apps")) }'),
+    ],
     "SoundboardPickerView.swift": [
         (re.compile(r"        [.]frame[(]width: ChatChromeMetrics[.]emojiPickerWidth, height: InterfaceScale[.]metric[(]420[)][)]\n"),
          "        .frame(maxWidth: UIDevice.current.userInterfaceIdiom == .phone ? .infinity : ChatChromeMetrics.emojiPickerWidth, maxHeight: UIDevice.current.userInterfaceIdiom == .phone ? .infinity : InterfaceScale.metric(420))\n"),
@@ -183,6 +218,9 @@ FILE_RULES = {
          lambda m: m.group(1) + "            let fade = CATransition()\n            fade.type = .fade\n            fade.duration = 0.22\n            scrollView.layer.add(fade, forKey: \"contentChange\")\n"),
     ],
     "FriendsView.swift": [
+        # Focusing on appear made the tab wait for the keyboard to rise before it settled; a phone focuses on tap.
+        (re.compile(r"        [.]onAppear [{] focusedField = [.]username [}]\n"),
+         "        .onAppear { if UIDevice.current.userInterfaceIdiom != .phone { focusedField = .username } }\n"),
         # A phone shows the person first; their card's Message button opens the chat.
         (re.compile(r"(                guard let row = model[.]friends[.]row\(for: member[.]id\) else [{] return [}]\n)(                if row[.]relationship[.]type == [.]friend [{])"),
          lambda m: m.group(1) + "                if UIDevice.current.userInterfaceIdiom == .phone, row.relationship.note == nil || model.friends.revealedRequestIDs.contains(row.id) {\n                    return model.padShowProfile(row.user)\n                }\n" + m.group(2)),
@@ -210,6 +248,22 @@ FILE_RULES = {
     "InputBarSettingsSection.swift": [
         (re.compile(r"(            [.]settingsControlAnchor\([.]composerBarAppearance, state: state\)\n)"),
          lambda m: m.group(1) + "            if value.composerBarAppearance == .defaultStyle { PadConnectedComposerToggle() }\n"),
+    ],
+    # With no Form to see through, the empty Changelog and Acknowledgements pages showed the sheet's plain white.
+    "AboutDocumentPages.swift": [
+        (re.compile(r'(\n        [.]navigationTitle\("(?:Changelog|Third-Party Acknowledgements)"\))'),
+         lambda m: m.group(1) + "\n        .containerBackground(for: .navigation) { SakuraCordThemeBackground() }"),
+        # UITextView's TextKit 1 layout throws when SwiftUI sizes the release notes, so measure the text itself.
+        (re.compile(r"        guard let layoutManager = textView[.]layoutManager,\n.*?layoutManager[.]usedRect[(]for: textContainer[)][.]height[)]\n        [)]\n", re.S),
+         """        let width = proposal.width ?? 720
+        guard width.isFinite, width > 0 else { return nil }
+        let height = textView.attributedText.boundingRect(
+            with: CGSize(width: width, height: .greatestFiniteMagnitude),
+            options: [.usesLineFragmentOrigin, .usesFontLeading],
+            context: nil
+        ).height
+        return CGSize(width: width, height: ceil(height))
+"""),
     ],
     # The split view's own background is opaque white; the themed gradient has to be its background.
     "SakuraCordSessionLoadingView.swift": [
@@ -248,7 +302,7 @@ FILE_RULES = {
         (re.compile(r"\n    private var windowOpacityHelp: String [{].*?\n    [}]\n", re.S), ""),
         (re.compile(r'                LabeledContent\("Window Opacity"\) [{].*?[.]settingsControlAnchor\([.]windowOpacity, state: state\)\n\n', re.S), ""),
         (re.compile(r"theme, appearance, and window opacity to"), "theme and appearance to"),
-        # The accent is the theme's first colour; a plain picker is easier than finding it on the wheel.
+        # A plain accent picker sits above the theme editor, which no longer owns the accent.
         (re.compile(r"(                GradientThemeEditor[(]\n)"), lambda m: "                PadAccentColorRow()\n\n" + m.group(1)),
     ],
     # The floating dropdown positions itself from scroll and window-resize notifications that never
@@ -306,6 +360,10 @@ FILE_RULES = {
          lambda m: m.group(0) + m.group(4) + ".sheet(isPresented: UIDevice.current.userInterfaceIdiom == .phone ? $showEmojiPicker : .constant(false)) {\n" + m.group(4) + "    composerMediaPicker\n" + m.group(4) + "        .presentationDetents([.medium, .belowBar])\n" + m.group(4) + "        .presentationDragIndicator(.visible)\n" + m.group(4) + "        .presentationBackground { ZStack { SakuraCordThemeBackground(); Rectangle().fill(.clear).glassEffect(.clear, in: .rect) }.ignoresSafeArea() }\n" + m.group(4) + "}\n"),
     ],
     "NativeTimelineCanvasInteractions.swift": [
+        # A phone's picker is a bottom sheet; closing the picker closes the sheet too.
+        (re.compile(r"(\n( +))(self[.]reactionPickerCoordinator[.]close\()"), lambda m: m.group(1) + "PadReactionSheet.dismiss()" + m.group(1) + m.group(3)),
+        (re.compile(r"(\n        )(reactionPickerCoordinator[.]update\(\n            sourceView: reactionPickerSource,)"),
+         lambda m: m.group(1) + "if PadReactionSheet.present(content, from: self) { return }" + m.group(1) + m.group(2)),
         # A phone opens a video in the viewer, as it does an image, instead of playing it in the timeline.
         (re.compile(r"if region[.]isVideo, !region[.]isSpoiler"), "if region.isVideo, UIDevice.current.userInterfaceIdiom != .phone, !region.isSpoiler"),
         (re.compile(r"guard let hit,\n(\s+)let reaction = hit.reaction,"), lambda m: f"guard isFrontmostAtPointer,\n{m.group(1)}let hit,\n{m.group(1)}let reaction = hit.reaction,"),
@@ -321,6 +379,12 @@ FILE_RULES = {
         (re.compile(r"width: max\(0, contentSize[.]width\)"), "width: max(0, nsContentSize.width)"),
     ],
     # The pickers open over the button that triggered them, and a glass arrow says which.
+    # A phone's reaction picker is a bottom sheet like the composer's, not a screen-sized popover pointing at a tiny button.
+    "MessageInteractionOverlays.swift": [
+        (re.compile(r"(            StableReactionPickerPresenter\(\n                isPresented: )([$]isPickerPresented)(,\n.*?\) [{]\n)(                EmojiPickerView\(.*?\n                \)\n)(            [}]\n            [.]frame\(\n                width: width,\n                height: height\n            \)\n        [}]\n)", re.S),
+         lambda m: m.group(1) + "padPopoverBinding(" + m.group(2) + ")" + m.group(3) + m.group(4) + m.group(5)
+         + "        .sheet(isPresented: padSheetBinding($isPickerPresented)) {\n" + m.group(4) + "                    .padding(.top, 16)\n                    .presentationDetents([.medium, .large])\n                    .presentationDragIndicator(.visible)\n        }\n"),
+    ],
     "StableReactionPickerPopover.swift": [
         (re.compile(r"(            popover[.]behavior = behavior\n)"), lambda m: m.group(1) + "            popover.showsArrow = true\n"),
     ],
@@ -360,7 +424,12 @@ FILE_RULES = {
     "DiscordCaptchaPresentation.swift": [
         # A fixed 520-point panel is wider than a phone, and widens the sign-in screen behind it even while hidden.
         (re.compile(r"[.]frame\(width: InterfaceScale[.]metric\(520\), height: InterfaceScale[.]metric\(590\)\)"),
-         ".frame(maxWidth: InterfaceScale.metric(520)).frame(height: InterfaceScale.metric(590))"),
+         # On a phone the panel holds just the checkbox until the picture challenge opens and needs the room.
+         ".frame(maxWidth: InterfaceScale.metric(520)).frame(height: UIDevice.current.userInterfaceIdiom == .phone && !challengeOpened ? InterfaceScale.metric(110) : InterfaceScale.metric(590))\n                .animation(.spring(duration: 0.35), value: challengeOpened)\n                .onReceive(NotificationCenter.default.publisher(for: .init(\"SakuraCordCaptchaOpened\")).receive(on: RunLoop.main)) { _ in challengeOpened = true }"),
+        (re.compile(r"(    let interactionRequired: \(\) -> Void\n    let onToken: \(String[?]\) -> Void\n)"),
+         lambda m: m.group(1) + "    @State private var challengeOpened = false\n"),
+        (re.compile(r"( *)guard event == [.]open else [{] return [}]\n"),
+         lambda m: m.group(0) + m.group(1) + "NotificationCenter.default.post(name: .init(\"SakuraCordCaptchaOpened\"), object: nil)\n"),
         (re.compile(r'webView[.]setValue\(false, forKey: "drawsBackground"\)'), "webView.isOpaque = false; webView.backgroundColor = .clear; webView.scrollView.backgroundColor = .clear"),
     ],
     # iPadOS draws its sidebar toggle where macOS draws the server name; keep the
@@ -416,36 +485,39 @@ FILE_RULES = {
         (re.compile(r"[.]frame\(minHeight: 36\)"), ".frame(minHeight: 44)"),
         (re.compile(r"[.]frame\(minWidth: 36\)"), ".frame(minWidth: 44)"),
         (re.compile(r"static let iconSize: CGFloat = 17"), "static let iconSize: CGFloat = 21"),
+        # A phone shows threads as a sheet; the anchored panel squeezes under the toolbar there.
+        (re.compile(r"isPresented: isEnabled && model[.]threadBrowser[.]isPresented,"),
+         "isPresented: isEnabled && model.threadBrowser.isPresented && UIDevice.current.userInterfaceIdiom != .phone,"),
+        (re.compile(r"(        [)] [{] ThreadBrowserPopoverView\(model: model\) [}]\n            [.]frame\(maxWidth: [.]infinity, maxHeight: [.]infinity\)\n)(    [}]\n[}])"),
+         lambda m: m.group(1) + """            .sheet(isPresented: padSheetBinding(Binding(
+                get: { isEnabled && model.threadBrowser.isPresented },
+                set: { if !$0 { model.dismissThreadBrowser() } }
+            ))) {
+                ThreadBrowserPopoverView(model: model)
+                    .padding(.top, 16)
+                    .presentationDetents([.medium, .large])
+                    .presentationDragIndicator(.visible)
+            }
+""" + m.group(2)),
         (re.compile(r"(    var presentsPanels = true\n)"),
-         lambda m: m.group(1) + "    var gathersEverything = false\n    var privateChannel: Channel?\n    @Namespace private var padMenuSpace\n"),
+         lambda m: m.group(1) + "    var gathersEverything = false\n    var privateChannel: Channel?\n"),
         # A phone's menu grows out of its button, as a system menu does, rather than appearing beside it.
         (re.compile(r"(        )Button [{]\n            presenter[.]show\(menu\)\n        [}] label: [{]\n            Label\(\"More\", systemImage: \"chevron[.]right[.]2\"\)\n        [}]\n"),
          lambda m: m.group(1) + """Group {
         if UIDevice.current.userInterfaceIdiom == .phone {
-            Button { PadLayout.forModel(model).moreMenuIsOpen = true } label: {
-                Label("More", systemImage: "chevron.right.2")
-            }
-            .matchedTransitionSource(id: "more", in: padMenuSpace)
-            .popover(isPresented: Bindable(PadLayout.forModel(model)).moreMenuIsOpen) {
-                VStack(alignment: .leading, spacing: 0) {
-                    ForEach(Array(menu.sections.joined())) { entry in
-                        if case .action(let run) = entry.content {
-                            // Threads' symbol is the app's own, which only its loader resolves.
-                            Button {
-                                PadLayout.forModel(model).moreMenuIsOpen = false
-                                run()
-                            } label: {
-                                Label { Text(entry.title) } icon: { entry.systemImage.map(SakuraCordSystemSymbol.swiftUIImage(named:)).frame(width: 24) }
-                                    .padding(.horizontal, 16).padding(.vertical, 11)
-                                    .frame(maxWidth: .infinity, alignment: .leading)
-                            }
-                            .buttonStyle(.plain)
+            // A system menu morphs out of its button and back into it, which a popover cannot.
+            Menu {
+                ForEach(Array(menu.sections.joined())) { entry in
+                    if case .action(let run) = entry.content {
+                        // Threads' symbol is the app's own, which only its loader resolves; a menu
+                        // tints only a bare template Image, so it takes no view modifiers here.
+                        Button(action: run) {
+                            Label { Text(entry.title) } icon: { entry.systemImage.map { $0 == SakuraCordSystemSymbol.thread ? SakuraCordSystemSymbol.bundledImage($0) : Image(systemName: $0) } }
                         }
                     }
                 }
-                .fixedSize()
-                .navigationTransition(.zoom(sourceID: "more", in: padMenuSpace))
-                .presentationCompactAdaptation(.popover)
+            } label: {
+                Label("More", systemImage: "chevron.right.2")
             }
         } else {
             Button {
@@ -558,7 +630,8 @@ FILE_RULES = {
         (re.compile(r"(                MemberInspectorToolbarButton\(model: model\)\n            [}]\n)(        [}]\n        [.]titlebarButtons\(\))"),
          lambda m: m.group(1) + "            ConversationOverflowToolbarMenu(\n                model: model,\n                pinsChannelID: pinsChannelID,\n                offersThreads: offersThreads,\n                presentsPanels: presentsPanels,\n                gathersEverything: true,\n                privateChannel: selectedPrivateChannel\n            )\n" + m.group(2)),
         (re.compile(r"(private func fullWidthTitlebarActions\([^\n]*-> some View [{]\n)(        HStack\(spacing: ChatChromeMetrics[.]toolbarItemEdgeInset\) [{].*?\n        [}])\n(        [.]titlebarButtons\(\))", re.S),
-         lambda m: m.group(1) + "        ViewThatFits(in: .horizontal) {\n" + m.group(2) + "\n            HStack(spacing: ChatChromeMetrics.toolbarItemEdgeInset) {\n                ConversationOverflowToolbarMenu(model: model, pinsChannelID: thread.id, offersThreads: false, presentsPanels: presentsPanels, gathersEverything: true)\n                ThreadActionsToolbarMenu(model: model, thread: thread, surface: .fullView)\n            }\n        }\n" + m.group(3)),
+         # A toolbar item is offered more width than the bar has, so on a phone the full row "fits" and squeezes the title under it.
+         lambda m: m.group(1) + "        ViewThatFits(in: .horizontal) {\n        if UIDevice.current.userInterfaceIdiom != .phone {\n" + m.group(2) + "\n        }\n            HStack(spacing: ChatChromeMetrics.toolbarItemEdgeInset) {\n                ConversationOverflowToolbarMenu(model: model, pinsChannelID: thread.id, offersThreads: false, presentsPanels: presentsPanels, gathersEverything: true)\n                ThreadActionsToolbarMenu(model: model, thread: thread, surface: .fullView)\n            }\n        }\n" + m.group(3)),
         (re.compile(r"[.]navigationSplitViewColumnWidth\(\s*min: ChatChromeMetrics[.]serverRailWidth"),
          lambda m: ".toolbar(removing: .sidebarToggle)\n            .toolbar { ToolbarItem(placement: .topBarTrailing) { if UIDevice.current.userInterfaceIdiom != .phone { padSidebarToggle } } }\n            .navigationTitle(sidebarDisplayName)\n            .ignoresSafeArea(.container, edges: .bottom)\n            .toolbarTitleDisplayMode(.inline)\n            " + m.group(0)),
         # The server name is the sidebar page's own title on a phone, not an overlay on the conversation.
@@ -665,6 +738,12 @@ FILE_RULES = {
          lambda m: m.group(1) + ", UIDevice.current.userInterfaceIdiom != .phone || padCompactColumn == .detail" + m.group(2)),
         (re.compile(r"(showsSearch: model[.]showsWorkspaceMessageSearch \|\| model[.]showsLocalToolbarSearch)(\n\s+\)\n\s+[.]frame\(width: 0, height: 0\))"),
          lambda m: m.group(1) + ",\n                        drawerOffset: PadLayout.forModel(model).drawerOffset,\n                        drawerProgress: PadLayout.forModel(model).drawerProgress" + m.group(2)),
+        # The pad search item joins the toolbar on Browse Channels; at low priority the switch was dropped then, with no way back.
+        (re.compile(r"(                    if width > 0 [{] customizationModePickerWidth = width [}]\n                [}]\n            [}]\n)            [.]visibilityPriority\([.]low\)\n"),
+         lambda m: m.group(1)),
+        # A phone's principal toolbar slot is narrower than "Customize | Browse Channels", which clipped the switch.
+        (re.compile(r'(                    Text\("Customize"\)[.]tag\(false\)\n                    )Text\("Browse Channels"\)'),
+         lambda m: m.group(1) + 'Text(UIDevice.current.userInterfaceIdiom == .phone ? "Browse" : "Browse Channels")'),
         # A phone sidebar has no column edge, so a hairline separates the server rail from the channels.
         (re.compile(r"(                ServerRailContainer\(model: model, sidebarWidth: sidebarWidth\)\n                [.]zIndex\(200\)\n)"),
          lambda m: m.group(1) + "                if UIDevice.current.userInterfaceIdiom == .phone { Rectangle().fill(.separator).frame(width: 1).ignoresSafeArea() }\n"),
@@ -676,7 +755,7 @@ FILE_RULES = {
                         if model.inbox.isPresented { model.dismissInbox() } else { model.presentInbox() }
                     } label: {
                         Image(systemName: model.inbox.isPresented ? "tray.fill" : "tray")
-                            .font(.title3.weight(.semibold))
+                            .font(.title3)
                             .frame(width: 44, height: 44)
                             .contentShape(Circle())
                     }
@@ -688,7 +767,7 @@ FILE_RULES = {
                 if selectedGuild == nil {
                     Button { model.presentQuickSwitcher() } label: {
                         Image(systemName: "magnifyingglass")
-                            .font(.title3.weight(.semibold))
+                            .font(.title3)
                             .frame(width: 44, height: 44)
                             .contentShape(Circle())
                     }
@@ -874,13 +953,21 @@ FILE_RULES = {
         (re.compile(r"([.]id\(playback\)\n +[.]frame\(width: fittedSize[.]width, height: fittedSize[.]height\)\n)( +)"),
          lambda m: m.group(1) + m.group(2) + ".clipShape(ConcentricRectangle.curve(18))\n" + m.group(2)),
         (re.compile(r"@GestureState private var liveMagnification"), "@State private var liveMagnification"),
-        (re.compile(r"@GestureState private var liveTranslation"), "@State private var liveTranslation"),
+        (re.compile(r"@GestureState private var liveTranslation"), "/// Where the pinch began, from the image's centre, so the image grows around the fingers rather than its centre.\n    @State private var pinchFocus: CGSize?\n    @State private var liveTranslation"),
+        # Typed locals keep the offset's arithmetic within the type checker's time limit.
+        (re.compile(r"( *)let proposedOffset = CGSize\(\n"),
+         lambda m: m.group(1) + "let focus: CGSize = pinchFocus ?? .zero\n" + m.group(1) + "let focusShift: CGFloat = 1 - effectiveScale / scale\n" + m.group(0)),
+        (re.compile(r"(width: offset[.]width \+ liveTranslation[.]width)(,\s*height: offset[.]height \+ liveTranslation[.]height)"),
+         lambda m: m.group(1) + " + focus.width * focusShift" + m.group(2) + " + focus.height * focusShift"),
         (re.compile(r"\n *[.]gesture\(\s*MagnifyGesture\(\).*?(\n *[.]accessibilityLabel\(\"Media image\"\))", re.S), lambda m: m.group(1)),
         (re.compile(r"( *)MediaViewerTrackpadPanBridge\(\n"),
          lambda m: """                PadMediaZoomGestures(
                     imageFrame: transformedFrame,
                     isZoomed: effectiveScale > 1,
-                    magnifyChanged: { magnification in
+                    magnifyChanged: { magnification, location in
+                        if pinchFocus == nil {
+                            pinchFocus = CGSize(width: location.x - transformedFrame.midX, height: location.y - transformedFrame.midY)
+                        }
                         liveMagnification = magnification
                         guard MediaViewerInteractionModel.isAtMinimumScale(scale), magnification < 1 else {
                             updatePinchDismissal(magnification: 1)
@@ -888,7 +975,8 @@ FILE_RULES = {
                         }
                         updatePinchDismissal(magnification: magnification)
                     },
-                    magnifyEnded: { magnification in
+                    magnifyEnded: { magnification, _ in
+                        defer { pinchFocus = nil }
                         liveMagnification = 1
                         if MediaViewerInteractionModel.isAtMinimumScale(scale), magnification < 1,
                            finishPinchDismissal(magnification) { return }
@@ -959,6 +1047,9 @@ FILE_RULES = {
          lambda m: m.group(1) + "        padGIFStar.pointerMoved(to: convert(event.locationInWindow, from: nil))\n"),
         (re.compile(r"(    override func mouseExited\(with event: NSEvent\) [{]\n)"),
          lambda m: m.group(1) + "        padGIFStar.hide()\n"),
+        # A finger's sideways drag is a reply swipe or the sidebar, which take it only after it has begun selecting text.
+        (re.compile(r"guard let gesture = textSelectionGesture else [{]\n            super[.]mouseDragged"),
+         "guard let gesture = textSelectionGesture, UIDevice.current.userInterfaceIdiom != .phone else {\n            super.mouseDragged"),
     ],
     # The swiped message itself slides with the finger, so the reply plainly comes from that row.
     # Setting bounds on a UIView resizes its coordinate space without scaling what it holds, so the shrunk controls are transformed.
@@ -1123,7 +1214,7 @@ FILE_RULES = {
                 if overlay.superview !== host || (order.firstIndex(of: overlay) ?? 0) > (order.firstIndex(of: bar.navigationBar) ?? 0) {
                     host.insertSubview(overlay, belowSubview: bar.navigationBar)
                 }
-            } else if overlay.superview !== host || (host.subviews.last !== overlay && !PadLayout.moreMenuIsPresented) {
+            } else if overlay.superview !== host || (host.subviews.last.map { $0 !== overlay && !String(describing: type(of: $0)).contains("ContextMenu") } ?? false) {
                 host.addSubview(overlay)
             }
             let frame = CGRect(x: 0, y: 0, width: host.bounds.width, height: UIWindow.ak_toolbarCenterY * 2)
@@ -1158,6 +1249,9 @@ FILE_RULES = {
     ],
     # The accent drives icons and tints, and the darkened text variant reads as near-black on a phone's light theme.
     "ThemeServices.swift": [
+        # A chosen accent tints controls without touching the theme's gradient.
+        (re.compile(r"(func accentNSColor\(\) -> NSColor [{]\n)"),
+         lambda m: m.group(1) + "        if let accent = PadAccentStore.shared.choice.uiColor { return accent }\n"),
         (re.compile(r"(            let source = SakuraCordThemeRGB\(\n                hue: accentColor[.]hue,\n                saturation: accentColor[.]saturation,\n                brightness: 0[.]82\n            \)\n)            return NSColor\(theme[.]readableForeground\(source, for: themeAppearance\)\)"),
          lambda m: m.group(1) + "            return UIDevice.current.userInterfaceIdiom == .phone ? NSColor(source) : NSColor(theme.readableForeground(source, for: themeAppearance))"),
     ],
@@ -1289,7 +1383,12 @@ FILE_RULES = {
         (re.compile(r"frame\(width: InterfaceScale[.]metric\(440\)"), "frame(width: min(InterfaceScale.metric(440), UIScreen.main.bounds.width - 24)"),
     ],
     "ThreadBrowserPopoverView.swift": [
-        (re.compile(r"frame\(width: InterfaceScale[.]metric\(440\)"), "frame(width: min(InterfaceScale.metric(440), UIScreen.main.bounds.width - 24)"),
+        # On a phone it fills its sheet; a fixed height taller than the sheet pushes the search header off the top.
+        (re.compile(r"frame\(width: InterfaceScale[.]metric\(440\), height: InterfaceScale[.]metric\(560\)\)"),
+         "frame(width: UIDevice.current.userInterfaceIdiom == .phone ? nil : InterfaceScale.metric(440), height: UIDevice.current.userInterfaceIdiom == .phone ? nil : InterfaceScale.metric(560))"),
+        # A touch keyboard covers half the list, so search waits for a tap instead of opening it.
+        (re.compile(r"(        [.]task [{]\n            await Task[.]yield\(\)\n            )isSearchFocused = true"),
+         lambda m: m.group(1) + "isSearchFocused = UIDevice.current.userInterfaceIdiom != .phone"),
     ],
     "InboxScheduledEventView.swift": [
         (re.compile(r"frame\(width: InterfaceScale[.]metric\(440\)"), "frame(width: min(InterfaceScale.metric(440), UIScreen.main.bounds.width - 24)"),
@@ -1339,6 +1438,9 @@ FILE_RULES = {
          lambda m: m.group(1) + "\n                    .padSectionHeaderPill()"),
         (re.compile(r"(Section [{] channelRows [}] header: [{]\n\s+categoryHeader\n\s+[.]interfaceFontOverride\([.]interface\([.]subheadline\)[.]weight\([.]bold\)\))"),
          lambda m: m.group(1) + "\n                        .padSectionHeaderPill()"),
+        # The first category after the Guide and Channels & Roles rows is a plain row, not a section header.
+        (re.compile(r"(            [}] else if followsPageDestinations [{]\n\s+categoryHeader\n\s+[.]font\([.]interface\([.]subheadline\)[.]weight\([.]semibold\)\))"),
+         lambda m: m.group(1) + "\n                    .padSectionHeaderPill()"),
         # A phone's plain list paints opaque rows over the theme; macOS's sidebar rows are clear.
         (re.compile(r"(                    [)] [?][?] false\n                [)])\n(            [}]\n\n        [}]\n        [.]listStyle\([.]sidebar\))"),
          lambda m: m.group(1) + "\n                .listRowBackground(Color.clear)\n" + m.group(2)),
@@ -1356,6 +1458,9 @@ FILE_RULES = {
          lambda m: m.group(1) + "            .padding(.bottom, PadSafeArea.bottom * 0.3)\n" + m.group(2)),
     ],
     "ChatDetailView.swift": [
+        # Secondary grey all but vanishes over a phone's bright wallpaper gradient, with no panel behind it.
+        (re.compile(r"(Text\(typingState[.]presentation\(in: channelID\) [?][?] \" \"\)\n +[.]font\([.]interface\([.]caption\)\)\n +)[.]foregroundStyle\([.]secondary\)"),
+         lambda m: m.group(1) + ".fontWeight(UIDevice.current.userInterfaceIdiom == .phone ? .medium : nil)\n            .foregroundStyle(UIDevice.current.userInterfaceIdiom == .phone ? AnyShapeStyle(.primary.opacity(0.75)) : AnyShapeStyle(.secondary))"),
         # A phone's bar is too narrow for the notice and two buttons, so the buttons wrapped.
         (re.compile(r"(MessageRequestActions\(model: model, channel: channel\)\n *[.]controlSize\([.]small\))"), lambda m: m.group(1) + "\n                        .lineLimit(1)\n                        .fixedSize()"),
         # Short conversations sit on the footer, so their last line needs room above the bar.
@@ -1378,6 +1483,14 @@ FILE_RULES = {
     "NativeTimelineBubbleLayout.swift": [
         (re.compile(r"return region[.]isOutgoing [?] [.]sakuraCordAccentColor : incomingFillColor"),
          "return region.isOutgoing ? (UIDevice.current.userInterfaceIdiom == .phone ? .systemBlue : .sakuraCordAccentColor) : incomingFillColor"),
+        # Chrome lined up with the bubbles follows the phone's narrower gap in NativeTimelineMessageLayout.
+        (re.compile(r"(            columnGap: )(MessageRowLayoutMetrics[.]columnGap[(]\n *timestampGutterWidth: NativeTimelineCompactTimestampMetrics[.]width[(]settings: settings[)]\n *[)])"),
+         lambda m: m.group(1) + "UIDevice.current.userInterfaceIdiom == .phone ? MessageRowLayoutMetrics.avatarColumnGap : " + m.group(2)),
+    ],
+    # A phone shows no hover timestamps in the gutter, so a bubble keeps the avatar's own gap rather than the gutter's width.
+    "NativeTimelineMessageLayout.swift": [
+        (re.compile(r"let columnGap = MessageRowLayoutMetrics[.]columnGap[(]timestampGutterWidth: metrics[.]timestampGutterWidth[)]"),
+         "let columnGap = usesBubbles && UIDevice.current.userInterfaceIdiom == .phone ? MessageRowLayoutMetrics.avatarColumnGap : MessageRowLayoutMetrics.columnGap(timestampGutterWidth: metrics.timestampGutterWidth)"),
     ],
     "ChatWorkspaceView.swift": [
         # Columns fill the screen to the home indicator, which each column's content then clears itself.
@@ -1402,6 +1515,21 @@ FILE_RULES = {
     "MessageTimelineView.swift": [
         (re.compile(r"([.]scrollEdgeEffectStyle\([.]soft, for: [.]top\)\n +[.]ignoresSafeArea\([.]container, edges: )[.]top\)"),
          lambda m: m.group(1) + "UIDevice.current.userInterfaceIdiom == .phone ? [.top, .bottom] : .top)"),
+        # The system edge blur reaches down past the toolbar; a phone's fades out by the Dynamic Island's middle,
+        # which sits at about 60% of the status bar's height.
+        (re.compile(r"[.]scrollEdgeEffectStyle\([.]soft, for: [.]top\)\n"),
+         lambda m: m.group(0) + """        .scrollEdgeEffectHidden(UIDevice.current.userInterfaceIdiom == .phone, for: .top)
+        .overlay(alignment: .top) {
+            if UIDevice.current.userInterfaceIdiom == .phone {
+                Rectangle()
+                    .fill(.ultraThinMaterial)
+                    .mask(LinearGradient(colors: [.black, .clear], startPoint: .top, endPoint: .bottom))
+                    .frame(height: PadSafeArea.top * 0.6)
+                    .ignoresSafeArea(edges: .top)
+                    .allowsHitTesting(false)
+            }
+        }
+"""),
     ],
     "WorkspaceColumnsHost.swift": [
         (re.compile(r"WorkspaceColumnsGeometry[.]shared"), "WorkspaceColumnsGeometry.forWindow(window)"),
@@ -1442,6 +1570,12 @@ FILE_RULES = {
         (re.compile(r"[.]simultaneousGesture\(\s*PadRailReorderGesture"), ".gesture(\n                PadRailReorderGesture"),
         (re.compile(r"_ value: DragGesture[.]Value"), "_ value: PadRailDragValue"),
     ],
+    # A concentric shape takes its corners from the phone's screen, so the folder rounds far more than
+    # the icons masked inside it, whose corners then poke out; fixed radii keep 17 around 13 inset by 4.
+    "ServerFolderRailView.swift": [
+        (re.compile(r"ConcentricRectangle\(cornerRadius: (InterfaceScale[.]metric\([^)]*\)(?: [*] \w+)?)"),
+         lambda m: f"RoundedRectangle(cornerSize: CGSize(width: {m.group(1)}, height: {m.group(1)})"),
+    ],
     "ServerRailView.swift": [
         # The rail's home tile is a control, so it is interactive Liquid Glass, tinted when selected.
         (re.compile(r"[.]background\(\n\s+home[.]isSelected\n\s+[?] SakuraCordAccentColor[.]color\n\s+: Color[.]secondary[.]opacity\(0[.]16\),\n\s+in: (ConcentricRectangle\(cornerRadius: InterfaceScale[.]metric\(13\), style: [.]continuous\))\n\s+[)]"),
@@ -1467,6 +1601,9 @@ FILE_RULES = {
     # A touch can come to rest at the loaded edge without a gesture starting there,
     # which is the only intent macOS looks for, and newer pages then never load.
     "NativeMessageTimelineCoordinatorScrolling.swift": [
+        # The canvas spans the whole document, so scrolling never jumps a window that repaints
+        # every row at once; NSViewportBackingView draws only the tiles that come into reach.
+        (re.compile(r"static let overscan: CGFloat = 320"), "static let overscan: CGFloat = 1_000_000"),
         (re.compile(r"(let hasIntent = switch direction [{]\s*case [.]earlier: hasEarlierHistoryScrollIntent\s*case [.]later: )hasLaterHistoryScrollIntent"),
          lambda m: m.group(1) + "initialPositionConversation == parent.conversation"),
     ],
@@ -1503,16 +1640,16 @@ FILE_RULES = {
          lambda m: m.group(1) + """                Section {
                     Label {
                         VStack(alignment: .leading, spacing: InterfaceScale.metric(4)) {
-                            Text(verbatim: "Updates aren't available on iPad")
+                            Text(verbatim: "Updates aren't available on iOS")
                                 .font(.interface(.headline))
-                            Text(verbatim: "The iPad version of SakuraCord can't update itself. New builds are published on GitHub and have to be sideloaded.")
+                            Text(verbatim: "The iOS version of SakuraCord can't update itself. New builds are published on GitHub and have to be sideloaded.")
                                 .foregroundStyle(.secondary)
                         }
                     } icon: {
                         Image(systemName: "exclamationmark.triangle.fill")
                             .foregroundStyle(.yellow)
                     }
-                    Link(destination: URL(string: "https://github.com/woofbrush/SakuraCord-iPad/releases")!) {
+                    Link(destination: URL(string: "https://github.com/Therewasnta12/SakuraCord-iOS/releases")!) {
                         Text(verbatim: "Open Releases on GitHub")
                     }
                 }
@@ -1610,9 +1747,10 @@ FILE_RULES = {
         (re.compile(r"min\(fontSize, width [*] 0[.]112\)"), "min(fontSize, width * (UIDevice.current.userInterfaceIdiom == .phone ? 0.18 : 0.112))"),
     ],
     "GradientThemeEditor.swift": [
-        # The ring and both dials sit in one row, which at macOS sizes is wider than a phone.
+        # The ring and both dials sit in one row, which at macOS sizes is wider than a phone. A phone's width
+        # does not grow with the interface size, so there the row keeps fixed points rather than crowding at larger sizes.
         (re.compile(r"static var (diameter|sideControlDiameter|brightnessTickRadius|brightnessIndicatorWidth|brightnessIndicatorHeight|intensityTrackHeight): CGFloat [{] InterfaceScale[.]metric\((\d+)\) [}]"),
-         lambda m: f"static var {m.group(1)}: CGFloat {{ InterfaceScale.metric(UIDevice.current.userInterfaceIdiom == .phone ? {dict(diameter=180, sideControlDiameter=56, brightnessTickRadius=22, brightnessIndicatorWidth=16, brightnessIndicatorHeight=8, intensityTrackHeight=100)[m.group(1)]} : {m.group(2)}) }}"),
+         lambda m: f"static var {m.group(1)}: CGFloat {{ UIDevice.current.userInterfaceIdiom == .phone ? {dict(diameter=180, sideControlDiameter=56, brightnessTickRadius=22, brightnessIndicatorWidth=16, brightnessIndicatorHeight=8, intensityTrackHeight=100)[m.group(1)]} : InterfaceScale.metric({m.group(2)}) }}"),
         # The title and its buttons do not fit one phone-width row, so the buttons go below it.
         (re.compile(r"HStack\(alignment: [.]center\) [{](\n\s+VStack\(alignment: [.]leading, spacing: InterfaceScale[.]metric\(3\)\))"),
          lambda m: "(UIDevice.current.userInterfaceIdiom == .phone ? AnyLayout(VStackLayout(alignment: .leading, spacing: InterfaceScale.metric(12))) : AnyLayout(HStackLayout(alignment: .center))) {" + m.group(1)),
@@ -1654,10 +1792,11 @@ FILE_RULES = {
         (re.compile(r"(        SettingsPageForm\(page: [.]interface, state: state\) [{]\n)"), lambda m: m.group(1) + "            PadAppearanceSections()\n"),
     ],
     "DiscordLoginView.swift": [
-        # The keyboard opens only when a field is tapped, and the page stays put unless it is up.
+        # The keyboard opens only when a field is tapped.
         (re.compile(r"focusedField = [.]identifier\n"), "\n"),
         (re.compile(r"focusedField = identifier[.]isEmpty \? [.]identifier : [.]password"), "focusedField = nil"),
-        (re.compile(r"(        [.]task\(id: onboardingStep == nil\) [{])"), lambda m: "        .scrollDisabled(focusedField == nil)\n" + m.group(1)),
+        (re.compile(r"(        [.]task\(id: onboardingStep == nil\) [{])"), # A page that fits stays put; one that overflows, like a sign-in error with the QR code, still scrolls.
+         lambda m: "        .scrollBounceBehavior(.basedOnSize)\n" + m.group(1)),
         # Sign-in is always dark; only the theme step follows the chosen appearance.
         (re.compile(r"(        [.]task\(id: onboardingStep == nil\) [{])"),
          lambda m: "        .preferredColorScheme(onboardingStep == .theme ? nil : .dark)\n" + m.group(1)),

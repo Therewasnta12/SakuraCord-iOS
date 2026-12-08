@@ -98,7 +98,8 @@ struct GuildGuideView: View {
                         .accessibilityHidden(true)
                     }
                 }
-                .frame(height: InterfaceScale.metric(160)).clipped().clipShape(.rect(cornerRadius: InterfaceScale.metric(16)))
+                // A filled banner image otherwise takes its own aspect-ratio width and widens the whole guide.
+                .frame(minWidth: 0, maxWidth: .infinity).frame(height: InterfaceScale.metric(160)).clipped().clipShape(.rect(cornerRadius: InterfaceScale.metric(16)))
                 serverIcon(size: 100).padding(.leading, InterfaceScale.metric(16)).offset(y: InterfaceScale.metric(48))
             }
             Text(guild?.name ?? "Server")
