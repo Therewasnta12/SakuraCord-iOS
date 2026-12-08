@@ -1,8 +1,34 @@
 # Changelog
 
+## 1.0 Beta 3
+
+SakuraCord 1.0 Beta 3 brings SakuraCord to Siri, Spotlight and Shortcuts, adds music and activity cards to profiles, and shows role icons and gradient role colours in the chat.
+
+### Siri, Spotlight and Shortcuts
+
+- Added App Intents for DMs, group DMs and server channels, so Siri, Spotlight and Shortcuts can find a conversation's latest message or file, join or start a call, send a message with an optional file, add a message to Calendar or Reminders with its date, send a friend request, and join a server from an invite.
+
+### Messages
+
+- Added role icons beside names in the chat, and gradient role colours on names.
+- Added the typist's picture beside the phone's typing bubble, in channels and DMs.
+- Changed sending to convert :name: emoji shortcodes, aliases and skin tones into emoji.
+
+### Profiles and activity
+
+- Added Listening to Spotify and Apple Music cards on profiles, and showed every activity on profiles instead of only music.
+- Added an opt-in Share Apple Music switch, off by default, that shares the song playing in Apple Music as your Listening status.
+
+### Maintenance
+
+- Improved iOS PR check times with Xcode's compilation cache, and removed the separate dependencies job.
+- Updated CI actions to their Node 24 releases.
+
+**Full Changelog:** [Beta2...Beta3](https://github.com/Therewasnta12/SakuraCord-iOS/compare/Beta2...Beta3)
+
 ## 1.0 Beta 2
 
-SakuraCord 1.0 Beta 2 makes reactions, threads and context menus work properly on iPhone, enhances and optimizes performance across scrolling, typing and search, and fixes a set of phone layout, sign-in and first-launch problems.
+SakuraCord 1.0 Beta 2 makes reactions, threads and context menus work properly on iPhone, enhances and optimizes performance across scrolling, typing and search, and fixes a set of phone layout, media, sign-in and first-launch problems.
 
 ### Performance
 
@@ -12,14 +38,20 @@ SakuraCord 1.0 Beta 2 makes reactions, threads and context menus work properly o
 - Fixed typing lag by no longer rebuilding the keyboard on every composer update.
 - Fixed the search capsule freezing while it opened.
 
-### Messages and reactions
+### Messages and media
 
 - Added a full-height emoji picker sheet for reactions on iPhone, replacing the cramped popover.
 - Changed scroll edges to use a soft blur everywhere, including under the phone Settings title.
 - Changed the phone timeline's top blur to end at the middle of the Dynamic Island, so messages under the toolbar buttons stay sharp.
+- Changed pinch-to-zoom in the media viewer to zoom around your fingers instead of the image's centre.
+- Fixed tapping an @, # or : suggestion in the composer doing nothing.
 - Fixed the text caret sitting a few points off the text in the composer.
+- Fixed the composer footer slipping under the keyboard on iPhone.
+- Fixed the gap beside message bubbles on iPhone.
+- Fixed finger drags on iPhone starting a text selection before a reply swipe or opening the sidebar.
 - Fixed the typing indicator being hard to read over the wallpaper on iPhone.
 - Fixed the back swipe on iPhone starting a message edit; swipe-to-edit now stays on iPad.
+- Fixed the channel pill and toolbar sitting over the media viewer's buttons.
 
 ### Threads, menus and toolbars
 
@@ -28,9 +60,12 @@ SakuraCord 1.0 Beta 2 makes reactions, threads and context menus work properly o
 - Changed the thread browser to open as a sheet on iPhone, without opening the keyboard straight away.
 - Changed the phone's More (») button to use a system menu that closes properly.
 - Changed the Messages header buttons to match the toolbar icons, and added a back button over the phone's member list and search.
+- Redesigned the channel topic popover to show the channel's icon and name above the topic, with long topics scrolling instead of growing the popover.
+- Fixed thread and forum post toolbars on iPhone pushing the title under the Follow Post bell.
 - Fixed app commands escaping the Apps menu on iPhone; they now stay inside it.
 - Fixed popovers appearing beneath the phone's toolbar glass.
 - Fixed the Threads icon showing black in the iPhone overflow menu.
+- Fixed the search magnifier sitting off-centre in the collapsed search capsule.
 
 ### Servers, profiles and friends
 
@@ -42,20 +77,30 @@ SakuraCord 1.0 Beta 2 makes reactions, threads and context menus work properly o
 - Fixed profile frame art being cut off by the edge of the phone's profile card.
 - Fixed the Add Friend tab waiting for the keyboard before opening.
 
-### Sign-in, appearance and About
+### Settings, sign-in and About
 
 - Added the SakuraCord logo, the version and Source links to the About page, and an in-app changelog with these release notes.
-- Changed the accent colour picker to use swatches instead of a wheel, and kept the accent separate from the theme gradient.
+- Changed the accent colour picker to use swatches instead of a wheel, with larger tap targets, and kept the accent separate from the theme gradient.
+- Changed the update warning to mention iOS and link to this app's releases.
+- Fixed a crash when opening a release in Settings › About › Changelog.
+- Fixed the Reset App confirmation briefly turning into the Sign Out one as it closed.
+- Fixed the Theme Designer growing wider than the screen at larger interface sizes.
 - Fixed first launch stalling on the restoring screen until the notification permission prompt was answered.
 - Fixed the phone sign-in page not scrolling when an error pushed the QR code off screen.
 - Fixed the captcha panel opening larger than its checkbox before the challenge starts.
 - Fixed the empty Changelog and Acknowledgements pages hiding the theme.
 
+### Accessibility
+
+- Improved VoiceOver labels for the media picker's tabs and the GIF favourite star.
+- Fixed two-digit rank numbers being cut off in the Live Activity priority list at larger text sizes.
+
 ### Maintenance
 
-- Added an unsigned device IPA built with Xcode 27, committed after each merged PR and attached to tagged releases.
+- Changed the app to target iPhone only.
+- Added an unsigned device IPA built with Xcode 27, committed after each merged PR and attached to tagged releases, and a workflow for publishing named releases.
 - Split iOS CI into dependency, build-and-test and IPA stages with cached Swift packages, arm64-only builds, and no duplicate runs for branches with an open PR.
-- Fixed the IPA build failing on a data-race error in the animated emoji overlay.
+- Fixed the IPA build failing on a data-race error in the animated emoji overlay and on a type-check timeout in the media viewer.
 - Fixed incomplete HTML comment stripping in the issue-context agent script.
 
 **Full Changelog:** [beta...Beta2](https://github.com/Therewasnta12/SakuraCord-iOS/compare/beta...Beta2)
