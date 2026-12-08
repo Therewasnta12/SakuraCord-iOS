@@ -76,6 +76,7 @@ final class PadGIFFavoriteStar: NSObject {
 
     private func showState(_ isFavorite: Bool) {
         button.setImage(UIImage(systemName: isFavorite ? "star.fill" : "star"), for: .normal)
+        button.accessibilityTraits = isFavorite ? [.button, .selected] : .button
     }
 
     @objc private func toggle() {

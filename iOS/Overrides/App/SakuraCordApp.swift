@@ -58,6 +58,8 @@ struct SakuraCordApp: App {
     var body: some Scene {
         WindowGroup("SakuraCord", id: "main") {
             PadWindowRoot(primary: model, appDelegate: appDelegate)
+                // Every scroll view, Settings included, fades into a progressive blur at its edges unless it picks its own style.
+                .scrollEdgeEffectStyle(.soft, for: .all)
         }
         .commands {
             SakuraCordCommands(updateController: appDelegate.updateController, model: model)
@@ -157,7 +159,8 @@ private struct PadWindowRoot: View {
                 }
                 .task {
                     AppAccentColorController.shared.start()
-                    _ = try? await UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .badge, .sound])
+                    // An unanswered permission prompt must not hold the launch on the restoring backdrop.
+                    Task { _ = try? await UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .badge, .sound]) }
                     if model === primary {
                         appDelegate.model = model
                         await appDelegate.startSession(for: model)

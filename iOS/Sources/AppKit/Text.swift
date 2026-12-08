@@ -47,14 +47,19 @@ open class NSTextView: UITextView, UITextViewDelegate {
     public var usesRuler = false
     public var usesFontPanel = false
     public var usesInspectorBar = false
-    public var insertionPointColor: UIColor? { didSet { tintColor = insertionPointColor } }
+    // The composer reapplies these on every SwiftUI update. Writing a text trait on the focused
+    // view, even unchanged, makes the keyboard rebuild its layout, so only real changes are written.
+    public var insertionPointColor: UIColor? { didSet { if insertionPointColor != oldValue { tintColor = insertionPointColor } } }
     public var selectedTextAttributes: [NSAttributedString.Key: Any] = [:]
-    public var isContinuousSpellCheckingEnabled = false { didSet { spellCheckingType = isContinuousSpellCheckingEnabled ? .yes : .no } }
+    public var isContinuousSpellCheckingEnabled = false { didSet { setIfChanged(\.spellCheckingType, isContinuousSpellCheckingEnabled ? .yes : .no) } }
     public var isGrammarCheckingEnabled = false
-    public var isAutomaticSpellingCorrectionEnabled = false { didSet { autocorrectionType = isAutomaticSpellingCorrectionEnabled ? .yes : .no } }
-    public var isAutomaticQuoteSubstitutionEnabled = false { didSet { smartQuotesType = isAutomaticQuoteSubstitutionEnabled ? .yes : .no } }
-    public var isAutomaticDashSubstitutionEnabled = false { didSet { smartDashesType = isAutomaticDashSubstitutionEnabled ? .yes : .no } }
+    public var isAutomaticSpellingCorrectionEnabled = false { didSet { setIfChanged(\.autocorrectionType, isAutomaticSpellingCorrectionEnabled ? .yes : .no) } }
+    public var isAutomaticQuoteSubstitutionEnabled = false { didSet { setIfChanged(\.smartQuotesType, isAutomaticQuoteSubstitutionEnabled ? .yes : .no) } }
+    public var isAutomaticDashSubstitutionEnabled = false { didSet { setIfChanged(\.smartDashesType, isAutomaticDashSubstitutionEnabled ? .yes : .no) } }
     public var isAutomaticTextReplacementEnabled = false
+    private func setIfChanged<Value: Equatable>(_ trait: ReferenceWritableKeyPath<NSTextView, Value>, _ value: Value) {
+        if self[keyPath: trait] != value { self[keyPath: trait] = value }
+    }
     public var isAutomaticLinkDetectionEnabled = false
     public var isAutomaticDataDetectionEnabled = false
     public var allowsDocumentBackgroundColorChange = false
@@ -62,6 +67,26 @@ open class NSTextView: UITextView, UITextViewDelegate {
     public var usesFindBar = false
     public var isAutomaticTextCompletionEnabled = false
     public var inputContext: NSTextInputContext? { NSTextInputContext.shared }
+
+    /// UIKit places the caret from the line box, but a layout delegate may move the
+    /// baseline within it (the composer centres its text), so follow the glyphs instead.
+    override open func caretRect(for position: UITextPosition) -> CGRect {
+        var rect = super.caretRect(for: position)
+        let storage = layoutManager.textStorage ?? textStorage
+        guard storage.length > 0 else { return rect }
+        let index = min(offset(from: beginningOfDocument, to: position), storage.length - 1)
+        let glyph = layoutManager.glyphIndexForCharacter(at: index)
+        guard glyph < layoutManager.numberOfGlyphs,
+              let font = storage.attribute(.font, at: index, effectiveRange: nil) as? UIFont
+        else { return rect }
+        let line = layoutManager.lineFragmentRect(forGlyphAt: glyph, effectiveRange: nil)
+        let baseline = textContainerInset.top + line.minY + layoutManager.location(forGlyphAt: glyph).y
+        // At a line's end the caret sits after the last glyph, which may be on the previous line.
+        guard abs(rect.midY - (textContainerInset.top + line.midY)) < line.height else { return rect }
+        rect.origin.y = baseline - font.ascender
+        rect.size.height = font.ascender - font.descender
+        return rect
+    }
 
     public var drawsBackground: Bool {
         get { backgroundColor != nil && backgroundColor != .clear }
