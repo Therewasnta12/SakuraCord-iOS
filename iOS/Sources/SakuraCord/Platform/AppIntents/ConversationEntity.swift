@@ -1,18 +1,26 @@
 import AppIntents
 import SakuraCordModels
 
-/// A DM, group DM or server channel, as Siri, Spotlight and Shortcuts see it.
+/// A DM, group DM, server channel, or a friend with no DM open yet, as Siri, Spotlight and Shortcuts see it.
 struct ConversationEntity: AppEntity {
     static let typeDisplayRepresentation: TypeDisplayRepresentation = "Conversation"
     static let defaultQuery = ConversationQuery()
 
+    /// A channel ID, or `user:` and a friend's user ID until their DM is opened.
     let id: String
     let name: String
-    /// The server's name, or "Direct Messages".
+    /// The server's name, "Direct Messages" or "Friends".
     let place: String
+    /// Usernames and nicknames a spoken request may use instead of the display name.
+    let aliases: [String]
 
     var displayRepresentation: DisplayRepresentation {
         DisplayRepresentation(title: "\(name)", subtitle: "\(place)")
+    }
+
+    func matches(_ text: String) -> Bool {
+        let text = text.trimmingPrefix("@")
+        return ([name, place] + aliases).contains { $0.localizedStandardContains(text) }
     }
 }
 
@@ -25,9 +33,7 @@ struct ConversationQuery: EntityStringQuery {
     }
 
     func entities(matching string: String) async throws -> [ConversationEntity] {
-        await model.intentConversations().filter {
-            $0.name.localizedStandardContains(string) || $0.place.localizedStandardContains(string)
-        }
+        await model.intentConversations().filter { $0.matches(string) }
     }
 
     func suggestedEntities() async throws -> [ConversationEntity] {
@@ -47,32 +53,56 @@ struct SakuraCordIntentError: Error, CustomLocalizedStringResourceConvertible {
 }
 
 extension AppModel {
-    /// Most recently active first, so Siri's suggestions start with the conversations in use.
+    private static let friendPrefix = "user:"
+
+    /// Most recently active first, so Siri's suggestions start with the conversations in use; then friends without a DM.
     func intentConversations() -> [ConversationEntity] {
         guard let snapshot else { return [] }
-        let guildNames = Dictionary(uniqueKeysWithValues: snapshot.guilds.map { ($0.id, $0.name) })
-        return snapshot.channels
-            .filter { channel in
-                switch channel.kind {
-                case .directMessage, .groupDirectMessage: channel.isListedDirectMessage
-                case .text, .announcement, .voice: channel.guildID != nil
-                case .forum, .unknown: false
-                }
+        let guildNames = Dictionary(snapshot.guilds.map { ($0.id, $0.name) }, uniquingKeysWith: { first, _ in first })
+        let channels = snapshot.channels.filter { channel in
+            switch channel.kind {
+            case .directMessage, .groupDirectMessage: channel.isListedDirectMessage
+            case .text, .announcement, .voice: channel.guildID != nil
+            case .forum, .unknown: false
             }
+        }
+        let directMessageUserIDs = Set(channels.filter { $0.kind == .directMessage }.flatMap { $0.recipients.map(\.id) })
+        let conversations = channels
             .sorted { $0.lastActivityDate > $1.lastActivityDate }
             .map { channel in
                 ConversationEntity(
                     id: channel.id.description,
                     name: channel.name,
-                    place: channel.guildID.flatMap { guildNames[$0] } ?? String(localized: "Direct Messages")
+                    place: channel.guildID.flatMap { guildNames[$0] } ?? String(localized: "Direct Messages"),
+                    aliases: channel.recipients.flatMap { [$0.username] + [friendNickname(for: $0.id)].compactMap(\.self) }
                 )
             }
+        let friends = relationships
+            .filter { $0.type == .friend && !directMessageUserIDs.contains($0.id) }
+            .compactMap { relationship in
+                relationship.user.map { user in
+                    ConversationEntity(
+                        id: Self.friendPrefix + user.id.description,
+                        name: relationship.nickname ?? user.displayName,
+                        place: String(localized: "Friends"),
+                        aliases: [user.username, user.displayName]
+                    )
+                }
+            }
+        return conversations + friends
     }
 
-    func intentChannel(_ conversation: ConversationEntity) throws -> Channel {
+    /// Opens the DM first when the conversation is a friend without one.
+    func intentChannel(_ conversation: ConversationEntity) async throws -> Channel {
         guard let snapshot else { throw SakuraCordIntentError.signedOut }
-        guard let channel = snapshot.channels.first(where: { $0.id.description == conversation.id }) else {
-            throw SakuraCordIntentError.conversationUnavailable
+        if let channel = snapshot.channels.first(where: { $0.id.description == conversation.id }) { return channel }
+        guard conversation.id.hasPrefix(Self.friendPrefix),
+              let userID = UserID(String(conversation.id.dropFirst(Self.friendPrefix.count)))
+        else { throw SakuraCordIntentError.conversationUnavailable }
+        let channel = try await accountSession().provider.ensurePrivateChannel(for: userID)
+        if self.snapshot?.channels.contains(where: { $0.id == channel.id }) == false {
+            self.snapshot?.channels.append(channel)
+            forwardSearchSourceRevision &+= 1
         }
         return channel
     }

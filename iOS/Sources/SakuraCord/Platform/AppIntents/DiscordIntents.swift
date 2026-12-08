@@ -17,9 +17,9 @@ struct SendMessageIntent: AppIntent {
     }
 
     @MainActor func perform() async throws -> some IntentResult & ProvidesDialog {
-        let channel = try model.intentChannel(conversation)
         // Siri can mishear a recipient, and a sent message can't be recalled from here.
         try await requestConfirmation(actionName: .send, dialog: "Send “\(message)” to \(conversation.name)?")
+        let channel = try await model.intentChannel(conversation)
         let attachments = try file.map { [ForumPostAttachment(url: try $0.uploadableCopy())] } ?? []
         let sent = await model.sendChannelMessage(
             channelID: channel.id,
@@ -43,7 +43,7 @@ struct JoinCallIntent: AppIntent {
     @Dependency private var model: AppModel
 
     @MainActor func perform() async throws -> some IntentResult {
-        let channel = try model.intentChannel(conversation)
+        let channel = try await model.intentChannel(conversation)
         guard model.canJoinVoice(channel) else { throw SakuraCordIntentError("You can’t call in \(conversation.name).") }
         if channel.kind == .voice {
             await model.joinVoice(channel)
@@ -68,7 +68,12 @@ struct SendFriendRequestIntent: AppIntent {
             throw SakuraCordIntentError("\(FriendsListPolicy.usernameFailureMessage)")
         }
         guard model.snapshot != nil else { throw SakuraCordIntentError.signedOut }
-        try await model.accountSession().provider.sendFriendRequest(username: name, discriminator: discriminator, note: nil)
+        do {
+            try await model.accountSession().provider.sendFriendRequest(username: name, discriminator: discriminator, note: nil)
+        } catch RelationshipActionError.strangerConfirmationRequired {
+            // Discord answers an unknown username this way, as the Add Friend screen shows.
+            throw SakuraCordIntentError("\(FriendsListPolicy.usernameFailureMessage)")
+        }
         return .result(dialog: "Friend request sent to \(tag).")
     }
 }
@@ -113,9 +118,13 @@ struct FindLatestMessageIntent: AppIntent {
     }
 
     @MainActor func perform() async throws -> some IntentResult & ReturnsValue<String> & ProvidesDialog {
-        let channel = try model.intentChannel(conversation)
+        let channel = try await model.intentChannel(conversation)
         let page = try await model.accountSession().provider.messages(in: channel.id, before: nil, limit: 50)
-        guard let message = page.messages.filter(matches).max(by: { $0.timestamp < $1.timestamp }) else {
+        let currentUserID = model.currentUser?.id
+        guard let message = page.messages
+            .filter({ matches($0, currentUserID: currentUserID) })
+            .max(by: { $0.timestamp < $1.timestamp })
+        else {
             throw SakuraCordIntentError("No matching message in \(conversation.name).")
         }
         let files = message.attachments.map { "\($0.filename): \($0.url.absoluteString)" }
@@ -123,9 +132,12 @@ struct FindLatestMessageIntent: AppIntent {
         return .result(value: summary, dialog: "\(message.author.displayName) sent: \(summary)")
     }
 
-    private func matches(_ message: Message) -> Bool {
+    /// Without a sender, "what was sent to me" means anyone but the user.
+    private func matches(_ message: Message, currentUserID: UserID?) -> Bool {
         if onlyWithFiles, message.attachments.isEmpty { return false }
-        guard let sender = sender?.trimmingCharacters(in: .whitespaces).trimmingPrefix("@"), !sender.isEmpty else { return true }
+        guard let sender = sender?.trimmingCharacters(in: .whitespaces).trimmingPrefix("@"), !sender.isEmpty else {
+            return message.author.id != currentUserID
+        }
         return message.author.username.localizedCaseInsensitiveCompare(String(sender)) == .orderedSame
             || message.author.displayName.localizedStandardContains(sender)
     }
@@ -153,7 +165,7 @@ struct AddMessageEventIntent: AppIntent {
     }
 
     @MainActor func perform() async throws -> some IntentResult & ProvidesDialog {
-        let channel = try model.intentChannel(conversation)
+        let channel = try await model.intentChannel(conversation)
         let page = try await model.accountSession().provider.messages(in: channel.id, before: nil, limit: 50)
         let detector = try NSDataDetector(types: NSTextCheckingResult.CheckingType.date.rawValue)
         guard let (message, match) = page.messages.sorted(by: { $0.timestamp > $1.timestamp }).lazy.compactMap({ message in
@@ -162,7 +174,7 @@ struct AddMessageEventIntent: AppIntent {
         }).first, let start = match.date else {
             throw SakuraCordIntentError("No message in \(conversation.name) mentions a date.")
         }
-        let title = message.content.trimmingCharacters(in: .whitespacesAndNewlines)
+        let title = message.content.split(whereSeparator: \.isNewline).first.map(String.init) ?? message.content
         let store = EKEventStore()
         switch destination {
         case .calendar:

@@ -84,7 +84,7 @@ RULES = [
     (re.compile(r"[.]withSymbolicTraits\("), ".nsWithSymbolicTraits("),
     (re.compile(r"progressIndicator[.]style = "), "progressIndicator.nsStyle = "),
     (re.compile(r"[.]buttonStyle\([.]link\)"), ".buttonStyle(NSLinkButtonStyle())"),
-    (re.compile(r"(_ control: )NSControl(, textView:)"), lambda m: f"{m.group(1)}UIControl{m.group(2)}"),
+    (re.compile(r"(_ control: )NSControl(,\s*textView:)"), lambda m: f"{m.group(1)}UIControl{m.group(2)}"),
     (re.compile(r"NSTextContainer\(\s*containerSize:"), "NSTextContainer(size:"),
     (re.compile(r"(?<!Metrics)[.]containerSize\b"), ".size"),
     (re.compile(r"for: [.]windowToolbar"), "for: .navigationBar"),
