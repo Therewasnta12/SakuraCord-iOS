@@ -1505,12 +1505,13 @@ FILE_RULES = {
     ],
     # A touch menu ends at the point it is given; from a toolbar button's leading corner it hung off to the button's left.
     # A phone's typing bubble carries the typist's picture beside it, where an incoming bubble's avatar sits,
-    # rather than a stack of avatars inside the bubble.
+    # rather than a stack of avatars inside the bubble; in a DM too, so the bubble moves over to make room.
     "TypingBubbleIndicator.swift": [
         (re.compile(r"(        let typists = showsAvatars)\n"), lambda m: m.group(1) + " && UIDevice.current.userInterfaceIdiom != .phone\n"),
+        (re.compile(r"(incomingBubbleMinX\(\n +showsAvatar: showsAvatars)(,)"), lambda m: m.group(1) + " || UIDevice.current.userInterfaceIdiom == .phone" + m.group(2)),
         (re.compile(r"(        [.]frame\(maxWidth: [.]infinity, alignment: [.]leading\)\n)(        [.]transaction [{] [$]0[.]animation = nil [}]\n)"),
          lambda m: m.group(1) + """        .overlay(alignment: .bottomLeading) {
-            if UIDevice.current.userInterfaceIdiom == .phone, showsAvatars, presentation != nil,
+            if UIDevice.current.userInterfaceIdiom == .phone, presentation != nil,
                let typist = model.typingState.usersNewestFirst(in: channel.id).first {
                 AvatarView(name: typist.displayName, url: typist.avatarURL, size: NativeTimelineBubbleLayout.avatarDiameter, animates: false)
                     .id(typist.id)
