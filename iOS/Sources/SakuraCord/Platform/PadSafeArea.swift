@@ -221,12 +221,13 @@ func padSheetBinding(_ binding: Binding<Bool>) -> Binding<Bool> {
 }
 
 /// The keyboard's safe area already clears the home indicator, so a footer above it closes the gap that leaves.
+/// A phone's conversation ignores the bottom container edge, so there the keyboard leaves no gap to close.
 struct PadKeyboardGap: ViewModifier {
     @State private var isKeyboardUp = false
 
     func body(content: Content) -> some View {
         content
-            .padding(.bottom, isKeyboardUp ? -PadSafeArea.bottom : 0)
+            .padding(.bottom, isKeyboardUp && UIDevice.current.userInterfaceIdiom != .phone ? -PadSafeArea.bottom : 0)
             .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillShowNotification)) { _ in isKeyboardUp = true }
             .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillHideNotification)) { _ in isKeyboardUp = false }
     }

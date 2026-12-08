@@ -630,7 +630,8 @@ FILE_RULES = {
         (re.compile(r"(                MemberInspectorToolbarButton\(model: model\)\n            [}]\n)(        [}]\n        [.]titlebarButtons\(\))"),
          lambda m: m.group(1) + "            ConversationOverflowToolbarMenu(\n                model: model,\n                pinsChannelID: pinsChannelID,\n                offersThreads: offersThreads,\n                presentsPanels: presentsPanels,\n                gathersEverything: true,\n                privateChannel: selectedPrivateChannel\n            )\n" + m.group(2)),
         (re.compile(r"(private func fullWidthTitlebarActions\([^\n]*-> some View [{]\n)(        HStack\(spacing: ChatChromeMetrics[.]toolbarItemEdgeInset\) [{].*?\n        [}])\n(        [.]titlebarButtons\(\))", re.S),
-         lambda m: m.group(1) + "        ViewThatFits(in: .horizontal) {\n" + m.group(2) + "\n            HStack(spacing: ChatChromeMetrics.toolbarItemEdgeInset) {\n                ConversationOverflowToolbarMenu(model: model, pinsChannelID: thread.id, offersThreads: false, presentsPanels: presentsPanels, gathersEverything: true)\n                ThreadActionsToolbarMenu(model: model, thread: thread, surface: .fullView)\n            }\n        }\n" + m.group(3)),
+         # A toolbar item is offered more width than the bar has, so on a phone the full row "fits" and squeezes the title under it.
+         lambda m: m.group(1) + "        ViewThatFits(in: .horizontal) {\n        if UIDevice.current.userInterfaceIdiom != .phone {\n" + m.group(2) + "\n        }\n            HStack(spacing: ChatChromeMetrics.toolbarItemEdgeInset) {\n                ConversationOverflowToolbarMenu(model: model, pinsChannelID: thread.id, offersThreads: false, presentsPanels: presentsPanels, gathersEverything: true)\n                ThreadActionsToolbarMenu(model: model, thread: thread, surface: .fullView)\n            }\n        }\n" + m.group(3)),
         (re.compile(r"[.]navigationSplitViewColumnWidth\(\s*min: ChatChromeMetrics[.]serverRailWidth"),
          lambda m: ".toolbar(removing: .sidebarToggle)\n            .toolbar { ToolbarItem(placement: .topBarTrailing) { if UIDevice.current.userInterfaceIdiom != .phone { padSidebarToggle } } }\n            .navigationTitle(sidebarDisplayName)\n            .ignoresSafeArea(.container, edges: .bottom)\n            .toolbarTitleDisplayMode(.inline)\n            " + m.group(0)),
         # The server name is the sidebar page's own title on a phone, not an overlay on the conversation.
@@ -952,13 +953,21 @@ FILE_RULES = {
         (re.compile(r"([.]id\(playback\)\n +[.]frame\(width: fittedSize[.]width, height: fittedSize[.]height\)\n)( +)"),
          lambda m: m.group(1) + m.group(2) + ".clipShape(ConcentricRectangle.curve(18))\n" + m.group(2)),
         (re.compile(r"@GestureState private var liveMagnification"), "@State private var liveMagnification"),
-        (re.compile(r"@GestureState private var liveTranslation"), "@State private var liveTranslation"),
+        (re.compile(r"@GestureState private var liveTranslation"), "/// Where the pinch began, from the image's centre, so the image grows around the fingers rather than its centre.\n    @State private var pinchFocus: CGSize?\n    @State private var liveTranslation"),
+        # Typed locals keep the offset's arithmetic within the type checker's time limit.
+        (re.compile(r"( *)let proposedOffset = CGSize\(\n"),
+         lambda m: m.group(1) + "let focus: CGSize = pinchFocus ?? .zero\n" + m.group(1) + "let focusShift: CGFloat = 1 - effectiveScale / scale\n" + m.group(0)),
+        (re.compile(r"(width: offset[.]width \+ liveTranslation[.]width)(,\s*height: offset[.]height \+ liveTranslation[.]height)"),
+         lambda m: m.group(1) + " + focus.width * focusShift" + m.group(2) + " + focus.height * focusShift"),
         (re.compile(r"\n *[.]gesture\(\s*MagnifyGesture\(\).*?(\n *[.]accessibilityLabel\(\"Media image\"\))", re.S), lambda m: m.group(1)),
         (re.compile(r"( *)MediaViewerTrackpadPanBridge\(\n"),
          lambda m: """                PadMediaZoomGestures(
                     imageFrame: transformedFrame,
                     isZoomed: effectiveScale > 1,
-                    magnifyChanged: { magnification in
+                    magnifyChanged: { magnification, location in
+                        if pinchFocus == nil {
+                            pinchFocus = CGSize(width: location.x - transformedFrame.midX, height: location.y - transformedFrame.midY)
+                        }
                         liveMagnification = magnification
                         guard MediaViewerInteractionModel.isAtMinimumScale(scale), magnification < 1 else {
                             updatePinchDismissal(magnification: 1)
@@ -966,7 +975,8 @@ FILE_RULES = {
                         }
                         updatePinchDismissal(magnification: magnification)
                     },
-                    magnifyEnded: { magnification in
+                    magnifyEnded: { magnification, _ in
+                        defer { pinchFocus = nil }
                         liveMagnification = 1
                         if MediaViewerInteractionModel.isAtMinimumScale(scale), magnification < 1,
                            finishPinchDismissal(magnification) { return }
@@ -1037,6 +1047,9 @@ FILE_RULES = {
          lambda m: m.group(1) + "        padGIFStar.pointerMoved(to: convert(event.locationInWindow, from: nil))\n"),
         (re.compile(r"(    override func mouseExited\(with event: NSEvent\) [{]\n)"),
          lambda m: m.group(1) + "        padGIFStar.hide()\n"),
+        # A finger's sideways drag is a reply swipe or the sidebar, which take it only after it has begun selecting text.
+        (re.compile(r"guard let gesture = textSelectionGesture else [{]\n            super[.]mouseDragged"),
+         "guard let gesture = textSelectionGesture, UIDevice.current.userInterfaceIdiom != .phone else {\n            super.mouseDragged"),
     ],
     # The swiped message itself slides with the finger, so the reply plainly comes from that row.
     # Setting bounds on a UIView resizes its coordinate space without scaling what it holds, so the shrunk controls are transformed.
@@ -1467,6 +1480,14 @@ FILE_RULES = {
     "NativeTimelineBubbleLayout.swift": [
         (re.compile(r"return region[.]isOutgoing [?] [.]sakuraCordAccentColor : incomingFillColor"),
          "return region.isOutgoing ? (UIDevice.current.userInterfaceIdiom == .phone ? .systemBlue : .sakuraCordAccentColor) : incomingFillColor"),
+        # Chrome lined up with the bubbles follows the phone's narrower gap in NativeTimelineMessageLayout.
+        (re.compile(r"(            columnGap: )(MessageRowLayoutMetrics[.]columnGap[(]\n *timestampGutterWidth: NativeTimelineCompactTimestampMetrics[.]width[(]settings: settings[)]\n *[)])"),
+         lambda m: m.group(1) + "UIDevice.current.userInterfaceIdiom == .phone ? MessageRowLayoutMetrics.avatarColumnGap : " + m.group(2)),
+    ],
+    # A phone shows no hover timestamps in the gutter, so a bubble keeps the avatar's own gap rather than the gutter's width.
+    "NativeTimelineMessageLayout.swift": [
+        (re.compile(r"let columnGap = MessageRowLayoutMetrics[.]columnGap[(]timestampGutterWidth: metrics[.]timestampGutterWidth[)]"),
+         "let columnGap = usesBubbles && UIDevice.current.userInterfaceIdiom == .phone ? MessageRowLayoutMetrics.avatarColumnGap : MessageRowLayoutMetrics.columnGap(timestampGutterWidth: metrics.timestampGutterWidth)"),
     ],
     "ChatWorkspaceView.swift": [
         # Columns fill the screen to the home indicator, which each column's content then clears itself.
@@ -1483,6 +1504,25 @@ FILE_RULES = {
          "content: AnyView(columnContent(column).background { if UIDevice.current.userInterfaceIdiom == .phone { SakuraCordThemeBackground().ignoresSafeArea() } })"),
     ],
     # A touch menu ends at the point it is given; from a toolbar button's leading corner it hung off to the button's left.
+    # A phone's typing bubble carries the typist's picture beside it, where an incoming bubble's avatar sits,
+    # rather than a stack of avatars inside the bubble; in a DM too, so the bubble moves over to make room.
+    "TypingBubbleIndicator.swift": [
+        (re.compile(r"(        let typists = showsAvatars)\n"), lambda m: m.group(1) + " && UIDevice.current.userInterfaceIdiom != .phone\n"),
+        (re.compile(r"(incomingBubbleMinX\(\n +showsAvatar: showsAvatars)(,)"), lambda m: m.group(1) + " || UIDevice.current.userInterfaceIdiom == .phone" + m.group(2)),
+        (re.compile(r"(        [.]frame\(maxWidth: [.]infinity, alignment: [.]leading\)\n)(        [.]transaction [{] [$]0[.]animation = nil [}]\n)"),
+         lambda m: m.group(1) + """        .overlay(alignment: .bottomLeading) {
+            if UIDevice.current.userInterfaceIdiom == .phone, presentation != nil,
+               let typist = model.typingState.usersNewestFirst(in: channel.id).first {
+                AvatarView(name: typist.displayName, url: typist.avatarURL, size: NativeTimelineBubbleLayout.avatarDiameter, animates: false)
+                    .id(typist.id)
+                    .padding(.leading, MessageRowLayoutMetrics.horizontalInset + MessageRowLayoutMetrics.avatarDiameter - NativeTimelineBubbleLayout.avatarDiameter)
+                    // Level with the bubble's body, above its tail.
+                    .padding(.bottom, TypingBubble.size.height - TypingBubble.bodyHeight)
+                    .accessibilityHidden(true)
+            }
+        }
+""" + m.group(2)),
+    ],
     "ThreadToolbarActions.swift": [
         (re.compile(r"at: NSPoint\(x: 0, y: -4\), in: anchor"),
          "at: UIDevice.current.userInterfaceIdiom == .phone ? NSPoint(x: anchor.bounds.maxX, y: anchor.bounds.maxY + 4) : NSPoint(x: 0, y: -4), in: anchor"),
@@ -1616,16 +1656,16 @@ FILE_RULES = {
          lambda m: m.group(1) + """                Section {
                     Label {
                         VStack(alignment: .leading, spacing: InterfaceScale.metric(4)) {
-                            Text(verbatim: "Updates aren't available on iPad")
+                            Text(verbatim: "Updates aren't available on iOS")
                                 .font(.interface(.headline))
-                            Text(verbatim: "The iPad version of SakuraCord can't update itself. New builds are published on GitHub and have to be sideloaded.")
+                            Text(verbatim: "The iOS version of SakuraCord can't update itself. New builds are published on GitHub and have to be sideloaded.")
                                 .foregroundStyle(.secondary)
                         }
                     } icon: {
                         Image(systemName: "exclamationmark.triangle.fill")
                             .foregroundStyle(.yellow)
                     }
-                    Link(destination: URL(string: "https://github.com/woofbrush/SakuraCord-iPad/releases")!) {
+                    Link(destination: URL(string: "https://github.com/Therewasnta12/SakuraCord-iOS/releases")!) {
                         Text(verbatim: "Open Releases on GitHub")
                     }
                 }
@@ -1723,9 +1763,10 @@ FILE_RULES = {
         (re.compile(r"min\(fontSize, width [*] 0[.]112\)"), "min(fontSize, width * (UIDevice.current.userInterfaceIdiom == .phone ? 0.18 : 0.112))"),
     ],
     "GradientThemeEditor.swift": [
-        # The ring and both dials sit in one row, which at macOS sizes is wider than a phone.
+        # The ring and both dials sit in one row, which at macOS sizes is wider than a phone. A phone's width
+        # does not grow with the interface size, so there the row keeps fixed points rather than crowding at larger sizes.
         (re.compile(r"static var (diameter|sideControlDiameter|brightnessTickRadius|brightnessIndicatorWidth|brightnessIndicatorHeight|intensityTrackHeight): CGFloat [{] InterfaceScale[.]metric\((\d+)\) [}]"),
-         lambda m: f"static var {m.group(1)}: CGFloat {{ InterfaceScale.metric(UIDevice.current.userInterfaceIdiom == .phone ? {dict(diameter=180, sideControlDiameter=56, brightnessTickRadius=22, brightnessIndicatorWidth=16, brightnessIndicatorHeight=8, intensityTrackHeight=100)[m.group(1)]} : {m.group(2)}) }}"),
+         lambda m: f"static var {m.group(1)}: CGFloat {{ UIDevice.current.userInterfaceIdiom == .phone ? {dict(diameter=180, sideControlDiameter=56, brightnessTickRadius=22, brightnessIndicatorWidth=16, brightnessIndicatorHeight=8, intensityTrackHeight=100)[m.group(1)]} : InterfaceScale.metric({m.group(2)}) }}"),
         # The title and its buttons do not fit one phone-width row, so the buttons go below it.
         (re.compile(r"HStack\(alignment: [.]center\) [{](\n\s+VStack\(alignment: [.]leading, spacing: InterfaceScale[.]metric\(3\)\))"),
          lambda m: "(UIDevice.current.userInterfaceIdiom == .phone ? AnyLayout(VStackLayout(alignment: .leading, spacing: InterfaceScale.metric(12))) : AnyLayout(HStackLayout(alignment: .center))) {" + m.group(1)),

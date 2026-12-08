@@ -57,7 +57,54 @@ struct GuildActivityDTO: Decodable {
     var name: String?
     var type: Int?
     var state: String?
+    var details: String?
     var emoji: GuildActivityEmojiDTO?
+    var assets: Assets?
+    var timestamps: Timestamps?
+    var applicationID: String?
+
+    struct Assets: Decodable {
+        var largeImage: String?
+        var largeText: String?
+
+        enum CodingKeys: String, CodingKey {
+            case largeImage = "large_image"
+            case largeText = "large_text"
+        }
+    }
+
+    /// Milliseconds since 1970.
+    struct Timestamps: Decodable {
+        var start: Double?
+        var end: Double?
+    }
+
+    enum CodingKeys: String, CodingKey {
+        case name, type, state, details, emoji, assets, timestamps
+        case applicationID = "application_id"
+    }
+
+    var profileActivity: ProfileActivity? {
+        guard let type, type != 4, let name, !name.isEmpty else { return nil }
+        return ProfileActivity(
+            type: type,
+            name: name,
+            details: details,
+            state: state,
+            imageText: assets?.largeText,
+            imageURL: assets?.largeImage.flatMap(artworkURL),
+            start: timestamps?.start.map { Date(timeIntervalSince1970: $0 / 1000) },
+            end: timestamps?.end.map { Date(timeIntervalSince1970: $0 / 1000) }
+        )
+    }
+
+    /// Discord's asset keys: `spotify:` covers, `mp:` proxied images, or an application asset ID.
+    private func artworkURL(_ key: String) -> URL? {
+        if key.hasPrefix("spotify:") { return URL(string: "https://i.scdn.co/image/\(key.dropFirst(8))") }
+        if key.hasPrefix("mp:") { return URL(string: "https://media.discordapp.net/\(key.dropFirst(3))") }
+        guard let applicationID else { return nil }
+        return URL(string: "https://cdn.discordapp.com/app-assets/\(applicationID)/\(key).png")
+    }
 
     var displayText: String? {
         let activityState = state.flatMap { $0.isEmpty ? nil : $0 }
@@ -190,7 +237,7 @@ struct GuildMemberDTO: Decodable {
         let activities = (overridePresence ?? presence)?.activities ?? []
         let customStatus = activities.first(where: { $0.type == 4 })?.displayText
         let primaryActivity = activities.memberListActivity
-        return Member(
+        var member = Member(
             user: domainUser,
             roleName: categoryRole?.name ?? "Member",
             status: status,
@@ -213,6 +260,8 @@ struct GuildMemberDTO: Decodable {
                 ? communicationDisabledUntil.flatMap(DiscordDate.parse) : previousCommunicationDisabledUntil,
             joinedAt: joinedAt.flatMap(DiscordDate.parse)
         )
+        member.activities = activities.compactMap(\.profileActivity)
+        return member
     }
 
     private func guildAvatarURL(guildID: GuildID?, userID: UserID) -> URL? {
@@ -247,9 +296,11 @@ extension GuildMemberDTO {
 
 struct GuildRoleColorsDTO: Decodable {
     var primaryColor: UInt32?
+    var secondaryColor: UInt32?
 
     enum CodingKeys: String, CodingKey {
         case primaryColor = "primary_color"
+        case secondaryColor = "secondary_color"
     }
 }
 
@@ -298,6 +349,7 @@ struct GuildRoleDTO: Decodable {
             name: name,
             position: position,
             colorHex: colorHex,
+            secondaryColorHex: colors?.secondaryColor.flatMap { $0 == 0 ? nil : $0 },
             iconURL: iconURL,
             unicodeEmoji: unicodeEmoji,
             isMentionable: mentionable ?? false,

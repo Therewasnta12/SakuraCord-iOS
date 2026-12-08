@@ -128,6 +128,7 @@ targets:
         INFOPLIST_KEY_NSCameraUsageDescription: "SakuraCord uses the camera for video calls."
         INFOPLIST_KEY_NSMicrophoneUsageDescription: "SakuraCord uses the microphone for voice channels and calls."
         INFOPLIST_KEY_NSRemindersFullAccessUsageDescription: "SakuraCord adds events from your messages to Reminders when you ask."
+        INFOPLIST_KEY_NSAppleMusicUsageDescription: "SakuraCord can show the song playing in Apple Music as your Discord status when you turn on Share Apple Music."
         INFOPLIST_KEY_NSPhotoLibraryAddUsageDescription: "SakuraCord can save images you choose to your library."
         INFOPLIST_KEY_NSPhotoLibraryUsageDescription: "SakuraCord lets you attach photos to messages."
         INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents: YES
