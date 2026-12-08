@@ -44,9 +44,9 @@ jobs:
         run: |
           xcodebuild build-for-testing -project SakuraCordPhone.xcodeproj -scheme SakuraCordPhone \
             -destination 'generic/platform=iOS Simulator' -derivedDataPath "$RUNNER_TEMP/dd" -clonedSourcePackagesDirPath "$GITHUB_WORKSPACE/Dependencies/SourcePackages" \
-            CODE_SIGNING_ALLOWED=NO
+            CODE_SIGNING_ALLOWED=NO ARCHS=arm64 ONLY_ACTIVE_ARCH=YES
       - name: Test
         working-directory: iOS
         run: |
           xcodebuild test-without-building -project SakuraCordPhone.xcodeproj -scheme SakuraCordPhone \
-            -destination 'platform=iOS Simulator,name=iPhone 17' -derivedDataPath "$RUNNER_TEMP/dd" -clonedSourcePackagesDirPath "$GITHUB_WORKSPACE/Dependencies/SourcePackages"
+            -destination 'platform=iOS Simulator,name=iPhone 17' -derivedDataPath "$RUNNER_TEMP/dd" -clonedSourcePackagesDirPath "$GITHUB_WORKSPACE/Dependencies/SourcePackages" ARCHS=arm64
