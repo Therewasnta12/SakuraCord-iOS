@@ -124,8 +124,10 @@ targets:
         INFOPLIST_FILE: Info.plist
         INFOPLIST_KEY_CFBundleDisplayName: SakuraCord
         INFOPLIST_KEY_ITSAppUsesNonExemptEncryption: NO
+        INFOPLIST_KEY_NSCalendarsWriteOnlyAccessUsageDescription: "SakuraCord adds events from your messages to Calendar when you ask."
         INFOPLIST_KEY_NSCameraUsageDescription: "SakuraCord uses the camera for video calls."
         INFOPLIST_KEY_NSMicrophoneUsageDescription: "SakuraCord uses the microphone for voice channels and calls."
+        INFOPLIST_KEY_NSRemindersFullAccessUsageDescription: "SakuraCord adds events from your messages to Reminders when you ask."
         INFOPLIST_KEY_NSPhotoLibraryAddUsageDescription: "SakuraCord can save images you choose to your library."
         INFOPLIST_KEY_NSPhotoLibraryUsageDescription: "SakuraCord lets you attach photos to messages."
         INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents: YES

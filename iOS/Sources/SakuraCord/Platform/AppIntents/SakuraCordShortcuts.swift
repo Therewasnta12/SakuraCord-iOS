@@ -1,0 +1,49 @@
+import AppIntents
+
+/// What Siri and Spotlight offer without the user building a shortcut first.
+struct SakuraCordShortcuts: AppShortcutsProvider {
+    static var appShortcuts: [AppShortcut] {
+        AppShortcut(
+            intent: FindLatestMessageIntent(),
+            phrases: [
+                "What was sent to me in \(\.$conversation) on \(.applicationName)",
+                "Show the latest \(.applicationName) message in \(\.$conversation)",
+            ],
+            shortTitle: "Latest Message",
+            systemImageName: "text.bubble"
+        )
+        AppShortcut(
+            intent: JoinCallIntent(),
+            phrases: [
+                "Join call in \(\.$conversation) on \(.applicationName)",
+                "Call \(\.$conversation) on \(.applicationName)",
+            ],
+            shortTitle: "Join Call",
+            systemImageName: "phone"
+        )
+        AppShortcut(
+            intent: SendMessageIntent(),
+            phrases: ["Send a \(.applicationName) message to \(\.$conversation)"],
+            shortTitle: "Send Message",
+            systemImageName: "paperplane"
+        )
+        AppShortcut(
+            intent: AddMessageEventIntent(),
+            phrases: ["Add the event from \(\.$conversation) with \(.applicationName)"],
+            shortTitle: "Add Event",
+            systemImageName: "calendar.badge.plus"
+        )
+        AppShortcut(
+            intent: SendFriendRequestIntent(),
+            phrases: ["Add a friend on \(.applicationName)"],
+            shortTitle: "Add Friend",
+            systemImageName: "person.badge.plus"
+        )
+        AppShortcut(
+            intent: JoinServerIntent(),
+            phrases: ["Join a server on \(.applicationName)"],
+            shortTitle: "Join Server",
+            systemImageName: "server.rack"
+        )
+    }
+}
