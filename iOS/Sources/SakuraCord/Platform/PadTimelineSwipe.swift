@@ -2,7 +2,7 @@ import AppKitShim
 import SakuraCordModels
 import UIKit
 
-/// Discord's message swipes: left replies, right edits your own message. A finger, a
+/// Discord's message swipes: left replies, right edits your own message (iPad only). A finger, a
 /// trackpad's two-finger slide, or a click and drag that doesn't start on text.
 /// The canvas draws its rows itself; it shifts the swiped row by `offset(forRow:)`.
 @MainActor
@@ -63,8 +63,9 @@ final class PadTimelineSwipe: NSObject, UIGestureRecognizerDelegate {
         if velocity.x < 0 {
             return canvas.actions?.reply == nil ? nil : (.reply, message)
         }
-        // The same conditions as the Edit Message menu item.
-        guard let model = canvas.model, message.author.id == model.currentUser?.id, !message.hasPoll,
+        // On iPhone a rightward drag goes back to the channel list, so it can't also edit.
+        // The rest are the same conditions as the Edit Message menu item.
+        guard UIDevice.current.userInterfaceIdiom != .phone, let model = canvas.model, message.author.id == model.currentUser?.id, !message.hasPoll,
               !message.flags.contains(.voiceMessage),
               model.guildTimeoutUntil(in: message.channelID, guildID: message.guildID) == nil
         else { return nil }

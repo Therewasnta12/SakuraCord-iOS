@@ -116,6 +116,8 @@ struct PadToolbarSearchField: View {
         return HStack(spacing: 6) {
             Image(systemName: "magnifyingglass")
                 .font(.system(size: 18, weight: .semibold))
+                // The collapsed capsule is 44 wide with 12 of padding a side, so the glyph is centred only in exactly 20.
+                .frame(width: 20)
             ForEach(tokens.suffix(2)) { chip($0) }
             TextField(
                 "",
@@ -172,7 +174,8 @@ struct PadToolbarSearchField: View {
         .allowsHitTesting(PadToolbarSearch.shared.alpha > 0.01)
         // UIKit resizes a toolbar item's glass in one step, so a collapsing field keeps its item at
         // full width with the item's glass hidden, and only its own capsule grows and shrinks.
-        .frame(width: layout.collapsesSearch ? layout.expandedSearchWidth : nil, alignment: .trailing)
+        // Collapsed, it takes only its button's width, so centred items such as the Channels & Roles switch keep their room.
+        .frame(width: layout.collapsesSearch && !isCollapsed ? layout.expandedSearchWidth : nil, alignment: .trailing)
         // Outside the growing capsule, so its reported frame, which the whole page reads, holds still while the capsule springs.
         .background {
             PadSearchFieldAnchor(

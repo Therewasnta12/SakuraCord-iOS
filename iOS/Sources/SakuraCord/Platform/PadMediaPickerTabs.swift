@@ -17,7 +17,7 @@ struct PadMediaPickerTabs<Emoji: View, GIFs: View, Stickers: View>: View {
     var body: some View {
         // A bottom sheet: the tabs sit at the top, so the keyboard never covers them.
         VStack(spacing: 0) {
-            Picker("Picker", selection: $tab) {
+            Picker("Media Type", selection: $tab) {
                 ForEach(PadMediaTab.allCases.filter { $0 == .emoji || ($0 == .gifs ? hasGIFs : hasStickers) }) { Text($0.rawValue).tag($0) }
             }
             .pickerStyle(.segmented)

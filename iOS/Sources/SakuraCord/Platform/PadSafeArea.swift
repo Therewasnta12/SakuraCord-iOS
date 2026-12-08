@@ -183,8 +183,9 @@ private struct PadBottomCard<Content: View>: View {
 }
 
 enum PadAccent {
-    /// The theme's own hue kept bright, rather than the accent darkened for text contrast.
-    static var vivid: Color {
+    /// The chosen accent, or the theme's own hue kept bright rather than darkened for text contrast.
+    @MainActor static var vivid: Color {
+        if let accent = PadAccentStore.shared.choice.uiColor { return Color(accent) }
         let source = SakuraCordThemeStore.shared.committedTheme.activeColors.first ?? SakuraCordGradientTheme.defaultTheme.colors[0]
         let rgb = SakuraCordThemeRGB(hue: source.hue, saturation: max(source.saturation, 0.55), brightness: 0.86)
         return Color(red: rgb.red, green: rgb.green, blue: rgb.blue)
@@ -199,6 +200,7 @@ private struct PadSettingsSidebarChrome: ViewModifier {
             content
                 .listStyle(.insetGrouped)
                 .scrollContentBackground(.hidden)
+                .scrollEdgeEffectStyle(.soft, for: .top)
                 .navigationTitle("Settings")
                 .toolbar {
                     ToolbarItem(placement: .topBarTrailing) { Button(role: .close) { dismiss() } }
@@ -219,12 +221,13 @@ func padSheetBinding(_ binding: Binding<Bool>) -> Binding<Bool> {
 }
 
 /// The keyboard's safe area already clears the home indicator, so a footer above it closes the gap that leaves.
+/// A phone's conversation ignores the bottom container edge, so there the keyboard leaves no gap to close.
 struct PadKeyboardGap: ViewModifier {
     @State private var isKeyboardUp = false
 
     func body(content: Content) -> some View {
         content
-            .padding(.bottom, isKeyboardUp ? -PadSafeArea.bottom : 0)
+            .padding(.bottom, isKeyboardUp && UIDevice.current.userInterfaceIdiom != .phone ? -PadSafeArea.bottom : 0)
             .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillShowNotification)) { _ in isKeyboardUp = true }
             .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillHideNotification)) { _ in isKeyboardUp = false }
     }
