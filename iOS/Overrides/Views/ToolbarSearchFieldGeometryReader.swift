@@ -116,6 +116,8 @@ struct PadToolbarSearchField: View {
         return HStack(spacing: 6) {
             Image(systemName: "magnifyingglass")
                 .font(.system(size: 18, weight: .semibold))
+                // The collapsed capsule is 44 wide with 12 of padding a side, so the glyph is centred only in exactly 20.
+                .frame(width: 20)
             ForEach(tokens.suffix(2)) { chip($0) }
             TextField(
                 "",
