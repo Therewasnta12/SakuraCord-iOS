@@ -282,6 +282,7 @@ struct PadDrawerDetailChrome: ViewModifier {
                 }
         } else {
             content
+                .toolbarVisibility(UIDevice.current.userInterfaceIdiom == .phone ? barVisibility : .automatic, for: .navigationBar)
         }
     }
 }
