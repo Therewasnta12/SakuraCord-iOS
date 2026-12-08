@@ -1,0 +1,10 @@
+version: 1
+bundleID: dev.sakuracord.SakuraCordPad
+product: SakuraCordPad
+infoPath: Info.plist
+iconPath: Resources/AppIcon.png
+extensions:
+  - product: SakuraCordBroadcast
+    infoPath: Broadcast-Info.plist
+  - product: SakuraCordLiveActivitiesWidget
+    infoPath: LiveActivitiesWidget/Info.plist

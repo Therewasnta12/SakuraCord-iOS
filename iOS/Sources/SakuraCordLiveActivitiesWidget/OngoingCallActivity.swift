@@ -1,0 +1,164 @@
+import ActivityKit
+import AppIntents
+import SakuraCordLiveActivityKit
+import SwiftUI
+import WidgetKit
+
+struct OngoingCallActivity: Widget {
+    var body: some WidgetConfiguration {
+        ActivityConfiguration(for: OngoingCallAttributes.self) { context in
+            VStack(alignment: .leading, spacing: 10) {
+                HStack {
+                    VStack(alignment: .leading, spacing: 2) {
+                        if let guildName = context.attributes.guildName {
+                            Text(guildName).font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                        }
+                        Text(context.attributes.channelName).font(.headline).lineLimit(1)
+                    }
+                    Spacer()
+                    CallTimer(startedAt: context.attributes.startedAt).font(.title3).foregroundStyle(.green)
+                }
+                AvatarStack(state: context.state, size: 32)
+                // On its own row, so five buttons keep their full width instead of sharing it with the avatars.
+                CallControls(state: context.state)
+            }
+            .padding()
+            .sakuraActivityStyle()
+        } dynamicIsland: { context in
+            DynamicIsland {
+                // Each region stays short: the corner ones are clipped by the island's curve.
+                DynamicIslandExpandedRegion(.leading) {
+                    AvatarStack(state: context.state, size: 28, limit: 3)
+                }
+                DynamicIslandExpandedRegion(.trailing) {
+                    CallTimer(startedAt: context.attributes.startedAt).font(.title3.weight(.semibold)).foregroundStyle(.green)
+                }
+                DynamicIslandExpandedRegion(.center) {
+                    VStack(spacing: 1) {
+                        Text(context.attributes.channelName).font(.headline).lineLimit(1)
+                        if let guildName = context.attributes.guildName {
+                            Text(guildName).font(.caption2).foregroundStyle(.secondary).lineLimit(1)
+                        }
+                    }
+                }
+                DynamicIslandExpandedRegion(.bottom) {
+                    CallControls(state: context.state)
+                        .padding(.top, 4)
+                }
+            } compactLeading: {
+                // Whoever is talking, or the first person in the call; the ring lights while they speak.
+                LeadingParticipant(state: context.state)
+            } compactTrailing: {
+                CallWaveform(state: context.state)
+            } minimal: {
+                CallWaveform(state: context.state)
+            }
+            .keylineTint(.green)
+        }
+    }
+}
+
+/// The speaker the compact island shows on its left.
+private struct LeadingParticipant: View {
+    var state: OngoingCallAttributes.ContentState
+
+    var body: some View {
+        if let participant = state.participants.first(where: { state.speakingIDs.contains($0.id) }) ?? state.participants.first {
+            ParticipantAvatar(participant: participant, isSpeaking: state.speakingIDs.contains(participant.id), size: 22)
+        } else {
+            Image(systemName: "phone.fill").foregroundStyle(.green)
+        }
+    }
+}
+
+private struct CallTimer: View {
+    var startedAt: Date
+
+    var body: some View {
+        Text(startedAt, style: .timer)
+            .monospacedDigit()
+            .lineLimit(1)
+            .minimumScaleFactor(0.6)
+            .multilineTextAlignment(.trailing)
+            .frame(maxWidth: 64, alignment: .trailing)
+    }
+}
+
+/// Bars that rise and fall with how loud your microphone is, and a red slashed microphone while you are muted.
+/// A Live Activity cannot animate on its own, so each update redraws the bars for the new level.
+private struct CallWaveform: View {
+    var state: OngoingCallAttributes.ContentState
+    private static let shape: [CGFloat] = [0.5, 0.8, 1, 0.7, 0.45]
+
+    var body: some View {
+        if state.isMuted {
+            Image(systemName: "mic.slash.fill").foregroundStyle(.red).accessibilityLabel("Muted")
+        } else {
+            HStack(spacing: 2) {
+                ForEach(Self.shape.indices, id: \.self) { index in
+                    Capsule()
+                        .fill(.green)
+                        .frame(width: 3, height: 4 + 14 * Self.shape[index] * CGFloat(state.inputLevel) / 4)
+                }
+            }
+            .frame(height: 18)
+            .animation(.easeOut(duration: 0.2), value: state.inputLevel)
+            .accessibilityLabel("In call")
+        }
+    }
+}
+
+private struct ParticipantAvatar: View {
+    var participant: CallParticipant
+    var isSpeaking: Bool
+    var size: CGFloat
+
+    var body: some View {
+        ActivityImage(file: participant.avatarFile, name: participant.id, size: size)
+            .overlay { Circle().strokeBorder(.green, lineWidth: isSpeaking ? 2 : 0) }
+    }
+}
+
+/// Up to five overlapping avatars; whoever is speaking gets a green ring.
+private struct AvatarStack: View {
+    var state: OngoingCallAttributes.ContentState
+    var size: CGFloat
+    var limit = 5
+
+    var body: some View {
+        HStack(spacing: -size * 0.3) {
+            ForEach(state.participants.prefix(limit)) { participant in
+                ParticipantAvatar(participant: participant, isSpeaking: state.speakingIDs.contains(participant.id), size: size)
+            }
+        }
+    }
+}
+
+/// Mute, deafen, camera and speaker are filled when they are in effect; hanging up is always red.
+private struct CallControls: View {
+    var state: OngoingCallAttributes.ContentState
+
+    var body: some View {
+        HStack(spacing: 8) {
+            control(ToggleMuteIntent(), state.isMuted ? "mic.slash.fill" : "mic.fill", highlighted: state.isMuted, label: "Mute")
+            control(ToggleDeafenIntent(), "headphones", highlighted: state.isDeafened, label: "Deafen")
+            control(ToggleCameraIntent(), state.isCameraOn ? "video.fill" : "video.slash.fill", highlighted: state.isCameraOn, label: "Camera")
+            control(ToggleSpeakerIntent(), "speaker.wave.3.fill", highlighted: state.isSpeakerOn, label: "Speaker")
+            Button(intent: LeaveCallIntent()) { glyph("phone.down.fill", tint: .red, filled: true) }
+                .buttonStyle(.plain).accessibilityLabel("Hang up")
+        }
+    }
+
+    private func control(_ intent: some LiveActivityIntent, _ symbol: String, highlighted: Bool, label: LocalizedStringKey) -> some View {
+        Button(intent: intent) { glyph(symbol, tint: highlighted ? .white : .gray, filled: highlighted) }
+            .buttonStyle(.plain).accessibilityLabel(label)
+    }
+
+    private func glyph(_ symbol: String, tint: Color, filled: Bool) -> some View {
+        Image(systemName: symbol)
+            .font(.system(size: 18, weight: .semibold))
+            .foregroundStyle(filled && tint != .red ? Color.black : tint)
+            .frame(maxWidth: .infinity, minHeight: 44)
+            .background(filled ? (tint == .red ? Color.red.opacity(0.3) : tint) : Color.white.opacity(0.14), in: .capsule)
+    }
+}
