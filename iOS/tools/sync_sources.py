@@ -514,6 +514,18 @@ FILE_RULES = {
                         Button(action: run) {
                             Label { Text(entry.title) } icon: { entry.systemImage.map { $0 == SakuraCordSystemSymbol.thread ? SakuraCordSystemSymbol.bundledImage($0) : Image(systemName: $0) } }
                         }
+                    } else if case .submenu(let children) = entry.content {
+                        Menu {
+                            ForEach(children) { child in
+                                if case .action(let run) = child.content {
+                                    Button(action: run) {
+                                        if child.isChecked { Label(child.title, systemImage: "checkmark") } else { Text(child.title) }
+                                    }
+                                }
+                            }
+                        } label: {
+                            Label { Text(entry.title) } icon: { entry.systemImage.map { Image(systemName: $0) } }
+                        }
                     }
                 }
             } label: {

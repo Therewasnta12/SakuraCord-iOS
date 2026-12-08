@@ -221,6 +221,21 @@ nonisolated struct SettingsPreferenceRegistry: Sendable {
             defaultValue: .bool(false)
         ),
         SettingsPreferenceRegistration(
+            id: .chatWallpaperEnabled, page: .interface,
+            storage: .appWide(key: "settings.interface.chatWallpaperEnabled"),
+            defaultValue: .bool(false)
+        ),
+        SettingsPreferenceRegistration(
+            id: .chatWallpaper, page: .interface,
+            storage: .appWide(key: "settings.interface.chatWallpaper"),
+            defaultValue: .string(ChatWallpaperSettingsSnapshot.defaults.wallpaper.storageValue)
+        ),
+        SettingsPreferenceRegistration(
+            id: .chatWallpaperOverrides, page: .interface,
+            storage: .appWide(key: "settings.interface.chatWallpaperOverrides"),
+            defaultValue: .strings([])
+        ),
+        SettingsPreferenceRegistration(
             id: .roleColorDisplay, page: .accessibility,
             storage: .appWide(key: "settings.accessibility.roleColorDisplay"),
             defaultValue: .string(RoleColorDisplay.inNames.rawValue)

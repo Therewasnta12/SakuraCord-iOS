@@ -17,6 +17,7 @@ struct InterfaceSettingsPage: View {
             )
             InputBarSettingsSection(value: $appearanceValue, state: state)
             InterfaceTimeSection(value: $value, state: state)
+            ChatWallpaperSettingsSection(model: model, state: state)
         }
         .task {
             value = model.interfaceSettings
@@ -214,6 +215,66 @@ private struct InterfaceTimeSection: View {
                 .settingsControlAnchor(.alwaysShowTimestamps, state: state)
         } header: {
             Text("Timestamps", bundle: #bundle)
+        }
+    }
+}
+
+private struct ChatWallpaperSettingsSection: View {
+    let model: AppModel
+    let state: SettingsViewState
+    @State private var isPickingPhoto = false
+
+    private func binding<Value>(
+        _ keyPath: WritableKeyPath<ChatWallpaperSettingsSnapshot, Value>
+    ) -> Binding<Value> {
+        Binding(
+            get: { model.chatWallpaperSettings[keyPath: keyPath] },
+            set: { newValue in
+                var value = model.chatWallpaperSettings
+                value[keyPath: keyPath] = newValue
+                model.applyChatWallpaperSettings(value)
+            }
+        )
+    }
+
+    var body: some View {
+        let settings = model.chatWallpaperSettings
+        Section {
+            Toggle("Chat wallpapers", isOn: binding(\.isEnabled))
+                .tint(SakuraCordAccentColor.color)
+                .settingsControlAnchor(.chatWallpaperEnabled, state: state)
+
+            LabeledContent("Default wallpaper") {
+                HStack {
+                    Picker("Default wallpaper", selection: Binding<ChatWallpaper?>(
+                        get: { settings.wallpaper },
+                        set: { if let wallpaper = $0 { binding(\.wallpaper).wrappedValue = wallpaper } }
+                    )) {
+                        ChatWallpaperChoices(current: settings.wallpaper)
+                    }
+                    .labelsHidden()
+                    .fixedSize()
+                    Button("Choose Photo…") { isPickingPhoto = true }
+                }
+            }
+            .disabled(!settings.isEnabled)
+            .settingsControlAnchor(.chatWallpaper, state: state)
+
+            LabeledContent("Chat-specific wallpapers") {
+                Button("Reset \(settings.channelWallpapers.count) Chats") {
+                    binding(\.channelWallpapers).wrappedValue = [:]
+                }
+                .disabled(settings.channelWallpapers.isEmpty)
+            }
+            .disabled(!settings.isEnabled)
+            .settingsControlAnchor(.chatWallpaperOverrides, state: state)
+        } header: {
+            Text("Chat Wallpaper", bundle: #bundle)
+        } footer: {
+            Text("Give one chat its own wallpaper from the wallpaper button in its toolbar, or from View › Chat Wallpaper.", bundle: #bundle)
+        }
+        .chatWallpaperPhotoImport(model: model, isPresented: $isPickingPhoto) { wallpaper in
+            binding(\.wallpaper).wrappedValue = wallpaper
         }
     }
 }

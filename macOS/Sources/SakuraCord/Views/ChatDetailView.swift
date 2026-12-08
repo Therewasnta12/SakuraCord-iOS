@@ -43,6 +43,20 @@ struct ChatDetailView: View {
                     ),
                     editRequest: editRequest
                 )
+                .background {
+                    if let wallpaper = model.chatWallpaperSettings.resolvedWallpaper(for: channel.id) {
+                        ChatWallpaperBackground(wallpaper: wallpaper)
+                    }
+                }
+                .chatWallpaperPhotoImport(
+                    model: model,
+                    isPresented: Binding(
+                        get: { model.isChoosingChatWallpaperPhoto },
+                        set: { model.isChoosingChatWallpaperPhoto = $0 }
+                    )
+                ) { wallpaper in
+                    model.setChatWallpaper(wallpaper, for: channel.id)
+                }
                 .overlay(alignment: .bottom) {
                     ConversationFooterHost {
                         ChatDetailFooter(

@@ -174,6 +174,9 @@ import Testing
         .timestampSeconds,
         .alwaysShowTimestamps,
         .composerIcons,
+        .chatWallpaperEnabled,
+        .chatWallpaper,
+        .chatWallpaperOverrides,
     ]
     let controls = SettingsCatalog.foundation.controls.filter {
         $0.destination.page == .interface
@@ -238,4 +241,27 @@ import Testing
     settings.roleColorDisplay = .nextToNames
     store.save(settings)
     #expect(store.load() == settings)
+}
+
+@MainActor
+@Test func `Chat wallpapers are off by default and per-chat choices persist`() {
+    let store = ChatWallpaperSettingsStore(
+        preferences: SettingsPreferenceStore(defaults: InMemoryPreferences())
+    )
+    var value = store.load()
+    #expect(value == .defaults)
+    #expect(value.resolvedWallpaper(for: ChannelID(rawValue: 1)) == nil)
+
+    value.isEnabled = true
+    value.wallpaper = .photo("default.image")
+    value.channelWallpapers = [
+        ChannelID(rawValue: 1): .plain,
+        ChannelID(rawValue: 2): .preset(.ocean),
+    ]
+    store.save(value)
+    #expect(store.load() == value)
+    #expect(value.resolvedWallpaper(for: ChannelID(rawValue: 1)) == nil)
+    #expect(value.resolvedWallpaper(for: ChannelID(rawValue: 2)) == .preset(.ocean))
+    #expect(value.resolvedWallpaper(for: ChannelID(rawValue: 3)) == .photo("default.image"))
+    #expect(ChatWallpaper(storageValue: "photo:../escape") == nil)
 }
