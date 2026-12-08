@@ -1478,6 +1478,9 @@ FILE_RULES = {
     ],
     # iMessage's own scheme: a phone's sent bubbles are blue whatever the theme's accent is, and received ones gray.
     "NativeTimelineBubbleLayout.swift": [
+        # A one-character message gets a round bubble on a phone, as in Messages, rather than one wider than it is tall.
+        (re.compile(r"let minimumWidth: CGFloat = InterfaceScale[.]metric[(]28[)]"),
+         "let minimumWidth: CGFloat = UIDevice.current.userInterfaceIdiom == .phone ? oneLineHeight - horizontalPadding * 2 : InterfaceScale.metric(28)"),
         (re.compile(r"return region[.]isOutgoing [?] [.]sakuraCordAccentColor : incomingFillColor"),
          "return region.isOutgoing ? (UIDevice.current.userInterfaceIdiom == .phone ? .systemBlue : .sakuraCordAccentColor) : incomingFillColor"),
         # Chrome lined up with the bubbles follows the phone's narrower gap in NativeTimelineMessageLayout.
