@@ -1399,6 +1399,9 @@ FILE_RULES = {
          lambda m: m.group(1) + "UIDevice.current.userInterfaceIdiom == .phone ? Color.clear : Color(nsColor: .separatorColor)" + m.group(2)),
         (re.compile(r"(Section [{] channelRows [}] header: [{]\n\s+categoryHeader\n\s+[.]interfaceFontOverride\([.]interface\([.]subheadline\)[.]weight\([.]bold\)\))"),
          lambda m: m.group(1) + "\n                        .padSectionHeaderPill()"),
+        # The first category after the Guide and Channels & Roles rows is a plain row, not a section header.
+        (re.compile(r"(            [}] else if followsPageDestinations [{]\n\s+categoryHeader\n\s+[.]font\([.]interface\([.]subheadline\)[.]weight\([.]semibold\)\))"),
+         lambda m: m.group(1) + "\n                    .padSectionHeaderPill()"),
         # A phone's plain list paints opaque rows over the theme; macOS's sidebar rows are clear.
         (re.compile(r"(                    [)] [?][?] false\n                [)])\n(            [}]\n\n        [}]\n        [.]listStyle\([.]sidebar\))"),
          lambda m: m.group(1) + "\n                .listRowBackground(Color.clear)\n" + m.group(2)),
