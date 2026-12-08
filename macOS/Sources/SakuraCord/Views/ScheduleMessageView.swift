@@ -46,7 +46,18 @@ struct ScheduleMessageView: View {
         HStack {
             VStack(alignment: .leading) {
                 Text(message.content.isEmpty ? "\(message.attachmentCount) attachment(s)" : message.content).lineLimit(2)
-                Text(message.sendAt, format: .dateTime).font(.caption).foregroundStyle(.secondary)
+                HStack(spacing: InterfaceScale.metric(4)) {
+                    if let name = model.snapshot?.channels.first(where: { $0.id == message.channelID })?.name {
+                        Text("#\(name) ·")
+                    }
+                    Text(message.sendAt, format: .dateTime)
+                }
+                .font(.caption).foregroundStyle(.secondary)
+                // Discord keeps a message it could not send, with the reason, until it is cancelled.
+                if message.state != .scheduled {
+                    Label(failureReason(message.state), systemImage: "exclamationmark.triangle.fill")
+                        .font(.caption).foregroundStyle(.red)
+                }
             }
             Spacer()
             Button("Send Now") {
@@ -57,6 +68,16 @@ struct ScheduleMessageView: View {
             }
         }
         .disabled(isWorking)
+    }
+
+    private func failureReason(_ state: ScheduledMessage.State) -> String {
+        switch state {
+        case .scheduled: ""
+        case .disabled: "Scheduling is turned off for this account"
+        case .userNotFound, .userCannotSchedule: "This account can't send it"
+        case .channelNotFound: "The channel no longer exists"
+        case .sendFailed: "Discord couldn't send it"
+        }
     }
 
     private func remove(_ message: ScheduledMessage) {

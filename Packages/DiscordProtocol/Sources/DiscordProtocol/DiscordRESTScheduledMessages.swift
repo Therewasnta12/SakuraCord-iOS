@@ -6,7 +6,7 @@ import SakuraCordModels
 public extension DiscordRESTProvider {
     func scheduledMessages() async throws -> [ScheduledMessage] {
         let payload: [ScheduledMessageDTO] = try await request("/users/@me/scheduled-messages")
-        return payload.map(\.domain).sorted { $0.sendAt > $1.sendAt }
+        return payload.map(\.domain).sorted { $0.sendAt < $1.sendAt }
     }
 
     func scheduleMessage(_ content: String, in channelID: ChannelID, replyTo: MessageID?, at date: Date) async throws -> ScheduledMessage {
