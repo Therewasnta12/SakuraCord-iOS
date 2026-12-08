@@ -1738,10 +1738,11 @@ FILE_RULES = {
         (re.compile(r"(        SettingsPageForm\(page: [.]interface, state: state\) [{]\n)"), lambda m: m.group(1) + "            PadAppearanceSections()\n"),
     ],
     "DiscordLoginView.swift": [
-        # The keyboard opens only when a field is tapped, and the page stays put unless it is up.
+        # The keyboard opens only when a field is tapped.
         (re.compile(r"focusedField = [.]identifier\n"), "\n"),
         (re.compile(r"focusedField = identifier[.]isEmpty \? [.]identifier : [.]password"), "focusedField = nil"),
-        (re.compile(r"(        [.]task\(id: onboardingStep == nil\) [{])"), lambda m: "        .scrollDisabled(focusedField == nil)\n" + m.group(1)),
+        (re.compile(r"(        [.]task\(id: onboardingStep == nil\) [{])"), # A page that fits stays put; one that overflows, like a sign-in error with the QR code, still scrolls.
+         lambda m: "        .scrollBounceBehavior(.basedOnSize)\n" + m.group(1)),
         # Sign-in is always dark; only the theme step follows the chosen appearance.
         (re.compile(r"(        [.]task\(id: onboardingStep == nil\) [{])"),
          lambda m: "        .preferredColorScheme(onboardingStep == .theme ? nil : .dark)\n" + m.group(1)),
