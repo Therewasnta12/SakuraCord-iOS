@@ -1483,11 +1483,18 @@ FILE_RULES = {
         # Chrome lined up with the bubbles follows the phone's narrower gap in NativeTimelineMessageLayout.
         (re.compile(r"(            columnGap: )(MessageRowLayoutMetrics[.]columnGap[(]\n *timestampGutterWidth: NativeTimelineCompactTimestampMetrics[.]width[(]settings: settings[)]\n *[)])"),
          lambda m: m.group(1) + "UIDevice.current.userInterfaceIdiom == .phone ? MessageRowLayoutMetrics.avatarColumnGap : " + m.group(2)),
+        # And the phone's narrower bubble avatar column, as in NativeTimelineMessageLayout.
+        (re.compile(r"avatarWidth: MessageRowLayoutMetrics[.]avatarDiameter,"),
+         "avatarWidth: UIDevice.current.userInterfaceIdiom == .phone ? avatarDiameter : MessageRowLayoutMetrics.avatarDiameter,"),
     ],
     # A phone shows no hover timestamps in the gutter, so a bubble keeps the avatar's own gap rather than the gutter's width.
     "NativeTimelineMessageLayout.swift": [
         (re.compile(r"let columnGap = MessageRowLayoutMetrics[.]columnGap[(]timestampGutterWidth: metrics[.]timestampGutterWidth[)]"),
          "let columnGap = usesBubbles && UIDevice.current.userInterfaceIdiom == .phone ? MessageRowLayoutMetrics.avatarColumnGap : MessageRowLayoutMetrics.columnGap(timestampGutterWidth: metrics.timestampGutterWidth)"),
+        # A phone's bubble avatar is smaller than the list's, so its column shrinks to fit it and the avatar
+        # keeps the same margin from the screen's edge that an outgoing bubble keeps on the other side.
+        (re.compile(r"private var avatarWidth: CGFloat [{] MessageRowLayoutMetrics[.]avatarDiameter [}]"),
+         "private var avatarWidth: CGFloat { usesBubbles && UIDevice.current.userInterfaceIdiom == .phone ? NativeTimelineBubbleLayout.avatarDiameter : MessageRowLayoutMetrics.avatarDiameter }"),
     ],
     "ChatWorkspaceView.swift": [
         # Columns fill the screen to the home indicator, which each column's content then clears itself.
@@ -1515,7 +1522,7 @@ FILE_RULES = {
                let typist = model.typingState.usersNewestFirst(in: channel.id).first {
                 AvatarView(name: typist.displayName, url: typist.avatarURL, size: NativeTimelineBubbleLayout.avatarDiameter, animates: false)
                     .id(typist.id)
-                    .padding(.leading, MessageRowLayoutMetrics.horizontalInset + MessageRowLayoutMetrics.avatarDiameter - NativeTimelineBubbleLayout.avatarDiameter)
+                    .padding(.leading, MessageRowLayoutMetrics.horizontalInset)
                     // Level with the bubble's body, above its tail.
                     .padding(.bottom, TypingBubble.size.height - TypingBubble.bodyHeight)
                     .accessibilityHidden(true)
