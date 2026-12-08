@@ -941,7 +941,7 @@ FILE_RULES = {
         (re.compile(r"([.]id\(playback\)\n +[.]frame\(width: fittedSize[.]width, height: fittedSize[.]height\)\n)( +)"),
          lambda m: m.group(1) + m.group(2) + ".clipShape(ConcentricRectangle.curve(18))\n" + m.group(2)),
         (re.compile(r"@GestureState private var liveMagnification"), "@State private var liveMagnification"),
-        (re.compile(r"@GestureState private var liveTranslation"), "@State private var liveTranslation\n    /// Where the pinch began, from the image's centre, so the image grows around the fingers rather than its centre.\n    @State private var pinchFocus: CGSize?"),
+        (re.compile(r"@GestureState private var liveTranslation"), "/// Where the pinch began, from the image's centre, so the image grows around the fingers rather than its centre.\n    @State private var pinchFocus: CGSize?\n    @State private var liveTranslation"),
         (re.compile(r"(width: offset[.]width \+ liveTranslation[.]width)(,\s*height: offset[.]height \+ liveTranslation[.]height)"),
          lambda m: m.group(1) + " + (pinchFocus?.width ?? 0) * (1 - effectiveScale / scale)" + m.group(2) + " + (pinchFocus?.height ?? 0) * (1 - effectiveScale / scale)"),
         (re.compile(r"\n *[.]gesture\(\s*MagnifyGesture\(\).*?(\n *[.]accessibilityLabel\(\"Media image\"\))", re.S), lambda m: m.group(1)),
