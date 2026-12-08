@@ -4,30 +4,21 @@ import SwiftUI
 /// Sign Out and Reset App, at the foot of the phone's account page.
 struct PadAccountDangerSection: View {
     let model: AppModel
-    @State private var confirmation: Action?
-
-    private enum Action: String, Identifiable {
-        case signOut, reset
-        var id: String { rawValue }
-    }
+    @State private var confirmsSignOut = false
+    @State private var confirmsReset = false
 
     var body: some View {
         Section {
-            Button("Sign Out", role: .destructive) { confirmation = .signOut }
-            Button("Reset App", role: .destructive) { confirmation = .reset }
+            Button("Sign Out", role: .destructive) { confirmsSignOut = true }
+                .confirmationDialog("Sign out of this account?", isPresented: $confirmsSignOut, titleVisibility: .visible) {
+                    Button("Sign Out", role: .destructive) { Task { await model.logout() } }
+                }
+            Button("Reset App", role: .destructive) { confirmsReset = true }
+                .confirmationDialog("Erase everything and start over?", isPresented: $confirmsReset, titleVisibility: .visible) {
+                    Button("Reset App", role: .destructive) { Task { await reset() } }
+                }
         } footer: {
             Text("Reset App signs out every account, erases all settings and data, and starts again from setup.")
-        }
-        .confirmationDialog(
-            confirmation == .reset ? "Erase everything and start over?" : "Sign out of this account?",
-            isPresented: Binding(get: { confirmation != nil }, set: { if !$0 { confirmation = nil } }),
-            titleVisibility: .visible
-        ) {
-            if confirmation == .reset {
-                Button("Reset App", role: .destructive) { Task { await reset() } }
-            } else {
-                Button("Sign Out", role: .destructive) { Task { await model.logout() } }
-            }
         }
     }
 
