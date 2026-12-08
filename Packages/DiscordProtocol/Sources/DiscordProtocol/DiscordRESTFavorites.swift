@@ -11,12 +11,24 @@ extension DiscordRESTProvider {
     }
 
     public func setChannelFavorite(_ channelID: ChannelID, isFavorite: Bool) async throws {
-        let favorites = DiscordSettingsProto.updatingFavorite(channelID, isFavorite: isFavorite, in: favoritesSettings ?? Data())
-        let response: UserSettingsProtoDTO = try await request(
-            "/users/@me/settings-proto/1",
-            method: "PATCH",
-            body: ["settings": .string(DiscordSettingsProto.protoLengthDelimitedField(15, favorites).base64EncodedString())]
-        )
+        // The PATCH replaces all of Favorites, so editing before they load would erase the rest.
+        guard let current = favoritesSettings else {
+            throw ChatProviderError.invalidRequest("Favorites haven't loaded yet.")
+        }
+        let favorites = DiscordSettingsProto.updatingFavorite(channelID, isFavorite: isFavorite, in: current)
+        // Kept before the request so a second toggle during it builds on this one.
+        favoritesSettings = favorites
+        let response: UserSettingsProtoDTO
+        do {
+            response = try await request(
+                "/users/@me/settings-proto/1",
+                method: "PATCH",
+                body: ["settings": .string(DiscordSettingsProto.protoLengthDelimitedField(15, favorites).base64EncodedString())]
+            )
+        } catch {
+            if favoritesSettings == favorites { favoritesSettings = current }
+            throw error
+        }
         applyGuildSettingsProto(response.settings)
     }
 }
