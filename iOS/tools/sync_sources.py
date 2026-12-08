@@ -1659,24 +1659,7 @@ FILE_RULES = {
     ],
     "SoftwareUpdatesSettingsPage.swift": [
         (re.compile(r"(SettingsPageForm\(page: [.]softwareUpdates, state: state\) [{]\n)"),
-         lambda m: m.group(1) + """                Section {
-                    Label {
-                        VStack(alignment: .leading, spacing: InterfaceScale.metric(4)) {
-                            Text(verbatim: "Updates aren't available on iOS")
-                                .font(.interface(.headline))
-                            Text(verbatim: "The iOS version of SakuraCord can't update itself. New builds are published on GitHub and have to be sideloaded.")
-                                .foregroundStyle(.secondary)
-                        }
-                    } icon: {
-                        Image(systemName: "exclamationmark.triangle.fill")
-                            .foregroundStyle(.yellow)
-                    }
-                    Link(destination: URL(string: "https://github.com/Therewasnta12/SakuraCord-iOS/releases")!) {
-                        Text(verbatim: "Open Releases on GitHub")
-                    }
-                }
-
-"""),
+         lambda m: m.group(1) + "                PadSoftwareUpdateSection()\n\n"),
     ],
     "ComposerTextView.swift": [
         # A draft restored into the view never passes through textDidChange, so its height would stay at one line.
