@@ -27,7 +27,7 @@ runs:
     # Swift packages are fetched once into Dependencies/ and restored until Package.resolved changes;
     # xcodebuild resolves any that are missing.
     - name: Restore Dependencies cache
-      uses: actions/cache@v4
+      uses: actions/cache@v6
       with:
         path: Dependencies/SourcePackages
         key: spm-${{ runner.os }}-${{ hashFiles('iOS/**/Package.resolved', 'iOS/project.yml') }}
@@ -35,7 +35,7 @@ runs:
     # Xcode's compilation cache is keyed by file contents, not timestamps, so a fresh checkout reuses
     # every object whose inputs are unchanged. Restored from the newest run of the same kind, saved per commit.
     - name: Restore compilation cache
-      uses: actions/cache@v4
+      uses: actions/cache@v6
       with:
         path: ${{ runner.temp }}/cas
         key: cas-${{ inputs.compile-cache }}-${{ github.sha }}
