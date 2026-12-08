@@ -37,6 +37,7 @@ jobs:
     uses: ./.github/workflows/ios.yml
     with:
       release: true
+      release_tag: ${{ needs.check-name.outputs.tag }}
 
   publish:
     needs: [check-name, ios]
