@@ -1934,6 +1934,58 @@ FILE_RULES = {
 }
 
 
+# DEBUG (issue #90, bug 6): logs every point where a send's animation is dropped, tagged
+# [SendTransition] in the device log. Temporary: drop this block once the cause is found.
+def _log(message):
+    return 'NSLog("%@", "[SendTransition] ' + message + '")'
+
+SEND_TRANSITION_DEBUG_RULES = {
+    "ComposerView.swift": [
+        (re.compile(r"(                  uploads: model[.]attachmentUploads\n              [)]\n        )else [{] return [}]\n(        model[.]timelineSendTransitionStore[.]register[(]source[)]\n)"),
+         lambda m: m.group(1) + "else { " + _log(r"not registered: animates=\(model.animatesMessageSending) awayFromNewest=\(conversation == .thread ? model.isThreadWindowAwayFromNewest : model.hasMoreLaterMessages); if both are fine the composer gave no source") + "; return }\n"
+         + "        " + _log(r"registered at \(source.capturedAt): chars=\(source.content?.count ?? -1) textSnapshot=\(source.text != nil) attachments=\(source.attachments.count)") + "\n" + m.group(2)),
+    ],
+    "ComposerSendTransitionAnchor.swift": [
+        (re.compile(r"(        guard let textView,\n              let window = textView[.]window\n        )else [{] return nil [}]\n(        let textArea)"),
+         lambda m: m.group(1) + "else { " + _log(r"no field: textView=\(textView != nil) window=\(textView?.window != nil)") + "; return nil }\n" + m.group(2)),
+        (re.compile(r"guard textFrame[.]width > 1, textFrame[.]height > 1 else [{] return nil [}]"),
+         lambda m: "guard textFrame.width > 1, textFrame.height > 1 else { " + _log(r"field frame too small: \(textFrame)") + "; return nil }"),
+        (re.compile(r"(              let textContainer = textView[.]textContainer\n        )else [{] return nil [}]"),
+         lambda m: m.group(1) + "else { " + _log(r"text snapshot: no text view, window, layout manager or container") + "; return nil }"),
+        (re.compile(r"guard glyphRange[.]length > 0 else [{] return nil [}]"),
+         lambda m: "guard glyphRange.length > 0 else { " + _log(r"text snapshot: no glyphs laid out") + "; return nil }"),
+        (re.compile(r"guard !drawRect[.]isEmpty else [{] return nil [}]"),
+         lambda m: "guard !drawRect.isEmpty else { " + _log(r"text snapshot: empty draw rect, used=\(usedRect) visible=\(textView.visibleRect)") + "; return nil }"),
+        (re.compile(r"(\n        [)]) else [{] return nil [}]\n(        return NativeTimelineSendTransitionSource[.]Text[(])"),
+         lambda m: m.group(1) + " else { " + _log(r"text snapshot: render failed") + "; return nil }\n" + m.group(2)),
+    ],
+    "NativeTimelineSendTransition.swift": [
+        (re.compile(r"(        guard let overlay = NativeTimelineSendTransitionOverlay[.]holding[(]source[)]\n        )else [{] return [}]"),
+         lambda m: m.group(1) + "else { " + _log(r"no overlay: the window has no content view") + "; return }"),
+        (re.compile(r"(                  self[.]pending\[source[.]channelID\][?][.]overlay === overlay\n            else [{] return [}]\n)(            self[.]discard[(]source[.]channelID[)]\n)"),
+         lambda m: m.group(1) + "            " + _log(r"expired: no matching row arrived within \(Self.lifetime)s") + "\n" + m.group(2)),
+        (re.compile(r"(              pending\[message[.]channelID\][?][.]source[.]content == message[.]content\n        )else [{] return nil [}]"),
+         lambda m: m.group(1) + "else { " + _log(r"consume miss at \(now): pending=\(pending[message.channelID] != nil) draft=\(String(reflecting: pending[message.channelID]?.source.content)) message=\(String(reflecting: message.content))") + "; return nil }"),
+        (re.compile(r"(              let channelID = parent[.]conversation[.]sendTransitionChannelID\n        )else [{] return [}]"),
+         lambda m: m.group(1) + "else { if let id = parent.conversation.sendTransitionChannelID, parent.model.timelineSendTransitionStore.hasPendingSource(for: id) { " + _log(r"update skipped: anchor=\(anchor != nil) conversationChanged=\(preparation.conversationChanged)") + " }; return }"),
+        (re.compile(r"(                  row[.]message[.]author[.]id == currentUserID\n            )else [{] continue [}]"),
+         lambda m: m.group(1) + "else {\n                if store.hasPendingSource(for: channelID), case let .message(row, _, _) = items[index] {\n                    "
+         + _log(r'row \(index) skipped: alreadyShown=\(anchor.recentIdentifiers.contains(items[index].identifier)) nonce=\(row.message.nonce ?? "nil") recentLocal=\(row.message.nonce.map { store.isRecentLocalSend(nonce: $0) } ?? false) mine=\(row.message.author.id == currentUserID)')
+         + "\n                }\n                continue\n            }"),
+        (re.compile(r"(              case let [.]message[(]row, _, _[)] = items\[index\]\n        )else [{] return nil [}]\n(        let layout = layouts\[index\]\n)"),
+         lambda m: m.group(1) + "else { " + _log(r"geometry: animates=\(model?.animatesMessageSending == true) sourceWindow=\(source.window === window) overlayWindow=\(overlay.window === window) rowInRange=\(items.indices.contains(index) && layouts.indices.contains(index))") + "; return nil }\n" + m.group(2)),
+        (re.compile(r"guard let target = layout[.]sendTransitionFrame[(]rowWidth: rowFrame[.]width[)] else [{] return nil [}]"),
+         lambda m: "guard let target = layout.sendTransitionFrame(rowWidth: rowFrame.width) else { " + _log(r"geometry: the row has no send target frame") + "; return nil }"),
+        (re.compile(r"guard convert[(]visibleRect, to: nil[)][.]intersects[(]targetInWindow[)] else [{] return nil [}]"),
+         lambda m: "guard convert(visibleRect, to: nil).intersects(targetInWindow) else { " + _log(r"geometry: target off screen, visible=\(convert(visibleRect, to: nil)) target=\(targetInWindow)") + "; return nil }"),
+        (re.compile(r"(            omittingAttachments: flyingAttachments[.]subtracting[(]fadingAttachments[)]\n        [)]) else [{] return nil [}]"),
+         lambda m: m.group(1) + " else { " + _log(r"geometry: no row content snapshot") + "; return nil }"),
+    ],
+}
+for _name, _rules in SEND_TRANSITION_DEBUG_RULES.items():
+    FILE_RULES.setdefault(_name, []).extend(_rules)
+
+
 def transform(text: str, name: str = "") -> str:
     text = REMOVED_IMPORTS.sub("", text.replace("\r\n", "\n"))
     for pattern, replacement in FILE_RULES.get(name, []):
