@@ -290,6 +290,7 @@ public actor DiscordRESTProvider: PendingCredentialChatProvider {
     var cachedGuildRailItems: [GuildRailItem] = []
     var cachedGuildLayout: DiscordGuildLayout?
     var guildFoldersSettings: Data?
+    var favoritesSettings: Data?
     var pendingGuildFoldersSettings: Data?
     var guildFoldersFlushTask: Task<Void, Never>?
     var guildFoldersRevision: UInt64 = 0

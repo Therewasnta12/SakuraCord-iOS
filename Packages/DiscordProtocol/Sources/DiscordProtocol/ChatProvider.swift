@@ -291,6 +291,7 @@ public protocol ChatProvider: Sendable {
         until: Date?
     ) async throws
     func updateDirectMessagePin(channelID: ChannelID, flags: UInt64) async throws
+    func setChannelFavorite(_ channelID: ChannelID, isFavorite: Bool) async throws
     func updateCategoryNotificationLevel(
         guildID: GuildID,
         categoryID: ChannelID,
@@ -1000,6 +1001,7 @@ public extension ChatProvider {
     ) async throws {}
 
     func updateDirectMessagePin(channelID: ChannelID, flags: UInt64) async throws {}
+    func setChannelFavorite(_ channelID: ChannelID, isFavorite: Bool) async throws {}
 
     func updateCategoryNotificationLevel(
         guildID: GuildID,

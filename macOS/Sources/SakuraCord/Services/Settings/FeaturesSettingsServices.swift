@@ -55,23 +55,6 @@ final class FeaturesSettingsStore {
 }
 
 extension AppModel {
-    /// Local only: Discord's own Favorites sync isn't part of SakuraCord's protocol baseline.
-    /// shortcut: the name is a snapshot, so a renamed channel keeps its old label until re-added.
-    func toggleFavorite(_ channel: Channel) {
-        guard let guildID = channel.guildID else { return }
-        let prefix = "\(guildID):\(channel.id):"
-        if favoriteChannels.contains(where: { $0.hasPrefix(prefix) }) {
-            favoriteChannels.removeAll { $0.hasPrefix(prefix) }
-        } else {
-            favoriteChannels.append(prefix + channel.name)
-        }
-        PRBuildProfile.defaults.set(favoriteChannels, forKey: Self.favoriteChannelsKey)
-    }
-
-    func isFavorite(_ channel: Channel) -> Bool {
-        favoriteChannels.contains { $0.hasPrefix("\(channel.guildID?.description ?? ""):\(channel.id):") }
-    }
-
     func applyFeaturesSettings(_ value: FeaturesSettingsSnapshot) {
         if featuresSettings.channelManagement, !value.channelManagement {
             closeCustomizationPreview()

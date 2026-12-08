@@ -275,6 +275,8 @@ extension AppModel {
             consumeReadStateSnapshot(states)
         case .readStateChanged(let state):
             consumeReadStateChange(state)
+        case .favoriteChannelsChanged(let favorites):
+            favoriteChannels = favorites
         default:
             consumeWorkspaceEvent(
                 event,

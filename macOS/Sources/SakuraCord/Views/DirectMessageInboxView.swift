@@ -41,22 +41,21 @@ struct DirectMessageInboxView: View {
                 .overlay { ChannelRowHoverBridge(isSelected: selection == .messageRequests) }
             }
 
-            if !model.favoriteChannels.isEmpty {
+            let favorites = model.favoriteChannelRows
+            if !favorites.isEmpty {
                 Section {
-                    ForEach(model.favoriteChannels, id: \.self) { entry in
-                        let parts = entry.split(separator: ":", maxSplits: 2).map(String.init)
-                        if parts.count == 3, let guildID = GuildID(parts[0]), let channelID = ChannelID(parts[1]) {
+                    ForEach(favorites, id: \.channel.id) { favorite in
+                        if let guildID = favorite.channel.guildID {
                             Button {
-                                model.navigate(to: guildID, linkedChannelID: channelID)
+                                model.navigate(to: guildID, linkedChannelID: favorite.channel.id)
                             } label: {
-                                Label(parts[2], systemImage: "number")
+                                Label(favorite.title, systemImage: "number")
                             }
                             .buttonStyle(.plain)
                             .pointerStyle(.link)
                             .contextMenu {
                                 Button("Remove from Favorites", systemImage: "star.slash.fill") {
-                                    model.favoriteChannels.removeAll { $0 == entry }
-                                    PRBuildProfile.defaults.set(model.favoriteChannels, forKey: AppModel.favoriteChannelsKey)
+                                    model.toggleFavorite(favorite.channel)
                                 }
                             }
                         }

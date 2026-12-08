@@ -10,6 +10,7 @@ extension DiscordRESTProvider {
             let encoded,
             let data = Data(base64Encoded: encoded)
         else { return }
+        applyFavoritesProto(data, replacesAllSettings: replacesAllSettings)
         let settings = DiscordSettingsProto.guildFoldersSettings(in: data)
         guard settings != nil || replacesAllSettings else { return }
         let version = DiscordSettingsProto.dataVersion(in: data)
