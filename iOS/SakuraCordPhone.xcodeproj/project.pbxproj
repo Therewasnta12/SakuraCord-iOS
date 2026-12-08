@@ -555,6 +555,7 @@
 		A4B1EAED0B3E697089F68387 /* GuildOnboardingChannelsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1F626B52A79B541B917E6577 /* GuildOnboardingChannelsView.swift */; };
 		A4F11E067EB1E5313555D446 /* MediaViewer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 80F5307745BD200DDE2D1B52 /* MediaViewer.swift */; };
 		A50A9409F658F417902B9352 /* SakuraCordSponsorBadge.png in Resources */ = {isa = PBXBuildFile; fileRef = 3E6F15FD2CE759DA72E12B9D /* SakuraCordSponsorBadge.png */; };
+		A5B67F5B0E7D86E03076AE2F /* SakuraCordShortcuts.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5ED9C65DA2B5326B85F0F340 /* SakuraCordShortcuts.swift */; };
 		A618AD4ED4C4D085005B1D65 /* ProfileEditorFocusDismissal.swift in Sources */ = {isa = PBXBuildFile; fileRef = EB2596290395C34AC0808DCC /* ProfileEditorFocusDismissal.swift */; };
 		A66FD3F4081FA7567EC85C2F /* ForumCardPainter.swift in Sources */ = {isa = PBXBuildFile; fileRef = 52CD613B6BEA17FE3B80D229 /* ForumCardPainter.swift */; };
 		A689AEAE7BDCAC0AE3EB6CEC /* NativeMemberListCoordinator.swift in Sources */ = {isa = PBXBuildFile; fileRef = 557CC39C8C9206A66091B8AD /* NativeMemberListCoordinator.swift */; };
@@ -629,6 +630,7 @@
 		BD7110A8031AAA2CA48796DC /* ProfileCollectiblePicker.swift in Sources */ = {isa = PBXBuildFile; fileRef = F9B5ED27959675A39B130F95 /* ProfileCollectiblePicker.swift */; };
 		BD7DD1208E3D4B044456D3ED /* AnimatedImageFrameSchedule.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4F43638FDE9AD733A8B2ED31 /* AnimatedImageFrameSchedule.swift */; };
 		BD9C356B60042C0C8C74D312 /* SakuraCordColorPicker.swift in Sources */ = {isa = PBXBuildFile; fileRef = B5D58C0BA34BF1594A38AF79 /* SakuraCordColorPicker.swift */; };
+		BE4F986FFEA408097FF3AE3B /* DiscordIntents.swift in Sources */ = {isa = PBXBuildFile; fileRef = DCC1E62CAE5DCED0C23FA770 /* DiscordIntents.swift */; };
 		BEDBC57FFDAE03007E8433E1 /* EmojiPickerRows.swift in Sources */ = {isa = PBXBuildFile; fileRef = 967F3E15ACF000250E0D9B6D /* EmojiPickerRows.swift */; };
 		BFAC1A8FB19E20B39B271144 /* pad-eed203a7ec517e23.png in Resources */ = {isa = PBXBuildFile; fileRef = 8BD77937B2578FF63B46AA4D /* pad-eed203a7ec517e23.png */; };
 		BFB8CC1A84C31D96C1780E54 /* ConversationPresentation.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9F9E28D1BC5BEA47A66FBE5D /* ConversationPresentation.swift */; };
@@ -646,6 +648,7 @@
 		C3E8B3E0D4AD8707E851DED7 /* GuildCustomizationView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 881ECDA29C67883D388EFBCE /* GuildCustomizationView.swift */; };
 		C3F1C7B215665DD9FBDE3EF3 /* RelativeTimestampClock.swift in Sources */ = {isa = PBXBuildFile; fileRef = EEE968926198B40AD95707FA /* RelativeTimestampClock.swift */; };
 		C44A743B79C80C6FB7AF71AB /* SakuraCordDeepLinkSupport.swift in Sources */ = {isa = PBXBuildFile; fileRef = 00158CF24704C39BB8EA37A7 /* SakuraCordDeepLinkSupport.swift */; };
+		C46B4323EB28B5922E4301C0 /* ConversationEntity.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1D9AD6F07FDD6770058FB082 /* ConversationEntity.swift */; };
 		C46E493EB0BFFAA11C0C4C43 /* MessageReactionView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F9998C0377129DC4D87AFB9D /* MessageReactionView.swift */; };
 		C59A6101420E8DD82FE75E7C /* ComposerMarkdownSelectionEdit.swift in Sources */ = {isa = PBXBuildFile; fileRef = E2E81984E76084E529E403B6 /* ComposerMarkdownSelectionEdit.swift */; };
 		C66AD9A48DDC3BBDBA44C5DE /* NativeTimelineAnimatedMediaOverlay.swift in Sources */ = {isa = PBXBuildFile; fileRef = EDBC72CBB78A7459E28510FE /* NativeTimelineAnimatedMediaOverlay.swift */; };
@@ -1018,6 +1021,7 @@
 		1CBE7EF608599DE07FF350DC /* ProfileExpandedSurface.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProfileExpandedSurface.swift; sourceTree = "<group>"; };
 		1D018BBF47243A542043FF39 /* StorageDownloadsSettingsServices.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StorageDownloadsSettingsServices.swift; sourceTree = "<group>"; };
 		1D93201F8E5C1A25B0168EB6 /* AvatarView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AvatarView.swift; sourceTree = "<group>"; };
+		1D9AD6F07FDD6770058FB082 /* ConversationEntity.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ConversationEntity.swift; sourceTree = "<group>"; };
 		1DD97764341391D147574FB6 /* MentionAutocompleteIcon.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MentionAutocompleteIcon.swift; sourceTree = "<group>"; };
 		1E107B35CBA14E77310D81CD /* pad-0133fed7d4dc775c.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "pad-0133fed7d4dc775c.png"; sourceTree = "<group>"; };
 		1E176B999888BEC6031889EC /* TranslationTaskHost.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TranslationTaskHost.swift; sourceTree = "<group>"; };
@@ -1217,6 +1221,7 @@
 		5E8E1FE7AE72C16B58C91458 /* Application.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Application.swift; sourceTree = "<group>"; };
 		5EAA3A07D9E070EBF0B87291 /* NativeMemberListOverlays.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NativeMemberListOverlays.swift; sourceTree = "<group>"; };
 		5EB3C161990E04D903F1C6DF /* Controls.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Controls.swift; sourceTree = "<group>"; };
+		5ED9C65DA2B5326B85F0F340 /* SakuraCordShortcuts.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SakuraCordShortcuts.swift; sourceTree = "<group>"; };
 		5F17BF5DCBFDFCAABE011408 /* MessageComposerState.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MessageComposerState.swift; sourceTree = "<group>"; };
 		5F558309A7CD6A6B6A0CB956 /* NativeTimelineRowActions.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NativeTimelineRowActions.swift; sourceTree = "<group>"; };
 		5F735B31D2B75F0CEF7EB31D /* SettingsDeepLinkDestination.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsDeepLinkDestination.swift; sourceTree = "<group>"; };
@@ -1634,6 +1639,7 @@
 		DC13BFD07B4A417131118626 /* NativeMemberListServerTags.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NativeMemberListServerTags.swift; sourceTree = "<group>"; };
 		DC4721A733A06DC4440876F8 /* NativeMemberListDrawingSupport.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NativeMemberListDrawingSupport.swift; sourceTree = "<group>"; };
 		DC8B9E91FF006D620D8D1CDD /* MessageInteractionOverlays.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MessageInteractionOverlays.swift; sourceTree = "<group>"; };
+		DCC1E62CAE5DCED0C23FA770 /* DiscordIntents.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DiscordIntents.swift; sourceTree = "<group>"; };
 		DCC6F8BB27FF83A36DF31920 /* ChannelOpenBenchmark.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChannelOpenBenchmark.swift; sourceTree = "<group>"; };
 		DCD1A59ADAED585E9ABC6D47 /* AppModelDirectMessageClose.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppModelDirectMessageClose.swift; sourceTree = "<group>"; };
 		DD31B5C4C53B1EF6204FCE94 /* InboxScheduledEventView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InboxScheduledEventView.swift; sourceTree = "<group>"; };
@@ -1808,6 +1814,16 @@
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
+		13C1ACDF9F6F652D883A11B3 /* AppIntents */ = {
+			isa = PBXGroup;
+			children = (
+				1D9AD6F07FDD6770058FB082 /* ConversationEntity.swift */,
+				DCC1E62CAE5DCED0C23FA770 /* DiscordIntents.swift */,
+				5ED9C65DA2B5326B85F0F340 /* SakuraCordShortcuts.swift */,
+			);
+			path = AppIntents;
+			sourceTree = "<group>";
+		};
 		1952EE4B41A846C32A734996 /* SakuraCordLiveActivityKitTests */ = {
 			isa = PBXGroup;
 			children = (
@@ -1868,6 +1884,7 @@
 				909BCF4369E720F72E28BD46 /* PadServerRailReorder.swift */,
 				8EC3CF326B956F4E91C8CF60 /* PadTimelineSwipe.swift */,
 				049EAF5B6A75B1F906E46624 /* PadWrapLayout.swift */,
+				13C1ACDF9F6F652D883A11B3 /* AppIntents */,
 				B14CBC4998E2B4DEF6F93ABD /* LiveActivities */,
 			);
 			path = Platform;
@@ -3342,6 +3359,7 @@
 				3252CB21C2DE3A207C5FB953 /* ConcentricRectangle+SakuraCord.swift in Sources */,
 				6467248A88817424FE1A0760 /* ConnectionBrand.swift in Sources */,
 				6E53EC9C097BBC3509C3C075 /* ContextMenuItemSupport.swift in Sources */,
+				C46B4323EB28B5922E4301C0 /* ConversationEntity.swift in Sources */,
 				B86EA0ECAB7DAFC2F1515A37 /* ConversationFooterHost.swift in Sources */,
 				DABA549EF7D9C373D39B8FE6 /* ConversationNavigationHistory.swift in Sources */,
 				BFB8CC1A84C31D96C1780E54 /* ConversationPresentation.swift in Sources */,
@@ -3361,6 +3379,7 @@
 				D4DD111339CED1CA2C1E0046 /* DiscordComponentControls.swift in Sources */,
 				43756329374A8C46E91FBCC1 /* DiscordFrecencyStore.swift in Sources */,
 				0437EF8B93F3C46035DD9077 /* DiscordHistoryFetchLimit.swift in Sources */,
+				BE4F986FFEA408097FF3AE3B /* DiscordIntents.swift in Sources */,
 				C1DAE2DC4BF9B38CDD2D3B7E /* DiscordLaunchIcon.swift in Sources */,
 				19CA0081D391EFBC089CB05F /* DiscordLocalStorageReader.swift in Sources */,
 				EAB2FD675D035B6A9F892FC9 /* DiscordLoginView.swift in Sources */,
@@ -3762,6 +3781,7 @@
 				343C82D136280F60C2D4BD98 /* SakuraCordLoginField.swift in Sources */,
 				8A1D7073A4A4B7295450B258 /* SakuraCordOnboardingStore.swift in Sources */,
 				BB008AB589E026D39089CA4B /* SakuraCordSessionLoadingView.swift in Sources */,
+				A5B67F5B0E7D86E03076AE2F /* SakuraCordShortcuts.swift in Sources */,
 				EB3C864CD275DB1F53CC4E51 /* SakuraCordSignInExperience.swift in Sources */,
 				CE703B38824ADF7AAE05D5CA /* SakuraCordSystemSymbol.swift in Sources */,
 				E0526FDD1DEE99674FDF8197 /* SakuraCordWelcomeMetalView.swift in Sources */,
@@ -4144,10 +4164,12 @@
 				INFOPLIST_KEY_CFBundleDisplayName = SakuraCord;
 				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
 				INFOPLIST_KEY_NSAppleMusicUsageDescription = "SakuraCord can show the song playing in Apple Music as your Discord status when you turn on Share Apple Music.";
+				INFOPLIST_KEY_NSCalendarsWriteOnlyAccessUsageDescription = "SakuraCord adds events from your messages to Calendar when you ask.";
 				INFOPLIST_KEY_NSCameraUsageDescription = "SakuraCord uses the camera for video calls.";
 				INFOPLIST_KEY_NSMicrophoneUsageDescription = "SakuraCord uses the microphone for voice channels and calls.";
 				INFOPLIST_KEY_NSPhotoLibraryAddUsageDescription = "SakuraCord can save images you choose to your library.";
 				INFOPLIST_KEY_NSPhotoLibraryUsageDescription = "SakuraCord lets you attach photos to messages.";
+				INFOPLIST_KEY_NSRemindersFullAccessUsageDescription = "SakuraCord adds events from your messages to Reminders when you ask.";
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UIRequiresFullScreen = NO;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations = UIInterfaceOrientationPortrait;
@@ -4177,6 +4199,7 @@
 				);
 				PRODUCT_BUNDLE_IDENTIFIER = dev.sakuracord.SakuraCordPad.KitTests;
 				SDKROOT = iphoneos;
+				SWIFT_OBJC_INTEROP_MODE = objcxx;
 				SWIFT_VERSION = 6;
 				TARGETED_DEVICE_FAMILY = 1;
 			};
@@ -4236,6 +4259,7 @@
 				);
 				PRODUCT_BUNDLE_IDENTIFIER = dev.sakuracord.SakuraCordPad.KitTests;
 				SDKROOT = iphoneos;
+				SWIFT_OBJC_INTEROP_MODE = objcxx;
 				SWIFT_VERSION = 6;
 				TARGETED_DEVICE_FAMILY = 1;
 			};
@@ -4252,10 +4276,12 @@
 				INFOPLIST_KEY_CFBundleDisplayName = SakuraCord;
 				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
 				INFOPLIST_KEY_NSAppleMusicUsageDescription = "SakuraCord can show the song playing in Apple Music as your Discord status when you turn on Share Apple Music.";
+				INFOPLIST_KEY_NSCalendarsWriteOnlyAccessUsageDescription = "SakuraCord adds events from your messages to Calendar when you ask.";
 				INFOPLIST_KEY_NSCameraUsageDescription = "SakuraCord uses the camera for video calls.";
 				INFOPLIST_KEY_NSMicrophoneUsageDescription = "SakuraCord uses the microphone for voice channels and calls.";
 				INFOPLIST_KEY_NSPhotoLibraryAddUsageDescription = "SakuraCord can save images you choose to your library.";
 				INFOPLIST_KEY_NSPhotoLibraryUsageDescription = "SakuraCord lets you attach photos to messages.";
+				INFOPLIST_KEY_NSRemindersFullAccessUsageDescription = "SakuraCord adds events from your messages to Reminders when you ask.";
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UIRequiresFullScreen = NO;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations = UIInterfaceOrientationPortrait;
