@@ -68,6 +68,26 @@ open class NSTextView: UITextView, UITextViewDelegate {
     public var isAutomaticTextCompletionEnabled = false
     public var inputContext: NSTextInputContext? { NSTextInputContext.shared }
 
+    /// UIKit places the caret from the line box, but a layout delegate may move the
+    /// baseline within it (the composer centres its text), so follow the glyphs instead.
+    override open func caretRect(for position: UITextPosition) -> CGRect {
+        var rect = super.caretRect(for: position)
+        let storage = layoutManager.textStorage ?? textStorage
+        guard storage.length > 0 else { return rect }
+        let index = min(offset(from: beginningOfDocument, to: position), storage.length - 1)
+        let glyph = layoutManager.glyphIndexForCharacter(at: index)
+        guard glyph < layoutManager.numberOfGlyphs,
+              let font = storage.attribute(.font, at: index, effectiveRange: nil) as? UIFont
+        else { return rect }
+        let line = layoutManager.lineFragmentRect(forGlyphAt: glyph, effectiveRange: nil)
+        let baseline = textContainerInset.top + line.minY + layoutManager.location(forGlyphAt: glyph).y
+        // At a line's end the caret sits after the last glyph, which may be on the previous line.
+        guard abs(rect.midY - (textContainerInset.top + line.midY)) < line.height else { return rect }
+        rect.origin.y = baseline - font.ascender
+        rect.size.height = font.ascender - font.descender
+        return rect
+    }
+
     public var drawsBackground: Bool {
         get { backgroundColor != nil && backgroundColor != .clear }
         set { if !newValue { backgroundColor = .clear } }
