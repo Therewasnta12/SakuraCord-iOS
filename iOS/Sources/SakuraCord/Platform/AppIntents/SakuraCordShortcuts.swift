@@ -4,6 +4,12 @@ import AppIntents
 struct SakuraCordShortcuts: AppShortcutsProvider {
     static var appShortcuts: [AppShortcut] {
         AppShortcut(
+            intent: OpenConversationIntent(),
+            phrases: ["Open \(\.$target) in \(.applicationName)"],
+            shortTitle: "Open Conversation",
+            systemImageName: "bubble.left.and.bubble.right"
+        )
+        AppShortcut(
             intent: FindLatestMessageIntent(),
             phrases: [
                 "What was sent to me in \(\.$conversation) on \(.applicationName)",

@@ -84,7 +84,7 @@ RULES = [
     (re.compile(r"[.]withSymbolicTraits\("), ".nsWithSymbolicTraits("),
     (re.compile(r"progressIndicator[.]style = "), "progressIndicator.nsStyle = "),
     (re.compile(r"[.]buttonStyle\([.]link\)"), ".buttonStyle(NSLinkButtonStyle())"),
-    (re.compile(r"(_ control: )NSControl(, textView:)"), lambda m: f"{m.group(1)}UIControl{m.group(2)}"),
+    (re.compile(r"(_ control: )NSControl(,\s*textView:)"), lambda m: f"{m.group(1)}UIControl{m.group(2)}"),
     (re.compile(r"NSTextContainer\(\s*containerSize:"), "NSTextContainer(size:"),
     (re.compile(r"(?<!Metrics)[.]containerSize\b"), ".size"),
     (re.compile(r"for: [.]windowToolbar"), "for: .navigationBar"),
@@ -473,11 +473,12 @@ FILE_RULES = {
         # macOS sizes its window to this; a sheet has its own width, and the rest was left empty.
         (re.compile(r"maxWidth: InterfaceScale[.]windowLength\(1060, axis: [.]horizontal\)"), "maxWidth: .infinity"),
         (re.compile(r"(\n        case [.]about:\n            AboutSettingsPage\()"),
-         lambda m: "\n        case .liveActivities:\n            LiveActivitiesSettingsView(model: model, state: state)" + m.group(1)),
+         lambda m: "\n        case .liveActivities:\n            LiveActivitiesSettingsView(model: model, state: state)"
+         "\n        case .appIntents:\n            AppIntentsSettingsView(model: model, state: state)" + m.group(1)),
     ],
-    # Live Activities are the phone's own, so its page and its link exist only here.
+    # Live Activities and App Intents are the phone's own, so their pages and links exist only here.
     "SettingsDeepLinkDestination.swift": [
-        (re.compile(r'(\n        case [.]about: "about")'), lambda m: '\n        case .liveActivities: "live-activities"' + m.group(1)),
+        (re.compile(r'(\n        case [.]about: "about")'), lambda m: '\n        case .liveActivities: "live-activities"\n        case .appIntents: "app-intents"' + m.group(1)),
     ],
     # A compact window shows one column at a time; the overflow button can hold everything.
     "WorkspaceToolbarItems.swift": [
@@ -1277,11 +1278,16 @@ FILE_RULES = {
     # It stays in the catalog, which settings import and export look its title up in.
     "SettingsCatalog.swift": [
         (re.compile(r"pages[.]filter [{] [$]0[.]group == group [}]"), "pages.filter { $0.group == group && $0.id != .keyboardShortcuts }"),
-        (re.compile(r"(\n    case about\n)"), lambda m: "\n    case liveActivities" + m.group(1)),
+        (re.compile(r"(\n    case about\n)"), lambda m: "\n    case liveActivities\n    case appIntents" + m.group(1)),
         (re.compile(r"(\n        voiceVideoPage,\n)"), lambda m: m.group(1) + """        page(
             .liveActivities, group: .preferences, title: "Live Activities", image: "platter.filled.bottom.iphone",
             help: "Choose which calls and server events show on the Lock Screen and in the Dynamic Island.",
             keywords: ["Dynamic Island", "Lock Screen", "calls", "events", "scheduled events", "priority"]
+        ),
+        page(
+            .appIntents, group: .preferences, title: "App Intents", image: "app.connected.to.app.below.fill",
+            help: "Choose what Siri, Spotlight and Shortcuts can do with your account: read, send, call, join servers and more.",
+            keywords: ["Siri", "Shortcuts", "Spotlight", "Apple Intelligence", "voice", "automation", "permissions"]
         ),
 """),
     ],
