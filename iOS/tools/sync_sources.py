@@ -441,6 +441,24 @@ FILE_RULES = {
                                     .frame(maxWidth: .infinity, alignment: .leading)
                             }
                             .buttonStyle(.plain)
+                        } else if case .submenu(let children) = entry.content {
+                            Menu {
+                                ForEach(children) { child in
+                                    if case .action(let run) = child.content {
+                                        Button {
+                                            PadLayout.forModel(model).moreMenuIsOpen = false
+                                            run()
+                                        } label: {
+                                            if child.isChecked { Label(child.title, systemImage: "checkmark") } else { Text(child.title) }
+                                        }
+                                    }
+                                }
+                            } label: {
+                                Label { Text(entry.title) } icon: { entry.systemImage.map(SakuraCordSystemSymbol.swiftUIImage(named:)).frame(width: 24) }
+                                    .padding(.horizontal, 16).padding(.vertical, 11)
+                                    .frame(maxWidth: .infinity, alignment: .leading)
+                            }
+                            .buttonStyle(.plain)
                         }
                     }
                 }

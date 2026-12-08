@@ -3,7 +3,7 @@ import Foundation
 nonisolated extension SettingsCatalog {
     static let interfacePage = page(
         .interface, group: .preferences, title: "Appearance", image: "circle.lefthalf.filled",
-        help: "Choose interface size, message appearance, input bar icons, and timestamps.",
+        help: "Choose interface size, message appearance, input bar icons, timestamps, and chat wallpapers.",
         keywords: ["messages", "bubbles", "density", "composer", "input bar", "clock", "timestamp", "zoom", "size"]
     )
 
@@ -91,6 +91,21 @@ nonisolated extension SettingsCatalog {
             .composerIcons, page: .interface, section: .interfaceInputBar,
             label: "Input bar icons", help: "Drag icons to reorder them.",
             keywords: ["composer", "GIF", "sticker", "emoji", "reorder"], scope: .appWideLocal
+        ),
+        control(
+            .chatWallpaperEnabled, page: .interface, section: .interfaceChatWallpaper,
+            label: "Chat wallpapers", help: "Show a wallpaper behind conversations.",
+            keywords: ["wallpaper", "background", "chat background", "photo"], scope: .appWideLocal
+        ),
+        control(
+            .chatWallpaper, page: .interface, section: .interfaceChatWallpaper,
+            label: "Default wallpaper", help: "Choose the wallpaper chats use unless they have their own.",
+            keywords: ["wallpaper", "background", "gradient", "photo", "image"], scope: .appWideLocal
+        ),
+        control(
+            .chatWallpaperOverrides, page: .interface, section: .interfaceChatWallpaper,
+            label: "Chat-specific wallpapers", help: "Return every chat to the default wallpaper.",
+            keywords: ["wallpaper", "per chat", "per channel", "reset"], scope: .appWideLocal
         ),
     ]
 }

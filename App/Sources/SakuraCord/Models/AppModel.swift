@@ -247,6 +247,9 @@ final class AppModel {
     var appearanceSettings: AppearanceSettingsSnapshot
     var interfaceSettings: InterfaceSettingsSnapshot
     var generalInputSettings: GeneralInputSettingsSnapshot
+    var chatWallpaperSettings: ChatWallpaperSettingsSnapshot
+    /// Set by wallpaper menus; the open chat presents Photos for itself.
+    var isChoosingChatWallpaperPhoto = false
     var featuresSettings: FeaturesSettingsSnapshot
     var attachmentSettings: AttachmentSettingsSnapshot
     var accessibilitySettings: AccessibilitySettingsSnapshot
@@ -1122,6 +1125,7 @@ final class AppModel {
         appearanceSettings = AppearanceSettingsStore.shared.load()
         interfaceSettings = InterfaceSettingsStore.shared.load()
         generalInputSettings = GeneralInputSettingsStore.shared.load()
+        chatWallpaperSettings = ChatWallpaperSettingsStore.shared.load()
         featuresSettings = FeaturesSettingsStore.shared.load()
         self.translation = translation ?? TranslationState()
         let resolvedAttachmentStore = attachmentSettingsStore ?? .shared

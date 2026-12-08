@@ -748,6 +748,9 @@ private struct ChatRootView: View {
                 if offersThreads {
                     ThreadsToolbarButton(model: model, presentsPanel: presentsPanels)
                 }
+                if model.chatWallpaperSettings.isEnabled, let channelID = model.selectedChannel?.id {
+                    ChatWallpaperToolbarMenu(model: model, channelID: channelID)
+                }
                 MemberInspectorToolbarButton(model: model)
             }
             HStack(spacing: ChatChromeMetrics.toolbarItemEdgeInset) {
@@ -988,6 +991,15 @@ private struct ChatRootView: View {
             if showsThreadsToolbarItem {
                 ToolbarSpacer(.fixed)
                 threadsToolbarItem
+            }
+
+            if model.chatWallpaperSettings.isEnabled, toolbarPinsChannelID != nil,
+               let channelID = model.selectedChannel?.id
+            {
+                ToolbarSpacer(.fixed)
+                ToolbarItem(id: "chat-wallpaper") {
+                    ChatWallpaperToolbarMenu(model: model, channelID: channelID)
+                }
             }
 
             if let conversation = model.workspacePresentation.paneSideConversation {

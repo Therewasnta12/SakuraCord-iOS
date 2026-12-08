@@ -85,6 +85,15 @@ struct SakuraCordCommands: Commands {
             ShortcutCommandButton(action: .increaseInterfaceSize)
             ShortcutCommandButton(action: .decreaseInterfaceSize)
             ShortcutCommandButton(action: .resetInterfaceSize)
+
+            if model.chatWallpaperSettings.isEnabled, let channelID = model.selectedChannel?.id {
+                Divider()
+                Menu("Chat Wallpaper") {
+                    ChatWallpaperPicker(model: model, channelID: channelID)
+                    Divider()
+                    Button("Choose Photo…") { model.isChoosingChatWallpaperPhoto = true }
+                }
+            }
         }
 
         CommandMenu("Navigate") {
