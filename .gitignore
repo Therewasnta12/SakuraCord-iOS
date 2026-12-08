@@ -26,3 +26,6 @@ Package.resolved
 !iOS/SakuraCordPhone.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved
 __pycache__/
 *.pyc
+
+Dependencies/*
+!Dependencies/.gitkeep

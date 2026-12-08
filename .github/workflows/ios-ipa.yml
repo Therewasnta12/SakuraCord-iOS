@@ -41,6 +41,14 @@ jobs:
         if: hashFiles('Packages/DiscordProtocol/rust/build.sh') != ''
         run: Packages/DiscordProtocol/rust/build.sh
 
+      # Swift packages are fetched once into Dependencies/ and restored from cache until Package.resolved changes.
+      - name: Restore Dependencies cache
+        uses: actions/cache@v4
+        with:
+          path: Dependencies/SourcePackages
+          key: spm-${{ runner.os }}-${{ hashFiles('iOS/**/Package.resolved', 'iOS/project.yml') }}
+          restore-keys: spm-${{ runner.os }}-
+
       - name: Generate project
         working-directory: iOS
         run: |
@@ -53,7 +61,7 @@ jobs:
           set -o pipefail
           xcodebuild build -project SakuraCordPhone.xcodeproj -scheme SakuraCordPhone \
             -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' \
-            -derivedDataPath "$RUNNER_TEMP/dd" \
+            -derivedDataPath "$RUNNER_TEMP/dd" -clonedSourcePackagesDirPath "$GITHUB_WORKSPACE/Dependencies/SourcePackages" \
             CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY=""
 
       - name: Package IPA
