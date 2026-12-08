@@ -767,7 +767,8 @@ FILE_RULES = {
                     .accessibilityLabel("Inbox")
                 }
             } trailing: {
-                if selectedGuild == nil {
+                // Discord's app searches from any server too, not only Messages.
+                Group {
                     Button { model.presentQuickSwitcher() } label: {
                         Image(systemName: "magnifyingglass")
                             .font(.title3)
