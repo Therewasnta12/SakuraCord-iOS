@@ -40,9 +40,11 @@ struct PadAccentColorRow: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             Text("Accent Colour")
-            HStack(spacing: 10) {
+            HStack(spacing: 4) {
                 ForEach(PadAccentChoice.allCases, id: \.self) { choice in
-                    Button { store.choice = choice } label: { swatch(choice) }
+                    Button { store.choice = choice } label: {
+                        swatch(choice).frame(width: 30, height: 44).contentShape(.rect)
+                    }
                         .buttonStyle(.plain)
                         .accessibilityLabel(choice.title)
                         .accessibilityAddTraits(store.choice == choice ? .isSelected : [])
