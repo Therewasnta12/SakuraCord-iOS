@@ -1425,6 +1425,9 @@ FILE_RULES = {
          lambda m: m.group(1) + "            .padding(.bottom, PadSafeArea.bottom * 0.3)\n" + m.group(2)),
     ],
     "ChatDetailView.swift": [
+        # Secondary grey all but vanishes over a phone's bright wallpaper gradient, with no panel behind it.
+        (re.compile(r"(Text\(typingState[.]presentation\(in: channelID\) [?][?] \" \"\)\n +[.]font\([.]interface\([.]caption\)\)\n +)[.]foregroundStyle\([.]secondary\)"),
+         lambda m: m.group(1) + ".fontWeight(UIDevice.current.userInterfaceIdiom == .phone ? .medium : nil)\n            .foregroundStyle(UIDevice.current.userInterfaceIdiom == .phone ? AnyShapeStyle(.primary.opacity(0.75)) : AnyShapeStyle(.secondary))"),
         # A phone's bar is too narrow for the notice and two buttons, so the buttons wrapped.
         (re.compile(r"(MessageRequestActions\(model: model, channel: channel\)\n *[.]controlSize\([.]small\))"), lambda m: m.group(1) + "\n                        .lineLimit(1)\n                        .fixedSize()"),
         # Short conversations sit on the footer, so their last line needs room above the bar.
