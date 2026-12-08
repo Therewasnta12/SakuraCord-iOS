@@ -1,43 +1,69 @@
 import SwiftUI
 
-/// The app's accent is the theme's first colour, so this edits that colour directly: angle is hue, distance from the centre is saturation.
-struct PadAccentColorRow: View {
-    private let themeStore = SakuraCordThemeStore.shared
-    private let diameter: CGFloat = 220
+/// The accent choices macOS offers in System Settings; multicolour follows the theme.
+enum PadAccentChoice: String, CaseIterable {
+    case multicolor, blue, purple, pink, red, orange, yellow, green, graphite
 
-    private var color: SakuraCordThemeColor {
-        themeStore.activeTheme.activeColors.first ?? SakuraCordGradientTheme.defaultTheme.colors[0]
+    var uiColor: UIColor? {
+        switch self {
+        case .multicolor: nil
+        case .blue: .systemBlue
+        case .purple: .systemPurple
+        case .pink: .systemPink
+        case .red: .systemRed
+        case .orange: .systemOrange
+        case .yellow: .systemYellow
+        case .green: .systemGreen
+        case .graphite: .systemGray
+        }
     }
 
-    var body: some View {
-        let color = color
-        let radius = diameter / 2
-        let angle = Angle.degrees(color.hue * 360 - 90).radians
-        VStack(spacing: 12) {
-            Text("Accent Colour")
-                .frame(maxWidth: .infinity, alignment: .leading)
-            ZStack {
-                Circle().fill(AngularGradient(colors: (0...6).map { Color(hue: Double($0) / 6, saturation: 1, brightness: 0.9) },
-                                              center: .center, startAngle: .degrees(-90), endAngle: .degrees(270)))
-                Circle().fill(RadialGradient(colors: [.white, .white.opacity(0)], center: .center, startRadius: 0, endRadius: radius))
-                Circle()
-                    .fill(Color(hue: color.hue, saturation: color.saturation, brightness: 0.9))
-                    .overlay { Circle().strokeBorder(.white, lineWidth: 3) }
-                    .shadow(radius: 2)
-                    .frame(width: 28, height: 28)
-                    .offset(x: cos(angle) * color.saturation * radius, y: sin(angle) * color.saturation * radius)
-            }
-            .frame(width: diameter, height: diameter)
-            .contentShape(Circle())
-            .gesture(DragGesture(minimumDistance: 0).onChanged { drag in
-                let x = drag.location.x - radius, y = drag.location.y - radius
-                let hue = (atan2(y, x) + .pi / 2) / (2 * .pi)
-                var theme = themeStore.activeTheme
-                theme.setColor(SakuraCordThemeColor(hue: hue < 0 ? hue + 1 : hue, saturation: min(1, hypot(x, y) / radius)), at: 0)
-                themeStore.apply(theme)
-            })
-            .accessibilityLabel("Accent colour wheel")
+    var title: String { self == .multicolor ? "Multicolour" : rawValue.capitalized }
+}
+
+/// The accent tints controls only, so it is kept apart from the theme's gradient.
+@MainActor @Observable final class PadAccentStore {
+    static let shared = PadAccentStore()
+    private static let key = "PadAccentChoice"
+
+    var choice = UserDefaults.standard.string(forKey: key).flatMap(PadAccentChoice.init) ?? .multicolor {
+        didSet {
+            UserDefaults.standard.set(choice.rawValue, forKey: Self.key)
+            AppAccentColorController.shared.apply()
         }
-        .frame(maxWidth: .infinity)
+    }
+}
+
+struct PadAccentColorRow: View {
+    @Bindable private var store = PadAccentStore.shared
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text("Accent Colour")
+            HStack(spacing: 4) {
+                ForEach(PadAccentChoice.allCases, id: \.self) { choice in
+                    Button { store.choice = choice } label: {
+                        swatch(choice).frame(width: 30, height: 44).contentShape(.rect)
+                    }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel(choice.title)
+                        .accessibilityAddTraits(store.choice == choice ? .isSelected : [])
+                }
+            }
+            Text(store.choice.title)
+                .font(.caption)
+                .foregroundStyle(.secondary)
+        }
+    }
+
+    private func swatch(_ choice: PadAccentChoice) -> some View {
+        Circle()
+            .fill(choice.uiColor.map { AnyShapeStyle(Color($0)) }
+                  ?? AnyShapeStyle(AngularGradient(colors: [.red, .orange, .yellow, .green, .blue, .purple, .pink, .red], center: .center)))
+            .frame(width: 24, height: 24)
+            .overlay {
+                if store.choice == choice { Circle().fill(.white).frame(width: 8, height: 8) }
+            }
+            .overlay { Circle().strokeBorder(.black.opacity(0.15)) }
     }
 }

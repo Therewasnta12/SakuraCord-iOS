@@ -237,17 +237,40 @@ struct PadDrawerDetailChrome: ViewModifier {
         }
     }
 
+    private var closePane: (() -> Void)? {
+        switch model.workspacePresentation.supplementaryPane {
+        case .memberInspector: model.toggleMemberInspector
+        case .messageSearch: model.dismissMessageSearch
+        case .sideConversation, nil: nil
+        }
+    }
+
     private struct Destination: Equatable {
         let channelID: ChannelID?
         let requests: Bool
     }
 
+    /// The media viewer covers the conversation below the bar, whose title and buttons would sit over its own.
+    private var barVisibility: Visibility {
+        PadLayout.forModel(model).drawerIsOpen || model.mediaViewerPresentation != nil ? .hidden : .automatic
+    }
+
     @ViewBuilder private func chrome(_ content: Content) -> some View {
-        if PadNavigationStyle.effective(style) == .drawer {
+        // The member list and search results cover a phone's conversation, so they take the leading item to close.
+        if UIDevice.current.userInterfaceIdiom == .phone, let close = closePane {
+            content
+                .navigationBarBackButtonHidden()
+                .toolbarVisibility(barVisibility, for: .navigationBar)
+                .toolbar {
+                    ToolbarItem(placement: .topBarLeading) {
+                        Button("Back", systemImage: "chevron.left", action: close)
+                    }
+                }
+        } else if PadNavigationStyle.effective(style) == .drawer {
             // Some bar items float in a layer of their own that the sliding conversation leaves behind.
             content
                 .navigationBarBackButtonHidden()
-                .toolbarVisibility(PadLayout.forModel(model).drawerIsOpen ? .hidden : .automatic, for: .navigationBar)
+                .toolbarVisibility(barVisibility, for: .navigationBar)
                 .toolbar {
                     ToolbarItem(placement: .topBarLeading) {
                         Button("Servers and Channels", systemImage: "line.3.horizontal") {
@@ -259,6 +282,7 @@ struct PadDrawerDetailChrome: ViewModifier {
                 }
         } else {
             content
+                .toolbarVisibility(UIDevice.current.userInterfaceIdiom == .phone ? barVisibility : .automatic, for: .navigationBar)
         }
     }
 }

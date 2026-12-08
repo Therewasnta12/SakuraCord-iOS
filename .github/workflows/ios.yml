@@ -1,44 +1,127 @@
-name: iOS · Build and Test
+name: iOS
 
+# Stages: dependencies (clean + pull packages into the Dependencies/ cache), then build + run tests on
+# the simulator and the device IPA in parallel. Open PRs get a Debug IPA in build/debug; merged PRs and
+# v* tags get a Release IPA in build/release, committed to the base branch (and attached to tag releases).
+# Plain commits (via ios-commit.yml) and manual runs get a Debug IPA; named releases (ios-release.yml) a Release IPA.
 on:
-  push:
-    branches: [SakuraCord-V1, Rust, Sakuracord-beta2, Sakuracord-Beta3]
   pull_request:
+    types: [opened, synchronize, reopened, closed]
     branches: [SakuraCord-V1, Rust, Sakuracord-beta2, Sakuracord-Beta3]
+  push:
+    tags: ['v*']
   workflow_dispatch:
+  workflow_call:
+    inputs:
+      release:
+        description: Build a Release IPA into build/release (used by ios-release.yml).
+        type: boolean
+        default: false
 
 permissions:
-  contents: read
+  contents: write
 
+# Only superseded pushes to an open PR are cancelled. Each merge gets its own group, so merging two PRs
+# back to back no longer cancels the first build ("The operation was canceled").
 concurrency:
-  group: ios-${{ github.ref }}
-  cancel-in-progress: true
+  group: ios-${{ github.event.pull_request.number || github.ref }}-${{ github.event.action == 'closed' && 'release' || 'ci' }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' && github.event.action != 'closed' }}
+
+env:
+  PACKAGES: ${{ github.workspace }}/Dependencies/SourcePackages
 
 jobs:
+  dependencies:
+    if: github.event.action != 'closed' || github.event.pull_request.merged
+    runs-on: xcode-27
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.merged && github.event.pull_request.merge_commit_sha || '' }}
+      - uses: ./.github/actions/ios-setup
+        with:
+          resolve: 'true'
+
   build-test:
+    needs: dependencies
+    if: github.event.action != 'closed'
     runs-on: xcode-27
     timeout-minutes: 60
     steps:
-      - uses: actions/checkout@v7
-      - name: Install tools
-        run: brew list xcodegen >/dev/null 2>&1 || brew install xcodegen
-      # Only the Rust branch carries the gateway receiver crate.
-      - name: Build GatewayReceiver.xcframework
-        if: hashFiles('Packages/DiscordProtocol/rust/build.sh') != ''
-        run: Packages/DiscordProtocol/rust/build.sh
-      - name: Generate project
-        working-directory: iOS
-        run: |
-          python3 tools/sync_sources.py
-          xcodegen generate
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/ios-setup
       - name: Build
         working-directory: iOS
         run: |
           xcodebuild build-for-testing -project SakuraCordPhone.xcodeproj -scheme SakuraCordPhone \
             -destination 'generic/platform=iOS Simulator' -derivedDataPath "$RUNNER_TEMP/dd" \
+            -clonedSourcePackagesDirPath "$PACKAGES" \
             CODE_SIGNING_ALLOWED=NO ARCHS=arm64 ONLY_ACTIVE_ARCH=YES
-      - name: Test
+      - name: Run tests
         working-directory: iOS
         run: |
           xcodebuild test-without-building -project SakuraCordPhone.xcodeproj -scheme SakuraCordPhone \
-            -destination 'platform=iOS Simulator,name=iPhone 17' -derivedDataPath "$RUNNER_TEMP/dd" ARCHS=arm64
+            -destination 'platform=iOS Simulator,name=iPhone 17' -derivedDataPath "$RUNNER_TEMP/dd" \
+            -clonedSourcePackagesDirPath "$PACKAGES" ARCHS=arm64
+
+  ipa:
+    needs: dependencies
+    runs-on: xcode-27
+    timeout-minutes: 90
+    env:
+      CONFIG: ${{ (inputs.release || github.event.pull_request.merged || startsWith(github.ref, 'refs/tags/')) && 'Release' || 'Debug' }}
+      OUT: ${{ (inputs.release || github.event.pull_request.merged || startsWith(github.ref, 'refs/tags/')) && 'build/release' || 'build/debug' }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.merged && github.event.pull_request.merge_commit_sha || '' }}
+      - uses: ./.github/actions/ios-setup
+      - name: Build IPA
+        working-directory: iOS
+        run: |
+          set -o pipefail
+          xcodebuild build -project SakuraCordPhone.xcodeproj -scheme SakuraCordPhone \
+            -configuration "$CONFIG" -sdk iphoneos -destination 'generic/platform=iOS' \
+            -derivedDataPath "$RUNNER_TEMP/dd" -clonedSourcePackagesDirPath "$PACKAGES" ARCHS=arm64 \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY=""
+      - name: Package IPA
+        run: |
+          APP="$RUNNER_TEMP/dd/Build/Products/$CONFIG-iphoneos/SakuraCordPhone.app"
+          lipo -archs "$APP/SakuraCordPhone" | grep -q arm64 || { echo "::error::No arm64 device binary"; exit 1; }
+          for ext in SakuraCordLiveActivities SakuraCordBroadcast; do
+            test -d "$APP/PlugIns/$ext.appex" || { echo "::error::$ext.appex missing"; exit 1; }
+          done
+          mkdir -p "$RUNNER_TEMP/ipa/Payload" "$OUT"
+          cp -R "$APP" "$RUNNER_TEMP/ipa/Payload/"
+          (cd "$RUNNER_TEMP/ipa" && zip -qry "$GITHUB_WORKSPACE/$OUT/SakuraCord-unsigned.ipa" Payload)
+          ls -lh "$OUT/SakuraCord-unsigned.ipa"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: SakuraCord-${{ env.CONFIG }}-ipa-${{ github.event.pull_request.number || github.run_number }}
+          path: ${{ env.OUT }}/SakuraCord-unsigned.ipa
+          if-no-files-found: error
+          retention-days: 30
+
+      # shortcut: GitHub rejects files over 100 MB; switch to Git LFS or release assets if the IPA grows past that.
+      - name: Commit Release IPA to build/release
+        if: github.event.pull_request.merged
+        env:
+          BASE: ${{ github.event.pull_request.base.ref }}
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git fetch origin "$BASE"
+          git checkout -B "$BASE" "origin/$BASE"
+          git add -f build/release/SakuraCord-unsigned.ipa
+          git diff --cached --quiet || git commit -m "Update build/release IPA from #$PR [skip ci]"
+          git push origin "HEAD:$BASE"
+
+      - name: Attach to release
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1 || gh release create "$GITHUB_REF_NAME" --verify-tag --prerelease --title "$GITHUB_REF_NAME" --notes ""
+          gh release upload "$GITHUB_REF_NAME" build/release/SakuraCord-unsigned.ipa --clobber

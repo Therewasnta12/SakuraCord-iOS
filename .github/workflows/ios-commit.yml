@@ -1,0 +1,36 @@
+name: iOS · Commit
+
+# Verifies a plain commit without opening a PR: runs the full iOS pipeline (dependencies, build + tests,
+# Debug IPA in build/debug) for pushes to a branch. Skipped for PR merge commits (the merged PR builds the
+# Release IPA) and for branches with an open PR, whose own PR run already builds the same commit.
+on:
+  push:
+    branches: ['**']
+
+permissions:
+  contents: write
+  pull-requests: read
+
+concurrency:
+  group: ios-commit-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  open-pr:
+    if: ${{ !startsWith(github.event.head_commit.message, 'Merge pull request') }}
+    runs-on: ubuntu-latest
+    outputs:
+      has-pr: ${{ steps.check.outputs.has-pr }}
+    steps:
+      - id: check
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BRANCH: ${{ github.ref_name }}
+        run: |
+          count=$(gh pr list -R "$GITHUB_REPOSITORY" --head "$BRANCH" --state open --json number --jq length)
+          echo "has-pr=$([ "$count" -gt 0 ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
+
+  ios:
+    needs: open-pr
+    if: needs.open-pr.outputs.has-pr == 'false'
+    uses: ./.github/workflows/ios.yml

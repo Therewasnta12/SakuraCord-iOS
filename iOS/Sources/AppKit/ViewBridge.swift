@@ -655,11 +655,7 @@ extension UIWindow {
 
     @objc func ak_swizzled_sendEvent(_ event: UIEvent) {
         if event.type == .touches, let touch = event.allTouches?.first {
-            // A consumed press keeps its whole touch: views that never saw it begin would otherwise see it end.
-            if touch === Self.ak_consumedTouch {
-                if touch.phase == .ended || touch.phase == .cancelled { Self.ak_consumedTouch = nil }
-                return
-            }
+            let isConsumed = touch === Self.ak_consumedTouch
             let location = touch.location(in: nil)
             NSEvent.lastLocation = location
             NSEvent.currentModifiers = NSEvent.ModifierFlags(event.modifierFlags)
@@ -679,10 +675,16 @@ extension UIWindow {
                     clickCount: touch.tapCount,
                     buttonNumber: isSecondary ? 1 : 0
                 )
-                if NSEvent.dispatch(mouse) == nil {
+                // As on macOS, the monitor that took the press also sees it move and end: a list selects its row on release.
+                if NSEvent.dispatch(mouse) == nil, !isConsumed {
                     if touch.phase == .began { Self.ak_consumedTouch = touch }
                     return
                 }
+            }
+            // A consumed press keeps its whole touch: views that never saw it begin would otherwise see it end.
+            if isConsumed {
+                if touch.phase == .ended || touch.phase == .cancelled { Self.ak_consumedTouch = nil }
+                return
             }
         }
         ak_swizzled_sendEvent(event)

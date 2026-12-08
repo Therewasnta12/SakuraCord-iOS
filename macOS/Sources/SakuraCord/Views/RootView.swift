@@ -1818,7 +1818,12 @@ private struct ConversationToolbarTitle: View {
             arrowEdge: .bottom
         ) {
             if let topic = presentation.topic {
-                ChannelTopicPopover(topic: topic, model: model)
+                ChannelTopicPopover(
+                    title: presentation.title,
+                    systemImage: presentation.systemImage,
+                    topic: topic,
+                    model: model
+                )
             }
         }
         .onChange(of: presentation.title) { isTopicPresented = false }
@@ -1826,23 +1831,44 @@ private struct ConversationToolbarTitle: View {
 }
 
 private struct ChannelTopicPopover: View {
+    let title: String
+    let systemImage: String
     let topic: String
     var model: AppModel?
 
     var body: some View {
-        CustomEmojiRichText(
-            model: model,
-            content: topic,
-            emojiSize: InterfaceScale.metric(18),
-            baseFontSize: InterfaceScale.fontSize(14),
-            isSelectable: true,
-            foregroundColor: .labelColor,
-            mentionPresentation: { mention in
-                model.map { MessageMentionResolver(model: $0, message: nil).presentation(mention) }
-                    ?? MentionPresentation.fallback(for: mention)
+        VStack(alignment: .leading, spacing: InterfaceScale.metric(10)) {
+            HStack(spacing: InterfaceScale.metric(8)) {
+                SakuraCordSystemSymbol.swiftUIImage(named: systemImage)
+                    .foregroundStyle(.secondary)
+                Text(title)
+                    .font(.system(size: InterfaceScale.fontSize(15), weight: .semibold))
+                    .lineLimit(1)
             }
-        )
-        .frame(maxWidth: .infinity, alignment: .leading)
+            .accessibilityElement(children: .combine)
+            Text("Channel Topic")
+                .font(.system(size: InterfaceScale.fontSize(11), weight: .semibold))
+                .foregroundStyle(.secondary)
+                .textCase(.uppercase)
+            // Discord topics run to 1,024 characters, so long ones scroll instead of growing the popover.
+            ScrollView {
+                CustomEmojiRichText(
+                    model: model,
+                    content: topic,
+                    emojiSize: InterfaceScale.metric(18),
+                    baseFontSize: InterfaceScale.fontSize(14),
+                    isSelectable: true,
+                    foregroundColor: .labelColor,
+                    mentionPresentation: { mention in
+                        model.map { MessageMentionResolver(model: $0, message: nil).presentation(mention) }
+                            ?? MentionPresentation.fallback(for: mention)
+                    }
+                )
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            .scrollBounceBehavior(.basedOnSize)
+            .frame(maxHeight: InterfaceScale.metric(280))
+        }
         .padding(InterfaceScale.metric(16))
         .frame(width: InterfaceScale.metric(320), alignment: .leading)
         .interfaceScaleRoot()
