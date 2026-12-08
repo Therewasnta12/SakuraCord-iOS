@@ -6,7 +6,8 @@ struct ConversationEntity: AppEntity {
     static let typeDisplayRepresentation: TypeDisplayRepresentation = "Conversation"
     static let defaultQuery = ConversationQuery()
 
-    /// A channel ID, or `user:` and a friend's user ID until their DM is opened.
+    /// A channel ID, or `user:` and the other person's user ID for a one-to-one DM, so a saved
+    /// shortcut to a friend keeps working once their DM is opened.
     let id: String
     let name: String
     /// The server's name, "Direct Messages" or "Friends".
@@ -71,7 +72,7 @@ extension AppModel {
             .sorted { $0.lastActivityDate > $1.lastActivityDate }
             .map { channel in
                 ConversationEntity(
-                    id: channel.id.description,
+                    id: Self.intentID(for: channel),
                     name: channel.name,
                     place: channel.guildID.flatMap { guildNames[$0] } ?? String(localized: "Direct Messages"),
                     aliases: channel.recipients.flatMap { [$0.username] + [friendNickname(for: $0.id)].compactMap(\.self) }
@@ -92,13 +93,24 @@ extension AppModel {
         return conversations + friends
     }
 
-    /// Opens the DM first when the conversation is a friend without one.
-    func intentChannel(_ conversation: ConversationEntity) async throws -> Channel {
+    private static func intentID(for channel: Channel) -> String {
+        guard channel.kind == .directMessage, channel.recipients.count == 1, let user = channel.recipients.first else {
+            return channel.id.description
+        }
+        return friendPrefix + user.id.description
+    }
+
+    /// Opens the DM with a friend who has none only when `opensDirectMessage`; reading needs no new DM.
+    func intentChannel(_ conversation: ConversationEntity, opensDirectMessage: Bool = true) async throws -> Channel {
         guard let snapshot else { throw SakuraCordIntentError.signedOut }
         if let channel = snapshot.channels.first(where: { $0.id.description == conversation.id }) { return channel }
         guard conversation.id.hasPrefix(Self.friendPrefix),
               let userID = UserID(String(conversation.id.dropFirst(Self.friendPrefix.count)))
         else { throw SakuraCordIntentError.conversationUnavailable }
+        if let channel = snapshot.channels.first(where: { $0.kind == .directMessage && $0.recipients.map(\.id) == [userID] }) {
+            return channel
+        }
+        guard opensDirectMessage else { throw SakuraCordIntentError("You have no messages with \(conversation.name) yet.") }
         let channel = try await accountSession().provider.ensurePrivateChannel(for: userID)
         if self.snapshot?.channels.contains(where: { $0.id == channel.id }) == false {
             self.snapshot?.channels.append(channel)

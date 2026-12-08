@@ -45,12 +45,17 @@ struct JoinCallIntent: AppIntent {
     @MainActor func perform() async throws -> some IntentResult {
         let channel = try await model.intentChannel(conversation)
         guard model.canJoinVoice(channel) else { throw SakuraCordIntentError("You can’t call in \(conversation.name).") }
+        // The model reports a failed or declined join through state, not a thrown error.
+        model.voiceErrorMessage = nil
         if channel.kind == .voice {
             await model.joinVoice(channel)
         } else if model.joinablePrivateCall(in: channel.id) != nil {
             await model.joinPrivateCall(in: channel)
         } else {
             await model.startPrivateCall(in: channel)
+        }
+        guard model.activeVoiceChannel?.id == channel.id, model.voiceErrorMessage == nil else {
+            throw SakuraCordIntentError("\(model.voiceErrorMessage ?? String(localized: "Couldn’t join the call in \(conversation.name)."))")
         }
         return .result()
     }
@@ -118,7 +123,7 @@ struct FindLatestMessageIntent: AppIntent {
     }
 
     @MainActor func perform() async throws -> some IntentResult & ReturnsValue<String> & ProvidesDialog {
-        let channel = try await model.intentChannel(conversation)
+        let channel = try await model.intentChannel(conversation, opensDirectMessage: false)
         let page = try await model.accountSession().provider.messages(in: channel.id, before: nil, limit: 50)
         let currentUserID = model.currentUser?.id
         guard let message = page.messages
@@ -127,14 +132,17 @@ struct FindLatestMessageIntent: AppIntent {
         else {
             throw SakuraCordIntentError("No matching message in \(conversation.name).")
         }
-        let files = message.attachments.map { "\($0.filename): \($0.url.absoluteString)" }
-        let summary = ([message.content] + files).filter { !$0.isEmpty }.joined(separator: "\n")
-        return .result(value: summary, dialog: "\(message.author.displayName) sent: \(summary)")
+        let links = message.attachments.map { "\($0.filename): \($0.url.absoluteString)" }
+        let summary = ([message.content] + links).filter { !$0.isEmpty }.joined(separator: "\n")
+        // Siri reads the dialog aloud, so it names files instead of reading their long CDN links.
+        let spoken = ([message.content] + message.attachments.map(\.filename)).filter { !$0.isEmpty }.joined(separator: ", ")
+        return .result(value: summary, dialog: "\(message.author.displayName) sent: \(spoken)")
     }
 
     /// Without a sender, "what was sent to me" means anyone but the user.
     private func matches(_ message: Message, currentUserID: UserID?) -> Bool {
-        if onlyWithFiles, message.attachments.isEmpty { return false }
+        // Calls, pins and joins arrive as messages with nothing to read out.
+        if message.attachments.isEmpty, onlyWithFiles || message.content.isEmpty { return false }
         guard let sender = sender?.trimmingCharacters(in: .whitespaces).trimmingPrefix("@"), !sender.isEmpty else {
             return message.author.id != currentUserID
         }
@@ -165,14 +173,14 @@ struct AddMessageEventIntent: AppIntent {
     }
 
     @MainActor func perform() async throws -> some IntentResult & ProvidesDialog {
-        let channel = try await model.intentChannel(conversation)
+        let channel = try await model.intentChannel(conversation, opensDirectMessage: false)
         let page = try await model.accountSession().provider.messages(in: channel.id, before: nil, limit: 50)
         let detector = try NSDataDetector(types: NSTextCheckingResult.CheckingType.date.rawValue)
-        guard let (message, match) = page.messages.sorted(by: { $0.timestamp > $1.timestamp }).lazy.compactMap({ message in
+        guard let (message, match, start) = page.messages.sorted(by: { $0.timestamp > $1.timestamp }).lazy.compactMap({ message in
             detector.firstMatch(in: message.content, range: NSRange(message.content.startIndex..., in: message.content))
-                .map { (message, $0) }
-        }).first, let start = match.date else {
-            throw SakuraCordIntentError("No message in \(conversation.name) mentions a date.")
+                .flatMap { match in Self.date(of: match, in: message).map { (message, match, $0) } }
+        }).first(where: { $0.2 > .now }) else {
+            throw SakuraCordIntentError("No message in \(conversation.name) mentions an upcoming date.")
         }
         let title = message.content.split(whereSeparator: \.isNewline).first.map(String.init) ?? message.content
         let store = EKEventStore()
@@ -194,6 +202,16 @@ struct AddMessageEventIntent: AppIntent {
             try store.save(reminder, commit: true)
         }
         return .result(dialog: "Added “\(title)” on \(start.formatted(date: .abbreviated, time: .shortened)).")
+    }
+
+    /// NSDataDetector reads "tomorrow" from today; in an older message it means the day after it was sent.
+    /// shortcut: weekday names ("Friday") are still read from today; resolve them against the message if that misleads.
+    static func date(of match: NSTextCheckingResult, in message: Message) -> Date? {
+        guard let date = match.date, let range = Range(match.range, in: message.content) else { return nil }
+        guard message.content[range].contains(/(?i)\b(today|tonight|tomorrow|yesterday)\b/) else { return date }
+        let calendar = Calendar.current
+        let days = calendar.dateComponents([.day], from: calendar.startOfDay(for: .now), to: calendar.startOfDay(for: message.timestamp)).day ?? 0
+        return calendar.date(byAdding: .day, value: days, to: date)
     }
 }
 
