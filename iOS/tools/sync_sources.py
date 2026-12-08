@@ -1502,6 +1502,12 @@ FILE_RULES = {
         (re.compile(r"[.]simultaneousGesture\(\s*PadRailReorderGesture"), ".gesture(\n                PadRailReorderGesture"),
         (re.compile(r"_ value: DragGesture[.]Value"), "_ value: PadRailDragValue"),
     ],
+    # A concentric shape takes its corners from the phone's screen, so the folder rounds far more than
+    # the icons masked inside it, whose corners then poke out; fixed radii keep 17 around 13 inset by 4.
+    "ServerFolderRailView.swift": [
+        (re.compile(r"ConcentricRectangle\(cornerRadius: (InterfaceScale[.]metric\([^)]*\)(?: [*] \w+)?)"),
+         lambda m: f"RoundedRectangle(cornerSize: CGSize(width: {m.group(1)}, height: {m.group(1)})"),
+    ],
     "ServerRailView.swift": [
         # The rail's home tile is a control, so it is interactive Liquid Glass, tinted when selected.
         (re.compile(r"[.]background\(\n\s+home[.]isSelected\n\s+[?] SakuraCordAccentColor[.]color\n\s+: Color[.]secondary[.]opacity\(0[.]16\),\n\s+in: (ConcentricRectangle\(cornerRadius: InterfaceScale[.]metric\(13\), style: [.]continuous\))\n\s+[)]"),
