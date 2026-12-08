@@ -41,6 +41,7 @@ targetTemplates:
     settings:
       base:
         SWIFT_VERSION: 6
+        TARGETED_DEVICE_FAMILY: "1"
         SWIFT_STRICT_CONCURRENCY: complete
         SWIFT_DEFAULT_ACTOR_ISOLATION: MainActor
         SWIFT_OBJC_INTEROP_MODE: objcxx
@@ -73,6 +74,7 @@ targets:
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: dev.sakuracord.SakuraCordPad.KitTests
+        TARGETED_DEVICE_FAMILY: "1"
         SWIFT_VERSION: 6
         SWIFT_OBJC_INTEROP_MODE: objcxx
         GENERATE_INFOPLIST_FILE: YES
@@ -112,6 +114,7 @@ targets:
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: dev.sakuracord.SakuraCordPad
+        TARGETED_DEVICE_FAMILY: "1"
         SWIFT_VERSION: 6
         SWIFT_STRICT_CONCURRENCY: complete
         SWIFT_DEFAULT_ACTOR_ISOLATION: MainActor
@@ -147,6 +150,7 @@ targets:
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: dev.sakuracord.SakuraCordPad.LiveActivities
+        TARGETED_DEVICE_FAMILY: "1"
         SWIFT_VERSION: 6
         SWIFT_OBJC_INTEROP_MODE: objcxx
         SWIFT_DEFAULT_ACTOR_ISOLATION: MainActor
@@ -164,6 +168,7 @@ targets:
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: dev.sakuracord.SakuraCordPad.Broadcast
+        TARGETED_DEVICE_FAMILY: "1"
         SWIFT_VERSION: 6
         SWIFT_OBJC_INTEROP_MODE: objcxx
         INFOPLIST_FILE: Broadcast-Info.plist
