@@ -1462,6 +1462,21 @@ FILE_RULES = {
     "MessageTimelineView.swift": [
         (re.compile(r"([.]scrollEdgeEffectStyle\([.]soft, for: [.]top\)\n +[.]ignoresSafeArea\([.]container, edges: )[.]top\)"),
          lambda m: m.group(1) + "UIDevice.current.userInterfaceIdiom == .phone ? [.top, .bottom] : .top)"),
+        # The system edge blur reaches down past the toolbar; a phone's fades out by the Dynamic Island's middle,
+        # which sits at about 60% of the status bar's height.
+        (re.compile(r"[.]scrollEdgeEffectStyle\([.]soft, for: [.]top\)\n"),
+         lambda m: m.group(0) + """        .scrollEdgeEffectHidden(UIDevice.current.userInterfaceIdiom == .phone, for: .top)
+        .overlay(alignment: .top) {
+            if UIDevice.current.userInterfaceIdiom == .phone {
+                Rectangle()
+                    .fill(.ultraThinMaterial)
+                    .mask(LinearGradient(colors: [.black, .clear], startPoint: .top, endPoint: .bottom))
+                    .frame(height: PadSafeArea.top * 0.6)
+                    .ignoresSafeArea(edges: .top)
+                    .allowsHitTesting(false)
+            }
+        }
+"""),
     ],
     "WorkspaceColumnsHost.swift": [
         (re.compile(r"WorkspaceColumnsGeometry[.]shared"), "WorkspaceColumnsGeometry.forWindow(window)"),
