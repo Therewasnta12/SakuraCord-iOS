@@ -51,6 +51,7 @@ struct SakuraCordIntentError: Error, CustomLocalizedStringResourceConvertible {
 
     static let signedOut = SakuraCordIntentError("Sign in to SakuraCord first.")
     static let conversationUnavailable = SakuraCordIntentError("That conversation is no longer available.")
+    static let readingMessagesOff = SakuraCordIntentError("Turn on Read Messages in SakuraCord’s Siri & Shortcuts settings first.")
 }
 
 extension AppModel {

@@ -18,7 +18,9 @@ struct SendMessageIntent: AppIntent {
 
     @MainActor func perform() async throws -> some IntentResult & ProvidesDialog {
         // Siri can mishear a recipient, and a sent message can't be recalled from here.
-        try await requestConfirmation(actionName: .send, dialog: "Send “\(message)” to \(conversation.name)?")
+        if SiriShortcutsSettings.confirmsSend {
+            try await requestConfirmation(actionName: .send, dialog: "Send “\(message)” to \(conversation.name)?")
+        }
         let channel = try await model.intentChannel(conversation)
         let attachments = try file.map { [ForumPostAttachment(url: try $0.uploadableCopy())] } ?? []
         let sent = await model.sendChannelMessage(
@@ -123,6 +125,7 @@ struct FindLatestMessageIntent: AppIntent {
     }
 
     @MainActor func perform() async throws -> some IntentResult & ReturnsValue<String> & ProvidesDialog {
+        guard SiriShortcutsSettings.readsMessages else { throw SakuraCordIntentError.readingMessagesOff }
         let channel = try await model.intentChannel(conversation, opensDirectMessage: false)
         let page = try await model.accountSession().provider.messages(in: channel.id, before: nil, limit: 50)
         let currentUserID = model.currentUser?.id
@@ -173,6 +176,7 @@ struct AddMessageEventIntent: AppIntent {
     }
 
     @MainActor func perform() async throws -> some IntentResult & ProvidesDialog {
+        guard SiriShortcutsSettings.readsMessages else { throw SakuraCordIntentError.readingMessagesOff }
         let channel = try await model.intentChannel(conversation, opensDirectMessage: false)
         let page = try await model.accountSession().provider.messages(in: channel.id, before: nil, limit: 50)
         let detector = try NSDataDetector(types: NSTextCheckingResult.CheckingType.date.rawValue)

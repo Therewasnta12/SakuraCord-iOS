@@ -105,6 +105,7 @@
 		1FA40C4EDCDED662100FC150 /* ForwardDestinationRows.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5525AC5AB7FCB3D46FA7C612 /* ForwardDestinationRows.swift */; };
 		200FD556CEE2841F468FF7F0 /* NativeForumBoardView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6D4030088354D50D9C824CBD /* NativeForumBoardView.swift */; };
 		2070464FE8E76C4EC3F9360E /* SettingsCatalog+MyAccount.swift in Sources */ = {isa = PBXBuildFile; fileRef = CC0E7A65164492ECB115A746 /* SettingsCatalog+MyAccount.swift */; };
+		2091D564D3FDD7430E3DFA00 /* SiriShortcutsSettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 33CDA555FA9F30BBA14944EB /* SiriShortcutsSettingsView.swift */; };
 		20EBB31BE3112C20BA4B987F /* ProfileServerTag.swift in Sources */ = {isa = PBXBuildFile; fileRef = 70D4C507E3F2AFC2D440DFA7 /* ProfileServerTag.swift */; };
 		2127A6331DA2E23E2C928279 /* IncomingCallActivity.swift in Sources */ = {isa = PBXBuildFile; fileRef = 54588564A71213B29F922148 /* IncomingCallActivity.swift */; };
 		217276F65A6566CD0D4F6E63 /* MarkdownDocumentText.swift in Sources */ = {isa = PBXBuildFile; fileRef = EFE6099ED612BE12FC4DF744 /* MarkdownDocumentText.swift */; };
@@ -1092,6 +1093,7 @@
 		3261B9804145053F20739785 /* pad-dbfa31449965dbd5.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "pad-dbfa31449965dbd5.png"; sourceTree = "<group>"; };
 		3276F047EF1167CA191FDDFA /* InteractionModalView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InteractionModalView.swift; sourceTree = "<group>"; };
 		336B5F6FB9672F32BE8E2F64 /* ProfileInlineBioEditor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProfileInlineBioEditor.swift; sourceTree = "<group>"; };
+		33CDA555FA9F30BBA14944EB /* SiriShortcutsSettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SiriShortcutsSettingsView.swift; sourceTree = "<group>"; };
 		3443344467DAC9201D454A16 /* LocalAttachmentThumbnail.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LocalAttachmentThumbnail.swift; sourceTree = "<group>"; };
 		34455A2261B3AD8A432B3589 /* ProfileStatusDraft.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProfileStatusDraft.swift; sourceTree = "<group>"; };
 		3497B2FFE43A1144B325C0D9 /* NativeTimelineRowPainterText.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NativeTimelineRowPainterText.swift; sourceTree = "<group>"; };
@@ -1820,6 +1822,7 @@
 				1D9AD6F07FDD6770058FB082 /* ConversationEntity.swift */,
 				DCC1E62CAE5DCED0C23FA770 /* DiscordIntents.swift */,
 				5ED9C65DA2B5326B85F0F340 /* SakuraCordShortcuts.swift */,
+				33CDA555FA9F30BBA14944EB /* SiriShortcutsSettingsView.swift */,
 			);
 			path = AppIntents;
 			sourceTree = "<group>";
@@ -3852,6 +3855,7 @@
 				2372D2EDF397DD5B6B408FD4 /* SidebarMentionBadge.swift in Sources */,
 				0B3B6414E1308F3C74692357 /* SidebarThreadPresentation.swift in Sources */,
 				172CE28119BEF1DEC8081EB9 /* SignedOutChatProvider.swift in Sources */,
+				2091D564D3FDD7430E3DFA00 /* SiriShortcutsSettingsView.swift in Sources */,
 				78E876DBED5976F45EE9B7DC /* SkeletonShimmer.swift in Sources */,
 				391471EAFBF4C82E26095633 /* SlowmodeState.swift in Sources */,
 				25E514972F715778030962E1 /* SoftwareUpdateOverviewSection.swift in Sources */,

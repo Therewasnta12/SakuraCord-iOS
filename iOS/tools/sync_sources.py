@@ -473,11 +473,12 @@ FILE_RULES = {
         # macOS sizes its window to this; a sheet has its own width, and the rest was left empty.
         (re.compile(r"maxWidth: InterfaceScale[.]windowLength\(1060, axis: [.]horizontal\)"), "maxWidth: .infinity"),
         (re.compile(r"(\n        case [.]about:\n            AboutSettingsPage\()"),
-         lambda m: "\n        case .liveActivities:\n            LiveActivitiesSettingsView(model: model, state: state)" + m.group(1)),
+         lambda m: "\n        case .liveActivities:\n            LiveActivitiesSettingsView(model: model, state: state)"
+         "\n        case .siriShortcuts:\n            SiriShortcutsSettingsView(state: state)" + m.group(1)),
     ],
-    # Live Activities are the phone's own, so its page and its link exist only here.
+    # Live Activities and Siri & Shortcuts are the phone's own, so their pages and links exist only here.
     "SettingsDeepLinkDestination.swift": [
-        (re.compile(r'(\n        case [.]about: "about")'), lambda m: '\n        case .liveActivities: "live-activities"' + m.group(1)),
+        (re.compile(r'(\n        case [.]about: "about")'), lambda m: '\n        case .liveActivities: "live-activities"\n        case .siriShortcuts: "siri-shortcuts"' + m.group(1)),
     ],
     # A compact window shows one column at a time; the overflow button can hold everything.
     "WorkspaceToolbarItems.swift": [
@@ -1277,11 +1278,16 @@ FILE_RULES = {
     # It stays in the catalog, which settings import and export look its title up in.
     "SettingsCatalog.swift": [
         (re.compile(r"pages[.]filter [{] [$]0[.]group == group [}]"), "pages.filter { $0.group == group && $0.id != .keyboardShortcuts }"),
-        (re.compile(r"(\n    case about\n)"), lambda m: "\n    case liveActivities" + m.group(1)),
+        (re.compile(r"(\n    case about\n)"), lambda m: "\n    case liveActivities\n    case siriShortcuts" + m.group(1)),
         (re.compile(r"(\n        voiceVideoPage,\n)"), lambda m: m.group(1) + """        page(
             .liveActivities, group: .preferences, title: "Live Activities", image: "platter.filled.bottom.iphone",
             help: "Choose which calls and server events show on the Lock Screen and in the Dynamic Island.",
             keywords: ["Dynamic Island", "Lock Screen", "calls", "events", "scheduled events", "priority"]
+        ),
+        page(
+            .siriShortcuts, group: .preferences, title: "Siri & Shortcuts", image: "app.connected.to.app.below.fill",
+            help: "Choose what Siri, Spotlight and Shortcuts can do with your account.",
+            keywords: ["Siri", "Shortcuts", "Spotlight", "App Intents", "voice", "automation"]
         ),
 """),
     ],
