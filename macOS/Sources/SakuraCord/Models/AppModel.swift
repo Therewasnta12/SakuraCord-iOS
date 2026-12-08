@@ -213,10 +213,11 @@ final class AppModel {
         }
     }
     var visibleChannelGroups: [ChannelGroup] = []
-    static let pinnedChannelIDsKey = "pinnedChannelIDs"
-    var pinnedChannelIDs = Set(
-        (PRBuildProfile.defaults.stringArray(forKey: AppModel.pinnedChannelIDsKey) ?? []).compactMap(ChannelID.init)
-    )
+    /// The selected server's channels pinned to the top, synced with Discord through each channel's override.
+    var pinnedChannelIDs: Set<ChannelID> {
+        guard let guildID = selectedGuildID, let settings = readState.settingsByGuild[guildID] else { return [] }
+        return Set(settings.channelOverrides.filter(\.isPinnedChannel).map(\.channelID))
+    }
     var pinnedDirectMessageIDs: Set<ChannelID> {
         guard let settings = readState.settingsByGuild[nil]
         else { return [] }
