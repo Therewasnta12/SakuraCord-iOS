@@ -1,10 +1,12 @@
 name: iOS · Unsigned IPA
 
 # Builds a Release app for real iPhones and iPads (arm64, iphoneos SDK) with Xcode 27,
-# unsigned so it can be signed or sideloaded afterwards. A v* tag also attaches it to the release.
+# unsigned so it can be signed or sideloaded afterwards, into BuildIPA/. Runs on every merged PR;
+# a v* tag also attaches it to the release.
 on:
+  pull_request:
+    types: [closed]
   push:
-    branches: [SakuraCord-V1, Rust, Sakuracord-beta2, Sakuracord-Beta3]
     tags: ['v*']
   workflow_dispatch:
 
@@ -17,10 +19,13 @@ concurrency:
 
 jobs:
   ipa:
+    if: github.event_name != 'pull_request' || github.event.pull_request.merged
     runs-on: xcode-27
     timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.merge_commit_sha || github.sha }}
 
       - name: Require Xcode 27
         run: |
@@ -60,13 +65,13 @@ jobs:
           done
           mkdir -p "$RUNNER_TEMP/ipa/Payload"
           cp -R "$APP" "$RUNNER_TEMP/ipa/Payload/"
-          (cd "$RUNNER_TEMP/ipa" && zip -qry "$GITHUB_WORKSPACE/SakuraCord-unsigned.ipa" Payload)
-          ls -lh SakuraCord-unsigned.ipa
+          (cd "$RUNNER_TEMP/ipa" && mkdir -p "$GITHUB_WORKSPACE/BuildIPA" && zip -qry "$GITHUB_WORKSPACE/BuildIPA/SakuraCord-unsigned.ipa" Payload)
+          ls -lh BuildIPA/SakuraCord-unsigned.ipa
 
       - uses: actions/upload-artifact@v4
         with:
           name: SakuraCord-unsigned-ipa
-          path: SakuraCord-unsigned.ipa
+          path: BuildIPA/SakuraCord-unsigned.ipa
           if-no-files-found: error
           retention-days: 30
 
@@ -76,4 +81,4 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1 || gh release create "$GITHUB_REF_NAME" --verify-tag --prerelease --title "$GITHUB_REF_NAME" --notes ""
-          gh release upload "$GITHUB_REF_NAME" SakuraCord-unsigned.ipa --clobber
+          gh release upload "$GITHUB_REF_NAME" BuildIPA/SakuraCord-unsigned.ipa --clobber
