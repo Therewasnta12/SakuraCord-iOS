@@ -1,0 +1,4 @@
+module CGatewayReceiver {
+    header "gateway_receiver.h"
+    export *
+}
