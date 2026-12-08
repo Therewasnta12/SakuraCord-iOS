@@ -43,6 +43,8 @@ struct JoinCallIntent: AppIntent {
     @Dependency private var model: AppModel
 
     @MainActor func perform() async throws -> some IntentResult {
+        // Siri can mishear a name, and starting a call rings the other person at once.
+        try await requestConfirmation(actionName: .call, dialog: "Call \(conversation.name)?")
         let channel = try await model.intentChannel(conversation)
         guard model.canJoinVoice(channel) else { throw SakuraCordIntentError("You can’t call in \(conversation.name).") }
         // The model reports a failed or declined join through state, not a thrown error.
