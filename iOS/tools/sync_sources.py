@@ -978,6 +978,8 @@ FILE_RULES = {
                     magnifyEnded: { magnification, _ in
                         defer { pinchFocus = nil }
                         liveMagnification = 1
+                        // The pan's movement so far is part of the offset committed below.
+                        liveTranslation = .zero
                         if MediaViewerInteractionModel.isAtMinimumScale(scale), magnification < 1,
                            finishPinchDismissal(magnification) { return }
                         interaction.commitScale(scale * magnification)
@@ -990,8 +992,10 @@ FILE_RULES = {
                     dragEnded: { translation in
                         liveTranslation = .zero
                         interaction.commitOffset(MediaViewerLayoutPolicy.clampedOffset(
-                            CGSize(width: offset.width + translation.width, height: offset.height + translation.height),
-                            scale: scale, fittedSize: fittedSize, availableSize: availableSize
+                            // Read live: a pan ending with a pinch still holds this render's pre-pinch scale, and
+                            // clamping at that scale put the image back in the middle.
+                            CGSize(width: interaction.offset.width + translation.width, height: interaction.offset.height + translation.height),
+                            scale: interaction.scale, fittedSize: fittedSize, availableSize: availableSize
                         ))
                     },
                     doubleTapped: interaction.toggleZoom
