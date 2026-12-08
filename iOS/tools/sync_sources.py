@@ -735,7 +735,7 @@ FILE_RULES = {
                         if model.inbox.isPresented { model.dismissInbox() } else { model.presentInbox() }
                     } label: {
                         Image(systemName: model.inbox.isPresented ? "tray.fill" : "tray")
-                            .font(.title3.weight(.semibold))
+                            .font(.title3)
                             .frame(width: 44, height: 44)
                             .contentShape(Circle())
                     }
@@ -747,7 +747,7 @@ FILE_RULES = {
                 if selectedGuild == nil {
                     Button { model.presentQuickSwitcher() } label: {
                         Image(systemName: "magnifyingglass")
-                            .font(.title3.weight(.semibold))
+                            .font(.title3)
                             .frame(width: 44, height: 44)
                             .contentShape(Circle())
                     }
