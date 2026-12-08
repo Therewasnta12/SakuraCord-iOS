@@ -253,6 +253,17 @@ FILE_RULES = {
     "AboutDocumentPages.swift": [
         (re.compile(r'(\n        [.]navigationTitle\("(?:Changelog|Third-Party Acknowledgements)"\))'),
          lambda m: m.group(1) + "\n        .containerBackground(for: .navigation) { SakuraCordThemeBackground() }"),
+        # UITextView's TextKit 1 layout throws when SwiftUI sizes the release notes, so measure the text itself.
+        (re.compile(r"        guard let layoutManager = textView[.]layoutManager,\n.*?layoutManager[.]usedRect[(]for: textContainer[)][.]height[)]\n        [)]\n", re.S),
+         """        let width = proposal.width ?? 720
+        guard width.isFinite, width > 0 else { return nil }
+        let height = textView.attributedText.boundingRect(
+            with: CGSize(width: width, height: .greatestFiniteMagnitude),
+            options: [.usesLineFragmentOrigin, .usesFontLeading],
+            context: nil
+        ).height
+        return CGSize(width: width, height: ceil(height))
+"""),
     ],
     # The split view's own background is opaque white; the themed gradient has to be its background.
     "SakuraCordSessionLoadingView.swift": [
