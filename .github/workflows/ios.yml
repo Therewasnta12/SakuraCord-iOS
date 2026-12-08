@@ -31,7 +31,7 @@ jobs:
     runs-on: xcode-27
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           ref: ${{ github.event.pull_request.merged && github.event.pull_request.merge_commit_sha || '' }}
       - uses: ./.github/actions/ios-setup
@@ -44,7 +44,7 @@ jobs:
     runs-on: xcode-27
     timeout-minutes: 60
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: ./.github/actions/ios-setup
       - name: Build
         working-directory: iOS
@@ -68,7 +68,7 @@ jobs:
       CONFIG: ${{ (github.event.pull_request.merged || startsWith(github.ref, 'refs/tags/')) && 'Release' || 'Debug' }}
       OUT: ${{ (github.event.pull_request.merged || startsWith(github.ref, 'refs/tags/')) && 'build/release' || 'build/debug' }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           ref: ${{ github.event.pull_request.merged && github.event.pull_request.merge_commit_sha || '' }}
       - uses: ./.github/actions/ios-setup
@@ -91,7 +91,7 @@ jobs:
           cp -R "$APP" "$RUNNER_TEMP/ipa/Payload/"
           (cd "$RUNNER_TEMP/ipa" && zip -qry "$GITHUB_WORKSPACE/$OUT/SakuraCord-unsigned.ipa" Payload)
           ls -lh "$OUT/SakuraCord-unsigned.ipa"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: SakuraCord-${{ env.CONFIG }}-ipa-${{ github.event.pull_request.number || github.run_number }}
           path: ${{ env.OUT }}/SakuraCord-unsigned.ipa
