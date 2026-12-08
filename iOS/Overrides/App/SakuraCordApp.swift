@@ -58,6 +58,8 @@ struct SakuraCordApp: App {
     var body: some Scene {
         WindowGroup("SakuraCord", id: "main") {
             PadWindowRoot(primary: model, appDelegate: appDelegate)
+                // Every scroll view, Settings included, fades into a progressive blur at its edges unless it picks its own style.
+                .scrollEdgeEffectStyle(.soft, for: .all)
         }
         .commands {
             SakuraCordCommands(updateController: appDelegate.updateController, model: model)
