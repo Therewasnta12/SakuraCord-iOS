@@ -953,8 +953,11 @@ FILE_RULES = {
          lambda m: m.group(1) + m.group(2) + ".clipShape(ConcentricRectangle.curve(18))\n" + m.group(2)),
         (re.compile(r"@GestureState private var liveMagnification"), "@State private var liveMagnification"),
         (re.compile(r"@GestureState private var liveTranslation"), "/// Where the pinch began, from the image's centre, so the image grows around the fingers rather than its centre.\n    @State private var pinchFocus: CGSize?\n    @State private var liveTranslation"),
+        # Typed locals keep the offset's arithmetic within the type checker's time limit.
+        (re.compile(r"( *)let proposedOffset = CGSize\(\n"),
+         lambda m: m.group(1) + "let focus: CGSize = pinchFocus ?? .zero\n" + m.group(1) + "let focusShift: CGFloat = 1 - effectiveScale / scale\n" + m.group(0)),
         (re.compile(r"(width: offset[.]width \+ liveTranslation[.]width)(,\s*height: offset[.]height \+ liveTranslation[.]height)"),
-         lambda m: m.group(1) + " + (pinchFocus?.width ?? 0) * (1 - effectiveScale / scale)" + m.group(2) + " + (pinchFocus?.height ?? 0) * (1 - effectiveScale / scale)"),
+         lambda m: m.group(1) + " + focus.width * focusShift" + m.group(2) + " + focus.height * focusShift"),
         (re.compile(r"\n *[.]gesture\(\s*MagnifyGesture\(\).*?(\n *[.]accessibilityLabel\(\"Media image\"\))", re.S), lambda m: m.group(1)),
         (re.compile(r"( *)MediaViewerTrackpadPanBridge\(\n"),
          lambda m: """                PadMediaZoomGestures(
