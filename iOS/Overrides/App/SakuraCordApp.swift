@@ -50,6 +50,7 @@ struct SakuraCordApp: App {
             await delegate.startSession(for: appModel)
             return appModel
         })
+        ConversationSpotlightIndex.start(model: appModel)
         AppleMusicPresence.shared.start(model: appModel)
         NSApp.textKeyEquivalentHandler = { [weak appModel] event in
             guard let appModel, let chord = KeyboardShortcutChord(event: event),

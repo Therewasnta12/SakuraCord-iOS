@@ -17,8 +17,9 @@ struct SendMessageIntent: AppIntent {
     }
 
     @MainActor func perform() async throws -> some IntentResult & ProvidesDialog {
+        try AppIntentsCapability.sendMessages.check()
         // Siri can mishear a recipient, and a sent message can't be recalled from here.
-        if SiriShortcutsSettings.confirmsSend {
+        if AppIntentsCapability.confirmsSend {
             try await requestConfirmation(actionName: .send, dialog: "Send “\(message)” to \(conversation.name)?")
         }
         let channel = try await model.intentChannel(conversation)
@@ -45,6 +46,7 @@ struct JoinCallIntent: AppIntent {
     @Dependency private var model: AppModel
 
     @MainActor func perform() async throws -> some IntentResult {
+        try AppIntentsCapability.calls.check()
         // Siri can mishear a name, and starting a call rings the other person at once.
         try await requestConfirmation(actionName: .call, dialog: "Call \(conversation.name)?")
         let channel = try await model.intentChannel(conversation)
@@ -73,6 +75,7 @@ struct SendFriendRequestIntent: AppIntent {
     @Dependency private var model: AppModel
 
     @MainActor func perform() async throws -> some IntentResult & ProvidesDialog {
+        try AppIntentsCapability.friendRequests.check()
         guard case let .valid(tag, name, discriminator) = FriendsListPolicy.parseUsername(username) else {
             throw SakuraCordIntentError("\(FriendsListPolicy.usernameFailureMessage)")
         }
@@ -97,6 +100,7 @@ struct JoinServerIntent: AppIntent {
     @Dependency private var model: AppModel
 
     @MainActor func perform() async throws -> some IntentResult {
+        try AppIntentsCapability.joinServers.check()
         guard let reference = ServerInviteReference(invite) else { throw SakuraCordIntentError("That isn’t a Discord invite.") }
         guard model.snapshot != nil else { throw SakuraCordIntentError.signedOut }
         let loaded = try await model.accountSession().provider.serverInvite(reference)
@@ -127,7 +131,7 @@ struct FindLatestMessageIntent: AppIntent {
     }
 
     @MainActor func perform() async throws -> some IntentResult & ReturnsValue<String> & ProvidesDialog {
-        guard SiriShortcutsSettings.readsMessages else { throw SakuraCordIntentError.readingMessagesOff }
+        try AppIntentsCapability.readMessages.check()
         let channel = try await model.intentChannel(conversation, opensDirectMessage: false)
         let page = try await model.accountSession().provider.messages(in: channel.id, before: nil, limit: 50)
         let currentUserID = model.currentUser?.id
@@ -178,7 +182,7 @@ struct AddMessageEventIntent: AppIntent {
     }
 
     @MainActor func perform() async throws -> some IntentResult & ProvidesDialog {
-        guard SiriShortcutsSettings.readsMessages else { throw SakuraCordIntentError.readingMessagesOff }
+        try AppIntentsCapability.addEvents.check()
         let channel = try await model.intentChannel(conversation, opensDirectMessage: false)
         let page = try await model.accountSession().provider.messages(in: channel.id, before: nil, limit: 50)
         let detector = try NSDataDetector(types: NSTextCheckingResult.CheckingType.date.rawValue)

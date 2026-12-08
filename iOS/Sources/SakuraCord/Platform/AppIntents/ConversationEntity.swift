@@ -2,7 +2,7 @@ import AppIntents
 import SakuraCordModels
 
 /// A DM, group DM, server channel, or a friend with no DM open yet, as Siri, Spotlight and Shortcuts see it.
-struct ConversationEntity: AppEntity {
+struct ConversationEntity: AppEntity, Hashable {
     static let typeDisplayRepresentation: TypeDisplayRepresentation = "Conversation"
     static let defaultQuery = ConversationQuery()
 
@@ -51,7 +51,6 @@ struct SakuraCordIntentError: Error, CustomLocalizedStringResourceConvertible {
 
     static let signedOut = SakuraCordIntentError("Sign in to SakuraCord first.")
     static let conversationUnavailable = SakuraCordIntentError("That conversation is no longer available.")
-    static let readingMessagesOff = SakuraCordIntentError("Turn on Read Messages in SakuraCord’s Siri & Shortcuts settings first.")
 }
 
 extension AppModel {
