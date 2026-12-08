@@ -413,7 +413,12 @@ FILE_RULES = {
     "DiscordCaptchaPresentation.swift": [
         # A fixed 520-point panel is wider than a phone, and widens the sign-in screen behind it even while hidden.
         (re.compile(r"[.]frame\(width: InterfaceScale[.]metric\(520\), height: InterfaceScale[.]metric\(590\)\)"),
-         ".frame(maxWidth: InterfaceScale.metric(520)).frame(height: InterfaceScale.metric(590))"),
+         # On a phone the panel holds just the checkbox until the picture challenge opens and needs the room.
+         ".frame(maxWidth: InterfaceScale.metric(520)).frame(height: UIDevice.current.userInterfaceIdiom == .phone && !challengeOpened ? InterfaceScale.metric(110) : InterfaceScale.metric(590))\n                .animation(.spring(duration: 0.35), value: challengeOpened)\n                .onReceive(NotificationCenter.default.publisher(for: .init(\"SakuraCordCaptchaOpened\")).receive(on: RunLoop.main)) { _ in challengeOpened = true }"),
+        (re.compile(r"(    let interactionRequired: \(\) -> Void\n    let onToken: \(String[?]\) -> Void\n)"),
+         lambda m: m.group(1) + "    @State private var challengeOpened = false\n"),
+        (re.compile(r"( *)guard event == [.]open else [{] return [}]\n"),
+         lambda m: m.group(0) + m.group(1) + "NotificationCenter.default.post(name: .init(\"SakuraCordCaptchaOpened\"), object: nil)\n"),
         (re.compile(r'webView[.]setValue\(false, forKey: "drawsBackground"\)'), "webView.isOpaque = false; webView.backgroundColor = .clear; webView.scrollView.backgroundColor = .clear"),
     ],
     # iPadOS draws its sidebar toggle where macOS draws the server name; keep the
