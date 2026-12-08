@@ -82,6 +82,7 @@ public struct Member: Identifiable, Codable, Hashable, Sendable {
     public var activityText: String?
     public var customStatus: String?
     public var isListeningToMusic: Bool
+    public var activities: [ProfileActivity] = []
     /// Whether the member's latest presence is active on mobile and has no
     /// desktop or web session.
     public var isMobileOnly: Bool

@@ -314,6 +314,7 @@ extension DiscordRESTProvider {
                 primaryActivity?.displayText
                     ?? members[index].customStatus
             members[index].isListeningToMusic = primaryActivity?.type == 2
+            members[index].activities = activities.compactMap(\.profileActivity)
         }
         cachedMembers[guildID] = members
         if guildID == pendingMemberGuildID {
