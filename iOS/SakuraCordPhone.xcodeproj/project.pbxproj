@@ -151,6 +151,7 @@
 		29D3B1F0227C45C07FCA3FE7 /* GIFPickerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AD4E705BFEE1426BDEBAC9C4 /* GIFPickerView.swift */; };
 		2A44D6095388AA9FEC6A4565 /* DiscordAccountImportView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8C352FBB7E12CD2BEC72D80F /* DiscordAccountImportView.swift */; };
 		2A481D8B508FFD66644A23F7 /* ThreadBrowserPopoverView.swift in Sources */ = {isa = PBXBuildFile; fileRef = DBC5FA20FDED02AC6B0F2AB7 /* ThreadBrowserPopoverView.swift */; };
+		2A6E22603794CF732FE858BA /* PadQuickReactions.swift in Sources */ = {isa = PBXBuildFile; fileRef = 83C8195206AB725C41B1F89A /* PadQuickReactions.swift */; };
 		2AB18DB90601A3562A9A5DEB /* GuildOnboardingView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1357BE86E48DA9A5EEAE61A6 /* GuildOnboardingView.swift */; };
 		2ADCCC68046A2303D6760531 /* ComposerDraftEditing.swift in Sources */ = {isa = PBXBuildFile; fileRef = 25FACBD0B0B364454A6E55D7 /* ComposerDraftEditing.swift */; };
 		2ADD84A02114587080C53956 /* AppModelGuildChannelSelection.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4BB9403ABCC19918204B57C6 /* AppModelGuildChannelSelection.swift */; };
@@ -1467,6 +1468,7 @@
 		8370A0FFC8CC9BE08EB00FCE /* NativeTimelineHostingViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NativeTimelineHostingViews.swift; sourceTree = "<group>"; };
 		83846895D78C8589FD16933F /* FeaturesSettingsPage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FeaturesSettingsPage.swift; sourceTree = "<group>"; };
 		8397CCC545453A4C6617F650 /* LottieStickerFrameRenderer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LottieStickerFrameRenderer.swift; sourceTree = "<group>"; };
+		83C8195206AB725C41B1F89A /* PadQuickReactions.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PadQuickReactions.swift; sourceTree = "<group>"; };
 		8423EC5DF540E86540F7F04D /* SakuraCordWelcomePetalAtlas.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SakuraCordWelcomePetalAtlas.swift; sourceTree = "<group>"; };
 		8431C6846AB368846045FE7B /* ModalInputSurface.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ModalInputSurface.swift; sourceTree = "<group>"; };
 		85238D4E5831CFBFC92025BF /* ReactionHoverDetailPresenter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReactionHoverDetailPresenter.swift; sourceTree = "<group>"; };
@@ -2084,6 +2086,7 @@
 				EB39C066A9D338B0C8132C3F /* PadNavigationStyle.swift */,
 				EF152F69A28490E5954C56A4 /* PadPasteboardAttachments.swift */,
 				82E695C48BB4E6E3BC480C11 /* PadProfileCard.swift */,
+				83C8195206AB725C41B1F89A /* PadQuickReactions.swift */,
 				2C2FE5C9EE1D65A69B347A21 /* PadReactionSheet.swift */,
 				E049937D961553B37BA08839 /* PadSafeArea.swift */,
 				909BCF4369E720F72E28BD46 /* PadServerRailReorder.swift */,
@@ -4052,6 +4055,7 @@
 				6A1D6D366D77A23DE32E40B3 /* PadNavigationStyle.swift in Sources */,
 				A2CEEB6FEC4AF96B7BE4FE2D /* PadPasteboardAttachments.swift in Sources */,
 				918DE339378495F2087AF951 /* PadProfileCard.swift in Sources */,
+				2A6E22603794CF732FE858BA /* PadQuickReactions.swift in Sources */,
 				A2049283EAADB87D89C1C89F /* PadReactionSheet.swift in Sources */,
 				1686C8DCC9249D8F033425A3 /* PadSafeArea.swift in Sources */,
 				809D23A249C82316D6F44611 /* PadServerRailReorder.swift in Sources */,
