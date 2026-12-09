@@ -139,6 +139,35 @@ PAD_CONNECTED_LAYOUT = """    // The buttons sit inside the box, so each one's c
 """
 
 FILE_RULES = {
+    # The list's pointer monitor takes the whole touch so taps reach rows above the
+    # composer's hit-test bounds; a finger dragging it scrolls the list instead.
+    # shortcut: no deceleration after the finger lifts; hand drags to UIScrollView if that matters.
+    "NativePickerDocument.swift": [
+        (re.compile(r"(    private var pressedRowID: String[?]\n)"),
+         lambda m: m.group(1) + "    private var touchDrag: (start: CGPoint, last: CGPoint, moved: Bool)?\n"),
+        (re.compile(r"[.]rightMouseUp, [.]scrollWheel[]]"), ".rightMouseUp, .scrollWheel, .leftMouseDragged]"),
+        (re.compile(r"(                if event[.]type == [.]leftMouseUp, self[.]releasePress)"),
+         lambda m: """                if event.type == .leftMouseDragged, var drag = self.touchDrag {
+                    let point = event.locationInWindow
+                    drag.moved = drag.moved || abs(point.y - drag.start.y) > 8
+                    if drag.moved {
+                        self.pressedRowID = nil
+                        self.pressedView = nil
+                        let maxY = max(0, self.contentSize.height - self.bounds.height)
+                        self.contentOffset.y = min(maxY, max(0, self.contentOffset.y + drag.last.y - point.y))
+                    }
+                    drag.last = point
+                    self.touchDrag = drag
+                    return true
+                }
+                if event.type == .leftMouseUp, let drag = self.touchDrag {
+                    self.touchDrag = nil
+                    if drag.moved { return true }
+                }
+""" + m.group(1)),
+        (re.compile(r"(                guard inside else [{] return false [}]\n)"),
+         lambda m: m.group(1) + "                if event.type == .leftMouseDown { self.touchDrag = (event.locationInWindow, event.locationInWindow, false) }\n"),
+    ],
     # The port credits the projects it is built on: its own repository and each one it came from.
     "AboutSettingsServices.swift": [
         (re.compile(r'(    case source = "https://github[.]com/SakuraCordApp/SakuraCord"\n)'),
