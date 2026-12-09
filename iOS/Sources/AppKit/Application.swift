@@ -272,7 +272,7 @@ public nonisolated enum AKFileTypeIcon {
         let configuration = UIImage.SymbolConfiguration(pointSize: 128, weight: .regular)
         let image = UIImage(systemName: symbol, withConfiguration: configuration)?
             .withTintColor(.secondaryLabel, renderingMode: .alwaysOriginal)
-        return image.flatMap { UIGraphicsImageRenderer(size: $0.size).image { _ in $0.draw(at: .zero) }.cgImage }
+        return image.flatMap { icon in UIGraphicsImageRenderer(size: icon.size).image { _ in icon.draw(at: .zero) }.cgImage }
     }
 }
 
