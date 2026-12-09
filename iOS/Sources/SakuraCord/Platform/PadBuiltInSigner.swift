@@ -243,7 +243,7 @@ struct PadBuiltInSignerSection: View {
                     .textSelection(.enabled)
             }
         } header: {
-            Text("Built-in Signer (Experimental)")
+            Text("Built-in Signer (Beta)")
         } footer: {
             Text("""
             Signs the latest build with your Apple ID and installs it over this one. It needs a pairing file \
