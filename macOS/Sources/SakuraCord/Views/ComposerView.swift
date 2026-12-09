@@ -6,7 +6,7 @@ import UniformTypeIdentifiers
 /// `@time` opens a picker that replaces its query in the draft.
 private struct ComposerMentionPicker {
     let range: NSRange
-    let seconds: Int64
+    var seconds: Int64
 }
 
 struct ComposerView: View {
@@ -1341,12 +1341,12 @@ private extension ComposerView {
 
     private func mentionPickerMenu(_ picker: ComposerMentionPicker) -> some View {
         ComposerTimeFormatPicker(
-            seconds: picker.seconds,
+            seconds: Binding(get: { mentionPicker?.seconds ?? picker.seconds }, set: { mentionPicker?.seconds = $0 }),
             selectedIndex: autocompleteIndex,
             cornerRadius: commandPanelCornerRadius,
             keyboardSelectionRevision: autocompleteKeyboardSelectionRevision,
             select: {
-                insertMentionPickerResult(DiscordTimestampToken(seconds: picker.seconds, style: $0).rawToken, range: picker.range)
+                insertMentionPickerResult(DiscordTimestampToken(seconds: mentionPicker?.seconds ?? picker.seconds, style: $0).rawToken, range: picker.range)
             },
             highlight: { autocompleteIndex = $0 }
         )
@@ -1360,7 +1360,7 @@ private extension ComposerView {
         case .next:
             autocompleteIndex = (autocompleteIndex + 1) % styles.count
         case .accept, .advance:
-            let token = DiscordTimestampToken(seconds: picker.seconds, style: styles[autocompleteIndex])
+            let token = DiscordTimestampToken(seconds: mentionPicker?.seconds ?? picker.seconds, style: styles[autocompleteIndex])
             insertMentionPickerResult(token.rawToken, range: picker.range)
         case .dismiss:
             dismissMentionPicker()
