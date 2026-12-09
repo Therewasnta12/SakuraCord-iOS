@@ -1,5 +1,5 @@
 # This port is still experimental, it is not fully finshed, be aware of bugs and visual issues
-
+rust :>
 <div align="center">
   <img src="Brand/Banners/SakuraCord-README-Header.svg" width="1200" alt="SakuraCord">
 
