@@ -137,7 +137,7 @@ final class NativeTimelineSendTransitionStore {
         now: TimeInterval = ProcessInfo.processInfo.systemUptime
     ) -> Pending? {
         guard hasPendingSource(for: message.channelID, now: now),
-              pending[message.channelID]?.source.content == message.content
+              pending[message.channelID]?.source.content.map(NativeEmojiCatalogMetadata.replacingShortcodes(in:)) == message.content
         else { return nil }
         return pending.removeValue(forKey: message.channelID)
     }
