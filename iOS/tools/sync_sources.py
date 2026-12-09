@@ -283,6 +283,12 @@ FILE_RULES = {
         (re.compile(r"(        Form [{]\n            content)(\n)"), lambda m: m.group(1) + ".padSettingsRow()" + m.group(2)),
     ],
     # A phone's Messages tile opens the conversation list; reopening the last DM would skip it.
+    # A phone's side chat covers the whole screen, so opening a voice channel's chat by default hid its call
+    # stage and Join button; the chat stays one tap away in the toolbar.
+    "AppModelSideConversations.swift": [
+        (re.compile(r"if selectedChannel[?][.]kind == [.]voice, let selectedChannelID [{]"),
+         "if selectedChannel?.kind == .voice, UIDevice.current.userInterfaceIdiom != .phone, let selectedChannelID {"),
+    ],
     "AppModelNavigation.swift": [
         # A server's uncategorized top channel is often a hub or guide, so a channel inside a category comes first.
         (re.compile(r"        return textChannels[.]first[?][.]id [?][?] channels[.]first[?][.]id\n"),
