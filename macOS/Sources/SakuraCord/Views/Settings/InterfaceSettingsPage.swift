@@ -150,6 +150,9 @@ private struct InterfaceMessagesSection: View {
             appearancePicker(LocalizedStringResource("Server channels", bundle: #bundle), selection: $value.serverMessageAppearance)
                 .settingsControlAnchor(.messageAppearance, state: state)
 
+            OutgoingBubbleColorPicker()
+                .settingsControlAnchor(.outgoingBubbleColor, state: state)
+
             LabeledContent("Density") {
                 HStack {
                     Slider(
@@ -296,5 +299,46 @@ private struct ChatWallpaperSettingsSection: View {
         .chatWallpaperPhotoImport(model: model, isPresented: $isPickingPhoto) { wallpaper in
             binding(\.wallpaper).wrappedValue = wallpaper
         }
+    }
+}
+
+private struct OutgoingBubbleColorPicker: View {
+    @State private var value = OutgoingBubbleColor.current
+    // Remembers the custom colour while another option is chosen.
+    @State private var customHex = OutgoingBubbleColor.blurpleHex
+    @Environment(\.self) private var environment
+
+    var body: some View {
+        LabeledContent("Your bubble color") {
+            HStack {
+                Picker("Your bubble color", selection: $value) {
+                    Text("Blurple", bundle: #bundle).tag(OutgoingBubbleColor.blurple)
+                    Text("iMessage", bundle: #bundle).tag(OutgoingBubbleColor.iMessage)
+                    Text("SMS", bundle: #bundle).tag(OutgoingBubbleColor.sms)
+                    Text("Theme", bundle: #bundle).tag(OutgoingBubbleColor.theme)
+                    Text("Custom", bundle: #bundle).tag(OutgoingBubbleColor.custom(customHex))
+                }
+                .labelsHidden()
+                .fixedSize()
+                if case .custom = value {
+                    ColorPicker("Custom bubble color", selection: custom, supportsOpacity: false)
+                        .labelsHidden()
+                }
+            }
+        }
+        .task { if case let .custom(hex) = value { customHex = hex } }
+        .onChange(of: value) { _, newValue in OutgoingBubbleColor.apply(newValue) }
+    }
+
+    private var custom: Binding<Color> {
+        Binding(
+            get: { Color(hex: customHex) },
+            set: { color in
+                let resolved = color.resolve(in: environment)
+                func byte(_ component: Float) -> UInt32 { UInt32((min(max(component, 0), 1) * 255).rounded()) }
+                customHex = byte(resolved.red) << 16 | byte(resolved.green) << 8 | byte(resolved.blue)
+                value = .custom(customHex)
+            }
+        )
     }
 }
