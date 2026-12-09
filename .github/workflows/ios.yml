@@ -50,6 +50,12 @@ jobs:
           id=$(xcrun simctl list devices available -j | jq -r '[.devices | to_entries | sort_by(.key)[] | .value[] | select(.name == "iPhone 17")] | last | .udid')
           xcrun simctl boot "$id"
           echo "SIMULATOR_ID=$id" >> "$GITHUB_ENV"
+      # Compares the signer's interpreter with this runner's own Apple silicon CPU.
+      - name: Signer tests
+        working-directory: iOS/Signer/sakura_signer
+        run: |
+          tests/guest/build.sh "$RUNNER_TEMP/signer-guests"
+          SIGNER_GUEST_DIR="$RUNNER_TEMP/signer-guests" cargo test --release --target-dir ../target
       - name: Build
         working-directory: iOS
         run: |

@@ -12,7 +12,7 @@ import UniformTypeIdentifiers
 @Observable
 final class PadBuiltInSigner {
     enum Question: Identifiable {
-        case code(sms: Bool, number: String?, error: String?)
+        case code(sms: Bool, number: String?, numbers: [SignerEvent.PhoneNumber], error: String?)
         case certificates([SignerEvent.Certificate])
 
         var id: String {
@@ -152,7 +152,17 @@ final class PadBuiltInSigner {
     }
 
     private func download(_ source: URL, to destination: URL) async throws {
-        let (file, response) = try await URLSession.shared.download(from: source)
+        let capture = TaskCapture()
+        fraction = 0
+        // The async download API reports no progress, so the task's own progress is sampled.
+        let sampler = Task {
+            while !Task.isCancelled {
+                try? await Task.sleep(for: .milliseconds(250))
+                if let done = capture.task.withLock({ $0?.progress.fractionCompleted }) { fraction = done }
+            }
+        }
+        defer { sampler.cancel() }
+        let (file, response) = try await URLSession.shared.download(from: source, delegate: capture)
         guard (response as? HTTPURLResponse)?.statusCode == 200 else { throw URLError(.badServerResponse) }
         try? FileManager.default.removeItem(at: destination)
         try FileManager.default.moveItem(at: file, to: destination)
@@ -168,7 +178,7 @@ final class PadBuiltInSigner {
                 self.fraction = fraction
             }
             return nil
-        case let .twoFactor(sms, number, error): question = .code(sms: sms, number: number, error: error)
+        case let .twoFactor(sms, number, numbers, error): question = .code(sms: sms, number: number, numbers: numbers, error: error)
         case let .certificates(certificates): question = .certificates(certificates)
         }
         let done = DispatchSemaphore(value: 0)
@@ -188,6 +198,15 @@ final class PadBuiltInSigner {
         question = nil
         answer?(value)
         answer = nil
+    }
+}
+
+/// Hands over the task behind an async download so its progress can be read.
+private final class TaskCapture: NSObject, URLSessionTaskDelegate, Sendable {
+    let task = Mutex<URLSessionTask?>(nil)
+
+    func urlSession(_ session: URLSession, didCreateTask task: URLSessionTask) {
+        self.task.withLock { $0 = task }
     }
 }
 
@@ -259,17 +278,10 @@ struct PadBuiltInSignerSection: View {
         .fileImporter(isPresented: $isImporting, allowedContentTypes: [.propertyList, .xml, .data]) { result in
             if case let .success(url) = result { signer.importPairingFile(from: url) }
         }
-        .alert("Verification Code", isPresented: codeQuestion, presenting: signer.question) { _ in
-            TextField("Code", text: $code)
-                .keyboardType(.numberPad)
-                .textContentType(.oneTimeCode)
-            Button("Submit") {
-                signer.respond(code)
-                code = ""
-            }
-            Button("Cancel", role: .cancel) { signer.respond(nil) }
+        .alert("Verification Code", isPresented: codeQuestion, presenting: signer.question) { question in
+            codeActions(for: question)
         } message: { question in
-            if case let .code(sms, number, error) = question {
+            if case let .code(sms, number, _, error) = question {
                 Text([
                     error,
                     sms ? "Enter the code Apple texted to \(number ?? "your phone")." : "Enter the code shown on your Apple devices.",
@@ -288,5 +300,26 @@ struct PadBuiltInSignerSection: View {
         } message: { _ in
             Text("Your Apple ID has reached its certificate limit. Apps signed with the certificate you revoke stop opening until they are signed again.")
         }
+    }
+
+    @ViewBuilder
+    private func codeActions(for question: PadBuiltInSigner.Question) -> some View {
+        TextField("Code", text: $code)
+            .keyboardType(.numberPad)
+            .textContentType(.oneTimeCode)
+        Button("Submit") {
+            signer.respond(code)
+            code = ""
+        }
+        if case let .code(sms, number, numbers, _) = question {
+            if sms {
+                Button("Send to My Devices") { signer.respond("devices") }
+            }
+            // Other trusted numbers, so a code can go to a phone the user has with them.
+            ForEach(numbers.filter { !sms || $0.number != number }) { phone in
+                Button("Text \(phone.number)") { signer.respond("sms:\(phone.id)") }
+            }
+        }
+        Button("Cancel", role: .cancel) { signer.respond(nil) }
     }
 }

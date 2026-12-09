@@ -41,9 +41,14 @@ public enum SignerEvent: Sendable {
         public var id: String { serial ?? "" }
     }
 
+    public struct PhoneNumber: Decodable, Sendable, Identifiable {
+        public let id: UInt32
+        public let number: String
+    }
+
     case progress(message: String, fraction: Double)
-    /// Answer with the verification code, or nil to cancel.
-    case twoFactor(sms: Bool, number: String?, error: String?)
+    /// Answer with the verification code, "devices" or "sms:<id>" to have it sent elsewhere, or nil to cancel.
+    case twoFactor(sms: Bool, number: String?, numbers: [PhoneNumber], error: String?)
     /// Apple's certificate limit is reached. Answer with the serial of one to revoke, or nil to cancel.
     case certificates([Certificate])
 }
@@ -66,6 +71,7 @@ public enum Signer {
         let number: String?
         let error: String?
         let certificates: [SignerEvent.Certificate]?
+        let numbers: [SignerEvent.PhoneNumber]?
     }
 
     private final class Handler: Sendable {
@@ -88,7 +94,7 @@ public enum Signer {
                     else { return nil }
                     let parsed: SignerEvent? = switch wire.type {
                     case "progress": .progress(message: wire.message ?? "", fraction: wire.fraction ?? 0)
-                    case "two_factor": .twoFactor(sms: wire.sms ?? false, number: wire.number, error: wire.error)
+                    case "two_factor": .twoFactor(sms: wire.sms ?? false, number: wire.number, numbers: wire.numbers ?? [], error: wire.error)
                     case "certificates": .certificates(wire.certificates ?? [])
                     default: nil
                     }

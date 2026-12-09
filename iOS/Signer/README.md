@@ -30,7 +30,7 @@ iOS/Signer/build.sh
 
 ## Tests
 
-The interpreter tests run only on an Apple silicon Mac, where the host CPU is the reference:
+The interpreter tests run only on an Apple silicon Mac, where the host CPU is the reference. CI runs them in `build-test`:
 
 ```bash
 cd iOS/Signer/sakura_signer

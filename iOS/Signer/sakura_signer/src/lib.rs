@@ -84,10 +84,14 @@ async fn resign(request: Request, host: Arc<Host>) -> Result<(), String> {
     let two_factor_host = host.clone();
     let two_factor = move |params: TwoFactorCallbackParams| {
         let number = params.numbers.iter().find(|number| Some(number.id) == params.selected_number_id).map(|number| number.number_with_dial_code.clone());
-        let reply = two_factor_host.send(json!({ "type": "two_factor", "sms": params.sms, "number": number, "error": params.last_error }));
-        std::future::ready(Ok(match reply.filter(|code| !code.is_empty()) {
-            Some(code) => TwoFactorCallbackResponse::SubmitCode(code),
-            None => TwoFactorCallbackResponse::Abort,
+        let numbers: Vec<Value> = params.numbers.iter().map(|number| json!({ "id": number.id, "number": number.number_with_dial_code })).collect();
+        let reply = two_factor_host.send(json!({ "type": "two_factor", "sms": params.sms, "number": number, "numbers": numbers, "error": params.last_error }));
+        // The app answers with a code, "devices", or "sms:<id>" to have the code sent somewhere else.
+        std::future::ready(Ok(match reply.as_deref() {
+            Some("devices") => TwoFactorCallbackResponse::SendToDevices,
+            Some(reply) if let Some(id) = reply.strip_prefix("sms:").and_then(|id| id.parse().ok()) => TwoFactorCallbackResponse::SendSms(id),
+            Some(code) if !code.is_empty() => TwoFactorCallbackResponse::SubmitCode(code.to_string()),
+            _ => TwoFactorCallbackResponse::Abort,
         }))
     };
     let mut account = AppleAccount::builder(&request.apple_id).anisette_provider(anisette).login(&request.password, two_factor).await.map_err(report)?;
