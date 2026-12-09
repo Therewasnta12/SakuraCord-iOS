@@ -17,6 +17,10 @@ on:
         description: Build a Release IPA into build/release (used by ios-release.yml).
         type: boolean
         default: false
+      release_tag:
+        description: Release tag stamped into the IPA so the app can tell whether a newer release exists.
+        type: string
+        default: ''
 
 permissions:
   contents: write
@@ -86,8 +90,11 @@ jobs:
             -derivedDataPath "$RUNNER_TEMP/dd" -clonedSourcePackagesDirPath "$PACKAGES" ARCHS=arm64 \
             CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY=""
       - name: Package IPA
+        env:
+          RELEASE_TAG: ${{ inputs.release_tag || (startsWith(github.ref, 'refs/tags/') && github.ref_name || '') }}
         run: |
           APP="$RUNNER_TEMP/dd/Build/Products/$CONFIG-iphoneos/SakuraCordPhone.app"
+          if [ -n "$RELEASE_TAG" ]; then plutil -replace SakuraCordReleaseTag -string "$RELEASE_TAG" "$APP/Info.plist"; fi
           lipo -archs "$APP/SakuraCordPhone" | grep -q arm64 || { echo "::error::No arm64 device binary"; exit 1; }
           for ext in SakuraCordLiveActivities SakuraCordBroadcast; do
             test -d "$APP/PlugIns/$ext.appex" || { echo "::error::$ext.appex missing"; exit 1; }
