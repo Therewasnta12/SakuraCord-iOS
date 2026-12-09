@@ -500,7 +500,7 @@ FILE_RULES = {
             }
 """ + m.group(2)),
         (re.compile(r"(    var presentsPanels = true\n)"),
-         lambda m: m.group(1) + "    @State private var openSubmenu: ThreadMenuEntry?\n    var gathersEverything = false\n    var privateChannel: Channel?\n"),
+         lambda m: m.group(1) + "    @State private var openSubmenuID: String?\n    var gathersEverything = false\n    var privateChannel: Channel?\n"),
         # A phone's menu grows out of its button, as a system menu does, rather than appearing beside it.
         (re.compile(r"(        )Button [{]\n            presenter[.]show\(menu\)\n        [}] label: [{]\n            Label\(\"More\", systemImage: \"chevron[.]right[.]2\"\)\n        [}]\n"),
          lambda m: m.group(1) + """Group {
@@ -508,14 +508,15 @@ FILE_RULES = {
             // A system menu morphs out of its button and back into it, which a popover cannot.
             Menu {
                 // A phone's submenu opens over its parent, so the menu swaps to it in place and resizes.
-                if case .submenu(let children)? = openSubmenu?.content {
-                    Button("Back", systemImage: "chevron.backward") { openSubmenu = nil }
+                // Looked up by ID so a reopened menu shows the current chat's choices, not the ones it was opened with.
+                if case .submenu(let children)? = menu.sections.joined().first(where: { $0.id == openSubmenuID })?.content {
+                    Button("Back", systemImage: "chevron.backward") { openSubmenuID = nil }
                         .menuActionDismissBehavior(.disabled)
                     Section {
                         ForEach(children) { child in
                             if case .action(let run) = child.content {
                                 Button {
-                                    openSubmenu = nil
+                                    openSubmenuID = nil
                                     run()
                                 } label: {
                                     if child.isChecked { Label(child.title, systemImage: "checkmark") } else { Text(child.title) }
@@ -534,7 +535,7 @@ FILE_RULES = {
                             Label { Text(entry.title) } icon: { entry.systemImage.map { $0 == SakuraCordSystemSymbol.thread ? SakuraCordSystemSymbol.bundledImage($0) : Image(systemName: $0) } }
                         }
                     } else if case .submenu = entry.content {
-                        Button { openSubmenu = entry } label: {
+                        Button { openSubmenuID = entry.id } label: {
                             Label { Text(entry.title) } icon: { entry.systemImage.map { Image(systemName: $0) } }
                         }
                         .menuActionDismissBehavior(.disabled)

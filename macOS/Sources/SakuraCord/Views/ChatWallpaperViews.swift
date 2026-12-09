@@ -13,8 +13,6 @@ struct ChatWallpaperBackground: View {
             switch wallpaper {
             case .plain:
                 Color.clear
-            case let .preset(preset):
-                LinearGradient(colors: preset.colors, startPoint: .topLeading, endPoint: .bottomTrailing)
             case let .photo(name):
                 ChatWallpaperPhoto(name: name)
             }
@@ -73,10 +71,7 @@ struct ChatWallpaperChoices: View {
     let current: ChatWallpaper?
 
     var body: some View {
-        Text("None", bundle: #bundle).tag(ChatWallpaper?.some(.plain))
-        ForEach(ChatWallpaperPreset.allCases) { preset in
-            Text(preset.title).tag(ChatWallpaper?.some(.preset(preset)))
-        }
+        Text("Theme", bundle: #bundle).tag(ChatWallpaper?.some(.plain))
         if case let .photo(name) = current {
             Text(ChatWallpaperStorage.title(of: name) ?? String(localized: "Photo", bundle: #bundle)).tag(current)
         }

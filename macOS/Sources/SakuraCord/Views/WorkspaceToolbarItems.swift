@@ -181,8 +181,8 @@ struct ConversationOverflowToolbarMenu: View {
         let current = model.chatWallpaperSettings.channelWallpapers[channelID]
         let choices: [(String, ChatWallpaper?)] = [
             (String(localized: "Use Default", bundle: #bundle), nil),
-            (String(localized: "None", bundle: #bundle), .plain),
-        ] + ChatWallpaperPreset.allCases.map { (String(localized: $0.title), .preset($0)) }
+            (String(localized: "Theme", bundle: #bundle), .plain),
+        ]
         var entries = choices.enumerated().map { index, choice in
             ThreadMenuEntry(
                 id: "wallpaper-\(index)", title: choice.0, isChecked: current == choice.1,

@@ -257,14 +257,19 @@ import Testing
     value.wallpaper = .photo("default.image")
     value.channelWallpapers = [
         ChannelID(rawValue: 1): .plain,
-        ChannelID(rawValue: 2): .preset(.ocean),
+        ChannelID(rawValue: 2): .photo("chat.image"),
     ]
     value.tint = 0.5
     value.themePhoto = "theme.image"
     store.save(value)
-    #expect(store.load() == value)
+    // Photos whose files aren't on this machine, such as imported ones, fall back to the defaults.
+    var loaded = value
+    loaded.wallpaper = ChatWallpaperSettingsSnapshot.defaults.wallpaper
+    loaded.channelWallpapers[ChannelID(rawValue: 2)] = nil
+    loaded.themePhoto = nil
+    #expect(store.load() == loaded)
     #expect(value.resolvedWallpaper(for: ChannelID(rawValue: 1)) == nil)
-    #expect(value.resolvedWallpaper(for: ChannelID(rawValue: 2)) == .preset(.ocean))
+    #expect(value.resolvedWallpaper(for: ChannelID(rawValue: 2)) == .photo("chat.image"))
     #expect(value.resolvedWallpaper(for: ChannelID(rawValue: 3)) == .photo("default.image"))
     #expect(ChatWallpaper(storageValue: "photo:../escape") == nil)
     #expect(ChatWallpaperStorage.title(of: "ID_IMG_0001.image") == "IMG_0001")

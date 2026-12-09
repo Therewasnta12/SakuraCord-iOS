@@ -1,50 +1,16 @@
 import Foundation
 import SakuraCordModels
-import SwiftUI
-
-nonisolated enum ChatWallpaperPreset: String, CaseIterable, Identifiable, Sendable {
-    case sakura
-    case dusk
-    case ocean
-    case forest
-    case midnight
-
-    var id: String { rawValue }
-
-    var title: LocalizedStringResource {
-        switch self {
-        case .sakura: LocalizedStringResource("Sakura", bundle: #bundle)
-        case .dusk: LocalizedStringResource("Dusk", bundle: #bundle)
-        case .ocean: LocalizedStringResource("Ocean", bundle: #bundle)
-        case .forest: LocalizedStringResource("Forest", bundle: #bundle)
-        case .midnight: LocalizedStringResource("Midnight", bundle: #bundle)
-        }
-    }
-
-    var colors: [Color] {
-        switch self {
-        case .sakura: [Color(red: 0.98, green: 0.72, blue: 0.82), Color(red: 0.85, green: 0.34, blue: 0.55)]
-        case .dusk: [Color(red: 0.42, green: 0.30, blue: 0.72), Color(red: 0.96, green: 0.55, blue: 0.40)]
-        case .ocean: [Color(red: 0.16, green: 0.45, blue: 0.80), Color(red: 0.25, green: 0.80, blue: 0.78)]
-        case .forest: [Color(red: 0.13, green: 0.42, blue: 0.30), Color(red: 0.60, green: 0.78, blue: 0.45)]
-        case .midnight: [Color(red: 0.05, green: 0.07, blue: 0.18), Color(red: 0.22, green: 0.18, blue: 0.42)]
-        }
-    }
-}
 
 nonisolated enum ChatWallpaper: Hashable, Sendable {
+    /// The theme's own background.
     case plain
-    case preset(ChatWallpaperPreset)
     /// A file name inside `ChatWallpaperStorage.directory`.
     case photo(String)
 
     init?(storageValue: String) {
         if storageValue == "none" {
             self = .plain
-        } else if let name = storageValue.wallpaperSuffix(after: "preset:") {
-            guard let preset = ChatWallpaperPreset(rawValue: name) else { return nil }
-            self = .preset(preset)
-        } else if let name = storageValue.wallpaperSuffix(after: "photo:"), !name.contains("/") {
+        } else if storageValue.hasPrefix("photo:"), case let name = String(storageValue.dropFirst(6)), !name.contains("/") {
             self = .photo(name)
         } else {
             return nil
@@ -54,15 +20,8 @@ nonisolated enum ChatWallpaper: Hashable, Sendable {
     var storageValue: String {
         switch self {
         case .plain: "none"
-        case let .preset(preset): "preset:\(preset.rawValue)"
         case let .photo(name): "photo:\(name)"
         }
-    }
-}
-
-private extension String {
-    nonisolated func wallpaperSuffix(after prefix: String) -> String? {
-        hasPrefix(prefix) ? String(dropFirst(prefix.count)) : nil
     }
 }
 
@@ -70,7 +29,7 @@ nonisolated struct ChatWallpaperSettingsSnapshot: Equatable, Sendable {
     static let defaults = Self()
 
     var isEnabled = false
-    var wallpaper: ChatWallpaper = .preset(.sakura)
+    var wallpaper: ChatWallpaper = .plain
     var channelWallpapers: [ChannelID: ChatWallpaper] = [:]
     /// How strongly the window background washes over a wallpaper.
     var tint = 0.2
@@ -78,6 +37,15 @@ nonisolated struct ChatWallpaperSettingsSnapshot: Equatable, Sendable {
     var themePhoto: String?
 
     static let tintRange = 0.0...0.8
+
+    /// Every stored photo a setting refers to.
+    var photos: Set<String> {
+        var names = Set(themePhoto.map { [$0] } ?? [])
+        for wallpaper in [wallpaper] + channelWallpapers.values {
+            if case let .photo(name) = wallpaper { names.insert(name) }
+        }
+        return names
+    }
 
     /// What the chat shows, or nil when wallpapers are off or the chat uses none.
     func resolvedWallpaper(for channelID: ChannelID) -> ChatWallpaper? {
@@ -131,12 +99,22 @@ final class ChatWallpaperSettingsStore {
     }
 
     func load() -> ChatWallpaperSettingsSnapshot {
+        // Imported settings can name photos that were never copied to this machine.
+        func existing(_ raw: String) -> ChatWallpaper? {
+            let wallpaper = ChatWallpaper(storageValue: raw)
+            if case let .photo(name) = wallpaper,
+               !FileManager.default.fileExists(atPath: ChatWallpaperStorage.url(for: name).path)
+            {
+                return nil
+            }
+            return wallpaper
+        }
         var value = ChatWallpaperSettingsSnapshot.defaults
         if case let .bool(isEnabled) = preferences.value(for: .chatWallpaperEnabled) {
             value.isEnabled = isEnabled
         }
         if case let .string(stored) = preferences.value(for: .chatWallpaper),
-           let wallpaper = ChatWallpaper(storageValue: stored)
+           let wallpaper = existing(stored)
         {
             value.wallpaper = wallpaper
         }
@@ -144,7 +122,7 @@ final class ChatWallpaperSettingsStore {
             value.tint = tint
         }
         if case let .string(stored) = preferences.value(for: .themeBackgroundPhoto),
-           case let .photo(name)? = ChatWallpaper(storageValue: stored)
+           case let .photo(name)? = existing(stored)
         {
             value.themePhoto = name
         }
@@ -153,7 +131,7 @@ final class ChatWallpaperSettingsStore {
                 let parts = entry.split(separator: "=", maxSplits: 1).map(String.init)
                 guard parts.count == 2,
                       let rawID = UInt64(parts[0]),
-                      let wallpaper = ChatWallpaper(storageValue: parts[1])
+                      let wallpaper = existing(parts[1])
                 else { continue }
                 value.channelWallpapers[ChannelID(rawValue: rawID)] = wallpaper
             }
@@ -177,14 +155,12 @@ final class ChatWallpaperSettingsStore {
 extension AppModel {
     func applyChatWallpaperSettings(_ proposedValue: ChatWallpaperSettingsSnapshot) {
         guard proposedValue != chatWallpaperSettings else { return }
+        // Dragging the tint slider applies on every tick, so files are only checked when a photo changes.
+        let photosChanged = proposedValue.photos != chatWallpaperSettings.photos
         chatWallpaperSettings = proposedValue
         ChatWallpaperSettingsStore.shared.save(proposedValue)
         SakuraCordThemeStore.shared.backgroundPhoto = proposedValue.themePhoto
-        var photos = Set(proposedValue.themePhoto.map { [$0] } ?? [])
-        for wallpaper in [proposedValue.wallpaper] + proposedValue.channelWallpapers.values {
-            if case let .photo(name) = wallpaper { photos.insert(name) }
-        }
-        ChatWallpaperStorage.removeUnused(keeping: photos)
+        if photosChanged { ChatWallpaperStorage.removeUnused(keeping: proposedValue.photos) }
     }
 
     /// Sets one chat's wallpaper; nil returns the chat to the default wallpaper.
