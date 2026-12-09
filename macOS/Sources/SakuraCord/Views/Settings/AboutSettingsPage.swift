@@ -1,10 +1,8 @@
-import DiscordProtocol
 import SwiftUI
 
 struct AboutSettingsPage: View {
     @ObservedObject var updateController: AppUpdateController
     let state: SettingsViewState
-    @State private var pendingRustNetworking: Bool?
 
     @Environment(\.openURL) private var openURL
     @State private var navigationPath: [AboutDestination] = []
@@ -47,50 +45,8 @@ struct AboutSettingsPage: View {
                 changelogDestination: AboutDestination.changelog
             )
             projectLinks
-            rustNetworking
             acknowledgements
         }
-        .alert(
-            pendingRustNetworking == true ? "Turn On Rust Networking?" : "Turn Off Rust Networking?",
-            isPresented: Binding(get: { pendingRustNetworking != nil }, set: { if !$0 { pendingRustNetworking = nil } }),
-            presenting: pendingRustNetworking
-        ) { enable in
-            Button(enable ? "Turn On and Restart" : "Turn Off and Restart") {
-                UserDefaults.standard.set(enable, forKey: RustNetworking.defaultsKey)
-                restartApp()
-            }
-            Button("Cancel", role: .cancel) {}
-        } message: { enable in
-            Text(enable
-                ? "Rust networking is in beta and may be unstable. SakuraCord restarts to switch network stacks."
-                : "SakuraCord restarts to switch back to the standard network stack.")
-        }
-    }
-
-    private var rustNetworking: some View {
-        Section {
-            Toggle(
-                "Rust Networking (Beta)",
-                isOn: Binding(get: { RustNetworking.isEnabled }, set: { pendingRustNetworking = $0 })
-            )
-        } header: {
-            Text("Networking", bundle: #bundle)
-        } footer: {
-            Text("Connects to Discord through SakuraCord’s Rust network stack instead of the standard one.")
-        }
-    }
-
-    private func restartApp() {
-        #if os(macOS)
-        let configuration = NSWorkspace.OpenConfiguration()
-        configuration.createsNewApplicationInstance = true
-        NSWorkspace.shared.openApplication(at: Bundle.main.bundleURL, configuration: configuration) { _, _ in
-            Task { @MainActor in NSApp.terminate(nil) }
-        }
-        #else
-        // iOS can't relaunch an app; it closes and the next launch uses the new stack.
-        exit(0)
-        #endif
     }
 
     private var versionInformation: AboutVersionInformation {
