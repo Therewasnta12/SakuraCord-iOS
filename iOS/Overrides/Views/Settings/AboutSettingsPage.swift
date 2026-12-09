@@ -5,7 +5,6 @@ import SwiftUI
 struct AboutSettingsPage: View {
     @ObservedObject var updateController: AppUpdateController
     let state: SettingsViewState
-    @State private var pendingRustNetworking: Bool?
 
     @Environment(\.openURL) private var openURL
     @State private var navigationPath: [AboutDestination] = []
@@ -48,42 +47,9 @@ struct AboutSettingsPage: View {
                 changelogDestination: AboutDestination.changelog
             )
             projectLinks
-            rustNetworking
+            RustNetworkingSection()
             acknowledgements
         }
-        .alert(
-            pendingRustNetworking == true ? "Turn On Rust Networking?" : "Turn Off Rust Networking?",
-            isPresented: Binding(get: { pendingRustNetworking != nil }, set: { if !$0 { pendingRustNetworking = nil } }),
-            presenting: pendingRustNetworking
-        ) { enable in
-            Button(enable ? "Turn On and Restart" : "Turn Off and Restart") {
-                UserDefaults.standard.set(enable, forKey: RustNetworking.defaultsKey)
-                restartApp()
-            }
-            Button("Cancel", role: .cancel) {}
-        } message: { enable in
-            Text(enable
-                ? "Rust networking is in beta and may be unstable. SakuraCord restarts to switch network stacks."
-                : "SakuraCord restarts to switch back to the standard network stack.")
-        }
-    }
-
-    private var rustNetworking: some View {
-        Section {
-            Toggle(
-                "Rust Networking (Beta)",
-                isOn: Binding(get: { RustNetworking.isEnabled }, set: { pendingRustNetworking = $0 })
-            )
-        } header: {
-            Text("Networking", bundle: #bundle)
-        } footer: {
-            Text("Connects to Discord through SakuraCord’s Rust network stack instead of the standard one.")
-        }
-    }
-
-    // iOS can't relaunch an app; it closes and the next launch uses the chosen stack.
-    private func restartApp() {
-        exit(0)
     }
 
     private var versionInformation: AboutVersionInformation {
@@ -197,4 +163,49 @@ struct AboutSettingsPage: View {
 private enum AboutDestination: Hashable {
     case changelog
     case acknowledgements
+}
+
+/// The one Rust networking switch, shown under About and on the Experimental page.
+struct RustNetworkingSection: View {
+    @State private var pending: Bool?
+
+    var body: some View {
+        Section {
+            Toggle(
+                "Rust Networking (Beta)",
+                isOn: Binding(get: { RustNetworking.isEnabled }, set: { pending = $0 })
+            )
+        } header: {
+            Text("Networking", bundle: #bundle)
+        } footer: {
+            Text("Connects to Discord through SakuraCord’s Rust network stack instead of the standard one.")
+        }
+        .alert(
+            pending == true ? "Turn On Rust Networking?" : "Turn Off Rust Networking?",
+            isPresented: Binding(get: { pending != nil }, set: { if !$0 { pending = nil } }),
+            presenting: pending
+        ) { enable in
+            Button(enable ? "Turn On and Restart" : "Turn Off and Restart") {
+                UserDefaults.standard.set(enable, forKey: RustNetworking.defaultsKey)
+                // iOS can't relaunch an app; it closes and the next launch uses the chosen stack.
+                exit(0)
+            }
+            Button("Cancel", role: .cancel) {}
+        } message: { enable in
+            Text(enable
+                ? "Rust networking is in beta and may be unstable. SakuraCord restarts to switch network stacks."
+                : "SakuraCord restarts to switch back to the standard network stack.")
+        }
+    }
+}
+
+/// The phone's Experimental page: features still in beta.
+struct ExperimentalSettingsView: View {
+    let state: SettingsViewState
+
+    var body: some View {
+        SettingsPageForm(page: .experimental, state: state) {
+            RustNetworkingSection()
+        }
+    }
 }
