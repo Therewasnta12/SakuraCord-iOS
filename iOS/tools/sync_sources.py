@@ -1778,6 +1778,11 @@ FILE_RULES = {
         (re.compile(r"static let overscan: CGFloat = 320"), "static let overscan: CGFloat = 1_000_000"),
         (re.compile(r"(let hasIntent = switch direction [{]\s*case [.]earlier: hasEarlierHistoryScrollIntent\s*case [.]later: )hasLaterHistoryScrollIntent"),
          lambda m: m.group(1) + "initialPositionConversation == parent.conversation"),
+        # A touch drag carries no mouse event, so read intent comes from the finger itself;
+        # otherwise a held backlog is never released and the channel stays unread.
+        (re.compile(r" *let eventType = scrollView[.]window[?][.]currentEvent[?][.]type [?][?] NSApp[.]currentEvent[?][.]type\n"), ""),
+        (re.compile(r"guard eventType == [.]leftMouseDown [|][|] eventType == [.]leftMouseDragged,"),
+         "guard scrollView.isTracking || scrollView.isDecelerating,"),
         # UIScrollView moves its own offset after a send (composer and inset changes), which
         # would end the send flight at once; a drag still ends it through live-scroll start.
         (re.compile(r"(canvas[?][.]dismissOffscreenReactionPopovers\(\)\n\s*)canvas[?][.]dismissHoverPresentationForScroll\(\)"),
