@@ -45,7 +45,7 @@ struct ChatDetailView: View {
                 )
                 .background {
                     if let wallpaper = model.chatWallpaperSettings.resolvedWallpaper(for: channel.id) {
-                        ChatWallpaperBackground(wallpaper: wallpaper)
+                        ChatWallpaperBackground(wallpaper: wallpaper, tint: model.chatWallpaperSettings.tint)
                     }
                 }
                 .chatWallpaperPhotoImport(

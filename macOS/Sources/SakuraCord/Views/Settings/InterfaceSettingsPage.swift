@@ -260,6 +260,20 @@ private struct ChatWallpaperSettingsSection: View {
             .disabled(!settings.isEnabled)
             .settingsControlAnchor(.chatWallpaper, state: state)
 
+            LabeledContent("Wallpaper tint") {
+                HStack {
+                    Slider(value: binding(\.tint), in: ChatWallpaperSettingsSnapshot.tintRange) {
+                        Text("Wallpaper tint", bundle: #bundle)
+                    }
+                    .labelsHidden()
+                    .tint(SakuraCordAccentColor.color)
+                    Text(settings.tint, format: .percent.precision(.fractionLength(0)))
+                        .monospacedDigit()
+                }
+            }
+            .disabled(!settings.isEnabled && settings.themePhoto == nil)
+            .settingsControlAnchor(.chatWallpaperTint, state: state)
+
             LabeledContent("Chat-specific wallpapers") {
                 Button("Reset \(settings.channelWallpapers.count) Chats") {
                     binding(\.channelWallpapers).wrappedValue = [:]

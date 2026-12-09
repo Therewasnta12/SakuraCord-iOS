@@ -266,6 +266,8 @@ nonisolated extension SettingsControlID {
     static let chatWallpaperEnabled = Self(rawValue: "interface.chat-wallpaper-enabled")
     static let chatWallpaper = Self(rawValue: "interface.chat-wallpaper")
     static let chatWallpaperOverrides = Self(rawValue: "interface.chat-wallpaper-overrides")
+    static let chatWallpaperTint = Self(rawValue: "interface.chat-wallpaper-tint")
+    static let themeBackgroundPhoto = Self(rawValue: "appearance.theme-background-photo")
     static let roleColorDisplay = Self(rawValue: "accessibility.role-colors")
     static let timestampSeconds = Self(rawValue: "interface.timestamp-seconds")
     static let underlineLinks = Self(rawValue: "interface.underline-links")

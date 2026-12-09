@@ -107,5 +107,10 @@ nonisolated extension SettingsCatalog {
             label: "Chat-specific wallpapers", help: "Return every chat to the default wallpaper.",
             keywords: ["wallpaper", "per chat", "per channel", "reset"], scope: .appWideLocal
         ),
+        control(
+            .chatWallpaperTint, page: .interface, section: .interfaceChatWallpaper,
+            label: "Wallpaper tint", help: "Choose how much the background softens wallpapers and the theme image.",
+            keywords: ["wallpaper", "tint", "dim", "fade", "white", "opacity"], scope: .appWideLocal
+        ),
     ]
 }

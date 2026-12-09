@@ -6,6 +6,7 @@ import SwiftUI
 /// Fills the space behind a conversation's transparent timeline.
 struct ChatWallpaperBackground: View {
     let wallpaper: ChatWallpaper
+    let tint: Double
 
     var body: some View {
         Group {
@@ -19,13 +20,13 @@ struct ChatWallpaperBackground: View {
             }
         }
         // Keeps message text legible over bright wallpapers.
-        .overlay(.background.opacity(0.35))
+        .overlay(.background.opacity(tint))
         .ignoresSafeArea()
         .accessibilityHidden(true)
     }
 }
 
-private struct ChatWallpaperPhoto: View {
+struct ChatWallpaperPhoto: View {
     let name: String
     @State private var image: NSImage?
 

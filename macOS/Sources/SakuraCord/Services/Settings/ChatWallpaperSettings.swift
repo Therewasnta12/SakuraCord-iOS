@@ -72,6 +72,12 @@ nonisolated struct ChatWallpaperSettingsSnapshot: Equatable, Sendable {
     var isEnabled = false
     var wallpaper: ChatWallpaper = .preset(.sakura)
     var channelWallpapers: [ChannelID: ChatWallpaper] = [:]
+    /// How strongly the window background washes over a wallpaper.
+    var tint = 0.2
+    /// A photo the app's theme background shows instead of its gradient.
+    var themePhoto: String?
+
+    static let tintRange = 0.0...0.8
 
     /// What the chat shows, or nil when wallpapers are off or the chat uses none.
     func resolvedWallpaper(for channelID: ChannelID) -> ChatWallpaper? {
@@ -127,6 +133,14 @@ final class ChatWallpaperSettingsStore {
         {
             value.wallpaper = wallpaper
         }
+        if case let .double(tint) = preferences.value(for: .chatWallpaperTint) {
+            value.tint = tint
+        }
+        if case let .string(stored) = preferences.value(for: .themeBackgroundPhoto),
+           case let .photo(name)? = ChatWallpaper(storageValue: stored)
+        {
+            value.themePhoto = name
+        }
         if case let .strings(entries) = preferences.value(for: .chatWallpaperOverrides) {
             for entry in entries {
                 let parts = entry.split(separator: "=", maxSplits: 1).map(String.init)
@@ -147,6 +161,8 @@ final class ChatWallpaperSettingsStore {
             .strings(value.channelWallpapers.map { "\($0.key.rawValue)=\($0.value.storageValue)" }.sorted()),
             for: .chatWallpaperOverrides
         )
+        preferences.set(.double(value.tint), for: .chatWallpaperTint)
+        preferences.set(.string(value.themePhoto.map { ChatWallpaper.photo($0).storageValue } ?? ""), for: .themeBackgroundPhoto)
     }
 }
 
@@ -156,7 +172,9 @@ extension AppModel {
         guard proposedValue != chatWallpaperSettings else { return }
         chatWallpaperSettings = proposedValue
         ChatWallpaperSettingsStore.shared.save(proposedValue)
-        var photos = Set<String>()
+        SakuraCordThemeStore.shared.backgroundPhoto = proposedValue.themePhoto
+        SakuraCordThemeStore.shared.backgroundTint = proposedValue.tint
+        var photos = Set(proposedValue.themePhoto.map { [$0] } ?? [])
         for wallpaper in [proposedValue.wallpaper] + proposedValue.channelWallpapers.values {
             if case let .photo(name) = wallpaper { photos.insert(name) }
         }

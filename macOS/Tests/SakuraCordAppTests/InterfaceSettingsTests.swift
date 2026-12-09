@@ -177,6 +177,7 @@ import Testing
         .chatWallpaperEnabled,
         .chatWallpaper,
         .chatWallpaperOverrides,
+        .chatWallpaperTint,
     ]
     let controls = SettingsCatalog.foundation.controls.filter {
         $0.destination.page == .interface
@@ -258,6 +259,8 @@ import Testing
         ChannelID(rawValue: 1): .plain,
         ChannelID(rawValue: 2): .preset(.ocean),
     ]
+    value.tint = 0.5
+    value.themePhoto = "theme.image"
     store.save(value)
     #expect(store.load() == value)
     #expect(value.resolvedWallpaper(for: ChannelID(rawValue: 1)) == nil)
