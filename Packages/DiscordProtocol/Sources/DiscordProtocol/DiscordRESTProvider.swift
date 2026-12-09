@@ -168,6 +168,9 @@ public actor DiscordRESTProvider: PendingCredentialChatProvider {
     var guildLayoutDataVersion: UInt32?
     var inboxSettingsFieldVersions: [Int: UInt32] = [:]
     var lastSentPresenceStatus: PresenceStatus?
+    /// The activity this device shares, such as the song playing in Apple Music.
+    var sharedActivity: ProfileActivity?
+    var lastSentActivity: ProfileActivity?
     var presenceSendWindowEnds: [Date] = []
     var deferredPresenceTask: Task<Void, Never>?
     var globalRateLimitDate: Date = .distantPast
@@ -458,7 +461,9 @@ public actor DiscordRESTProvider: PendingCredentialChatProvider {
         accountID = handle.accountID
         restSession = resolvedSession
         restSessionConfiguration = session == nil ? defaultRESTConfiguration : nil
-        gatewayTransport = URLSessionGatewayTransport(session: gatewaySession)
+        gatewayTransport = session == nil && RustNetworking.isEnabled
+            ? RustGatewayTransport()
+            : URLSessionGatewayTransport(session: gatewaySession)
         gatewayCodec = ETFGatewayCodec()
         gatewayEncoding = DiscordProductionBaseline.current.desktopGatewayEncoding
         gatewayCompression = .zstdStream
@@ -494,7 +499,9 @@ public actor DiscordRESTProvider: PendingCredentialChatProvider {
         accountID = nil
         restSession = resolvedSession
         restSessionConfiguration = session == nil ? defaultRESTConfiguration : nil
-        gatewayTransport = URLSessionGatewayTransport(session: gatewaySession)
+        gatewayTransport = session == nil && RustNetworking.isEnabled
+            ? RustGatewayTransport()
+            : URLSessionGatewayTransport(session: gatewaySession)
         gatewayCodec = ETFGatewayCodec()
         gatewayEncoding = DiscordProductionBaseline.current.desktopGatewayEncoding
         gatewayCompression = .zstdStream

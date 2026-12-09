@@ -13,6 +13,8 @@ public struct GuildRole: Identifiable, Codable, Hashable, Sendable {
     public var name: String
     public var position: Int
     public var colorHex: UInt32?
+    /// The far end of a gradient role colour, which Discord runs from `colorHex` to this.
+    public var secondaryColorHex: UInt32?
     public var iconURL: URL?
     public var unicodeEmoji: String?
     public var isMentionable: Bool
@@ -24,6 +26,7 @@ public struct GuildRole: Identifiable, Codable, Hashable, Sendable {
         name: String,
         position: Int = 0,
         colorHex: UInt32? = nil,
+        secondaryColorHex: UInt32? = nil,
         iconURL: URL? = nil,
         unicodeEmoji: String? = nil,
         isMentionable: Bool = true,
@@ -34,6 +37,7 @@ public struct GuildRole: Identifiable, Codable, Hashable, Sendable {
         self.name = name
         self.position = position
         self.colorHex = colorHex
+        self.secondaryColorHex = secondaryColorHex
         self.iconURL = iconURL
         self.unicodeEmoji = unicodeEmoji
         self.isMentionable = isMentionable
@@ -78,6 +82,7 @@ public struct Member: Identifiable, Codable, Hashable, Sendable {
     public var activityText: String?
     public var customStatus: String?
     public var isListeningToMusic: Bool
+    public var activities: [ProfileActivity] = []
     /// Whether the member's latest presence is active on mobile and has no
     /// desktop or web session.
     public var isMobileOnly: Bool

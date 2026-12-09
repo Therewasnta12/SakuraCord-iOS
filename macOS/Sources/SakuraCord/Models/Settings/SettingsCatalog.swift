@@ -387,6 +387,7 @@ nonisolated extension SettingsControlID {
     static let diagnosticConnectionMetrics = Self(rawValue: "diagnostics.connection-metrics")
     static let diagnosticDetailedPayloads = Self(rawValue: "diagnostics.detailed-payloads")
     static let diagnosticPanicSave = Self(rawValue: "diagnostics.panic-save")
+    static let diagnosticCrashReports = Self(rawValue: "diagnostics.crash-reports")
     static let diagnosticDiskCapture = Self(rawValue: "diagnostics.disk-capture")
     static let diagnosticRetainedEntries = Self(rawValue: "diagnostics.retained-entries")
     static let diagnosticExport = Self(rawValue: "diagnostics.export-api-logs")

@@ -166,11 +166,12 @@ private struct PadBottomCard<Content: View>: View {
                 // each catching up on its own layout update (which drew as ghosted, torn copies).
                 .visualEffect { [dragOffset] content, _ in content.offset(y: dragOffset) }
                 // A pull down from the top of the card carries it away; anywhere else the card scrolls.
-                .simultaneousGesture(DragGesture().onChanged { drag in
+                // Measured on screen: the card's own space moves with the offset, so the card only trailed the finger.
+                .simultaneousGesture(DragGesture(coordinateSpace: .global).onChanged { drag in
                     if isScrolledToTop || dragOffset > 0 { dragOffset = max(0, drag.translation.height) }
-                }.onEnded { _ in
-                    // Only a drag that carries the card's top to the screen's bottom edge dismisses it.
-                    if dragOffset >= min(contentHeight, UIScreen.main.bounds.height * 0.8) {
+                }.onEnded { drag in
+                    // A pull past half the card, or a flick that would carry it there, dismisses it.
+                    if dragOffset > 0, drag.predictedEndTranslation.height > min(contentHeight, UIScreen.main.bounds.height * 0.8) / 2 {
                         withAnimation(.smooth(duration: 0.25)) { dragOffset = UIScreen.main.bounds.height } completion: { isPresented = false }
                     } else {
                         withAnimation(.snappy) { dragOffset = 0 }

@@ -30,11 +30,16 @@ extension DiscordRESTProvider {
         guard draft.stickerIDs.count <= 1 else {
             throw ChatProviderError.invalidRequest("A message can include only one sticker.")
         }
+        // A leading "@silent " sends without notifying anyone and is not part of the message text.
+        let isSilent = draft.content.hasPrefix("@silent ")
+        let content = isSilent ? String(draft.content.dropFirst("@silent ".count)) : draft.content
+        var flags: UInt64 = draft.voiceMessage == nil ? 0 : MessageFlags.voiceMessage.rawValue
+        if isSilent { flags |= MessageFlags.suppressNotifications.rawValue }
         var body: [String: JSONValue] = [
-            "content": .string(draft.content),
+            "content": .string(content),
             "nonce": .string(draft.nonce),
             "tts": .bool(draft.isTTS),
-            "flags": .number(draft.voiceMessage == nil ? 0 : Double(MessageFlags.voiceMessage.rawValue)),
+            "flags": .number(Double(flags)),
             // Chromium reports an unknown Network Information API connection
             // type on the current macOS desktop host. The first-party send
             // action forwards that value on every ordinary message POST.

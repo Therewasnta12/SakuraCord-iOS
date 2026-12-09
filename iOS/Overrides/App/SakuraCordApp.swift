@@ -1,3 +1,4 @@
+import AppIntents
 import AppKit
 import DiscordProtocol
 import SakuraCordLiveActivityKit
@@ -43,6 +44,14 @@ struct SakuraCordApp: App {
         UNUserNotificationCenter.current().delegate = appDelegate.notificationCenterDelegate
         // Here rather than in a window, so a Live Activity button that launches the app in the background finds the controller.
         LiveActivityManager.shared.start(model: appModel)
+        // Siri and Shortcuts can launch the app with no window, and a window is what otherwise starts the session.
+        let delegate = appDelegate
+        AppDependencyManager.shared.add(dependency: { @MainActor in
+            await delegate.startSession(for: appModel)
+            return appModel
+        })
+        ConversationSpotlightIndex.start(model: appModel)
+        AppleMusicPresence.shared.start(model: appModel)
         NSApp.textKeyEquivalentHandler = { [weak appModel] event in
             guard let appModel, let chord = KeyboardShortcutChord(event: event),
                   let action = KeyboardShortcutAction.allCases.first(where: {
@@ -63,6 +72,14 @@ struct SakuraCordApp: App {
         }
         .commands {
             SakuraCordCommands(updateController: appDelegate.updateController, model: model)
+        }
+        .backgroundTask(.appRefresh(PadReleaseWatcher.taskIdentifier)) {
+            await PadReleaseWatcher.schedule()
+            await PadReleaseWatcher.notifyIfNewer()
+        }
+        .onChange(of: scenePhase) { _, phase in
+            if phase == .active { Task { await PadReleaseWatcher.notifyIfNewer() } }
+            if phase == .background { Task { await PadReleaseWatcher.schedule() } }
         }
     }
 }
@@ -93,9 +110,12 @@ final class SakuraCordNotificationCenterDelegate: NSObject {}
 extension SakuraCordNotificationCenterDelegate: UNUserNotificationCenterDelegate {
     nonisolated func userNotificationCenter(
         _ center: UNUserNotificationCenter,
-        willPresent notification: UNNotification
-    ) async -> UNNotificationPresentationOptions {
-        [.banner, .list, .sound]
+        willPresent notification: UNNotification,
+        withCompletionHandler completionHandler: @escaping @Sendable (Int) -> Void
+    ) {
+        // C++ interoperability imports this NS_OPTIONS callback as Int, so the async form never matches the protocol.
+        let options: UNNotificationPresentationOptions = [.banner, .list, .sound]
+        completionHandler(Int(options.rawValue))
     }
 
     nonisolated func userNotificationCenter(
@@ -104,6 +124,11 @@ extension SakuraCordNotificationCenterDelegate: UNUserNotificationCenterDelegate
     ) async {
         if response.notification.request.content.userInfo["liveActivityEventID"] != nil {
             await LiveActivityManager.shared.reconcile()
+            return
+        }
+        if let release = response.notification.request.content.userInfo[PadReleaseWatcher.releaseURLKey] as? String,
+           let url = URL(string: release) {
+            await MainActor.run { UIApplication.shared.open(url) }
             return
         }
         guard let link = NotificationDeepLink(

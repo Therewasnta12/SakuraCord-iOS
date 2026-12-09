@@ -244,7 +244,7 @@ extension AppModel {
         else { return nil }
         let outgoing = SendMessageDraft(
             channelID: channelID,
-            content: content,
+            content: NativeEmojiCatalogMetadata.replacingShortcodes(in: content),
             replyTo: replyTo,
             mentionsRepliedUser: mentionsRepliedUser,
             attachments: attachments,

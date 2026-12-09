@@ -402,9 +402,12 @@ extension NativeTimelineRowLayout {
             let tag = author.primaryGuild.flatMap { NativeServerTagPresentation(identity: $0) }?
                 .fitting(maximumWidth: availableWidth - botReserve - timestampReserve - 32 - 7)
             let tagReserve = tag.map { $0.width + 7 } ?? 0
+            let roleIconSize = InterfaceScale.metric(18)
+            let iconRole = presentation?.iconRole
+            let roleIconReserve = iconRole == nil ? 0 : roleIconSize + InterfaceScale.metric(4)
             let authorText = NativeIdentityTextPresentation(
                 author.displayName, font: authorFont,
-                maximumWidth: max(0, availableWidth - botReserve - tagReserve - timestampReserve)
+                maximumWidth: max(0, availableWidth - botReserve - tagReserve - timestampReserve - roleIconReserve)
             )
             let badgeHeight = ServerTagAppearance.height + InterfaceScale.metric(1)
             let botBaseline = botText?.baselineOffset(inHeight: badgeHeight) ?? 0
@@ -419,6 +422,12 @@ extension NativeTimelineRowLayout {
                 width: authorText.width, height: headerHeight
             )
             var headerX = contentX + indicatorWidth + authorText.width
+            if let iconRole {
+                headerX += InterfaceScale.metric(4)
+                result.roleIcon = iconRole
+                result.roleIconFrame = CGRect(x: headerX, y: verticalOffset + (headerHeight - roleIconSize) / 2, width: roleIconSize, height: roleIconSize)
+                headerX += roleIconSize
+            }
             if botWidth > 0 {
                 headerX += InterfaceScale.metric(7)
                 result.botBadgeText = botText
@@ -461,6 +470,12 @@ extension NativeTimelineRowLayout {
                     x: headerX, y: baselineY - editedText.baselineOffset(inHeight: headerHeight),
                     width: editedText.width, height: headerHeight
                 )
+                headerX += editedText.width
+            }
+            if message.flags.contains(.suppressNotifications) {
+                let size = InterfaceScale.metric(14)
+                headerX += InterfaceScale.metric(5)
+                result.silentBadgeFrame = CGRect(x: headerX, y: verticalOffset + (headerHeight - size) / 2, width: size, height: size)
             }
         }
 

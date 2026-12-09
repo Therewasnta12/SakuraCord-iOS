@@ -313,6 +313,12 @@ struct MemberProfilePopover<Footer: View>: View {
                         .padding(.horizontal, InterfaceScale.metric(18))
                 }
 
+                if editor == nil {
+                    ForEach(Array(member.activities.enumerated()), id: \.offset) { _, activity in
+                        ProfileActivityCard(activity: activity)
+                            .padding(.horizontal, InterfaceScale.metric(16))
+                    }
+                }
                 if let profile, showsDetails {
                     if editor == nil, !isCurrentUser {
                         ProfileMutualSummary(

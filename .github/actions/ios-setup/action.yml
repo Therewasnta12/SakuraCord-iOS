@@ -1,9 +1,9 @@
 name: iOS setup
-description: Clean, generate the Xcode project, and restore cached Swift packages from Dependencies/.
+description: Clean, generate the Xcode project, and restore cached Swift packages and compiled objects.
 inputs:
-  resolve:
-    description: Resolve and download packages (only the dependencies job does this).
-    default: 'false'
+  compile-cache:
+    description: Name of the compilation cache to restore, one per kind of build (simulator, Debug IPA, Release IPA).
+    required: true
 runs:
   using: composite
   steps:
@@ -24,17 +24,19 @@ runs:
       run: |
         python3 tools/sync_sources.py
         xcodegen generate
+    # Swift packages are fetched once into Dependencies/ and restored until Package.resolved changes;
+    # xcodebuild resolves any that are missing.
     - name: Restore Dependencies cache
-      id: cache
-      uses: actions/cache@v4
+      uses: actions/cache@v6
       with:
         path: Dependencies/SourcePackages
         key: spm-${{ runner.os }}-${{ hashFiles('iOS/**/Package.resolved', 'iOS/project.yml') }}
         restore-keys: spm-${{ runner.os }}-
-    - name: Pull dependencies
-      if: inputs.resolve == 'true'
-      shell: bash
-      working-directory: iOS
-      run: |
-        xcodebuild -resolvePackageDependencies -project SakuraCordPhone.xcodeproj -scheme SakuraCordPhone \
-          -clonedSourcePackagesDirPath "$GITHUB_WORKSPACE/Dependencies/SourcePackages"
+    # Xcode's compilation cache is keyed by file contents, not timestamps, so a fresh checkout reuses
+    # every object whose inputs are unchanged. Restored from the newest run of the same kind, saved per commit.
+    - name: Restore compilation cache
+      uses: actions/cache@v6
+      with:
+        path: ${{ runner.temp }}/cas
+        key: cas-${{ inputs.compile-cache }}-${{ github.sha }}
+        restore-keys: cas-${{ inputs.compile-cache }}-

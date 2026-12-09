@@ -174,6 +174,7 @@ final class AppModel {
     @ObservationIgnored let serverTagCards = ServerTagCardStore()
     @ObservationIgnored let messageInteractionData = MessageInteractionDataStore()
     @ObservationIgnored let issueReports = IssueReportStore()
+    @ObservationIgnored var crashDiagnostics: CrashDiagnosticsSubscriber?
     @ObservationIgnored let nicknameEditor = NicknameEditorStore()
     @ObservationIgnored let groupDirectMessageEditor = GroupDirectMessageEditorStore()
     @ObservationIgnored let groupDirectMessageLeave = GroupDirectMessageLeaveStore()

@@ -168,12 +168,13 @@ extension NativeTimelineRowPainter {
                 author?.user
                 ?? message.author
             if let context = NSGraphicsContext.current?.cgContext {
+                let showsRoleColor = !presentedAuthor.isBot && input.model?.accessibilitySettings.roleColorDisplay == .inNames
                 input.layout.authorText?.draw(
                     in: frame,
                     color: presentedAuthor.isBot
                         ? .sakuraCordAccentColor
-                        : input.model?.accessibilitySettings.roleColorDisplay != .inNames
-                        ? .labelColor : roleColor(author?.roleColorHex) ?? .labelColor,
+                        : !showsRoleColor ? .labelColor : roleColor(author?.roleColorHex) ?? .labelColor,
+                    gradientEnd: showsRoleColor ? roleColor(author?.roleSecondaryColorHex) : nil,
                     context: context, isUnderlined: input.isAuthorHovered
                 )
             }
@@ -194,6 +195,13 @@ extension NativeTimelineRowPainter {
     private static func drawMessageIdentityMetadata(
         _ input: NativeTimelineMessageDrawInput
     ) {
+        if let frame = input.layout.roleIconFrame, let role = input.layout.roleIcon {
+            if let url = role.iconURL, let image = mediaImage(for: .media(url, maximumPixelDimension: 64)) {
+                drawImage(image, in: frame, cornerRadius: 0, fillsFrame: false)
+            } else if let emoji = role.unicodeEmoji {
+                (emoji as NSString).draw(in: frame, withAttributes: [.font: NSFont.systemFont(ofSize: frame.height * 0.8)])
+            }
+        }
         if let frame = input.layout.botBadgeFrame,
            let context = NSGraphicsContext.current?.cgContext {
             NativeAppBadgePresentation.draw(in: frame, color: .sakuraCordAccentColor, context: context, text: input.layout.botBadgeText)
@@ -243,6 +251,15 @@ extension NativeTimelineRowPainter {
             prepared.draw(in: frame, color: .tertiaryLabelColor, context: context)
         } else if let frame = input.layout.editedFrame {
             text("(edited)", in: frame, font: .interfacePreferredFont(forTextStyle: .caption2), color: .tertiaryLabelColor)
+        }
+        if let frame = input.layout.silentBadgeFrame,
+           let image = NativeTimelineSystemSymbolCache.rasterizedConfiguredImage(
+               named: "bell.slash.fill", pointSize: frame.height * 0.8, weight: .medium,
+               color: .tertiaryLabelColor.withAlphaComponent(1), scale: 2
+           ) {
+            image.draw(in: CGRect(x: frame.midX - image.size.width / 2, y: frame.midY - image.size.height / 2,
+                                  width: image.size.width, height: image.size.height),
+                       from: .zero, operation: .sourceOver, fraction: 0.6, respectFlipped: true, hints: nil)
         }
     }
 

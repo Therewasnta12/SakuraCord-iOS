@@ -16,10 +16,13 @@ let package = Package(
         .package(url: "https://github.com/facebook/zstd.git", from: "1.5.7"),
     ],
     targets: [
+        // Built by `rust/build.sh`.
+        .binaryTarget(name: "CGatewayReceiver", path: "rust/GatewayReceiver.xcframework"),
         .target(
             name: "DiscordProtocol",
             dependencies: [
                 "SakuraCordModels",
+                "CGatewayReceiver",
                 .product(name: "libzstd", package: "zstd"),
             ],
             resources: [.process("Resources")],

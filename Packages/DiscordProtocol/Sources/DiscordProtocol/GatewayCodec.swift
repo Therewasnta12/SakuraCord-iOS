@@ -1,3 +1,4 @@
+import CGatewayReceiver
 import Foundation
 
 public enum JSONValue: Codable, Equatable, Sendable {
@@ -61,7 +62,77 @@ public struct JSONGatewayCodec: GatewayCodec {
     }
 
     public func decode(_ data: Data) throws -> GatewayEnvelope {
-        try JSONDecoder().decode(GatewayEnvelope.self, from: data)
+        guard RustNetworking.isEnabled else { return try JSONDecoder().decode(GatewayEnvelope.self, from: data) }
+        guard case let .object(fields) = try RustGatewayParser.parse(data),
+              case let .number(op)? = fields["op"], let op = Int(exactly: op)
+        else { throw RustGatewayParser.malformed }
+        var sequence: Int?
+        if case let .number(value)? = fields["s"] { sequence = Int(exactly: value) }
+        var eventName: String?
+        if case let .string(value)? = fields["t"] { eventName = value }
+        var payload = fields["d"]
+        if case .null? = payload { payload = nil }
+        return GatewayEnvelope(op: op, data: payload, sequence: sequence, eventName: eventName)
+    }
+}
+
+/// Reads the flat buffer `gw_parse` (Rust, `rust/gateway_receiver`) produces for one JSON payload.
+enum RustGatewayParser {
+    static let malformed = DecodingError.dataCorrupted(.init(codingPath: [], debugDescription: "Malformed Gateway payload"))
+
+    static func parse(_ data: Data) throws -> JSONValue {
+        var out: UnsafeMutablePointer<UInt8>?
+        var count = 0
+        let status = data.withUnsafeBytes { gw_parse($0.bindMemory(to: UInt8.self).baseAddress, $0.count, &out, &count) }
+        guard status == 0, let out else { throw malformed }
+        defer { gw_free(out, count) }
+        var reader = Reader(base: UnsafeRawBufferPointer(start: out, count: count), offset: 0)
+        return reader.value()
+    }
+
+    private struct Reader {
+        let base: UnsafeRawBufferPointer
+        var offset: Int
+
+        mutating func length() -> Int {
+            defer { offset += 4 }
+            return Int(base.loadUnaligned(fromByteOffset: offset, as: UInt32.self).littleEndian)
+        }
+
+        mutating func string() -> String {
+            let count = length()
+            defer { offset += count }
+            return String(decoding: UnsafeRawBufferPointer(rebasing: base[offset ..< offset + count]), as: UTF8.self)
+        }
+
+        mutating func value() -> JSONValue {
+            let tag = base[offset]
+            offset += 1
+            switch tag {
+            case 1: return .bool(false)
+            case 2: return .bool(true)
+            case 3:
+                defer { offset += 8 }
+                return .number(Double(bitPattern: base.loadUnaligned(fromByteOffset: offset, as: UInt64.self).littleEndian))
+            case 4: return .string(string())
+            case 5:
+                var items: [JSONValue] = []
+                let count = length()
+                items.reserveCapacity(count)
+                for _ in 0 ..< count { items.append(value()) }
+                return .array(items)
+            case 6:
+                let count = length()
+                var fields: [String: JSONValue] = [:]
+                fields.reserveCapacity(count)
+                for _ in 0 ..< count {
+                    let key = string()
+                    fields[key] = value()
+                }
+                return .object(fields)
+            default: return .null
+            }
+        }
     }
 }
 
