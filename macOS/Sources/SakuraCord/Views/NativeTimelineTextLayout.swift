@@ -46,6 +46,25 @@ enum NativeTimelineTextPresentation {
         )
     }
 
+    /// Discord ends an edited message's text with a small muted "(edited)",
+    /// so it shows on every message of a group and inside bubbles.
+    static func edited(_ value: Value, isOutgoingBubble: Bool) -> Value {
+        guard let attributedContent = value.attributedContent, attributedContent.length > 0 else { return value }
+        let resolved = NSMutableAttributedString(attributedString: attributedContent)
+        var attributes = resolved.attributes(at: resolved.length - 1, effectiveRange: nil)
+        attributes.removeValue(forKey: .link)
+        attributes.removeValue(forKey: .attachment)
+        attributes[.font] = NSFont.interfaceSystemFont(ofSize: InterfaceScale.fontSize(InterfaceTypographyMetrics.messageTextSize) * 0.75)
+        attributes[.foregroundColor] = isOutgoingBubble ? NSColor.white.withAlphaComponent(0.7) : NSColor.tertiaryLabelColor
+        for key in [NSAttributedString.Key.underlineStyle, .strikethroughStyle, .backgroundColor] { attributes.removeValue(forKey: key) }
+        resolved.append(NSAttributedString(string: " (edited)", attributes: attributes))
+        return Value(
+            attributedContent: resolved,
+            framesetter: CTFramesetterCreateWithAttributedString(resolved),
+            linkedImages: value.linkedImages
+        )
+    }
+
     /// Discord shows an unanswered interaction as red text behind an alert glyph.
     static func interactionFailure(_ value: Value) -> Value {
         guard let attributedContent = value.attributedContent, attributedContent.length > 0 else { return value }
@@ -1874,7 +1893,6 @@ extension NativeTimelineRowLayout {
     struct Metrics {
         let authorFont: NSFont
         let timestampFont: NSFont
-        let editedFont: NSFont
         let timestampGutterWidth: CGFloat
 
         init(source: AppModel?) {
@@ -1884,7 +1902,6 @@ extension NativeTimelineRowLayout {
         init(settings: InterfaceSettingsSnapshot) {
             authorFont = .interfaceSystemFont(ofSize: NSFont.preferredFont(forTextStyle: .headline).pointSize + 1, weight: .medium)
             timestampFont = .interfaceSystemFont(ofSize: NSFont.preferredFont(forTextStyle: .caption1).pointSize + 1)
-            editedFont = .interfaceSystemFont(ofSize: NSFont.preferredFont(forTextStyle: .caption2).pointSize + 1)
             timestampGutterWidth = NativeTimelineCompactTimestampMetrics.width(settings: settings)
         }
     }
