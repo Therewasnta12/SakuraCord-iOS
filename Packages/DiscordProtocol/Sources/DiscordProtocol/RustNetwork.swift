@@ -1,6 +1,13 @@
 import CGatewayReceiver
 import Foundation
 
+/// The beta Rust network stack (`rust/gateway_receiver`), off by default.
+public enum RustNetworking {
+    public static let defaultsKey = "rustNetworkingEnabled"
+    /// Read once per launch: live connections can't switch stacks, so a change applies after a restart.
+    public static let isEnabled = UserDefaults.standard.bool(forKey: defaultsKey)
+}
+
 /// Runs a blocking Rust call off the cooperative pool. With `cancellable`, cancelling the task returns at
 /// once and the call's result is dropped; a WebSocket read must not be dropped that way or it would swallow a message.
 private final class Completion<T: Sendable>: @unchecked Sendable {

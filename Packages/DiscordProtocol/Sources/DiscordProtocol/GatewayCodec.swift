@@ -62,6 +62,7 @@ public struct JSONGatewayCodec: GatewayCodec {
     }
 
     public func decode(_ data: Data) throws -> GatewayEnvelope {
+        guard RustNetworking.isEnabled else { return try JSONDecoder().decode(GatewayEnvelope.self, from: data) }
         guard case let .object(fields) = try RustGatewayParser.parse(data),
               case let .number(op)? = fields["op"], let op = Int(exactly: op)
         else { throw RustGatewayParser.malformed }

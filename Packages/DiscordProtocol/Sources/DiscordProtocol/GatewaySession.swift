@@ -1,5 +1,7 @@
-import Foundation
 import CGatewayReceiver
+import Compression
+import Foundation
+import libzstd
 import OSLog
 import SakuraCordModels
 
@@ -849,7 +851,13 @@ private func scaled(_ duration: Duration, by multiplier: Double) -> Duration {
 
 struct GatewayPayloadFramer {
     private let maximumDecompressedPayloadSize: Int
-    private let decoder: RustStreamDecoder
+    private enum Decoder {
+        case zlib(GatewayZlibStreamDecoder)
+        case zstd(GatewayZstdStreamDecoder)
+        case rust(RustStreamDecoder)
+    }
+
+    private var decoder: Decoder
 
     init(
         compression: GatewayCompression = .zlibStream,
@@ -857,11 +865,26 @@ struct GatewayPayloadFramer {
         maximumDecompressedPayloadSize: Int
     ) throws {
         self.maximumDecompressedPayloadSize = maximumDecompressedPayloadSize
-        decoder = try RustStreamDecoder(
-            isZstd: compression == .zstdStream,
-            maximumCompressedBufferSize: maximumCompressedBufferSize,
-            maximumDecompressedPayloadSize: maximumDecompressedPayloadSize
-        )
+        if RustNetworking.isEnabled {
+            decoder = try .rust(RustStreamDecoder(
+                isZstd: compression == .zstdStream,
+                maximumCompressedBufferSize: maximumCompressedBufferSize,
+                maximumDecompressedPayloadSize: maximumDecompressedPayloadSize
+            ))
+            return
+        }
+        switch compression {
+        case .zlibStream:
+            decoder = try .zlib(GatewayZlibStreamDecoder(
+                maximumCompressedBufferSize: maximumCompressedBufferSize,
+                maximumDecompressedPayloadSize: maximumDecompressedPayloadSize
+            ))
+        case .zstdStream:
+            decoder = try .zstd(GatewayZstdStreamDecoder(
+                maximumCompressedBufferSize: maximumCompressedBufferSize,
+                maximumDecompressedPayloadSize: maximumDecompressedPayloadSize
+            ))
+        }
     }
 
     mutating func append(_ message: GatewaySocketMessage) throws -> [Data] {
@@ -875,8 +898,174 @@ struct GatewayPayloadFramer {
             }
             return [Data(text.utf8)]
         case let .data(data):
-            return try decoder.append(data)
+            return switch decoder {
+            case let .zlib(decoder): try decoder.append(data)
+            case let .zstd(decoder): try decoder.append(data)
+            case let .rust(decoder): try decoder.append(data)
+            }
         }
+    }
+}
+
+private final class GatewayZstdStreamDecoder {
+    private let context: OpaquePointer
+    private let maximumCompressedBufferSize: Int
+    private let maximumDecompressedPayloadSize: Int
+
+    init(maximumCompressedBufferSize: Int, maximumDecompressedPayloadSize: Int) throws {
+        guard let context = ZSTD_createDCtx() else {
+            throw GatewaySessionError.decompressionFailed
+        }
+        self.context = context
+        self.maximumCompressedBufferSize = maximumCompressedBufferSize
+        self.maximumDecompressedPayloadSize = maximumDecompressedPayloadSize
+    }
+
+    deinit {
+        ZSTD_freeDCtx(context)
+    }
+
+    func append(_ data: Data) throws -> [Data] {
+        guard data.count <= maximumCompressedBufferSize else {
+            throw GatewaySessionError.compressedBufferLimitExceeded(
+                limit: maximumCompressedBufferSize, observed: data.count
+            )
+        }
+        guard !data.isEmpty else { return [] }
+
+        var output = Data()
+        try data.withUnsafeBytes { sourceBytes in
+            var input = ZSTD_inBuffer(
+                src: sourceBytes.baseAddress,
+                size: sourceBytes.count,
+                pos: 0
+            )
+            let destinationCapacity = 64 * 1024
+            let destination = UnsafeMutablePointer<UInt8>.allocate(capacity: destinationCapacity)
+            defer { destination.deallocate() }
+
+            while true {
+                let previousInputPosition = input.pos
+                var destinationBuffer = ZSTD_outBuffer(
+                    dst: destination,
+                    size: destinationCapacity,
+                    pos: 0
+                )
+                let result = ZSTD_decompressStream(context, &destinationBuffer, &input)
+                guard ZSTD_isError(result) == 0 else {
+                    throw GatewaySessionError.decompressionFailed
+                }
+                let produced = destinationBuffer.pos
+                guard output.count + produced <= maximumDecompressedPayloadSize else {
+                    throw GatewaySessionError.decompressedPayloadLimitExceeded(
+                        limit: maximumDecompressedPayloadSize, observed: output.count + produced
+                    )
+                }
+                if produced > 0 {
+                    output.append(destination, count: produced)
+                }
+
+                // ZSTD may consume the final compressed byte while still
+                // filling the output buffer. Drain that buffered output before
+                // treating this WebSocket message as a complete Gateway
+                // payload. A return value of zero is not a message boundary
+                // for Discord's shared zstd-stream context.
+                if input.pos == input.size, produced < destinationCapacity {
+                    break
+                }
+                guard input.pos > previousInputPosition || produced > 0 else {
+                    throw GatewaySessionError.decompressionFailed
+                }
+            }
+        }
+        return output.isEmpty ? [] : [output]
+    }
+}
+
+private final class GatewayZlibStreamDecoder {
+    private static let flushMarker = Data([0x00, 0x00, 0xFF, 0xFF])
+
+    private var stream = compression_stream(
+        dst_ptr: UnsafeMutablePointer<UInt8>(bitPattern: 0x1)!,
+        dst_size: 0,
+        src_ptr: UnsafePointer<UInt8>(bitPattern: 0x1)!,
+        src_size: 0,
+        state: nil
+    )
+    private var compressedBuffer = Data()
+    private let maximumCompressedBufferSize: Int
+    private let maximumDecompressedPayloadSize: Int
+
+    init(maximumCompressedBufferSize: Int, maximumDecompressedPayloadSize: Int) throws {
+        self.maximumCompressedBufferSize = maximumCompressedBufferSize
+        self.maximumDecompressedPayloadSize = maximumDecompressedPayloadSize
+        guard compression_stream_init(&stream, COMPRESSION_STREAM_DECODE, COMPRESSION_ZLIB) != COMPRESSION_STATUS_ERROR else {
+            throw GatewaySessionError.decompressionFailed
+        }
+    }
+
+    deinit {
+        compression_stream_destroy(&stream)
+    }
+
+    func append(_ data: Data) throws -> [Data] {
+        guard data.count <= maximumCompressedBufferSize - compressedBuffer.count else {
+            throw GatewaySessionError.compressedBufferLimitExceeded(
+                limit: maximumCompressedBufferSize, observed: compressedBuffer.count + data.count
+            )
+        }
+        compressedBuffer.append(data)
+
+        var payloads: [Data] = []
+        while let range = compressedBuffer.range(of: Self.flushMarker) {
+            let frameEnd = range.upperBound
+            let frame = Data(compressedBuffer[..<frameEnd])
+            compressedBuffer.removeSubrange(..<frameEnd)
+            try payloads.append(decompress(frame))
+        }
+        return payloads
+    }
+
+    private func decompress(_ frame: Data) throws -> Data {
+        var output = Data()
+        let sourceFrame: Data = if frame.starts(with: [0x78, 0x9C]) || frame.starts(with: [0x78, 0xDA]) || frame.starts(with: [0x78, 0x01]) {
+            Data(frame.dropFirst(2))
+        } else {
+            frame
+        }
+        let destinationCapacity = 64 * 1024
+        let destination = UnsafeMutablePointer<UInt8>.allocate(capacity: destinationCapacity)
+        defer { destination.deallocate() }
+
+        try sourceFrame.withUnsafeBytes { sourceBytes in
+            guard let source = sourceBytes.bindMemory(to: UInt8.self).baseAddress else {
+                throw GatewaySessionError.decompressionFailed
+            }
+            stream.src_ptr = source
+            stream.src_size = sourceFrame.count
+
+            repeat {
+                stream.dst_ptr = destination
+                stream.dst_size = destinationCapacity
+                let status = compression_stream_process(&stream, Int32(COMPRESSION_STREAM_FINALIZE.rawValue))
+                let produced = destinationCapacity - stream.dst_size
+                if produced > 0 {
+                    guard output.count + produced <= maximumDecompressedPayloadSize else {
+                        throw GatewaySessionError.decompressedPayloadLimitExceeded(
+                            limit: maximumDecompressedPayloadSize, observed: output.count + produced
+                        )
+                    }
+                    output.append(destination, count: produced)
+                }
+                if status == COMPRESSION_STATUS_ERROR, produced == 0, stream.src_size > 0 {
+                    throw GatewaySessionError.decompressionFailed
+                }
+                if status == COMPRESSION_STATUS_END {
+                    break
+                }
+            } while stream.src_size > 0 || stream.dst_size == 0
+        }
+        return output
     }
 }
 

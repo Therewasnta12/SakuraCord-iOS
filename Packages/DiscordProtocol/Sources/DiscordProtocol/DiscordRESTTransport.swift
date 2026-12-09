@@ -569,8 +569,8 @@ extension DiscordRESTProvider {
                         attempt: prepared.attempt,
                         generation: prepared.sessionGeneration
                     ) : nil
-                // The production session is the Rust client; an injected session or one with stub protocols (tests) keeps URLSession.
-                if let configuration = restSessionConfiguration, configuration.protocolClasses?.isEmpty ?? true {
+                // With Rust networking on, the production session is the Rust client; an injected session or one with stub protocols (tests) keeps URLSession.
+                if RustNetworking.isEnabled, let configuration = restSessionConfiguration, configuration.protocolClasses?.isEmpty ?? true {
                     (data, rawResponse) = try await RustHTTPClient.data(for: prepared.request)
                 } else {
                     (data, rawResponse) = try await prepared.session.data(
