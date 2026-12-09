@@ -1,3 +1,4 @@
+import CGatewayReceiver
 import Compression
 import Foundation
 import libzstd
@@ -853,6 +854,7 @@ struct GatewayPayloadFramer {
     private enum Decoder {
         case zlib(GatewayZlibStreamDecoder)
         case zstd(GatewayZstdStreamDecoder)
+        case rust(RustStreamDecoder)
     }
 
     private var decoder: Decoder
@@ -863,6 +865,14 @@ struct GatewayPayloadFramer {
         maximumDecompressedPayloadSize: Int
     ) throws {
         self.maximumDecompressedPayloadSize = maximumDecompressedPayloadSize
+        if RustNetworking.isEnabled {
+            decoder = try .rust(RustStreamDecoder(
+                isZstd: compression == .zstdStream,
+                maximumCompressedBufferSize: maximumCompressedBufferSize,
+                maximumDecompressedPayloadSize: maximumDecompressedPayloadSize
+            ))
+            return
+        }
         switch compression {
         case .zlibStream:
             decoder = try .zlib(GatewayZlibStreamDecoder(
@@ -891,6 +901,7 @@ struct GatewayPayloadFramer {
             return switch decoder {
             case let .zlib(decoder): try decoder.append(data)
             case let .zstd(decoder): try decoder.append(data)
+            case let .rust(decoder): try decoder.append(data)
             }
         }
     }
@@ -1055,5 +1066,47 @@ private final class GatewayZlibStreamDecoder {
             } while stream.src_size > 0 || stream.dst_size == 0
         }
         return output
+    }
+}
+
+/// The connection's zlib or zstd stream, decompressed in Rust (`rust/gateway_receiver`).
+private final class RustStreamDecoder {
+    private let handle: OpaquePointer
+    private let maximumCompressedBufferSize: Int
+    private let maximumDecompressedPayloadSize: Int
+
+    init(isZstd: Bool, maximumCompressedBufferSize: Int, maximumDecompressedPayloadSize: Int) throws {
+        guard let handle = gw_decoder_new(isZstd ? 1 : 0, maximumCompressedBufferSize, maximumDecompressedPayloadSize) else {
+            throw GatewaySessionError.decompressionFailed
+        }
+        self.handle = handle
+        self.maximumCompressedBufferSize = maximumCompressedBufferSize
+        self.maximumDecompressedPayloadSize = maximumDecompressedPayloadSize
+    }
+
+    deinit { gw_decoder_free(handle) }
+
+    func append(_ data: Data) throws -> [Data] {
+        var out: UnsafeMutablePointer<UInt8>?
+        var count = 0
+        var observed = 0
+        let status = data.withUnsafeBytes {
+            gw_decoder_append(handle, $0.bindMemory(to: UInt8.self).baseAddress ?? UnsafePointer(bitPattern: 1), $0.count, &out, &count, &observed)
+        }
+        switch status {
+        case 0: break
+        case 1: throw GatewaySessionError.compressedBufferLimitExceeded(limit: maximumCompressedBufferSize, observed: observed)
+        case 2: throw GatewaySessionError.decompressedPayloadLimitExceeded(limit: maximumDecompressedPayloadSize, observed: observed)
+        default: throw GatewaySessionError.decompressionFailed
+        }
+        guard let out else { return [] }
+        let bytes = UnsafeRawBufferPointer(start: out, count: count)
+        guard bytes.loadUnaligned(as: UInt32.self) != 0 else {
+            gw_free(out, count)
+            return []
+        }
+        // A message completes at most one payload; it stays in the Rust buffer, freed with the Data.
+        let length = Int(bytes.loadUnaligned(fromByteOffset: 4, as: UInt32.self).littleEndian)
+        return [Data(bytesNoCopy: out + 8, count: length, deallocator: .custom { _, _ in gw_free(out, count) })]
     }
 }
