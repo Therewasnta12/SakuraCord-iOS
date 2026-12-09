@@ -1280,9 +1280,10 @@ FILE_RULES = {
         (re.compile(r"(            let source = SakuraCordThemeRGB\(\n                hue: accentColor[.]hue,\n                saturation: accentColor[.]saturation,\n                brightness: 0[.]82\n            \)\n)            return NSColor\(theme[.]readableForeground\(source, for: themeAppearance\)\)"),
          lambda m: m.group(1) + "            return UIDevice.current.userInterfaceIdiom == .phone ? NSColor(source) : NSColor(theme.readableForeground(source, for: themeAppearance))"),
     ],
+    # Glass drawn as a background view joins the panel's glass container and covers the panel's content.
     "WindowModalPanel.swift": [
         (re.compile(r"return background\(Color\(nsColor: [.]windowBackgroundColor\), in: shape\)"),
-         "return background { if UIDevice.current.userInterfaceIdiom == .phone { Color.clear.glassEffect(.regular, in: shape) } else { Color(nsColor: .windowBackgroundColor) } }"),
+         "return background(UIDevice.current.userInterfaceIdiom == .phone ? Color.clear : Color(nsColor: .windowBackgroundColor), in: shape)\n            .glassEffect(UIDevice.current.userInterfaceIdiom == .phone ? .regular : .identity, in: shape)"),
     ],
     "WindowModalOverlay.swift": [
         (re.compile(r"override func resize\(withOldSuperviewSize"), "func resize(withOldSuperviewSize"),

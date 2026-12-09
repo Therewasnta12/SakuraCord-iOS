@@ -22,6 +22,8 @@ struct ComposerView: View {
     @State private var showPhotosPicker = false
     @State private var showComposerActions = false
     @State private var showPollCreator = false
+    @State private var showScheduler = false
+    @State private var showsSchedulePresets = false
     @State private var showGIFPicker = false
     @State private var showStickerPicker = false
     @State private var showEmojiPicker = false
@@ -161,12 +163,33 @@ struct ComposerView: View {
                                             .frame(maxWidth: .infinity, alignment: .leading).padding(InterfaceScale.metric(8))
                                     }
                                 }
+                                if !isCreatingThread, activeConversationID != nil {
+                                    Button {
+                                        showsSchedulePresets = true
+                                    } label: {
+                                        Label("Schedule Message", systemImage: "clock")
+                                            .frame(maxWidth: .infinity, alignment: .leading).padding(InterfaceScale.metric(8))
+                                    }
+                                }
                                 ComposerTranslateDraftRow(model: model, destination: conversation) {
                                     showComposerActions = false
                                 }
                             }
                             .labelStyle(ComposerActionLabelStyle())
                             .buttonStyle(PopoverRowButtonStyle()).padding(InterfaceScale.metric(6)).frame(width: InterfaceScale.metric(200))
+                            .composerSchedulePage(
+                                isPresented: showsSchedulePresets,
+                                model: model,
+                                destination: conversation,
+                                custom: {
+                                    showComposerActions = false
+                                    showScheduler = true
+                                },
+                                done: { showComposerActions = false }
+                            )
+                        }
+                        .onChange(of: showComposerActions) { _, isShown in
+                            if !isShown { showsSchedulePresets = false }
                         }
                     }
                 }
@@ -387,6 +410,9 @@ struct ComposerView: View {
             if let channelID = activeConversationID {
                 PollCreationView(model: model, channelID: channelID)
             }
+        }
+        .windowModal(isPresented: $showScheduler, cornerRadius: InterfaceScale.metric(32), cornerStyle: .circular) {
+            ScheduleMessageView(model: model, destination: conversation)
         }
         .modifier(ComposerPhotosPicker(
             model: model,
@@ -1769,7 +1795,7 @@ private extension ComposerView {
     }
 }
 
-private struct ComposerActionLabelStyle: LabelStyle {
+struct ComposerActionLabelStyle: LabelStyle {
     func makeBody(configuration: Configuration) -> some View {
         HStack(spacing: InterfaceScale.metric(8)) {
             configuration.icon.frame(width: InterfaceScale.metric(20), alignment: .center)
