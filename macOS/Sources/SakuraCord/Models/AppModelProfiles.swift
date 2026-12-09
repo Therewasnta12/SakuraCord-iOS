@@ -195,7 +195,7 @@ extension AppModel {
         user.avatarDecorationURL = user.avatarDecorationURL ?? message.author.avatarDecorationURL
         return MessageAuthorPresentation(
             user: cosmeticPolicy.user(user), roleColorHex: presentation.roleColorHex,
-            roleSecondaryColorHex: presentation.roleSecondaryColorHex, iconRole: presentation.iconRole
+            roleSecondaryColorHex: presentation.roleSecondaryColorHex, iconRole: roleIcon(presentation.iconRole, in: guildID)
         )
     }
 
@@ -215,8 +215,15 @@ extension AppModel {
             user: cosmeticPolicy.user(privateConversationUser(presentation.user, in: guildID)),
             roleColorHex: presentation.roleColorHex,
             roleSecondaryColorHex: presentation.roleSecondaryColorHex,
-            iconRole: presentation.iconRole
+            iconRole: roleIcon(presentation.iconRole, in: guildID)
         )
+    }
+
+    /// Discord shows role icons only in servers that have the perk, from boost level 2.
+    private func roleIcon(_ role: GuildRole?, in guildID: GuildID?) -> GuildRole? {
+        guard let role, let guildID, guilds.first(where: { $0.id == guildID })?.features.contains("ROLE_ICONS") == true
+        else { return nil }
+        return role
     }
 
     /// Discord names people by their friend nickname in DMs and group DMs only.
