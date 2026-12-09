@@ -84,7 +84,7 @@ RULES = [
     (re.compile(r"[.]withSymbolicTraits\("), ".nsWithSymbolicTraits("),
     (re.compile(r"progressIndicator[.]style = "), "progressIndicator.nsStyle = "),
     (re.compile(r"[.]buttonStyle\([.]link\)"), ".buttonStyle(NSLinkButtonStyle())"),
-    (re.compile(r"(_ control: )NSControl(, textView:)"), lambda m: f"{m.group(1)}UIControl{m.group(2)}"),
+    (re.compile(r"(_ control: )NSControl(,\s*textView:)"), lambda m: f"{m.group(1)}UIControl{m.group(2)}"),
     (re.compile(r"NSTextContainer\(\s*containerSize:"), "NSTextContainer(size:"),
     (re.compile(r"(?<!Metrics)[.]containerSize\b"), ".size"),
     (re.compile(r"for: [.]windowToolbar"), "for: .navigationBar"),
@@ -473,11 +473,12 @@ FILE_RULES = {
         # macOS sizes its window to this; a sheet has its own width, and the rest was left empty.
         (re.compile(r"maxWidth: InterfaceScale[.]windowLength\(1060, axis: [.]horizontal\)"), "maxWidth: .infinity"),
         (re.compile(r"(\n        case [.]about:\n            AboutSettingsPage\()"),
-         lambda m: "\n        case .liveActivities:\n            LiveActivitiesSettingsView(model: model, state: state)" + m.group(1)),
+         lambda m: "\n        case .liveActivities:\n            LiveActivitiesSettingsView(model: model, state: state)"
+         "\n        case .appIntents:\n            AppIntentsSettingsView(model: model, state: state)" + m.group(1)),
     ],
-    # Live Activities are the phone's own, so its page and its link exist only here.
+    # Live Activities and App Intents are the phone's own, so their pages and links exist only here.
     "SettingsDeepLinkDestination.swift": [
-        (re.compile(r'(\n        case [.]about: "about")'), lambda m: '\n        case .liveActivities: "live-activities"' + m.group(1)),
+        (re.compile(r'(\n        case [.]about: "about")'), lambda m: '\n        case .liveActivities: "live-activities"\n        case .appIntents: "app-intents"' + m.group(1)),
     ],
     # A compact window shows one column at a time; the overflow button can hold everything.
     "WorkspaceToolbarItems.swift": [
@@ -737,7 +738,7 @@ FILE_RULES = {
         (re.compile(r"(            [.]background [{]\n                if usesWorkspaceTitlebar)( [{]\n                    WorkspaceTitlebar\()"),
          lambda m: m.group(1) + ", UIDevice.current.userInterfaceIdiom != .phone || padCompactColumn == .detail" + m.group(2)),
         (re.compile(r"(showsSearch: model[.]showsWorkspaceMessageSearch \|\| model[.]showsLocalToolbarSearch)(\n\s+\)\n\s+[.]frame\(width: 0, height: 0\))"),
-         lambda m: m.group(1) + ",\n                        drawerOffset: PadLayout.forModel(model).drawerOffset,\n                        drawerProgress: PadLayout.forModel(model).drawerProgress" + m.group(2)),
+         lambda m: m.group(1) + ",\n                        drawerOffset: PadLayout.forModel(model).drawerOffset,\n                        drawerProgress: PadLayout.forModel(model).drawerProgress,\n                        coveredByMediaViewer: model.mediaViewerPresentation != nil" + m.group(2)),
         # The pad search item joins the toolbar on Browse Channels; at low priority the switch was dropped then, with no way back.
         (re.compile(r"(                    if width > 0 [{] customizationModePickerWidth = width [}]\n                [}]\n            [}]\n)            [.]visibilityPriority\([.]low\)\n"),
          lambda m: m.group(1)),
@@ -1135,9 +1136,9 @@ FILE_RULES = {
     # macOS hangs these from the window's titlebar; iPadOS has none to reach, so the
     # same items sit over the window's top edge, on the toolbar's row.
     "WorkspaceTitlebar.swift": [
-        (re.compile(r"(    let showsSearch: Bool\n)"), lambda m: m.group(1) + "    var drawerOffset: CGFloat = 0\n    var drawerProgress: CGFloat = 0\n"),
+        (re.compile(r"(    let showsSearch: Bool\n)"), lambda m: m.group(1) + "    var drawerOffset: CGFloat = 0\n    var drawerProgress: CGFloat = 0\n    var coveredByMediaViewer = false\n"),
         (re.compile(r"(        anchor[.]overlay[.]apply[(]groups, showsSearch: showsSearch, environment: context[.]environment[)]\n)"),
-         lambda m: m.group(1) + "        // While the phone's search field is open the items stay hidden: seen through its glass they read as a ghost of the field.\n        let alpha: CGFloat = (UIDevice.current.userInterfaceIdiom == .phone && PadToolbarSearch.shared.isExpanded) ? 0 : 1 - drawerProgress\n        // The items ride the conversation card as the drawer is dragged, and settle in its spring.\n        let transform = CGAffineTransform(translationX: drawerOffset, y: 0)\n        // Dragging tracks the finger; the drawer's own spring settles the items, and a modal fades them.\n        let isSpringing = context.transaction.animation != nil\n        let isDragging = drawerProgress > 0 && drawerProgress < 1 && !isSpringing\n        if isDragging { anchor.overlay.transform = transform; anchor.overlay.alpha = alpha } else if anchor.overlay.alpha != alpha || anchor.overlay.transform != transform {\n            UIView.animate(withDuration: isSpringing ? 0.35 : (alpha == 0 ? 0.15 : 0.06), delay: 0, usingSpringWithDamping: isSpringing ? 0.85 : 1, initialSpringVelocity: 0, options: [.beginFromCurrentState, .allowUserInteraction]) { anchor.overlay.transform = transform; anchor.overlay.alpha = alpha }\n        }\n        anchor.overlay.isUserInteractionEnabled = drawerProgress == 0\n"),
+         lambda m: m.group(1) + "        // While the phone's search field is open the items stay hidden: seen through its glass they read as a ghost of the field.\n        // The media viewer hides the bar, but these items float above it, over the viewer's own buttons.\n        let alpha: CGFloat = (UIDevice.current.userInterfaceIdiom == .phone && (PadToolbarSearch.shared.isExpanded || coveredByMediaViewer)) ? 0 : 1 - drawerProgress\n        // The items ride the conversation card as the drawer is dragged, and settle in its spring.\n        let transform = CGAffineTransform(translationX: drawerOffset, y: 0)\n        // Dragging tracks the finger; the drawer's own spring settles the items, and a modal fades them.\n        let isSpringing = context.transaction.animation != nil\n        let isDragging = drawerProgress > 0 && drawerProgress < 1 && !isSpringing\n        if isDragging { anchor.overlay.transform = transform; anchor.overlay.alpha = alpha } else if anchor.overlay.alpha != alpha || anchor.overlay.transform != transform {\n            UIView.animate(withDuration: isSpringing ? 0.35 : (alpha == 0 ? 0.15 : 0.06), delay: 0, usingSpringWithDamping: isSpringing ? 0.85 : 1, initialSpringVelocity: 0, options: [.beginFromCurrentState, .allowUserInteraction]) { anchor.overlay.transform = transform; anchor.overlay.alpha = alpha }\n        }\n        anchor.overlay.isUserInteractionEnabled = drawerProgress == 0 && alpha > 0\n"),
         # Windows place their own columns; one shared geometry would move every window's toolbar.
         (re.compile(r"\n *WorkspaceColumnsGeometry[.]shared[.]observe\(self\)"), ""),
         (re.compile(r"static let shared = WorkspaceColumnsGeometry\(\)\n"),
@@ -1277,11 +1278,16 @@ FILE_RULES = {
     # It stays in the catalog, which settings import and export look its title up in.
     "SettingsCatalog.swift": [
         (re.compile(r"pages[.]filter [{] [$]0[.]group == group [}]"), "pages.filter { $0.group == group && $0.id != .keyboardShortcuts }"),
-        (re.compile(r"(\n    case about\n)"), lambda m: "\n    case liveActivities" + m.group(1)),
+        (re.compile(r"(\n    case about\n)"), lambda m: "\n    case liveActivities\n    case appIntents" + m.group(1)),
         (re.compile(r"(\n        voiceVideoPage,\n)"), lambda m: m.group(1) + """        page(
             .liveActivities, group: .preferences, title: "Live Activities", image: "platter.filled.bottom.iphone",
             help: "Choose which calls and server events show on the Lock Screen and in the Dynamic Island.",
             keywords: ["Dynamic Island", "Lock Screen", "calls", "events", "scheduled events", "priority"]
+        ),
+        page(
+            .appIntents, group: .preferences, title: "App Intents", image: "app.connected.to.app.below.fill",
+            help: "Choose what Siri, Spotlight and Shortcuts can do with your account: read, send, call, join servers and more.",
+            keywords: ["Siri", "Shortcuts", "Spotlight", "Apple Intelligence", "voice", "automation", "permissions"]
         ),
 """),
     ],
@@ -1507,6 +1513,25 @@ FILE_RULES = {
          "content: AnyView(columnContent(column).background { if UIDevice.current.userInterfaceIdiom == .phone { SakuraCordThemeBackground().ignoresSafeArea() } })"),
     ],
     # A touch menu ends at the point it is given; from a toolbar button's leading corner it hung off to the button's left.
+    # A phone's typing bubble carries the typist's picture beside it, where an incoming bubble's avatar sits,
+    # rather than a stack of avatars inside the bubble; in a DM too, so the bubble moves over to make room.
+    "TypingBubbleIndicator.swift": [
+        (re.compile(r"(        let typists = showsAvatars)\n"), lambda m: m.group(1) + " && UIDevice.current.userInterfaceIdiom != .phone\n"),
+        (re.compile(r"(incomingBubbleMinX\(\n +showsAvatar: showsAvatars)(,)"), lambda m: m.group(1) + " || UIDevice.current.userInterfaceIdiom == .phone" + m.group(2)),
+        (re.compile(r"(        [.]frame\(maxWidth: [.]infinity, alignment: [.]leading\)\n)(        [.]transaction [{] [$]0[.]animation = nil [}]\n)"),
+         lambda m: m.group(1) + """        .overlay(alignment: .bottomLeading) {
+            if UIDevice.current.userInterfaceIdiom == .phone, presentation != nil,
+               let typist = model.typingState.usersNewestFirst(in: channel.id).first {
+                AvatarView(name: typist.displayName, url: typist.avatarURL, size: NativeTimelineBubbleLayout.avatarDiameter, animates: false)
+                    .id(typist.id)
+                    .padding(.leading, MessageRowLayoutMetrics.horizontalInset + MessageRowLayoutMetrics.avatarDiameter - NativeTimelineBubbleLayout.avatarDiameter)
+                    // Level with the bubble's body, above its tail.
+                    .padding(.bottom, TypingBubble.size.height - TypingBubble.bodyHeight)
+                    .accessibilityHidden(true)
+            }
+        }
+""" + m.group(2)),
+    ],
     "ThreadToolbarActions.swift": [
         (re.compile(r"at: NSPoint\(x: 0, y: -4\), in: anchor"),
          "at: UIDevice.current.userInterfaceIdiom == .phone ? NSPoint(x: anchor.bounds.maxX, y: anchor.bounds.maxY + 4) : NSPoint(x: 0, y: -4), in: anchor"),
@@ -1637,24 +1662,7 @@ FILE_RULES = {
     ],
     "SoftwareUpdatesSettingsPage.swift": [
         (re.compile(r"(SettingsPageForm\(page: [.]softwareUpdates, state: state\) [{]\n)"),
-         lambda m: m.group(1) + """                Section {
-                    Label {
-                        VStack(alignment: .leading, spacing: InterfaceScale.metric(4)) {
-                            Text(verbatim: "Updates aren't available on iOS")
-                                .font(.interface(.headline))
-                            Text(verbatim: "The iOS version of SakuraCord can't update itself. New builds are published on GitHub and have to be sideloaded.")
-                                .foregroundStyle(.secondary)
-                        }
-                    } icon: {
-                        Image(systemName: "exclamationmark.triangle.fill")
-                            .foregroundStyle(.yellow)
-                    }
-                    Link(destination: URL(string: "https://github.com/Therewasnta12/SakuraCord-iOS/releases")!) {
-                        Text(verbatim: "Open Releases on GitHub")
-                    }
-                }
-
-"""),
+         lambda m: m.group(1) + "                PadSoftwareUpdateSection()\n\n"),
     ],
     "ComposerTextView.swift": [
         # A draft restored into the view never passes through textDidChange, so its height would stay at one line.
