@@ -2,27 +2,70 @@
 
 ## 1.0 Beta 3
 
-SakuraCord 1.0 Beta 3 brings SakuraCord to Siri, Spotlight and Shortcuts, adds music and activity cards to profiles, and shows role icons and gradient role colours in the chat.
+SakuraCord 1.0 Beta 3 brings SakuraCord to Siri, Spotlight and Shortcuts, adds Favorites, pinned channels, scheduled and silent messages, chat wallpapers and in-app updates, and shows role icons, gradient role colours and music cards.
 
 ### Siri, Spotlight and Shortcuts
 
 - Added App Intents for DMs, group DMs and server channels, so Siri, Spotlight and Shortcuts can find a conversation's latest message or file, join or start a call, send a message with an optional file, add a message to Calendar or Reminders with its date, send a friend request, and join a server from an invite.
 
+### Channels and Favorites
+
+- Added Discord Favorites, synced with your account: add or remove a channel from its context menu.
+- Added Pin Channel to Top for server channels, synced with Discord, which moves pinned channels into a Pinned Channels section.
+- Changed the iPhone quick switcher to spring in from the top, and added its search button to server channel lists.
+
 ### Messages
 
-- Added role icons beside names in the chat, and gradient role colours on names.
+- Added Schedule Message to the composer's + menu, with quick times and a custom time up to Discord's 8-day limit.
+- Added @silent messages, sent without notifications and marked with a bell-slash.
+- Added relative phrases such as "in 5 minutes" to the @time picker.
+- Added role icons beside names in the chat, only in servers with the Role Icons perk, and gradient role colours on names.
 - Added the typist's picture beside the phone's typing bubble, in channels and DMs.
 - Changed sending to convert :name: emoji shortcodes, aliases and skin tones into emoji.
+- Changed outgoing bubbles on iPhone to Discord blurple (#5865F2).
+- Fixed one-character messages getting a wide bubble instead of a round one on iPhone.
+- Fixed incoming bubble avatars sitting further from the screen edge than outgoing bubbles.
+- Fixed a sent message with a shortcode not matching its pending send.
+- Removed the Esc and Return key hints from the iPhone edit bar.
+
+### Appearance
+
+- Added optional chat wallpapers, off by default, with built-in wallpapers, your own photo, a tint slider and per-chat wallpapers.
+- Added a message Font size setting in Interface settings.
 
 ### Profiles and activity
 
 - Added Listening to Spotify and Apple Music cards on profiles, and showed every activity on profiles instead of only music.
 - Added an opt-in Share Apple Music switch, off by default, that shares the song playing in Apple Music as your Listening status.
+- Fixed the iPhone profile card springing back instead of closing when swiped down.
+
+### Media and files
+
+- Fixed a pinched image jumping back to the center when you lift your fingers.
+- Fixed the channel pill and » menu showing over the media viewer on iPhone.
+- Fixed blank file tiles by drawing an icon for each file type.
+- Fixed missing emoji shortcodes, sounds and icons in the iOS build.
+
+### Updates and diagnostics
+
+- Added Software Updates, which checks GitHub for new releases, notifies you of one, and installs it through SideStore or AltStore.
+- Added opt-in automatic crash reporting in Diagnostics, off by default.
+- Changed Diagnostics and issue reports to name your iPhone or iPad instead of a Mac.
+
+### Experimental
+
+- Added an Experimental settings page with an opt-in Rust networking switch, which uses a faster network stack with pooled connections.
+
+### Performance
+
+- Improved typing by copying the composer's text once per keystroke.
+- Improved timestamp updates by caching date formats and parsing timestamp tokens once.
 
 ### Maintenance
 
-- Improved iOS PR check times with Xcode's compilation cache, and removed the separate dependencies job.
+- Improved iOS PR check times with Xcode's compilation cache, by booting the test simulator during the build, and by removing the separate dependencies job.
 - Updated CI actions to their Node 24 releases.
+- Fixed several Beta 3 build failures.
 
 **Full Changelog:** [Beta2...Beta3](https://github.com/Therewasnta12/SakuraCord-iOS/compare/Beta2...Beta3)
 
