@@ -295,6 +295,7 @@
 		5666AE59BD444D6675541B01 /* StablePopoverHostingController.swift in Sources */ = {isa = PBXBuildFile; fileRef = DA77BF1B8E6BA00ABE9B7931 /* StablePopoverHostingController.swift */; };
 		56A8AA175FB9AB4E75544CBB /* AnimatedImagePosterCache.swift in Sources */ = {isa = PBXBuildFile; fileRef = 742BCD3B539D900F878AD864 /* AnimatedImagePosterCache.swift */; };
 		56C38821266C2BFFA40D59C1 /* InteractionModalFormState.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6D744AD3134CB2F229CEBEB4 /* InteractionModalFormState.swift */; };
+		5703CAFC4E86CFC901E8950B /* ChatWallpaperSettings.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB741323F87FDF927DB9CD46 /* ChatWallpaperSettings.swift */; };
 		5707D45798F3924B7885C19E /* NativeHoverPopover.swift in Sources */ = {isa = PBXBuildFile; fileRef = 634E558BFC95E903D0EEFD3C /* NativeHoverPopover.swift */; };
 		5707F100C1CE3DBCD38A92BF /* ComposerReplyHeader.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3DACAA6CD57CD6D4A6281A3B /* ComposerReplyHeader.swift */; };
 		5724A1DB423561D5BB939A6B /* GeneralInputSettingsServices.swift in Sources */ = {isa = PBXBuildFile; fileRef = 22A4D6BCD69C411B01D5EA70 /* GeneralInputSettingsServices.swift */; };
@@ -741,6 +742,7 @@
 		DD4DE0F6445AC6EE8922322E /* IssueReportControls.swift in Sources */ = {isa = PBXBuildFile; fileRef = A4B72B654238EDCA2A461EAD /* IssueReportControls.swift */; };
 		DD781F5FA4BC38B2525C23B3 /* NativeTimelineAccessibilityActions.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6ECD3E95D9FC318A4C5A2167 /* NativeTimelineAccessibilityActions.swift */; };
 		DD97E1DACF7499092C5C9AD3 /* AppModelThreadHistory.swift in Sources */ = {isa = PBXBuildFile; fileRef = 73108D6BCB2C89B98038D5CF /* AppModelThreadHistory.swift */; };
+		DD9CB73145DFDFB6BC4839F5 /* ChatWallpaperViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 607E9832085626765499824B /* ChatWallpaperViews.swift */; };
 		DDB0414E7D18CBB78DBBA58F /* NativeTimelineComponentLayout.swift in Sources */ = {isa = PBXBuildFile; fileRef = 298F2081B71D45E5CFE0CF85 /* NativeTimelineComponentLayout.swift */; };
 		DDC66D6E7CCDB82237846A6E /* NativeTimelineInlinePlayer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2ED4EAB66292FB57061AADD8 /* NativeTimelineInlinePlayer.swift */; };
 		DE976DEE400D855BD6F8BA45 /* ApplicationCommandEditorView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6F637F94707B2FE9389C848C /* ApplicationCommandEditorView.swift */; };
@@ -1225,6 +1227,7 @@
 		5F17BF5DCBFDFCAABE011408 /* MessageComposerState.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MessageComposerState.swift; sourceTree = "<group>"; };
 		5F558309A7CD6A6B6A0CB956 /* NativeTimelineRowActions.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NativeTimelineRowActions.swift; sourceTree = "<group>"; };
 		5F735B31D2B75F0CEF7EB31D /* SettingsDeepLinkDestination.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsDeepLinkDestination.swift; sourceTree = "<group>"; };
+		607E9832085626765499824B /* ChatWallpaperViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChatWallpaperViews.swift; sourceTree = "<group>"; };
 		60F5E820A3B7C07E547A08B0 /* NativeMemberListViewBridge.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NativeMemberListViewBridge.swift; sourceTree = "<group>"; };
 		613330010603339446944286 /* SkeletonShimmer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SkeletonShimmer.swift; sourceTree = "<group>"; };
 		61566C3145ABF69FADECBA0F /* NativeTimelineThreadCardPainter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NativeTimelineThreadCardPainter.swift; sourceTree = "<group>"; };
@@ -1538,6 +1541,7 @@
 		BB29C993876F38FD3BC7283E /* SettingsViewState.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsViewState.swift; sourceTree = "<group>"; };
 		BB4020D1317A7337500174EA /* SettingsCatalog.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsCatalog.swift; sourceTree = "<group>"; };
 		BB506FA5149BF89916D02D64 /* AppModelInboxEmptyGroups.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppModelInboxEmptyGroups.swift; sourceTree = "<group>"; };
+		BB741323F87FDF927DB9CD46 /* ChatWallpaperSettings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChatWallpaperSettings.swift; sourceTree = "<group>"; };
 		BB9F7DEA9DEB2E631418E14B /* ComposerMentionAutocompleteList.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ComposerMentionAutocompleteList.swift; sourceTree = "<group>"; };
 		BBAF88B89A28E6E1DE6692EA /* NativeTimelineFileCards.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NativeTimelineFileCards.swift; sourceTree = "<group>"; };
 		BC0C6FDC44F03CB67B170999 /* AppModelPrivacyActions.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppModelPrivacyActions.swift; sourceTree = "<group>"; };
@@ -1899,6 +1903,7 @@
 				F364A657D79921C4F354524B /* AppAccentColorController.swift */,
 				8B725D7188180E48D5F0E925 /* AppearanceSettingsServices.swift */,
 				3D41D95602C2D63F64B62C6F /* AttachmentSettingsServices.swift */,
+				BB741323F87FDF927DB9CD46 /* ChatWallpaperSettings.swift */,
 				C1B492B26E1B89CAB32E6193 /* ComposerIconLayout.swift */,
 				41E4872AED6C2C7DED4B01F3 /* CurrentMacHardware.swift */,
 				F84AC953BDB81B165F5E8A68 /* DiagnosticsSettingsServices.swift */,
@@ -2390,6 +2395,7 @@
 				248CB95D6BE5EA56B586DB31 /* ChannelSidebarView.swift */,
 				BF8E2659DFA301F3A6A64B69 /* ChatCharacterLimitPolicy.swift */,
 				68AAF0BDEBECDA4E46E415CA /* ChatDetailView.swift */,
+				607E9832085626765499824B /* ChatWallpaperViews.swift */,
 				18D0D49A1FDD92F5A70EB3B8 /* ChatWorkspaceView.swift */,
 				BE4C5FD3E6639B75E18A9923 /* ComponentChoiceOverlay.swift */,
 				50F93DB3AF341DE86570B8E6 /* ComponentChoicePicker.swift */,
@@ -3313,6 +3319,8 @@
 				937DA1BB251F13F0E7808E6C /* ChatCharacterLimitPolicy.swift in Sources */,
 				724C63086B6BF896A9B78F9A /* ChatChromeMetrics.swift in Sources */,
 				D41DC27DE7AFB6CE839AB159 /* ChatDetailView.swift in Sources */,
+				5703CAFC4E86CFC901E8950B /* ChatWallpaperSettings.swift in Sources */,
+				DD9CB73145DFDFB6BC4839F5 /* ChatWallpaperViews.swift in Sources */,
 				B02540F022BFCAA9136D799B /* ChatWorkspaceView.swift in Sources */,
 				1F886B192B1ADC8E7707D5CE /* ColonAutocompleteModels.swift in Sources */,
 				73DF27FF0D41C3EE8405FD0A /* ColonAutocompleteSuggestionFactory.swift in Sources */,
