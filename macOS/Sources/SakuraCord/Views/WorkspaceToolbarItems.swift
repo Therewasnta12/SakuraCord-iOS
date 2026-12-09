@@ -167,13 +167,14 @@ struct ConversationOverflowToolbarMenu: View {
                 content: .action(model.toggleThreadBrowser)
             ))
         }
-        if model.chatWallpaperSettings.isEnabled, let channelID = model.selectedChannel?.id {
-            entries.append(ThreadMenuEntry(
-                id: "wallpaper", title: "Chat Wallpaper", systemImage: "photo.on.rectangle",
-                content: .submenu(wallpaperEntries(channelID))
-            ))
-        }
-        return ThreadActionsMenu(sections: [entries])
+        let wallpaperSection: [[ThreadMenuEntry]] =
+            if model.chatWallpaperSettings.isEnabled, let channelID = model.selectedChannel?.id {
+                [[ThreadMenuEntry(
+                    id: "wallpaper", title: "Chat Wallpaper", systemImage: "photo.on.rectangle",
+                    content: .submenu(wallpaperEntries(channelID))
+                )]]
+            } else { [] }
+        return ThreadActionsMenu(sections: [entries] + wallpaperSection)
     }
 
     private func wallpaperEntries(_ channelID: ChannelID) -> [ThreadMenuEntry] {
