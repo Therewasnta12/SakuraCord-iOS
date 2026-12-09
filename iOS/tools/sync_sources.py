@@ -406,6 +406,9 @@ FILE_RULES = {
          lambda m: m.group(1) + "if PadReactionSheet.present(content, from: self) { return }" + m.group(1) + m.group(2)),
         # A phone opens a video in the viewer, as it does an image, instead of playing it in the timeline.
         (re.compile(r"if region[.]isVideo, !region[.]isSpoiler"), "if region.isVideo, UIDevice.current.userInterfaceIdiom != .phone, !region.isSpoiler"),
+        # The long-press menu leads with the quick-reaction row the macOS hover bar shows.
+        (re.compile(r"(\n( +)let canDelete = model[?][.]canDeleteMessage\(row[.]message\) == true\n +let menu = NSMenu\(\)\n +menu[.]autoenablesItems = false\n)"),
+         lambda m: m.group(1) + m.group(2) + "if let quickReactions = quickReactionMenuItem(for: row.message, react: actions.react) {\n" + m.group(2) + "    menu.addItem(quickReactions)\n" + m.group(2) + "    menu.addItem(.separator())\n" + m.group(2) + "}\n"),
         (re.compile(r"guard let hit,\n(\s+)let reaction = hit.reaction,"), lambda m: f"guard isFrontmostAtPointer,\n{m.group(1)}let hit,\n{m.group(1)}let reaction = hit.reaction,"),
     ],
     # arrowEdge means the anchor's edge on macOS but the popover's edge on iOS, where
