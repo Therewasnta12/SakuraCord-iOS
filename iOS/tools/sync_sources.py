@@ -1167,6 +1167,9 @@ FILE_RULES = {
         (re.compile(r"\[NSRectEdge[.]min([XY]), [.]max([XY])\]"), lambda m: f"[CGRectEdge.min{m.group(1)}Edge, .max{m.group(2)}Edge]"),
         (re.compile(r"setBorderColor\([.]separatorColor, for: [.]minY\)"), "setBorderColor(.separatorColor, rectEdge: .minYEdge)"),
         (re.compile(r"override func drawBackground\(\s*withFrame"), "func drawBackground(\n        withFrame"),
+        # Drawing inline code chrome re-enters TextKit 1 mid-draw on iOS and crashed the
+        # release notes that contain inline code, so UIKit draws it as a text background.
+        (re.compile(r"    override func drawBackground\(forGlyphRange glyphsToShow: NSRange, at origin: NSPoint\) [{].*?\n    [}]\n\n", re.S), ""),
         (re.compile(r"(block[.]setWidth\(px\(8\) [+] 1, type: [.]absolute, for: [.]padding\))"),
          lambda m: m.group(1) + "\n        block.backgroundColor = NativeTimelineRowPainter.discordCodeBackgroundColor"),
         (re.compile(r"(block[.]setWidth\(px\(16\), type: [.]absolute, for: [.]padding, rectEdge: [.]minXEdge\))"),
@@ -1175,6 +1178,8 @@ FILE_RULES = {
     "MarkdownDocumentText.swift": [
         (re.compile(r"textView[.]textStorage[.]flatMap"), "Optional(textView.textStorage).flatMap"),
         (re.compile(r"textView[.]scroll\(NSPoint\("), "textView.enclosingScrollView?.scroll(to: NSPoint("),
+        (re.compile(r"(        if isInlineCode [{] attributes\[[.]discordMarkdownInlineCode\] = true)"),
+         lambda m: m.group(1) + "; attributes[.backgroundColor] = NativeTimelineRowPainter.discordCodeBackgroundColor"),
     ],
     "NativeTimelineCanvasLinkContextMenu.swift": [
         (re.compile(r"\n *icon[.]size = NSSize\(width: 16, height: 16\)"), ""),
