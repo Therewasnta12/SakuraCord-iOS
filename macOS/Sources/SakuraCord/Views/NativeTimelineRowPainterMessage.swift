@@ -245,13 +245,6 @@ extension NativeTimelineRowPainter {
                 color: .secondaryLabelColor
             )
         }
-        if let frame = input.layout.editedFrame,
-           let prepared = input.layout.editedText,
-           let context = NSGraphicsContext.current?.cgContext {
-            prepared.draw(in: frame, color: .tertiaryLabelColor, context: context)
-        } else if let frame = input.layout.editedFrame {
-            text("(edited)", in: frame, font: .interfacePreferredFont(forTextStyle: .caption2), color: .tertiaryLabelColor)
-        }
         if let frame = input.layout.silentBadgeFrame,
            let image = NativeTimelineSystemSymbolCache.rasterizedConfiguredImage(
                named: "bell.slash.fill", pointSize: frame.height * 0.8, weight: .medium,

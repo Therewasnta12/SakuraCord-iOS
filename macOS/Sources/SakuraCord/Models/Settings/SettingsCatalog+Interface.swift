@@ -37,6 +37,12 @@ nonisolated extension SettingsCatalog {
             keywords: ["group DM", "bubbles", "default", "layout"], scope: .appWideLocal
         ),
         control(
+            .outgoingBubbleColor, page: .interface, section: .interfaceMessages,
+            label: "Your bubble color", help: "Choose the color of your own messages in bubble layouts.",
+            keywords: ["bubbles", "color", "blurple", "iMessage", "SMS", "green", "blue", "own messages"],
+            scope: .appWideLocal
+        ),
+        control(
             .messageDensity,
             page: .interface,
             section: .interfaceMessages,

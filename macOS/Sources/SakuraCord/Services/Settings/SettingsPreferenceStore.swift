@@ -221,6 +221,11 @@ nonisolated struct SettingsPreferenceRegistry: Sendable {
             defaultValue: .bool(false)
         ),
         SettingsPreferenceRegistration(
+            id: .outgoingBubbleColor, page: .interface,
+            storage: .appWide(key: "settings.interface.outgoingBubbleColor"),
+            defaultValue: .string(OutgoingBubbleColor.blurple.storageValue)
+        ),
+        SettingsPreferenceRegistration(
             id: .chatWallpaperEnabled, page: .interface,
             storage: .appWide(key: "settings.interface.chatWallpaperEnabled"),
             defaultValue: .bool(false)

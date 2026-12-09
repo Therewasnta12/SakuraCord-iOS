@@ -74,6 +74,9 @@ public final class NSMenuItem: NSObject {
         let text = attributedTitle?.string ?? title
         // A UIAction cannot draw a custom view, so a view-only row would be a blank line.
         if view != nil, text.isEmpty { return nil }
+        if let submenu, submenu.ak_isEmojiRow {
+            return UIMenu(options: .displayInline, preferredElementSize: .small, children: submenu.elements)
+        }
         if let submenu {
             return UIMenu(title: text, image: image, children: submenu.elements)
         }
@@ -103,6 +106,8 @@ public final class NSMenu: NSObject {
     public var font: UIFont?
     public var showsStateColumn = true
     public var numberOfItems: Int { items.count }
+    /// Shown inline as one row of icons when used as a submenu, like Discord's quick reactions.
+    public var ak_isEmojiRow = false
 
     public init(title: String = "") {
         self.title = title

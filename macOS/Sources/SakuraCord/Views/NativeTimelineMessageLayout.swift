@@ -144,6 +144,9 @@ extension NativeTimelineRowLayout {
             if isOutgoingBubble {
                 contentPresentation = NativeTimelineTextPresentation.outgoingBubble(contentPresentation)
             }
+            if message.editedTimestamp != nil {
+                contentPresentation = NativeTimelineTextPresentation.edited(contentPresentation, isOutgoingBubble: isOutgoingBubble)
+            }
             if message.flags.contains(.localInteractionFailure) {
                 contentPresentation = NativeTimelineTextPresentation.interactionFailure(contentPresentation)
             }
@@ -459,19 +462,6 @@ extension NativeTimelineRowLayout {
                 width: timestampText.width, height: headerHeight
             )
             headerX += timestampText.width
-            if message.editedTimestamp != nil {
-                headerX += InterfaceScale.metric(7)
-                let editedText = NativeIdentityTextPresentation(
-                    "(edited)", font: metrics.editedFont,
-                    maximumWidth: max(0, contentX + contentWidth - headerX)
-                )
-                result.editedText = editedText
-                result.editedFrame = CGRect(
-                    x: headerX, y: baselineY - editedText.baselineOffset(inHeight: headerHeight),
-                    width: editedText.width, height: headerHeight
-                )
-                headerX += editedText.width
-            }
             if message.flags.contains(.suppressNotifications) {
                 let size = InterfaceScale.metric(14)
                 headerX += InterfaceScale.metric(5)

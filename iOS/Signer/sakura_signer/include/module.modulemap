@@ -1,0 +1,4 @@
+module CSakuraSigner {
+    header "sakura_signer.h"
+    export *
+}

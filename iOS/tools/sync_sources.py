@@ -139,6 +139,35 @@ PAD_CONNECTED_LAYOUT = """    // The buttons sit inside the box, so each one's c
 """
 
 FILE_RULES = {
+    # The list's pointer monitor takes the whole touch so taps reach rows above the
+    # composer's hit-test bounds; a finger dragging it scrolls the list instead.
+    # shortcut: no deceleration after the finger lifts; hand drags to UIScrollView if that matters.
+    "NativePickerDocument.swift": [
+        (re.compile(r"(    private var pressedRowID: String[?]\n)"),
+         lambda m: m.group(1) + "    private var touchDrag: (start: CGPoint, last: CGPoint, moved: Bool)?\n"),
+        (re.compile(r"[.]rightMouseUp, [.]scrollWheel[]]"), ".rightMouseUp, .scrollWheel, .leftMouseDragged]"),
+        (re.compile(r"(                if event[.]type == [.]leftMouseUp, self[.]releasePress)"),
+         lambda m: """                if event.type == .leftMouseDragged, var drag = self.touchDrag {
+                    let point = event.locationInWindow
+                    drag.moved = drag.moved || abs(point.y - drag.start.y) > 8
+                    if drag.moved {
+                        self.pressedRowID = nil
+                        self.pressedView = nil
+                        let maxY = max(0, self.contentSize.height - self.bounds.height)
+                        self.contentOffset.y = min(maxY, max(0, self.contentOffset.y + drag.last.y - point.y))
+                    }
+                    drag.last = point
+                    self.touchDrag = drag
+                    return true
+                }
+                if event.type == .leftMouseUp, let drag = self.touchDrag {
+                    self.touchDrag = nil
+                    if drag.moved { return true }
+                }
+""" + m.group(1)),
+        (re.compile(r"(                guard inside else [{] return false [}]\n)"),
+         lambda m: m.group(1) + "                if event.type == .leftMouseDown { self.touchDrag = (event.locationInWindow, event.locationInWindow, false) }\n"),
+    ],
     # The port credits the projects it is built on: its own repository and each one it came from.
     "AboutSettingsServices.swift": [
         (re.compile(r'(    case source = "https://github[.]com/SakuraCordApp/SakuraCord"\n)'),
@@ -283,6 +312,12 @@ FILE_RULES = {
         (re.compile(r"(        Form [{]\n            content)(\n)"), lambda m: m.group(1) + ".padSettingsRow()" + m.group(2)),
     ],
     # A phone's Messages tile opens the conversation list; reopening the last DM would skip it.
+    # A phone's side chat covers the whole screen, so opening a voice channel's chat by default hid its call
+    # stage and Join button; the chat stays one tap away in the toolbar.
+    "AppModelSideConversations.swift": [
+        (re.compile(r"if selectedChannel[?][.]kind == [.]voice, let selectedChannelID [{]"),
+         "if selectedChannel?.kind == .voice, UIDevice.current.userInterfaceIdiom != .phone, let selectedChannelID {"),
+    ],
     "AppModelNavigation.swift": [
         # A server's uncategorized top channel is often a hub or guide, so a channel inside a category comes first.
         (re.compile(r"        return textChannels[.]first[?][.]id [?][?] channels[.]first[?][.]id\n"),
@@ -332,6 +367,11 @@ FILE_RULES = {
         (re.compile(r"\n( +)Divider\(\)\n\n( +if page == [.]landing)"),
          lambda m: f"\n{m.group(1)}Divider().overlay(Color.primary.opacity(0.22))\n\n{m.group(2)}"),
     ],
+    "ComposerSlowmodeIndicator.swift": [
+        # A phone's send slot sits inside the input pill, so the countdown aligns with the pill's own edge.
+        (re.compile(r"(        case [.]defaultStyle:\n)"),
+         lambda m: m.group(1) + "            UIDevice.current.userInterfaceIdiom == .phone ? ChatChromeMetrics.composerCornerRadius / 2 :\n"),
+    ],
     "ComposerView.swift": [
         # A phone's one emoji button opens a panel with GIF and sticker tabs, so those two buttons go.
         (re.compile(r"(    @State private var showEmojiPicker = false\n)"), lambda m: m.group(1) + "    @State private var padMediaTab = PadMediaTab.emoji\n"),
@@ -366,6 +406,9 @@ FILE_RULES = {
          lambda m: m.group(1) + "if PadReactionSheet.present(content, from: self) { return }" + m.group(1) + m.group(2)),
         # A phone opens a video in the viewer, as it does an image, instead of playing it in the timeline.
         (re.compile(r"if region[.]isVideo, !region[.]isSpoiler"), "if region.isVideo, UIDevice.current.userInterfaceIdiom != .phone, !region.isSpoiler"),
+        # The long-press menu leads with the quick-reaction row the macOS hover bar shows.
+        (re.compile(r"(\n( +)let canDelete = model[?][.]canDeleteMessage\(row[.]message\) == true\n +let menu = NSMenu\(\)\n +menu[.]autoenablesItems = false\n)"),
+         lambda m: m.group(1) + m.group(2) + "if let quickReactions = quickReactionMenuItem(for: row.message, react: actions.react) {\n" + m.group(2) + "    menu.addItem(quickReactions)\n" + m.group(2) + "    menu.addItem(.separator())\n" + m.group(2) + "}\n"),
         (re.compile(r"guard let hit,\n(\s+)let reaction = hit.reaction,"), lambda m: f"guard isFrontmostAtPointer,\n{m.group(1)}let hit,\n{m.group(1)}let reaction = hit.reaction,"),
     ],
     # arrowEdge means the anchor's edge on macOS but the popover's edge on iOS, where
@@ -1062,6 +1105,8 @@ FILE_RULES = {
     # The card's dynamic text colours vanish on the phone's blue outgoing bubble, so its text goes white.
     "MentionAttachmentRenderer.swift": [
         (re.compile(r"presentation[.]label as NSString"), "presentation.displayLabel as NSString"),
+        # UIKit text ignores the shim's bottom-left flip and draws mirrored; every element is centred, so top-left is identical.
+        (re.compile(r"NSImage[(]size: size, flipped: false[)]"), "NSImage(size: size, flipped: true)"),
     ],
     "NativeTimelineTextLayout.swift": [
         (re.compile(r"[(]presentation[.]label as NSString[)][.]size"), "(presentation.displayLabel as NSString).size"),
@@ -1167,6 +1212,9 @@ FILE_RULES = {
         (re.compile(r"\[NSRectEdge[.]min([XY]), [.]max([XY])\]"), lambda m: f"[CGRectEdge.min{m.group(1)}Edge, .max{m.group(2)}Edge]"),
         (re.compile(r"setBorderColor\([.]separatorColor, for: [.]minY\)"), "setBorderColor(.separatorColor, rectEdge: .minYEdge)"),
         (re.compile(r"override func drawBackground\(\s*withFrame"), "func drawBackground(\n        withFrame"),
+        # Drawing inline code chrome re-enters TextKit 1 mid-draw on iOS and crashed the
+        # release notes that contain inline code, so UIKit draws it as a text background.
+        (re.compile(r"    override func drawBackground\(forGlyphRange glyphsToShow: NSRange, at origin: NSPoint\) [{].*?\n    [}]\n\n", re.S), ""),
         (re.compile(r"(block[.]setWidth\(px\(8\) [+] 1, type: [.]absolute, for: [.]padding\))"),
          lambda m: m.group(1) + "\n        block.backgroundColor = NativeTimelineRowPainter.discordCodeBackgroundColor"),
         (re.compile(r"(block[.]setWidth\(px\(16\), type: [.]absolute, for: [.]padding, rectEdge: [.]minXEdge\))"),
@@ -1175,6 +1223,8 @@ FILE_RULES = {
     "MarkdownDocumentText.swift": [
         (re.compile(r"textView[.]textStorage[.]flatMap"), "Optional(textView.textStorage).flatMap"),
         (re.compile(r"textView[.]scroll\(NSPoint\("), "textView.enclosingScrollView?.scroll(to: NSPoint("),
+        (re.compile(r"(        if isInlineCode [{] attributes\[[.]discordMarkdownInlineCode\] = true)"),
+         lambda m: m.group(1) + "; attributes[.backgroundColor] = NativeTimelineRowPainter.discordCodeBackgroundColor"),
     ],
     "NativeTimelineCanvasLinkContextMenu.swift": [
         (re.compile(r"\n *icon[.]size = NSSize\(width: 16, height: 16\)"), ""),
@@ -1222,6 +1272,11 @@ FILE_RULES = {
         # A phone's conversation always begins at the screen's leading edge; a frame measured mid-layout left its items squeezed together.
         (re.compile(r"\n( +)span = conversation\n"),
          lambda m: f"\n{m.group(1)}span = UIDevice.current.userInterfaceIdiom == .phone\n{m.group(1)}    ? convert(CGPoint(x: bounds.minX, y: 0), to: nil).x ... max(conversation.upperBound, convert(CGPoint(x: bounds.minX, y: 0), to: nil).x)\n{m.group(1)}    : conversation\n"),
+        # A side chat can open while the drawer still holds the card aside, and the card settling moves no column to report again;
+        # side columns are placed against the conversation, which carried the same offset, so their items keep to the screen.
+        (re.compile(r"\n(        )for id in order [{]\n( +)guard let views = groups\[id\] else [{] continue [}]\n"),
+         lambda m: f"\n{m.group(1)}let columnShift = UIDevice.current.userInterfaceIdiom == .phone\n{m.group(1)}    ? convert(CGPoint(x: bounds.minX, y: 0), to: nil).x - (geometry.conversation?.lowerBound ?? 0) : 0" + m.group(0)),
+        (re.compile(r"span = column[.]minX [.][.][.] column[.]maxX\n"), "span = column.minX + columnShift ... column.maxX + columnShift\n"),
         # A phone DM's call buttons and "»" need the room the title's reserve would take; the title truncates instead.
         # A phone centres the conversation's title on the screen, as far as the controls either side allow.
         (re.compile(r"(        let titleWidth = fills [?] filled [*] \(1 - widening\) [+] natural [*] widening : natural\n        setFrame\(of: views[.]title[.]container, CGRect\(\n            x: )inset,"),
@@ -1238,7 +1293,7 @@ FILE_RULES = {
          lambda m: m.group(1) + "            if UIDevice.current.userInterfaceIdiom == .phone, id != WorkspaceTitlebar.conversationID { maxX -= 8 }\n"),
         # In a narrow workspace a side chat covers the conversation rather than narrowing it.
         (re.compile(r"visibleMaxX = min\(span[.]upperBound, fullWidth[?][.]minX [?][?] [.]infinity\)"),
-         lambda m: "let padCover = PadLayout.isNarrow(span.upperBound - span.lowerBound)\n                    ? geometry.columns.lazy.filter { $0.id.hasPrefix(\"side-\") }.map(\\.minX).min() : nil\n                visibleMaxX = min(span.upperBound, fullWidth?.minX ?? .infinity, padCover ?? .infinity)"),
+         lambda m: "let padCover = PadLayout.isNarrow(span.upperBound - span.lowerBound)\n                    ? geometry.columns.lazy.filter { $0.id.hasPrefix(\"side-\") }.map { $0.minX + columnShift }.min() : nil\n                visibleMaxX = min(span.upperBound, fullWidth?.minX ?? .infinity, padCover ?? .infinity)"),
         (re.compile(r"private func fadeSearch\(_ alpha: CGFloat\) [{].*?\n    [}]\n", re.S),
          """private func fadeSearch(_ alpha: CGFloat) {
         if PadToolbarSearch.shared.alpha != alpha { PadToolbarSearch.shared.alpha = alpha }
@@ -1346,7 +1401,7 @@ FILE_RULES = {
         page(
             .experimental, group: .preferences, title: "Experimental", image: "flask.fill",
             help: "Try features that are still in beta, such as Rust networking.",
-            keywords: ["Rust", "networking", "beta", "network stack", "experimental", "labs"]
+            keywords: ["Rust", "networking", "beta", "network stack", "experimental", "labs", "signer", "re-sign", "Apple ID"]
         ),
 """),
     ],
@@ -1393,6 +1448,11 @@ FILE_RULES = {
          lambda m: f"{m.group(1)}(UIDevice.current.userInterfaceIdiom == .phone ? AnyLayout(VStackLayout(spacing: 0)) : AnyLayout(HStackLayout(spacing: 0))) {{\n{m.group(2)}"),
         (re.compile(r"[.]frame\(width: InterfaceScale[.]metric\(sidebarWidth\)\)"),
          ".frame(width: UIDevice.current.userInterfaceIdiom == .phone ? nil : InterfaceScale.metric(sidebarWidth), height: UIDevice.current.userInterfaceIdiom == .phone ? InterfaceScale.metric(130) : nil)"),
+    ],
+    "ForwardMessageOverlay.swift": [
+        # The keyboard would cover the optional-message field on a phone (#123).
+        (re.compile(r"[.]windowModalSize\(width: ForwardPickerLayoutMetrics[.]width, height: ForwardPickerLayoutMetrics[.]height\)"),
+         ".modifier(PadModalKeyboardAvoidance(width: ForwardPickerLayoutMetrics.width, height: ForwardPickerLayoutMetrics.height))"),
     ],
     "ForwardDestinationModels.swift": [
         # Fixed widths from the Mac overflow a phone-width screen.
@@ -1723,6 +1783,10 @@ FILE_RULES = {
         (re.compile(r" *let eventType = scrollView[.]window[?][.]currentEvent[?][.]type [?][?] NSApp[.]currentEvent[?][.]type\n"), ""),
         (re.compile(r"guard eventType == [.]leftMouseDown [|][|] eventType == [.]leftMouseDragged,"),
          "guard scrollView.isTracking || scrollView.isDecelerating,"),
+        # UIScrollView moves its own offset after a send (composer and inset changes), which
+        # would end the send flight at once; a drag still ends it through live-scroll start.
+        (re.compile(r"(canvas[?][.]dismissOffscreenReactionPopovers\(\)\n\s*)canvas[?][.]dismissHoverPresentationForScroll\(\)"),
+         lambda m: m.group(1) + "if canvas?.sendTransitions.isEmpty != false { canvas?.dismissHoverPresentationForScroll() }"),
     ],
     # Being the key window is too narrow on iPadOS, where a visible app in Stage Manager
     # need not hold key status, and a watched stream would never receive video.

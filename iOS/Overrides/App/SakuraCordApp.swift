@@ -78,7 +78,13 @@ struct SakuraCordApp: App {
             await PadReleaseWatcher.notifyIfNewer()
         }
         .onChange(of: scenePhase) { _, phase in
-            if phase == .active { Task { await PadReleaseWatcher.notifyIfNewer() } }
+            if phase == .active {
+                Task {
+                    await PadReleaseWatcher.notifyIfNewer()
+                    await PadSigning.scheduleReminder()
+                    PadBuiltInSigner.shared.resignIfDue()
+                }
+            }
             if phase == .background { Task { await PadReleaseWatcher.schedule() } }
         }
     }

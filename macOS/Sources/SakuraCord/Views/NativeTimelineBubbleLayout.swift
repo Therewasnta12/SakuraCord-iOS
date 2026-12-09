@@ -278,7 +278,7 @@ enum NativeTimelineBubbleDrawing {
     }
 
     static func fillColor(for region: NativeTimelineBubbleRegion) -> NSColor {
-        return region.isOutgoing ? .sakuraCordAccentColor : incomingFillColor
+        region.isOutgoing ? OutgoingBubbleColor.current.nsColor : incomingFillColor
     }
 
     static func fill(_ region: NativeTimelineBubbleRegion) {
