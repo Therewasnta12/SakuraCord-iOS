@@ -175,11 +175,9 @@ struct NativeTimelineRowLayout {
     var roleIconFrame: CGRect?
     var roleIcon: GuildRole?
     var timestampText: NativeIdentityTextPresentation?
-    var editedText: NativeIdentityTextPresentation?
     var botBadgeFrame: CGRect?
     var botBadgeText: NativeIdentityTextPresentation?
     var timestampFrame: CGRect?
-    var editedFrame: CGRect?
     /// Discord's bell-slash beside the timestamp of a message sent with @silent.
     var silentBadgeFrame: CGRect?
     var activityIndicators: [ActivityIndicator] = []
