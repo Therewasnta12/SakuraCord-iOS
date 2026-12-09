@@ -1062,6 +1062,8 @@ FILE_RULES = {
     # The card's dynamic text colours vanish on the phone's blue outgoing bubble, so its text goes white.
     "MentionAttachmentRenderer.swift": [
         (re.compile(r"presentation[.]label as NSString"), "presentation.displayLabel as NSString"),
+        # UIKit text ignores the shim's bottom-left flip and draws mirrored; every element is centred, so top-left is identical.
+        (re.compile(r"NSImage[(]size: size, flipped: false[)]"), "NSImage(size: size, flipped: true)"),
     ],
     "NativeTimelineTextLayout.swift": [
         (re.compile(r"[(]presentation[.]label as NSString[)][.]size"), "(presentation.displayLabel as NSString).size"),
