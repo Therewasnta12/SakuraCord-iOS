@@ -221,7 +221,7 @@ extension AppModel {
 
     /// Discord shows role icons only in servers that have the perk, from boost level 2.
     private func roleIcon(_ role: GuildRole?, in guildID: GuildID?) -> GuildRole? {
-        guard let role, let guildID, guilds.first(where: { $0.id == guildID })?.features.contains("ROLE_ICONS") == true
+        guard let role, let guildID, serverRailGuildsByID[guildID]?.features.contains("ROLE_ICONS") == true
         else { return nil }
         return role
     }
