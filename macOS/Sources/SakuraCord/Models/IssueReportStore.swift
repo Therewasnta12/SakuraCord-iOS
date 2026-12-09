@@ -64,6 +64,7 @@ final class IssueReportStore {
     @ObservationIgnored let client = IssueReportHubClient()
     @ObservationIgnored var hubSession: IssueReportHubSession?
     @ObservationIgnored var submissionTask: Task<Void, Never>?
+    @ObservationIgnored var crashReportTask: Task<Void, any Error>?
     @ObservationIgnored private(set) var generation = UUID()
     @ObservationIgnored private var formTask: Task<Void, Never>?
     @ObservationIgnored private var formLoadedAt = Date.distantPast
