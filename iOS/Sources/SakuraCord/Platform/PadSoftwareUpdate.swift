@@ -57,6 +57,42 @@ enum PadReleaseWatcher {
     }
 }
 
+/// When this build's signature runs out, read from the provisioning profile its signer embedded.
+/// A build with no profile, such as one in the simulator, has no date.
+enum PadSigning {
+    private static let remindedKey = "dev.sakuracord.signing.reminded-expiration"
+    /// A free Apple ID signs for seven days, so two days before the end is five days after signing.
+    private static let lead: TimeInterval = 2 * 24 * 60 * 60
+
+    static let expiration: Date? = {
+        guard let url = Bundle.main.url(forResource: "embedded", withExtension: "mobileprovision"),
+              let data = try? Data(contentsOf: url),
+              // The profile is a signed envelope around a plain property list.
+              let start = data.range(of: Data("<?xml".utf8)),
+              let end = data.range(of: Data("</plist>".utf8), in: start.lowerBound ..< data.endIndex),
+              let profile = try? PropertyListSerialization.propertyList(
+                  from: data[start.lowerBound ..< end.upperBound], options: [], format: nil
+              ) as? [String: Any]
+        else { return nil }
+        return profile["ExpirationDate"] as? Date
+    }()
+
+    /// Posts one reminder per signature, five days in or at once if that has passed.
+    static func scheduleReminder() async {
+        guard let expiration, expiration > .now,
+              UserDefaults.standard.object(forKey: remindedKey) as? Date != expiration else { return }
+        let content = UNMutableNotificationContent()
+        content.title = "SakuraCord needs re-signing"
+        content.body = "This build stops opening on \(expiration.formatted(date: .abbreviated, time: .shortened)). Re-sign it from Settings."
+        let delay = expiration.addingTimeInterval(-lead).timeIntervalSinceNow
+        let trigger = delay > 0 ? UNTimeIntervalNotificationTrigger(timeInterval: delay, repeats: false) : nil
+        // The fixed identifier lets each activation replace the pending reminder rather than add another.
+        let request = UNNotificationRequest(identifier: "signing-expiration", content: content, trigger: trigger)
+        guard (try? await UNUserNotificationCenter.current().add(request)) != nil, trigger == nil else { return }
+        UserDefaults.standard.set(expiration, forKey: remindedKey)
+    }
+}
+
 /// Checks the newest GitHub release and hands its IPA to SideStore or AltStore to re-sign and install:
 /// iOS won't let a sideloaded app replace its own signed bundle, so it can't patch itself.
 struct PadSoftwareUpdateSection: View {
@@ -71,10 +107,17 @@ struct PadSoftwareUpdateSection: View {
     var body: some View {
         Section {
             LabeledContent("Installed", value: installedTag ?? "Development build")
+            if let expiration = PadSigning.expiration {
+                LabeledContent("Signed Until", value: expiration.formatted(date: .abbreviated, time: .shortened))
+            }
             if let release {
                 LabeledContent("Latest", value: release.name ?? release.tagName)
                 if release.tagName == installedTag {
                     Label("SakuraCord is up to date", systemImage: "checkmark.circle.fill")
+                    // The same build installed again carries a fresh signature.
+                    if PadSigning.expiration != nil, let ipa = release.ipa {
+                        Button("Re-sign Now") { install(ipa, page: release.htmlUrl) }
+                    }
                 } else if let ipa = release.ipa {
                     Button("Install Update") { install(ipa, page: release.htmlUrl) }
                 } else {
