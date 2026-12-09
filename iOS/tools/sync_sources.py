@@ -1401,6 +1401,11 @@ FILE_RULES = {
         (re.compile(r"[.]frame\(width: InterfaceScale[.]metric\(sidebarWidth\)\)"),
          ".frame(width: UIDevice.current.userInterfaceIdiom == .phone ? nil : InterfaceScale.metric(sidebarWidth), height: UIDevice.current.userInterfaceIdiom == .phone ? InterfaceScale.metric(130) : nil)"),
     ],
+    "ForwardMessageOverlay.swift": [
+        # The keyboard would cover the optional-message field on a phone (#123).
+        (re.compile(r"[.]windowModalSize\(width: ForwardPickerLayoutMetrics[.]width, height: ForwardPickerLayoutMetrics[.]height\)"),
+         ".modifier(PadModalKeyboardAvoidance(width: ForwardPickerLayoutMetrics.width, height: ForwardPickerLayoutMetrics.height))"),
+    ],
     "ForwardDestinationModels.swift": [
         # Fixed widths from the Mac overflow a phone-width screen.
         (re.compile(r"static var width: CGFloat [{] InterfaceScale[.]metric\(480\) [}]"), "static var width: CGFloat { min(InterfaceScale.metric(480), UIScreen.main.bounds.width - 24) }"),
