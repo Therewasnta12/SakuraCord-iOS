@@ -1718,6 +1718,10 @@ FILE_RULES = {
         (re.compile(r"static let overscan: CGFloat = 320"), "static let overscan: CGFloat = 1_000_000"),
         (re.compile(r"(let hasIntent = switch direction [{]\s*case [.]earlier: hasEarlierHistoryScrollIntent\s*case [.]later: )hasLaterHistoryScrollIntent"),
          lambda m: m.group(1) + "initialPositionConversation == parent.conversation"),
+        # UIScrollView moves its own offset after a send (composer and inset changes), which
+        # would end the send flight at once; a drag still ends it through live-scroll start.
+        (re.compile(r"(canvas[?][.]dismissOffscreenReactionPopovers\(\)\n\s*)canvas[?][.]dismissHoverPresentationForScroll\(\)"),
+         lambda m: m.group(1) + "if canvas?.sendTransitions.isEmpty != false { canvas?.dismissHoverPresentationForScroll() }"),
     ],
     # Being the key window is too narrow on iPadOS, where a visible app in Stage Manager
     # need not hold key status, and a watched stream would never receive video.
