@@ -1494,7 +1494,7 @@ private struct ChannelRow: View {
                 pinAction: channel.guildID == nil ? .unavailable : .available(
                     isPinned: model.pinnedChannelIDs.contains(channel.id),
                     toggle: { model.togglePinnedChannel(channel.id) }
-                )
+                ),
                 favoriteAction: .available(isPinned: model.isFavorite(channel)) {
                     model.toggleFavorite(channel)
                 }
