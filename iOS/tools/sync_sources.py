@@ -507,6 +507,23 @@ FILE_RULES = {
         if UIDevice.current.userInterfaceIdiom == .phone {
             // A system menu morphs out of its button and back into it, which a popover cannot.
             Menu {
+                // A phone's submenu opens over its parent, so the menu swaps to it in place and resizes.
+                if case .submenu(let children)? = openSubmenu?.content {
+                    Button("Back", systemImage: "chevron.backward") { openSubmenu = nil }
+                        .menuActionDismissBehavior(.disabled)
+                    Section {
+                        ForEach(children) { child in
+                            if case .action(let run) = child.content {
+                                Button {
+                                    openSubmenu = nil
+                                    run()
+                                } label: {
+                                    if child.isChecked { Label(child.title, systemImage: "checkmark") } else { Text(child.title) }
+                                }
+                            }
+                        }
+                    }
+                } else {
                 ForEach(Array(menu.sections.enumerated()), id: \\.offset) { _, section in
                 Section {
                 ForEach(section) { entry in
@@ -517,37 +534,17 @@ FILE_RULES = {
                             Label { Text(entry.title) } icon: { entry.systemImage.map { $0 == SakuraCordSystemSymbol.thread ? SakuraCordSystemSymbol.bundledImage($0) : Image(systemName: $0) } }
                         }
                     } else if case .submenu = entry.content {
-                        // A phone's submenu would open over this menu, so it opens as its own.
                         Button { openSubmenu = entry } label: {
                             Label { Text(entry.title) } icon: { entry.systemImage.map { Image(systemName: $0) } }
                         }
+                        .menuActionDismissBehavior(.disabled)
                     }
+                }
                 }
                 }
                 }
             } label: {
                 Label("More", systemImage: "chevron.right.2")
-            }
-            .popover(item: $openSubmenu) { submenu in
-                VStack(alignment: .leading, spacing: 0) {
-                    if case .submenu(let children) = submenu.content {
-                        ForEach(children) { child in
-                            if case .action(let run) = child.content {
-                                Button {
-                                    openSubmenu = nil
-                                    run()
-                                } label: {
-                                    Label { Text(child.title) } icon: { Image(systemName: "checkmark").opacity(child.isChecked ? 1 : 0) }
-                                        .padding(.horizontal, 16).padding(.vertical, 11)
-                                        .frame(maxWidth: .infinity, alignment: .leading)
-                                }
-                                .buttonStyle(.plain)
-                            }
-                        }
-                    }
-                }
-                .fixedSize()
-                .presentationCompactAdaptation(.popover)
             }
         } else {
             Button {

@@ -271,7 +271,7 @@ private struct ChatWallpaperSettingsSection: View {
                         .monospacedDigit()
                 }
             }
-            .disabled(!settings.isEnabled && settings.themePhoto == nil)
+            .disabled(!settings.isEnabled)
             .settingsControlAnchor(.chatWallpaperTint, state: state)
 
             LabeledContent("Chat-specific wallpapers") {

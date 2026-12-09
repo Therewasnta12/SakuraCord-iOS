@@ -109,7 +109,7 @@ nonisolated extension SettingsCatalog {
         ),
         control(
             .chatWallpaperTint, page: .interface, section: .interfaceChatWallpaper,
-            label: "Wallpaper tint", help: "Choose how much the background softens wallpapers and the theme image.",
+            label: "Wallpaper tint", help: "Choose how much the background softens the wallpaper.",
             keywords: ["wallpaper", "tint", "dim", "fade", "white", "opacity"], scope: .appWideLocal
         ),
     ]

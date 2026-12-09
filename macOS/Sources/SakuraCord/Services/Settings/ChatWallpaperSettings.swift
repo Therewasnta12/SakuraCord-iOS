@@ -173,7 +173,6 @@ extension AppModel {
         chatWallpaperSettings = proposedValue
         ChatWallpaperSettingsStore.shared.save(proposedValue)
         SakuraCordThemeStore.shared.backgroundPhoto = proposedValue.themePhoto
-        SakuraCordThemeStore.shared.backgroundTint = proposedValue.tint
         var photos = Set(proposedValue.themePhoto.map { [$0] } ?? [])
         for wallpaper in [proposedValue.wallpaper] + proposedValue.channelWallpapers.values {
             if case let .photo(name) = wallpaper { photos.insert(name) }

@@ -695,9 +695,8 @@ final class SakuraCordThemeStore {
 
     private(set) var activeTheme: SakuraCordGradientTheme
     private(set) var committedTheme: SakuraCordGradientTheme
-    /// Set by the chat wallpaper settings, which own the photo and its tint.
+    /// Set by the chat wallpaper settings, which own the photo.
     var backgroundPhoto: String?
-    var backgroundTint: Double
 
     @ObservationIgnored private let persistence: SakuraCordThemeSettingsStore
     @ObservationIgnored private var deferredPersistenceTask: Task<Void, Never>?
@@ -710,7 +709,6 @@ final class SakuraCordThemeStore {
         committedTheme = initial
         let wallpaper = ChatWallpaperSettingsStore.shared.load()
         backgroundPhoto = wallpaper.themePhoto
-        backgroundTint = wallpaper.tint
     }
 
     isolated deinit {
@@ -1019,10 +1017,10 @@ struct SakuraCordThemeBackground: View {
 
     var body: some View {
         if let photo = themeStore.backgroundPhoto {
-            // Blurred so the sidebar's text stays readable over a busy photo.
+            // Every screen's text sits on this, so it is blurred and washed enough to stay readable.
             ChatWallpaperPhoto(name: photo)
                 .blur(radius: 24, opaque: true)
-                .overlay(.background.opacity(themeStore.backgroundTint))
+                .overlay(.background.opacity(0.6))
                 .accessibilityHidden(true)
         } else if themeStore.usesSystemSurface {
             Color(nsColor: .windowBackgroundColor)

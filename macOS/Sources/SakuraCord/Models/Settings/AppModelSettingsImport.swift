@@ -18,7 +18,6 @@ extension AppModel {
             applyInterfaceSettings(InterfaceSettingsStore.shared.load(), persists: false)
             chatWallpaperSettings = ChatWallpaperSettingsStore.shared.load()
             SakuraCordThemeStore.shared.backgroundPhoto = chatWallpaperSettings.themePhoto
-            SakuraCordThemeStore.shared.backgroundTint = chatWallpaperSettings.tint
         }
         if ids.contains(SettingsControlID.themeDesigner.rawValue) {
             SakuraCordThemeStore.shared.apply(SakuraCordThemeSettingsStore.shared.load())
