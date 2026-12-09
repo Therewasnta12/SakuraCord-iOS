@@ -80,9 +80,12 @@ extension AppModel {
 
     func refreshVisibleChannelGroups() {
         visibleChannelGroups = AppPerformanceSignposts.measureSync("ChannelSidebarGrouping") {
-            ChannelGroup.make(from: featuresSettings.showHiddenChannels
-                ? visibleChannels
-                : visibleChannels.filter { !hiddenChannelIDs.contains($0.id) })
+            ChannelGroup.make(
+                from: featuresSettings.showHiddenChannels
+                    ? visibleChannels
+                    : visibleChannels.filter { !hiddenChannelIDs.contains($0.id) },
+                pinnedIDs: pinnedChannelIDs
+            )
         }
     }
 }

@@ -214,6 +214,11 @@ final class AppModel {
         }
     }
     var visibleChannelGroups: [ChannelGroup] = []
+    /// The selected server's channels pinned to the top, synced with Discord through each channel's override.
+    var pinnedChannelIDs: Set<ChannelID> {
+        guard let guildID = selectedGuildID, let settings = readState.settingsByGuild[guildID] else { return [] }
+        return Set(settings.channelOverrides.filter(\.isPinnedChannel).map(\.channelID))
+    }
     /// Discord's Favorites, in their saved order.
     var favoriteChannels: [FavoriteChannel] = []
     var pinnedDirectMessageIDs: Set<ChannelID> {

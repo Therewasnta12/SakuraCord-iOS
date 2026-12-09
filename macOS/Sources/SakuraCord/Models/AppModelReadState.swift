@@ -1061,5 +1061,6 @@ extension AppModel {
         snapshot = value
         // Muting a ringing conversation silences it.
         reconcilePrivateCallSounds()
+        if settings.guildID != nil, settings.guildID == selectedGuildID { refreshVisibleChannelGroups() }
     }
 }
