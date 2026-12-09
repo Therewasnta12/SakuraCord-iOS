@@ -1222,6 +1222,11 @@ FILE_RULES = {
         # A phone's conversation always begins at the screen's leading edge; a frame measured mid-layout left its items squeezed together.
         (re.compile(r"\n( +)span = conversation\n"),
          lambda m: f"\n{m.group(1)}span = UIDevice.current.userInterfaceIdiom == .phone\n{m.group(1)}    ? convert(CGPoint(x: bounds.minX, y: 0), to: nil).x ... max(conversation.upperBound, convert(CGPoint(x: bounds.minX, y: 0), to: nil).x)\n{m.group(1)}    : conversation\n"),
+        # A side chat can open while the drawer still holds the card aside, and the card settling moves no column to report again;
+        # side columns are placed against the conversation, which carried the same offset, so their items keep to the screen.
+        (re.compile(r"\n(        )for id in order [{]\n( +)guard let views = groups\[id\] else [{] continue [}]\n"),
+         lambda m: f"\n{m.group(1)}let columnShift = UIDevice.current.userInterfaceIdiom == .phone\n{m.group(1)}    ? convert(CGPoint(x: bounds.minX, y: 0), to: nil).x - (geometry.conversation?.lowerBound ?? 0) : 0" + m.group(0)),
+        (re.compile(r"span = column[.]minX [.][.][.] column[.]maxX\n"), "span = column.minX + columnShift ... column.maxX + columnShift\n"),
         # A phone DM's call buttons and "»" need the room the title's reserve would take; the title truncates instead.
         # A phone centres the conversation's title on the screen, as far as the controls either side allow.
         (re.compile(r"(        let titleWidth = fills [?] filled [*] \(1 - widening\) [+] natural [*] widening : natural\n        setFrame\(of: views[.]title[.]container, CGRect\(\n            x: )inset,"),
@@ -1238,7 +1243,7 @@ FILE_RULES = {
          lambda m: m.group(1) + "            if UIDevice.current.userInterfaceIdiom == .phone, id != WorkspaceTitlebar.conversationID { maxX -= 8 }\n"),
         # In a narrow workspace a side chat covers the conversation rather than narrowing it.
         (re.compile(r"visibleMaxX = min\(span[.]upperBound, fullWidth[?][.]minX [?][?] [.]infinity\)"),
-         lambda m: "let padCover = PadLayout.isNarrow(span.upperBound - span.lowerBound)\n                    ? geometry.columns.lazy.filter { $0.id.hasPrefix(\"side-\") }.map(\\.minX).min() : nil\n                visibleMaxX = min(span.upperBound, fullWidth?.minX ?? .infinity, padCover ?? .infinity)"),
+         lambda m: "let padCover = PadLayout.isNarrow(span.upperBound - span.lowerBound)\n                    ? geometry.columns.lazy.filter { $0.id.hasPrefix(\"side-\") }.map { $0.minX + columnShift }.min() : nil\n                visibleMaxX = min(span.upperBound, fullWidth?.minX ?? .infinity, padCover ?? .infinity)"),
         (re.compile(r"private func fadeSearch\(_ alpha: CGFloat\) [{].*?\n    [}]\n", re.S),
          """private func fadeSearch(_ alpha: CGFloat) {
         if PadToolbarSearch.shared.alpha != alpha { PadToolbarSearch.shared.alpha = alpha }
