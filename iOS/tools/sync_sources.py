@@ -953,6 +953,19 @@ FILE_RULES = {
         (re.compile(r"message[.]font = [.]interfaceSystemFont\(ofSize: NSFont[.]smallSystemFontSize\)"),
          "message.font = .interfaceSystemFont(ofSize: UIDevice.current.userInterfaceIdiom == .phone ? 15 : NSFont.smallSystemFontSize)"),
     ],
+    # Diagnostics and issue reports name the device and system the app actually runs on.
+    "DiagnosticsSettingsPage.swift": [
+        (re.compile(r'Text\("macOS \\\(summary[.]system[.]macOSVersion\)"\)'),
+         lambda m: 'Text("\\(UIDevice.current.systemName) \\(summary.system.macOSVersion)")'),
+        (re.compile(r'Text\("Mac"\)'), "Text(UIDevice.current.model)"),
+    ],
+    "IssueReportDiagnostics.swift": [
+        (re.compile(r'"macOS " [+] processInfo'), 'UIDevice.current.systemName + " " + processInfo'),
+    ],
+    # On iOS hw.model is the board ("D64AP"); hw.machine is the model ("iPhone14,3").
+    "CurrentMacHardware.swift": [
+        (re.compile(r'"hw[.]model"'), '"hw.machine"'),
+    ],
     "MediaViewerContent.swift": [
         (re.compile(r"([.]id\(playback\)\n +[.]frame\(width: fittedSize[.]width, height: fittedSize[.]height\)\n)( +)"),
          lambda m: m.group(1) + m.group(2) + ".clipShape(ConcentricRectangle.curve(18))\n" + m.group(2)),
