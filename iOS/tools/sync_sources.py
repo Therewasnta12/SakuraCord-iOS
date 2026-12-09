@@ -572,6 +572,9 @@ FILE_RULES = {
 """ + m.group(1)),
     ],
     "RootView.swift": [
+        # A phone's quick switcher drops in from the top like Spotlight, rather than appearing at once.
+        (re.compile(r"presentation == [.]quickSwitcher [?] [.]instantKeyboardOwned : [.]standard"),
+         "presentation == .quickSwitcher ? (UIDevice.current.userInterfaceIdiom == .phone ? WindowModalBehavior(animates: true, capturesEscape: false, retainsHostWhenDismissed: true) : .instantKeyboardOwned) : .standard"),
         # Credential restoring shows the sign-in backdrop first, so it is dark like the sign-in that may follow.
         (re.compile(r"(                SakuraCordSignInBackdrop\(\)\n                    [.]ignoresSafeArea\(\)\n)"),
          lambda m: m.group(1) + "                    .preferredColorScheme(.dark)\n"),
@@ -768,7 +771,8 @@ FILE_RULES = {
                     .accessibilityLabel("Inbox")
                 }
             } trailing: {
-                if selectedGuild == nil {
+                // Discord's app searches from any server too, not only Messages.
+                Group {
                     Button { model.presentQuickSwitcher() } label: {
                         Image(systemName: "magnifyingglass")
                             .font(.title3)
@@ -1327,6 +1331,21 @@ FILE_RULES = {
     ],
     # Fixed popover widths wider than a phone clip their content at the screen edge.
     "WorkspaceNavigationOverlay.swift": [
+        # On a phone the switcher sits near the top, above the keyboard, and springs down out of it.
+        (re.compile(r"( *)QuickSwitcherView\(model: model, animationState: animationState\)\n"),
+         lambda m: f"""{m.group(1)}if UIDevice.current.userInterfaceIdiom == .phone {{
+{m.group(1)}    QuickSwitcherView(model: model, animationState: animationState)
+{m.group(1)}        .scaleEffect(animationState.isVisible ? 1 : 0.9, anchor: .top)
+{m.group(1)}        .offset(y: animationState.isVisible ? 0 : -24)
+{m.group(1)}        .opacity(animationState.isVisible ? 1 : 0)
+{m.group(1)}        .blur(radius: animationState.isVisible ? 0 : 8)
+{m.group(1)}        .animation(.spring(duration: 0.35, bounce: 0.2), value: animationState.isVisible)
+{m.group(1)}        .padding(.top, PadSafeArea.top + 8)
+{m.group(1)}        .frame(maxHeight: .infinity, alignment: .top)
+{m.group(1)}}} else {{
+{m.group(1)}    QuickSwitcherView(model: model, animationState: animationState)
+{m.group(1)}}}
+"""),
         (re.compile(r"frame\(width: InterfaceScale[.]metric\(570\)"), "frame(width: min(InterfaceScale.metric(570), UIScreen.main.bounds.width - 24)"),
     ],
     "MessagePeoplePopover.swift": [
