@@ -44,6 +44,12 @@ jobs:
       - uses: ./.github/actions/ios-setup
         with:
           compile-cache: simulator
+      # Starting the simulator inside test-without-building took ~4.5 min; booting it now overlaps the build.
+      - name: Boot simulator
+        run: |
+          id=$(xcrun simctl list devices available -j | jq -r '[.devices | to_entries | sort_by(.key)[] | .value[] | select(.name == "iPhone 17")] | last | .udid')
+          xcrun simctl boot "$id"
+          echo "SIMULATOR_ID=$id" >> "$GITHUB_ENV"
       - name: Build
         working-directory: iOS
         run: |
@@ -56,7 +62,7 @@ jobs:
         working-directory: iOS
         run: |
           xcodebuild test-without-building -project SakuraCordPhone.xcodeproj -scheme SakuraCordPhone \
-            -destination 'platform=iOS Simulator,name=iPhone 17' -derivedDataPath "$RUNNER_TEMP/dd" \
+            -destination "id=$SIMULATOR_ID" -derivedDataPath "$RUNNER_TEMP/dd" \
             -clonedSourcePackagesDirPath "$PACKAGES" ARCHS=arm64
 
   ipa:
