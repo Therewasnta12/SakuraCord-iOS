@@ -211,31 +211,32 @@ struct PadBuiltInSignerSection: View {
 
     var body: some View {
         Section {
-            TextField("Apple ID", text: $signer.appleID)
-                .textContentType(.username)
-                .keyboardType(.emailAddress)
-                .textInputAutocapitalization(.never)
-                .autocorrectionDisabled()
-                .disabled(signer.hasPassword)
             if signer.hasPassword {
+                LabeledContent("Apple ID", value: signer.appleID)
                 LabeledContent("Password", value: "Saved in Keychain")
                 Button("Forget Password", role: .destructive) { signer.forgetPassword() }
             } else {
+                TextField("Apple ID", text: $signer.appleID)
+                    .textContentType(.username)
+                    .keyboardType(.emailAddress)
+                    .textInputAutocapitalization(.never)
+                    .autocorrectionDisabled()
                 SecureField("Password", text: $password)
                     .textContentType(.password)
-                Button("Save Password") {
-                    signer.savePassword(password)
-                    password = ""
+                if !signer.appleID.isEmpty, !password.isEmpty {
+                    Button("Save Password") {
+                        signer.savePassword(password)
+                        password = ""
+                    }
                 }
-                .disabled(signer.appleID.isEmpty || password.isEmpty)
             }
             Button(signer.hasPairingFile ? "Replace Pairing File" : "Import Pairing File") { isImporting = true }
-            Toggle("Re-sign Automatically Every 5 Days", isOn: $signer.isAutomatic)
+            // Controls that can't be used yet stay hidden rather than greyed out.
             if signer.isRunning {
                 ProgressView(value: signer.fraction) { Text(signer.status ?? "Working") }
-            } else {
+            } else if signer.isConfigured {
+                Toggle("Re-sign Automatically Every 5 Days", isOn: $signer.isAutomatic)
                 Button("Re-sign Now") { Task { await signer.resign() } }
-                    .disabled(!signer.isConfigured)
             }
             if let failure = signer.failure {
                 Text(failure)
