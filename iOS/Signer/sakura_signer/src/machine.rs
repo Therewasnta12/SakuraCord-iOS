@@ -21,6 +21,7 @@ pub struct Machine {
     // Kept alive because `cpu.tpidr` points into it.
     _tls: Vec<u64>,
     errno: Box<i32>,
+    strings: Vec<CString>,
 }
 
 fn c_str<'a>(addr: u64) -> &'a CStr {
@@ -55,7 +56,7 @@ impl Machine {
         tls[5] = 0x5AC0_BA5E_D00D_F00D;
         let mut cpu = Cpu::new();
         cpu.tpidr = tls.as_ptr() as u64;
-        Machine { cpu, libraries: Vec::new(), imports: Vec::new(), library_dir, stack: vec![0; STACK_SIZE], _tls: tls, errno: Box::new(0) }
+        Machine { cpu, libraries: Vec::new(), imports: Vec::new(), library_dir, stack: vec![0; STACK_SIZE], _tls: tls, errno: Box::new(0), strings: Vec::new() }
     }
 
     /// Loads a library from the library directory and returns its handle (index + 1).
@@ -195,11 +196,13 @@ impl Machine {
         })
     }
 
-    /// Copies a NUL-terminated string where the guest can read it for the duration of a call.
+    /// Calls a guest function whose first argument is a C string.
     pub fn call_with_str(&mut self, function: u64, text: &str, rest: &[u64]) -> Result<u64, String> {
         let text = CString::new(text).map_err(|_| "string contains a NUL byte")?;
         let mut args = vec![text.as_ptr() as u64];
         args.extend_from_slice(rest);
+        // The guest may keep the pointer (a path, an identifier), so the string lives as long as the machine.
+        self.strings.push(text);
         self.call(function, &args)
     }
 
