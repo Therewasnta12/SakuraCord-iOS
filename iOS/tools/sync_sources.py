@@ -1718,6 +1718,11 @@ FILE_RULES = {
         (re.compile(r"static let overscan: CGFloat = 320"), "static let overscan: CGFloat = 1_000_000"),
         (re.compile(r"(let hasIntent = switch direction [{]\s*case [.]earlier: hasEarlierHistoryScrollIntent\s*case [.]later: )hasLaterHistoryScrollIntent"),
          lambda m: m.group(1) + "initialPositionConversation == parent.conversation"),
+        # A touch drag carries no mouse event, so read intent comes from the finger itself;
+        # otherwise a held backlog is never released and the channel stays unread.
+        (re.compile(r" *let eventType = scrollView[.]window[?][.]currentEvent[?][.]type [?][?] NSApp[.]currentEvent[?][.]type\n"), ""),
+        (re.compile(r"guard eventType == [.]leftMouseDown [|][|] eventType == [.]leftMouseDragged,"),
+         "guard scrollView.isTracking || scrollView.isDecelerating,"),
     ],
     # Being the key window is too narrow on iPadOS, where a visible app in Stage Manager
     # need not hold key status, and a watched stream would never receive video.
