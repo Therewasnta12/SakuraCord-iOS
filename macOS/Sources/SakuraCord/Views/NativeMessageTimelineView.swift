@@ -1,4 +1,5 @@
 import AppKit
+import MessageRendering
 import OSLog
 import SakuraCordModels
 import SwiftUI
@@ -378,7 +379,7 @@ final class NativeMessageTimelineCoordinator: NSObject {
         var pendingModelRowsUpdateTask: Task<Void, Never>?
         var layoutPreparationTask: Task<Void, Never>?
         var layoutPreparation: LayoutPreparation?
-        var timestampSources: [NativeMessageTimelineItem.Identifier: [String]] = [:]
+        var timestampTokens: [NativeMessageTimelineItem.Identifier: [DiscordTimestampToken]] = [:]
         var timestampLabels: [NativeMessageTimelineItem.Identifier: [String: String]] = [:]
         var scrollIdleTask: Task<Void, Never>?
         var activeGlide: NativeTimelineGlideScroll?

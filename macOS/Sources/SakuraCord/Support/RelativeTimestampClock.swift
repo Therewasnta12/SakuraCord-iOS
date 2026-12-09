@@ -73,12 +73,6 @@ nonisolated enum TimestampMentionPresentation {
         }
     }
 
-    static func labels(in source: String, at date: Date) -> [String: String] {
-        tokens(in: source).reduce(into: [:]) { result, token in
-            result[token.rawToken] = token.formatted(relativeTo: date)
-        }
-    }
-
     static func sources(in message: Message, replyContent: String?) -> [String] {
         var sources = [message.content]
         if let replyContent { sources.append(replyContent) }

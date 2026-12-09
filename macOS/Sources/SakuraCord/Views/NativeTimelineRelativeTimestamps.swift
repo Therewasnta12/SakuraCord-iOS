@@ -2,22 +2,24 @@ import AppKit
 
 extension NativeMessageTimelineCoordinator {
     func updateTimestampObservation() {
-        timestampSources = items.reduce(into: [:]) { sources, item in
+        // Parse once per update; the clock ticks every second and only needs to reformat.
+        timestampTokens = items.reduce(into: [:]) { tokens, item in
             let content = if let row = item.messageRow {
                 TimestampMentionPresentation.sources(in: row.message, replyContent: row.replyPreview?.content)
             } else {
                 // The beginning row shows the channel topic, which can hold timestamps too.
-                item.beginning?.topic.flatMap { TimestampMentionPresentation.tokens(in: $0).isEmpty ? nil : [$0] } ?? []
+                item.beginning?.topic.map { [$0] } ?? []
             }
-            guard !content.isEmpty else { return }
-            sources[item.identifier] = content
+            let parsed = content.flatMap(TimestampMentionPresentation.tokens(in:))
+            guard !parsed.isEmpty else { return }
+            tokens[item.identifier] = parsed
         }
-        timestampLabels = timestampLabels.filter { timestampSources[$0.key] != nil }
+        timestampLabels = timestampLabels.filter { timestampTokens[$0.key] != nil }
         timestampWindowChanged()
     }
 
     func timestampWindowChanged() {
-        guard scrollView?.window != nil, !timestampSources.isEmpty else {
+        guard scrollView?.window != nil, !timestampTokens.isEmpty else {
             RelativeTimestampClock.shared.remove(self)
             return
         }
@@ -42,10 +44,10 @@ extension NativeMessageTimelineCoordinator {
         // Rows out of view keep their labels until they scroll in, when the
         // next tick refreshes them, so a tick lays out only a screenful.
         let visibleIdentifiers = Set(items[visibleRange].map(\.identifier))
-        let changedIdentifiers = Set(timestampSources.compactMap { identifier, source in
+        let changedIdentifiers = Set(timestampTokens.compactMap { identifier, tokens in
             guard visibleIdentifiers.contains(identifier) else { return nil as NativeMessageTimelineItem.Identifier? }
-            let labels = source.reduce(into: [String: String]()) { result, text in
-                result.merge(TimestampMentionPresentation.labels(in: text, at: date)) { _, latest in latest }
+            let labels = tokens.reduce(into: [String: String]()) { result, token in
+                result[token.rawToken] = token.formatted(relativeTo: date)
             }
             guard timestampLabels[identifier] != labels else { return nil as NativeMessageTimelineItem.Identifier? }
             timestampLabels[identifier] = labels
