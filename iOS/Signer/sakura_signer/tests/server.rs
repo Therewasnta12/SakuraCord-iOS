@@ -37,7 +37,7 @@ fn provisions_and_serves_headers() {
         assert_eq!(early["result"], "GetHeadersError");
 
         let (mut socket, _) = tokio_tungstenite::connect_async(format!("{}/v3/provisioning_session", server.url.replace("http", "ws"))).await.unwrap();
-        let mut next = async |socket: &mut tokio_tungstenite::WebSocketStream<_>| -> Value {
+        let next = async |socket: &mut tokio_tungstenite::WebSocketStream<_>| -> Value {
             let Message::Text(text) = socket.next().await.unwrap().unwrap() else { panic!("expected text") };
             serde_json::from_str(text.as_str()).unwrap()
         };
