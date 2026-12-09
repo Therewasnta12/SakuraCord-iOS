@@ -49,20 +49,19 @@ public struct DiscordTimestampToken: Hashable, Sendable {
             formatter.unitsStyle = .full
             return formatter.localizedString(for: date, relativeTo: now)
         }
-        let formatter = DateFormatter()
-        formatter.locale = locale
-        formatter.timeZone = timeZone
-        switch style {
-        case .shortTime: formatter.dateStyle = .none; formatter.timeStyle = .short
-        case .mediumTime: formatter.dateStyle = .none; formatter.timeStyle = .medium
-        case .shortDate: formatter.dateStyle = .short; formatter.timeStyle = .none
-        case .longDate: formatter.dateStyle = .long; formatter.timeStyle = .none
-        case .longDateShortTime: formatter.dateStyle = .long; formatter.timeStyle = .short
-        case .fullDateShortTime: formatter.dateStyle = .full; formatter.timeStyle = .short
-        case .shortDateShortTime: formatter.dateStyle = .short; formatter.timeStyle = .short
-        case .shortDateMediumTime: formatter.dateStyle = .short; formatter.timeStyle = .medium
-        case .relative: break
+        // Format styles are cached by Foundation; DateFormatter setup ran per token on every clock tick.
+        let (dateStyle, timeStyle): (Date.FormatStyle.DateStyle, Date.FormatStyle.TimeStyle) = switch style {
+        case .shortTime: (.omitted, .shortened)
+        case .mediumTime: (.omitted, .standard)
+        case .shortDate: (.numeric, .omitted)
+        case .longDate: (.long, .omitted)
+        case .longDateShortTime, .relative: (.long, .shortened)
+        case .fullDateShortTime: (.complete, .shortened)
+        case .shortDateShortTime: (.numeric, .shortened)
+        case .shortDateMediumTime: (.numeric, .standard)
         }
-        return formatter.string(from: date)
+        return date.formatted(Date.FormatStyle(
+            date: dateStyle, time: timeStyle, locale: locale, calendar: locale.calendar, timeZone: timeZone
+        ))
     }
 }

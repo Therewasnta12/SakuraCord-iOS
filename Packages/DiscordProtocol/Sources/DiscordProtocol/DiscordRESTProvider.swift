@@ -293,6 +293,7 @@ public actor DiscordRESTProvider: PendingCredentialChatProvider {
     var cachedGuildRailItems: [GuildRailItem] = []
     var cachedGuildLayout: DiscordGuildLayout?
     var guildFoldersSettings: Data?
+    var favoritesSettings: Data?
     var pendingGuildFoldersSettings: Data?
     var guildFoldersFlushTask: Task<Void, Never>?
     var guildFoldersRevision: UInt64 = 0
@@ -460,7 +461,9 @@ public actor DiscordRESTProvider: PendingCredentialChatProvider {
         accountID = handle.accountID
         restSession = resolvedSession
         restSessionConfiguration = session == nil ? defaultRESTConfiguration : nil
-        gatewayTransport = URLSessionGatewayTransport(session: gatewaySession)
+        gatewayTransport = session == nil && RustNetworking.isEnabled
+            ? RustGatewayTransport()
+            : URLSessionGatewayTransport(session: gatewaySession)
         gatewayCodec = ETFGatewayCodec()
         gatewayEncoding = DiscordProductionBaseline.current.desktopGatewayEncoding
         gatewayCompression = .zstdStream
@@ -496,7 +499,9 @@ public actor DiscordRESTProvider: PendingCredentialChatProvider {
         accountID = nil
         restSession = resolvedSession
         restSessionConfiguration = session == nil ? defaultRESTConfiguration : nil
-        gatewayTransport = URLSessionGatewayTransport(session: gatewaySession)
+        gatewayTransport = session == nil && RustNetworking.isEnabled
+            ? RustGatewayTransport()
+            : URLSessionGatewayTransport(session: gatewaySession)
         gatewayCodec = ETFGatewayCodec()
         gatewayEncoding = DiscordProductionBaseline.current.desktopGatewayEncoding
         gatewayCompression = .zstdStream

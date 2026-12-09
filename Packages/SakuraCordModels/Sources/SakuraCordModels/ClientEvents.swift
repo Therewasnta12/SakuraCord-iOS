@@ -84,6 +84,7 @@ public enum ClientEvent: Equatable, Sendable {
     case guildChanged(Guild)
     case guildLayoutChanged(guilds: [Guild], railItems: [GuildRailItem])
     case guildLayoutSaveFailed(reason: String)
+    case favoriteChannelsChanged([FavoriteChannel])
     case guildRolesChanged(guildID: GuildID, roles: [GuildRole])
     case currentUserChanged(User)
     case currentUserStatusChanged(PresenceStatus)

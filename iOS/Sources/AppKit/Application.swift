@@ -249,20 +249,30 @@ public final class NSScreen: NSObject {
     public var maximumFramesPerSecond: Int { screen.maximumFramesPerSecond }
 }
 
-/// The system's icon for a file type, which UIKit only exposes on the main actor.
+/// An icon for a file type, drawn on the main actor because UIKit image rendering requires it.
 public nonisolated enum AKFileTypeIcon {
     public static func cgImage(for type: UTType) -> CGImage? {
         if Thread.isMainThread { return MainActor.assumeIsolated { load(type) } }
         return DispatchQueue.main.sync { MainActor.assumeIsolated { load(type) } }
     }
 
+    /// UIDocumentInteractionController has no icon for many types (lua, mp4), so each category gets an SF Symbol.
     @MainActor
     private static func load(_ type: UTType) -> CGImage? {
-        let name = "file." + (type.preferredFilenameExtension ?? "dat")
-        let url = URL(fileURLWithPath: NSTemporaryDirectory()).appendingPathComponent(name)
-        let controller = UIDocumentInteractionController(url: url)
-        controller.uti = type.identifier
-        return controller.icons.last?.cgImage
+        let symbol = switch type {
+        case _ where type.conforms(to: .movie): "film"
+        case _ where type.conforms(to: .audio): "waveform"
+        case _ where type.conforms(to: .image): "photo"
+        case _ where type.conforms(to: .pdf): "doc.richtext"
+        case _ where type.conforms(to: .archive): "doc.zipper"
+        case _ where type.conforms(to: .sourceCode) || type.conforms(to: .script): "chevron.left.forwardslash.chevron.right"
+        case _ where type.conforms(to: .text): "doc.text"
+        default: "doc"
+        }
+        let configuration = UIImage.SymbolConfiguration(pointSize: 128, weight: .regular)
+        let image = UIImage(systemName: symbol, withConfiguration: configuration)?
+            .withTintColor(.secondaryLabel, renderingMode: .alwaysOriginal)
+        return image.flatMap { UIGraphicsImageRenderer(size: $0.size).image { _ in $0.draw(at: .zero) }.cgImage }
     }
 }
 

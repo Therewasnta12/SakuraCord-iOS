@@ -127,6 +127,18 @@ nonisolated extension SettingsCatalog {
             reset: .categoryAction
         ),
         control(
+            .diagnosticCrashReports,
+            page: .diagnostics,
+            section: .apiDiagnostics,
+            label: "Automatically report crashes",
+            help: "After a crash, file a GitHub report with the crash type and unsymbolicated call stacks. Messages and account data are never included.",
+            keywords: ["crash", "report", "GitHub", "privacy", "automatic"],
+            owner: .appModel,
+            scope: .appWideLocal,
+            persistence: .appPreferences,
+            reset: .categoryAction
+        ),
+        control(
             .diagnosticRetainedEntries,
             page: .diagnostics,
             section: .apiDiagnostics,

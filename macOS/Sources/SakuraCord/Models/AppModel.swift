@@ -174,6 +174,7 @@ final class AppModel {
     @ObservationIgnored let serverTagCards = ServerTagCardStore()
     @ObservationIgnored let messageInteractionData = MessageInteractionDataStore()
     @ObservationIgnored let issueReports = IssueReportStore()
+    @ObservationIgnored var crashDiagnostics: CrashDiagnosticsSubscriber?
     @ObservationIgnored let nicknameEditor = NicknameEditorStore()
     @ObservationIgnored let groupDirectMessageEditor = GroupDirectMessageEditorStore()
     @ObservationIgnored let groupDirectMessageLeave = GroupDirectMessageLeaveStore()
@@ -218,6 +219,8 @@ final class AppModel {
         guard let guildID = selectedGuildID, let settings = readState.settingsByGuild[guildID] else { return [] }
         return Set(settings.channelOverrides.filter(\.isPinnedChannel).map(\.channelID))
     }
+    /// Discord's Favorites, in their saved order.
+    var favoriteChannels: [FavoriteChannel] = []
     var pinnedDirectMessageIDs: Set<ChannelID> {
         guard let settings = readState.settingsByGuild[nil]
         else { return [] }

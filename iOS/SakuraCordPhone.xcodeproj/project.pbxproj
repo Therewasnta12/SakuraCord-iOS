@@ -109,6 +109,7 @@
 		20EBB31BE3112C20BA4B987F /* ProfileServerTag.swift in Sources */ = {isa = PBXBuildFile; fileRef = 70D4C507E3F2AFC2D440DFA7 /* ProfileServerTag.swift */; };
 		2127A6331DA2E23E2C928279 /* IncomingCallActivity.swift in Sources */ = {isa = PBXBuildFile; fileRef = 54588564A71213B29F922148 /* IncomingCallActivity.swift */; };
 		217276F65A6566CD0D4F6E63 /* MarkdownDocumentText.swift in Sources */ = {isa = PBXBuildFile; fileRef = EFE6099ED612BE12FC4DF744 /* MarkdownDocumentText.swift */; };
+		21AC8589812120195328606F /* ScheduleMessageView.swift in Sources */ = {isa = PBXBuildFile; fileRef = DDF5EA0FF0084AD2C34FCFF8 /* ScheduleMessageView.swift */; };
 		2233FC9869A9B4FED2DBB15A /* NativeTimelineAudioFilePlayer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8BD997FBD045B9A80E6B97F4 /* NativeTimelineAudioFilePlayer.swift */; };
 		224C709D312F9D235A6F5DE7 /* ProfileGameDetails.swift in Sources */ = {isa = PBXBuildFile; fileRef = CED633DA8A8674ABF385938B /* ProfileGameDetails.swift */; };
 		22942872B6A91EDDCA34D993 /* ForumPostTextEditor.swift in Sources */ = {isa = PBXBuildFile; fileRef = D26A59FE3943EB91B4CB17A3 /* ForumPostTextEditor.swift */; };
@@ -340,6 +341,7 @@
 		62576990641C278E8B280A17 /* TextAttachmentSupport.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9A20C39A04BE5B2E462D2BB0 /* TextAttachmentSupport.swift */; };
 		62B671577B9F25264E324F4B /* AppModelDirectMessagePins.swift in Sources */ = {isa = PBXBuildFile; fileRef = 757B1D65BDAB671E8ED244D3 /* AppModelDirectMessagePins.swift */; };
 		10F9DF150F577F5DE0E908F9 /* AppModelChannelPins.swift in Sources */ = {isa = PBXBuildFile; fileRef = 149B80F80EAE79DD340463BB /* AppModelChannelPins.swift */; };
+		278CD8B24C9B89ED39FA7648 /* AppModelFavorites.swift in Sources */ = {isa = PBXBuildFile; fileRef = F04EFCF421958F76893D5CC3 /* AppModelFavorites.swift */; };
 		62D8383DC4C7F67FF20DC858 /* SakuraCordWelcomePetalAtlas.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8423EC5DF540E86540F7F04D /* SakuraCordWelcomePetalAtlas.swift */; };
 		62F24CFD50F390E6275846ED /* LiveActivityIntents.swift in Sources */ = {isa = PBXBuildFile; fileRef = F47BC282130F977B244F5D05 /* LiveActivityIntents.swift */; };
 		62F7496AFC2525E73B2F261A /* SuppressedProfileGate.swift in Sources */ = {isa = PBXBuildFile; fileRef = DFC868CF6ED2CF8EE65F041F /* SuppressedProfileGate.swift */; };
@@ -1288,6 +1290,7 @@
 		755356552019C854BAAF1D0B /* AppModelUnreadPresentation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppModelUnreadPresentation.swift; sourceTree = "<group>"; };
 		757B1D65BDAB671E8ED244D3 /* AppModelDirectMessagePins.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppModelDirectMessagePins.swift; sourceTree = "<group>"; };
 		149B80F80EAE79DD340463BB /* AppModelChannelPins.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppModelChannelPins.swift; sourceTree = "<group>"; };
+		F04EFCF421958F76893D5CC3 /* AppModelFavorites.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppModelFavorites.swift; sourceTree = "<group>"; };
 		75C07135C58DBA573318B234 /* PadSoftwareUpdate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PadSoftwareUpdate.swift; sourceTree = "<group>"; };
 		75F2D93B3DBD9D02EFEEF70E /* GIFPickerNativeGrid.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GIFPickerNativeGrid.swift; sourceTree = "<group>"; };
 		764113D956034FD603ADCE24 /* NotificationSoundSettingsSection.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotificationSoundSettingsSection.swift; sourceTree = "<group>"; };
@@ -1653,6 +1656,7 @@
 		DD31B5C4C53B1EF6204FCE94 /* InboxScheduledEventView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InboxScheduledEventView.swift; sourceTree = "<group>"; };
 		DD79806FBD41D5D4B03C0122 /* SwiftUIBridge.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SwiftUIBridge.swift; sourceTree = "<group>"; };
 		DDBF6C6538EFB0BE8AE9ECAE /* NativeMessageTimelinePerformanceBenchmark.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NativeMessageTimelinePerformanceBenchmark.swift; sourceTree = "<group>"; };
+		DDF5EA0FF0084AD2C34FCFF8 /* ScheduleMessageView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScheduleMessageView.swift; sourceTree = "<group>"; };
 		DE505D508840D602A9F6FE22 /* SakuraCordApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SakuraCordApp.swift; sourceTree = "<group>"; };
 		DEFF580E364345C973A24B7E /* VoiceChannelView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VoiceChannelView.swift; sourceTree = "<group>"; };
 		DF16A1CEF51024D4DF1EDB7A /* SignedOutChatProvider.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SignedOutChatProvider.swift; sourceTree = "<group>"; };
@@ -2230,6 +2234,7 @@
 				DCD1A59ADAED585E9ABC6D47 /* AppModelDirectMessageClose.swift */,
 				757B1D65BDAB671E8ED244D3 /* AppModelDirectMessagePins.swift */,
 				149B80F80EAE79DD340463BB /* AppModelChannelPins.swift */,
+				F04EFCF421958F76893D5CC3 /* AppModelFavorites.swift */,
 				9F2A2A8FBA6BE2D46C51975A /* AppModelDraftTranslation.swift */,
 				21FDBD2C41F605248845938B /* AppModelEmoji.swift */,
 				F0A2E09BAD0F0A7E2957EEEB /* AppModelEmojiFrecency.swift */,
@@ -2695,6 +2700,7 @@
 				8423EC5DF540E86540F7F04D /* SakuraCordWelcomePetalAtlas.swift */,
 				22094747B4F9E0347DC09429 /* SakuraCordWelcomeSequence.swift */,
 				CCAD9A5FC6F014DCFF287F0E /* SakuraCordWindowBackground.swift */,
+				DDF5EA0FF0084AD2C34FCFF8 /* ScheduleMessageView.swift */,
 				64EABE3FAB95141BE36DE7CE /* ScreenShareWindowOverlay.swift */,
 				F64376662C3987708262BA26 /* SelectableMessageTextView.swift */,
 				D82A4B835996F81885621CF3 /* SelectionField.swift */,
@@ -3220,6 +3226,7 @@
 				C042E9A05DD62EBBE1D08C44 /* AppModelDirectMessageClose.swift in Sources */,
 				62B671577B9F25264E324F4B /* AppModelDirectMessagePins.swift in Sources */,
 				10F9DF150F577F5DE0E908F9 /* AppModelChannelPins.swift in Sources */,
+				278CD8B24C9B89ED39FA7648 /* AppModelFavorites.swift in Sources */,
 				C6FC73F8D8F880BD938CFADF /* AppModelDraftTranslation.swift in Sources */,
 				4FA51DA5F4EA34D893FD93DE /* AppModelEmoji.swift in Sources */,
 				FA90CF7B0FC9EB0E143B4888 /* AppModelEmojiFrecency.swift in Sources */,
@@ -3805,6 +3812,7 @@
 				A38F24D998BBC18DA8574AD0 /* SakuraCordWelcomeSequence.swift in Sources */,
 				7E3B4C504F136DD4CD35B8DC /* SakuraCordWindowBackground.swift in Sources */,
 				DB61F9074BAA9DE3E19C22C4 /* SavedAccount.swift in Sources */,
+				21AC8589812120195328606F /* ScheduleMessageView.swift in Sources */,
 				0C973125E624B1883020405B /* ScheduledEventService.swift in Sources */,
 				B70E5631F18DD6C089DE153A /* ScreenShareWindowOverlay.swift in Sources */,
 				78E00676144DD2B56C8E6D05 /* ScrollInputPerformanceProbe.swift in Sources */,

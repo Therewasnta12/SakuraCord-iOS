@@ -336,6 +336,7 @@ extension AppModel {
         publishBootstrapAuthenticationState()
         if publishesSessionState {
             sessionState = .workspace
+            startCrashReporting()
         }
         if let initialHistoryChannelID, let account {
             beginBootstrapHistoryPrefetch(

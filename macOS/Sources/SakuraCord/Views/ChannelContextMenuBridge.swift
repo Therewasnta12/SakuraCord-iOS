@@ -152,6 +152,7 @@ struct ChannelContextMenuBridge: NSViewRepresentable {
     let copyChannelID: () -> Void
     let copyLink: () -> Void
     var pinAction: ChannelPinMenuAction = .unavailable
+    var favoriteAction: ChannelPinMenuAction = .unavailable
     /// Recipient actions for a direct message, such as a friend nickname.
     /// Resolved when the menu opens so rows don't observe relationship state.
     var userMenu: () -> NSMenu? = { nil }
@@ -204,6 +205,7 @@ struct ChannelContextMenuBridge: NSViewRepresentable {
         private var copyChannelID: () -> Void
         private var copyLink: () -> Void
         private var pinAction: ChannelPinMenuAction
+        private var favoriteAction: ChannelPinMenuAction
         private var userMenu: () -> NSMenu?
         private var groupActions: GroupDirectMessageMenuActions?
         private var closeDirectMessage: (() -> Void)?
@@ -223,6 +225,7 @@ struct ChannelContextMenuBridge: NSViewRepresentable {
             copyChannelID = bridge.copyChannelID
             copyLink = bridge.copyLink
             pinAction = bridge.pinAction
+            favoriteAction = bridge.favoriteAction
             userMenu = bridge.userMenu
             groupActions = bridge.groupActions
             closeDirectMessage = bridge.closeDirectMessage
@@ -243,6 +246,7 @@ struct ChannelContextMenuBridge: NSViewRepresentable {
             copyChannelID = bridge.copyChannelID
             copyLink = bridge.copyLink
             pinAction = bridge.pinAction
+            favoriteAction = bridge.favoriteAction
             userMenu = bridge.userMenu
             groupActions = bridge.groupActions
             closeDirectMessage = bridge.closeDirectMessage
@@ -269,6 +273,18 @@ struct ChannelContextMenuBridge: NSViewRepresentable {
                         systemImage: "pin.fill",
                         action: #selector(togglePinFromMenu),
                         isEnabled: allowsMutations && !isMutationPending
+                    )
+                )
+                menu.addItem(.separator())
+            }
+
+            if case let .available(isFavorite, _) = favoriteAction {
+                menu.addItem(
+                    menuItem(
+                        isFavorite ? "Remove from Favorites" : "Add to Favorites",
+                        systemImage: isFavorite ? "star.slash.fill" : "star.fill",
+                        action: #selector(toggleFavoriteFromMenu),
+                        isEnabled: true
                     )
                 )
                 menu.addItem(.separator())
@@ -467,6 +483,12 @@ struct ChannelContextMenuBridge: NSViewRepresentable {
 
         @objc private func togglePinFromMenu() {
             if case let .available(_, toggle) = pinAction {
+                toggle()
+            }
+        }
+
+        @objc private func toggleFavoriteFromMenu() {
+            if case let .available(_, toggle) = favoriteAction {
                 toggle()
             }
         }

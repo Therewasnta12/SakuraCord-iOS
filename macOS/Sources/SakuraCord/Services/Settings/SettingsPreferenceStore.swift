@@ -728,6 +728,13 @@ nonisolated struct SettingsPreferenceRegistry: Sendable {
             resets: false
         ),
         SettingsPreferenceRegistration(
+            id: .diagnosticCrashReports,
+            page: .diagnostics,
+            storage: .appWide(key: CrashReport.enabledKey),
+            defaultValue: .bool(false),
+            resets: false
+        ),
+        SettingsPreferenceRegistration(
             id: .diagnosticDiskCapture,
             page: .diagnostics,
             storage: .appWide(key: DiagnosticsPreferences.savesDiagnosticsToDiskKey),

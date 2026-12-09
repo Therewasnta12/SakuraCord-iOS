@@ -113,14 +113,15 @@ extension AppModel {
     /// Signs in to the report service with this Discord account. Only a
     /// one-time `identify` code leaves the Mac; the account token never does.
     private func issueReportHubSession(
-        account session: AppModelAccountSession
+        account session: AppModelAccountSession,
+        showsProgress: Bool = true
     ) async throws -> IssueReportHubSession {
         let store = issueReports
         try Task.checkCancellation()
         guard isCurrentAccountSession(session) else { throw CancellationError() }
         guard let userID = currentUser?.id.description else { throw CancellationError() }
         if let cached = store.hubSession, cached.isFresh, cached.user.id == userID { return cached }
-        store.begin(.signingIn)
+        if showsProgress { store.begin(.signingIn) }
         let start = try await store.client.beginAuthorization()
         try Task.checkCancellation()
         guard isCurrentAccountSession(session) else { throw CancellationError() }
@@ -168,6 +169,80 @@ extension AppModel {
         default:
             "Something went wrong: \(error.localizedDescription)"
         }
+    }
+
+    // MARK: Crash reports
+
+    /// Listens for crash diagnostics the system delivers, then reports any already waiting.
+    func startCrashReporting() {
+        if crashDiagnostics == nil {
+            crashDiagnostics = CrashDiagnosticsSubscriber { [weak self] in self?.reportPendingCrashes() }
+        }
+        reportPendingCrashes()
+    }
+
+    /// Files crashes the system recorded since the last one reported, once the
+    /// person has opted in. Same crashes are added to the open report instead.
+    func reportPendingCrashes() {
+        let defaults = PRBuildProfile.defaults
+        let store = issueReports
+        guard defaults.bool(forKey: CrashReport.enabledKey), canPresentIssueReport, store.crashReportTask == nil
+        else { return }
+        let crashes = CrashReport.pending(
+            since: defaults.object(forKey: CrashReport.lastReportedAtKey) as? Date ?? .distantPast
+        )
+        guard !crashes.isEmpty else { return }
+        let session = accountSession()
+        let hub = store.client
+        // A failure leaves the crash unreported, so the next launch retries it.
+        store.crashReportTask = Task { [weak self] in
+            defer { store.crashReportTask = nil }
+            let form = try await hub.form()
+            guard let self, let definition = form.kinds[.bug],
+                  let version = form.supportedVersion(matching: store.systemInfo.appVersion)
+            else { return }
+            let hubSession = try await issueReportHubSession(account: session, showsProgress: false)
+            for crash in crashes {
+                guard isCurrentAccountSession(session), defaults.bool(forKey: CrashReport.enabledKey) else { return }
+                if let existing = try await hub.similar(to: crash.title)
+                    .first(where: { $0.open && $0.title == crash.title })
+                {
+                    _ = try await hub.meToo(number: existing.number, note: crash.summary, session: hubSession)
+                } else {
+                    _ = try await hub.submit(
+                        kind: .bug,
+                        values: Self.crashReportValues(crash, definition: definition, version: version, system: store.systemInfo),
+                        files: [crash.upload],
+                        session: hubSession
+                    )
+                }
+                defaults.set(crash.crashedAt, forKey: CrashReport.lastReportedAtKey)
+            }
+        }
+    }
+
+    /// The bug form's fields, with every required one answered from the crash.
+    nonisolated private static func crashReportValues(
+        _ crash: CrashReport,
+        definition: IssueReportForm.Definition,
+        version: String,
+        system: IssueReportSystemInfo
+    ) -> [String: String] {
+        var values = ["version": version, "macos": system.macOS, "mac": system.mac]
+            .compactMapValues(\.self)
+            .filter { key, _ in definition.fields.contains { $0.id == key } }
+        values["title"] = crash.title
+        for field in definition.fields where field.required && values[field.id] == nil {
+            switch field.kind {
+            case .short, .paragraph:
+                values[field.id] = String(crash.summary.prefix(field.maxLength ?? .max))
+            case .choice:
+                values[field.id] = (field.options?.first { $0.value == "crash" } ?? field.options?.first)?.value
+            default:
+                break
+            }
+        }
+        return values
     }
 
     // MARK: After filing
