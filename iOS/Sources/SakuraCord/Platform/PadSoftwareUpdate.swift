@@ -71,7 +71,7 @@ enum PadSigning {
               let start = data.range(of: Data("<?xml".utf8)),
               let end = data.range(of: Data("</plist>".utf8), in: start.lowerBound ..< data.endIndex),
               let profile = try? PropertyListSerialization.propertyList(
-                  from: data[start.lowerBound ..< end.upperBound], format: nil
+                  from: data[start.lowerBound ..< end.upperBound], options: [], format: nil
               ) as? [String: Any]
         else { return nil }
         return profile["ExpirationDate"] as? Date
