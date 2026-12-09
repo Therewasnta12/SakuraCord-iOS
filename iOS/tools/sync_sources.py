@@ -1749,7 +1749,7 @@ FILE_RULES = {
     ],
     "SoftwareUpdatesSettingsPage.swift": [
         (re.compile(r"(SettingsPageForm\(page: [.]softwareUpdates, state: state\) [{]\n)"),
-         lambda m: m.group(1) + "                PadSoftwareUpdateSection()\n\n"),
+         lambda m: m.group(1) + "                PadSoftwareUpdateSection()\n                PadBuiltInSignerSection()\n\n"),
     ],
     "ComposerTextView.swift": [
         # A draft restored into the view never passes through textDidChange, so its height would stay at one line.

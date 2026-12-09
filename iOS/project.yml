@@ -18,6 +18,7 @@ packages:
   MessageRendering: {path: ../Packages/MessageRendering}
   MediaPipeline: {path: ../Packages/MediaPipeline}
   SakuraCordPluginSDK: {path: ../Packages/SakuraCordPluginSDK}
+  SakuraSigner: {path: Signer}
   Lottie:
     url: https://github.com/airbnb/lottie-ios.git
     exactVersion: 4.6.1
@@ -101,6 +102,7 @@ targets:
       - target: SakuraCordBroadcast
       - package: SakuraCordModels
       - package: DiscordProtocol
+      - package: SakuraSigner
       - package: SakuraCordPersistence
       - package: MessageRendering
       - package: MediaPipeline

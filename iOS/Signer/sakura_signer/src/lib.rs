@@ -1,0 +1,177 @@
+//! Re-signs and reinstalls the app from inside the app: Apple ID sign-in, signing and install come from the
+//! `isideload` crate; the anisette data Apple requires comes from a loopback server backed by Apple's own
+//! library running in the interpreter here.
+
+pub mod a64;
+pub mod adi;
+mod elf;
+pub mod machine;
+pub mod server;
+mod simd;
+
+use isideload::anisette::remote_v3::RemoteV3AnisetteProvider;
+use isideload::auth::apple_account::{AppleAccount, TwoFactorCallbackParams, TwoFactorCallbackResponse};
+use isideload::dev::certificates::DevelopmentCertificate;
+use isideload::dev::developer_session::DeveloperSession;
+use isideload::sideload::builder::MaxCertsBehavior;
+use isideload::sideload::{SideloaderBuilder, TeamSelection};
+use isideload::util::callbacks::ExtensionsBehaviorCallbackBox;
+use isideload::util::fs_storage::FsStorage;
+use serde_json::{Value, json};
+use std::ffi::{CStr, CString, c_char, c_void};
+use std::path::{Path, PathBuf};
+use std::sync::Arc;
+
+/// Receives a JSON event and may answer with a `malloc`ed string (freed here), or NULL.
+pub type Callback = extern "C" fn(context: *mut c_void, event: *const c_char) -> *mut c_char;
+
+struct Host {
+    callback: Callback,
+    context: *mut c_void,
+}
+// The embedding app promises its callback may be called from any thread.
+unsafe impl Send for Host {}
+unsafe impl Sync for Host {}
+
+impl Host {
+    fn send(&self, event: Value) -> Option<String> {
+        let event = CString::new(event.to_string()).ok()?;
+        let reply = (self.callback)(self.context, event.as_ptr());
+        if reply.is_null() {
+            return None;
+        }
+        let text = unsafe { CStr::from_ptr(reply) }.to_string_lossy().into_owned();
+        unsafe { libc::free(reply.cast()) };
+        Some(text)
+    }
+
+    fn progress(&self, message: &str, fraction: f32) {
+        self.send(json!({ "type": "progress", "message": message, "fraction": fraction }));
+    }
+}
+
+#[derive(serde::Deserialize)]
+struct Request {
+    apple_id: String,
+    password: String,
+    ipa_path: PathBuf,
+    pairing_file: PathBuf,
+    /// Holds libstoreservicescore.so and libCoreADI.so.
+    library_dir: PathBuf,
+    /// Receives the anisette state and the signing certificate.
+    state_dir: PathBuf,
+    /// The phone's own address as seen through the loopback VPN.
+    device_address: std::net::IpAddr,
+}
+
+fn report(error: impl std::fmt::Display) -> String {
+    error.to_string()
+}
+
+async fn resign(request: Request, host: Arc<Host>) -> Result<(), String> {
+    // isideload's HTTP client is built without a TLS provider and expects ring to be installed.
+    #[allow(deprecated)]
+    let _ = rustls::crypto::ring::default_provider().install_default();
+    let _ = isideload::init();
+
+    host.progress("Starting the anisette server", 0.0);
+    let adi = adi::Adi::new(&request.library_dir, &request.state_dir.join("anisette"))?;
+    // Dropped, and so shut down, when this function returns.
+    let server = server::AnisetteServer::start(adi).await.map_err(|error| format!("cannot start the anisette server: {error}"))?;
+    let anisette = RemoteV3AnisetteProvider::new(&server.url, Box::new(FsStorage::new(request.state_dir.clone())), "0".to_string()).map_err(report)?;
+
+    host.progress("Signing in to Apple", 0.05);
+    let two_factor_host = host.clone();
+    let two_factor = move |params: TwoFactorCallbackParams| {
+        let number = params.numbers.iter().find(|number| Some(number.id) == params.selected_number_id).map(|number| number.number_with_dial_code.clone());
+        let reply = two_factor_host.send(json!({ "type": "two_factor", "sms": params.sms, "number": number, "error": params.last_error }));
+        std::future::ready(Ok(match reply.filter(|code| !code.is_empty()) {
+            Some(code) => TwoFactorCallbackResponse::SubmitCode(code),
+            None => TwoFactorCallbackResponse::Abort,
+        }))
+    };
+    let mut account = AppleAccount::builder(&request.apple_id).anisette_provider(anisette).login(&request.password, two_factor).await.map_err(report)?;
+    let session = DeveloperSession::from_account(&mut account).await.map_err(report)?;
+
+    let pairing_file = idevice::pairing_file::PairingFile::read_from_file(&request.pairing_file).map_err(|error| format!("cannot read the pairing file: {error}"))?;
+    let device = idevice::provider::TcpProvider { addr: request.device_address, scope_id: None, pairing_file, label: "SakuraCord".to_string() };
+
+    // Revoking a certificate stops every app signed with it, so the user chooses which one, if any.
+    let certificate_host = host.clone();
+    let choose_certificate = move |certificates: Vec<DevelopmentCertificate>| {
+        let listed: Vec<Value> = certificates.iter().map(|certificate| json!({ "name": certificate.name, "machine": certificate.machine_name, "serial": certificate.serial_number })).collect();
+        let reply = certificate_host.send(json!({ "type": "certificates", "certificates": listed }));
+        std::future::ready(Ok(reply.filter(|serial| !serial.is_empty()).map(|serial| vec![serial])))
+    };
+    let mut sideloader = SideloaderBuilder::<_, ExtensionsBehaviorCallbackBox>::new(session, request.apple_id.clone())
+        .team_selection(TeamSelection::First)
+        .max_certs_behavior(MaxCertsBehavior::Prompt(choose_certificate))
+        .storage(Box::new(FsStorage::new(request.state_dir.clone())))
+        .machine_name("SakuraCord".to_string())
+        .build();
+
+    host.progress("Signing and installing", 0.2);
+    let progress_host = host.clone();
+    let progress = move |fraction: f32| {
+        progress_host.progress("Signing and installing", 0.2 + 0.8 * fraction);
+        std::future::ready(())
+    };
+    sideloader.install_app(&device, request.ipa_path, false, Some(progress), None).await.map_err(report)?;
+    Ok(())
+}
+
+fn into_c(result: Result<(), String>) -> *mut c_char {
+    match result {
+        Ok(()) => std::ptr::null_mut(),
+        Err(message) => CString::new(message.replace('\0', " ")).map(CString::into_raw).unwrap_or(std::ptr::null_mut()),
+    }
+}
+
+/// Signs the IPA with the Apple ID and installs it. Blocks until done. Returns NULL on success, otherwise an
+/// error message to release with `sakura_signer_free`.
+///
+/// # Safety
+/// `request` must be a NUL-terminated JSON string; `callback` must be callable from any thread until this returns.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn sakura_signer_run(request: *const c_char, callback: Callback, context: *mut c_void) -> *mut c_char {
+    let host = Arc::new(Host { callback, context });
+    let text = unsafe { CStr::from_ptr(request) }.to_string_lossy().into_owned();
+    let outcome = std::panic::catch_unwind(move || {
+        let request: Request = serde_json::from_str(&text).map_err(|error| format!("invalid request: {error}"))?;
+        let runtime = tokio::runtime::Builder::new_multi_thread().enable_all().build().map_err(|error| error.to_string())?;
+        runtime.block_on(resign(request, host))
+    });
+    into_c(outcome.unwrap_or_else(|_| Err("the signer crashed".to_string())))
+}
+
+fn extract(apk: &Path, directory: &Path) -> Result<(), String> {
+    let file = std::fs::File::open(apk).map_err(|error| format!("cannot open the download: {error}"))?;
+    let mut archive = zip::ZipArchive::new(file).map_err(|error| format!("the download is not a valid archive: {error}"))?;
+    std::fs::create_dir_all(directory).map_err(|error| error.to_string())?;
+    for name in ["libstoreservicescore.so", "libCoreADI.so"] {
+        let mut entry = archive.by_name(&format!("lib/arm64-v8a/{name}")).map_err(|error| format!("{name} is not in the download: {error}"))?;
+        let mut output = std::fs::File::create(directory.join(name)).map_err(|error| error.to_string())?;
+        std::io::copy(&mut entry, &mut output).map_err(|error| error.to_string())?;
+    }
+    Ok(())
+}
+
+/// Copies Apple's two anisette libraries out of a downloaded Apple Music APK. Returns NULL on success,
+/// otherwise an error message to release with `sakura_signer_free`.
+///
+/// # Safety
+/// Both arguments must be NUL-terminated paths.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn sakura_signer_extract_libraries(apk_path: *const c_char, directory: *const c_char) -> *mut c_char {
+    let (apk, directory) = unsafe { (CStr::from_ptr(apk_path), CStr::from_ptr(directory)) };
+    into_c(extract(Path::new(&*apk.to_string_lossy()), Path::new(&*directory.to_string_lossy())))
+}
+
+/// # Safety
+/// `message` must come from one of this library's functions and not be used afterwards.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn sakura_signer_free(message: *mut c_char) {
+    if !message.is_null() {
+        drop(unsafe { CString::from_raw(message) });
+    }
+}
