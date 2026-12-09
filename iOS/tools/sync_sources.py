@@ -332,6 +332,11 @@ FILE_RULES = {
         (re.compile(r"\n( +)Divider\(\)\n\n( +if page == [.]landing)"),
          lambda m: f"\n{m.group(1)}Divider().overlay(Color.primary.opacity(0.22))\n\n{m.group(2)}"),
     ],
+    "ComposerSlowmodeIndicator.swift": [
+        # A phone's send slot sits inside the input pill, so the countdown aligns with the pill's own edge.
+        (re.compile(r"(        case [.]defaultStyle:\n)"),
+         lambda m: m.group(1) + "            UIDevice.current.userInterfaceIdiom == .phone ? ChatChromeMetrics.composerCornerRadius / 2 :\n"),
+    ],
     "ComposerView.swift": [
         # A phone's one emoji button opens a panel with GIF and sticker tabs, so those two buttons go.
         (re.compile(r"(    @State private var showEmojiPicker = false\n)"), lambda m: m.group(1) + "    @State private var padMediaTab = PadMediaTab.emoji\n"),
