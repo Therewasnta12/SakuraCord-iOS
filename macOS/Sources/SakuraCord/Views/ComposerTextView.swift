@@ -666,25 +666,26 @@ struct ComposerTextView: NSViewRepresentable {
         func textDidChange(_ notification: Notification) {
             guard let textView = notification.object as? NSTextView, !isNormalizing else { return }
             updateCompositionState(from: textView)
-            var raw = ComposerEmojiAttributedText.serialize(textView.attributedString())
+            let attributed = textView.attributedString()
+            var raw = ComposerEmojiAttributedText.serialize(attributed)
             // An existing pill is checked too: typing on after `@here` leaves
             // literal text that no longer matches, and the pill must unfold.
             if !textView.hasMarkedText(),
-               attachmentCount(in: textView.attributedString()) > 0
+               attachmentCount(in: attributed) > 0
                    || ComposerEmojiAttributedText.expression.firstMatch(
                        in: raw, range: NSRange(location: 0, length: (raw as NSString).length)
                    ) != nil
             {
                 let rawSelection = ComposerEmojiAttributedText.rawRange(
-                    forDisplay: textView.selectedRange(), attributed: textView.attributedString()
+                    forDisplay: textView.selectedRange(), attributed: attributed
                 )
                 let normalized = ComposerEmojiAttributedText.make(
                     raw,
                     style: parent.textStyle,
                     mentionPresentations: parent.mentionPresentations
                 )
-                if normalized.string != textView.attributedString().string
-                    || attachmentCount(in: normalized) != attachmentCount(in: textView.attributedString())
+                if normalized.string != attributed.string
+                    || attachmentCount(in: normalized) != attachmentCount(in: attributed)
                 {
                     isNormalizing = true
                     textView.textStorage?.setAttributedString(normalized)
