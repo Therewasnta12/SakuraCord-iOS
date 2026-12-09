@@ -384,6 +384,9 @@ FILE_RULES = {
         (re.compile(r"(            StableReactionPickerPresenter\(\n                isPresented: )([$]isPickerPresented)(,\n.*?\) [{]\n)(                EmojiPickerView\(.*?\n                \)\n)(            [}]\n            [.]frame\(\n                width: width,\n                height: height\n            \)\n        [}]\n)", re.S),
          lambda m: m.group(1) + "padPopoverBinding(" + m.group(2) + ")" + m.group(3) + m.group(4) + m.group(5)
          + "        .sheet(isPresented: padSheetBinding($isPickerPresented)) {\n" + m.group(4) + "                    .padding(.top, 16)\n                    .presentationDetents([.medium, .large])\n                    .presentationDragIndicator(.visible)\n        }\n"),
+        # A phone has no Esc or Return key to hint at, so Cancel and Save show their titles alone.
+        (re.compile(r"( +)(Text\(key\)\n.*?[.]accessibilityHidden\(true\)\n)", re.S),
+         lambda m: m.group(1) + "if UIDevice.current.userInterfaceIdiom != .phone {\n" + m.group(1) + m.group(2) + m.group(1) + "}\n"),
     ],
     "StableReactionPickerPopover.swift": [
         (re.compile(r"(            popover[.]behavior = behavior\n)"), lambda m: m.group(1) + "            popover.showsArrow = true\n"),
