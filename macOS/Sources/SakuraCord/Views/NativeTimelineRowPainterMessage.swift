@@ -252,6 +252,15 @@ extension NativeTimelineRowPainter {
         } else if let frame = input.layout.editedFrame {
             text("(edited)", in: frame, font: .interfacePreferredFont(forTextStyle: .caption2), color: .tertiaryLabelColor)
         }
+        if let frame = input.layout.silentBadgeFrame,
+           let image = NativeTimelineSystemSymbolCache.rasterizedConfiguredImage(
+               named: "bell.slash.fill", pointSize: frame.height * 0.8, weight: .medium,
+               color: .tertiaryLabelColor.withAlphaComponent(1), scale: 2
+           ) {
+            image.draw(in: CGRect(x: frame.midX - image.size.width / 2, y: frame.midY - image.size.height / 2,
+                                  width: image.size.width, height: image.size.height),
+                       from: .zero, operation: .sourceOver, fraction: 0.6, respectFlipped: true, hints: nil)
+        }
     }
 
     private static func drawMessageReplyAndCommand(_ input: NativeTimelineMessageDrawInput) {
