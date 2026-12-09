@@ -18,6 +18,8 @@ struct DiagnosticsSettingsPage: View {
     @AppStorage(DiagnosticsPreferences.enablesPanicSaveKey, store: PRBuildProfile.defaults)
     private var enablesPanicSave = true
     @State private var panicSaveErrorDescription: String?
+    @AppStorage(CrashReport.enabledKey, store: PRBuildProfile.defaults)
+    private var reportsCrashes = false
     @State private var apiDiagnosticEntryCount = 0
     @State private var notificationAuthorization: UNAuthorizationStatus?
     @State private var mediaPermissions = VoiceMediaPermissionSnapshot.current()
@@ -44,6 +46,10 @@ struct DiagnosticsSettingsPage: View {
         }
         .onChange(of: enablesPanicSave) { _, enabled in
             DiscordAPIDiagnosticStore.shared.enablesPanicSave = enabled
+        }
+        .onChange(of: reportsCrashes) { _, enabled in
+            // Only crashes after opting in are reported.
+            if enabled { PRBuildProfile.defaults.set(Date.now, forKey: CrashReport.lastReportedAtKey) }
         }
         .onChange(of: savesAPIDiagnosticsToDisk) { _, savesToDisk in
             updateDiskLogging(savesToDisk)
@@ -158,6 +164,16 @@ struct DiagnosticsSettingsPage: View {
                 Text(panicSaveErrorDescription)
                     .foregroundStyle(.red)
             }
+
+            Toggle(isOn: $reportsCrashes) {
+                Text("Automatically report crashes", bundle: #bundle)
+                Text(
+                    "After a crash, SakuraCord files a GitHub report with the crash type and unsymbolicated call stacks. Messages and account data are never included.",
+                    bundle: #bundle
+                )
+            }
+            .tint(SakuraCordAccentColor.color)
+            .settingsControlAnchor(.diagnosticCrashReports, state: state)
 
             LabeledContent("Retained entries") {
                 Text(apiDiagnosticEntryCount.formatted())
