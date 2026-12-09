@@ -1528,7 +1528,7 @@ FILE_RULES = {
         (re.compile(r"let minimumWidth: CGFloat = InterfaceScale[.]metric[(]28[)]"),
          "let minimumWidth: CGFloat = UIDevice.current.userInterfaceIdiom == .phone ? oneLineHeight - horizontalPadding * 2 : InterfaceScale.metric(28)"),
         (re.compile(r"return region[.]isOutgoing [?] [.]sakuraCordAccentColor : incomingFillColor"),
-         "return region.isOutgoing ? (UIDevice.current.userInterfaceIdiom == .phone ? .systemBlue : .sakuraCordAccentColor) : incomingFillColor"),
+         "return region.isOutgoing ? (UIDevice.current.userInterfaceIdiom == .phone ? NSColor(srgbRed: 0x58 / 255.0, green: 0x65 / 255.0, blue: 0xF2 / 255.0, alpha: 1) : .sakuraCordAccentColor) : incomingFillColor"),
         # Chrome lined up with the bubbles follows the phone's narrower gap in NativeTimelineMessageLayout.
         (re.compile(r"(            columnGap: )(MessageRowLayoutMetrics[.]columnGap[(]\n *timestampGutterWidth: NativeTimelineCompactTimestampMetrics[.]width[(]settings: settings[)]\n *[)])"),
          lambda m: m.group(1) + "UIDevice.current.userInterfaceIdiom == .phone ? MessageRowLayoutMetrics.avatarColumnGap : " + m.group(2)),
