@@ -1,0 +1,53 @@
+import Foundation
+
+public enum ScheduledMessageKind: Sendable {}
+public typealias ScheduledMessageID = Snowflake<ScheduledMessageKind>
+
+/// A message Discord holds to send later on the account's behalf.
+public struct ScheduledMessage: Identifiable, Equatable, Sendable {
+    /// Discord's delivery state; anything but `scheduled` will not be sent.
+    public enum State: Int, Sendable {
+        case scheduled = 0
+        case disabled = 1
+        case userNotFound = 2
+        case userCannotSchedule = 3
+        case channelNotFound = 4
+        case sendFailed = 5
+    }
+
+    public var id: ScheduledMessageID
+    public var channelID: ChannelID
+    public var sendAt: Date
+    public var content: String
+    public var flags: MessageFlags
+    public var replyTo: MessageID?
+    public var state: State
+    public var attachmentCount: Int
+
+    public init(
+        id: ScheduledMessageID, channelID: ChannelID, sendAt: Date, content: String,
+        flags: MessageFlags = [], replyTo: MessageID? = nil, state: State = .scheduled, attachmentCount: Int = 0
+    ) {
+        self.id = id
+        self.channelID = channelID
+        self.sendAt = sendAt
+        self.content = content
+        self.flags = flags
+        self.replyTo = replyTo
+        self.state = state
+        self.attachmentCount = attachmentCount
+    }
+}
+
+/// The official client's scheduling rules (web build 670026).
+public enum ScheduledMessagePolicy {
+    /// Discord refuses a time less than ten minutes away.
+    public static func earliestSendDate(now: Date = .now) -> Date {
+        now.addingTimeInterval(600)
+    }
+
+    /// Eight days ahead.
+    public static func latestSendDate(now: Date = .now) -> Date {
+        now.addingTimeInterval(691_200)
+    }
+}

@@ -73,6 +73,14 @@ struct SakuraCordApp: App {
         .commands {
             SakuraCordCommands(updateController: appDelegate.updateController, model: model)
         }
+        .backgroundTask(.appRefresh(PadReleaseWatcher.taskIdentifier)) {
+            await PadReleaseWatcher.schedule()
+            await PadReleaseWatcher.notifyIfNewer()
+        }
+        .onChange(of: scenePhase) { _, phase in
+            if phase == .active { Task { await PadReleaseWatcher.notifyIfNewer() } }
+            if phase == .background { Task { await PadReleaseWatcher.schedule() } }
+        }
     }
 }
 
@@ -116,6 +124,11 @@ extension SakuraCordNotificationCenterDelegate: UNUserNotificationCenterDelegate
     ) async {
         if response.notification.request.content.userInfo["liveActivityEventID"] != nil {
             await LiveActivityManager.shared.reconcile()
+            return
+        }
+        if let release = response.notification.request.content.userInfo[PadReleaseWatcher.releaseURLKey] as? String,
+           let url = URL(string: release) {
+            await MainActor.run { UIApplication.shared.open(url) }
             return
         }
         guard let link = NotificationDeepLink(

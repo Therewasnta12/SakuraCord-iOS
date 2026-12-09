@@ -41,6 +41,30 @@ struct DirectMessageInboxView: View {
                 .overlay { ChannelRowHoverBridge(isSelected: selection == .messageRequests) }
             }
 
+            let favorites = model.favoriteChannelRows
+            if !favorites.isEmpty {
+                Section {
+                    ForEach(favorites, id: \.channel.id) { favorite in
+                        if let guildID = favorite.channel.guildID {
+                            Button {
+                                model.navigate(to: guildID, linkedChannelID: favorite.channel.id)
+                            } label: {
+                                Label(favorite.title, systemImage: "number")
+                            }
+                            .buttonStyle(.plain)
+                            .pointerStyle(.link)
+                            .contextMenu {
+                                Button("Remove from Favorites", systemImage: "star.slash.fill") {
+                                    model.toggleFavorite(favorite.channel)
+                                }
+                            }
+                        }
+                    }
+                } header: {
+                    Text("Favorites")
+                }
+            }
+
             Section {
                 ForEach(directMessages) { channel in
                     DirectMessageInboxRow(

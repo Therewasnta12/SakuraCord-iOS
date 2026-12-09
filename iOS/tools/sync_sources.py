@@ -384,6 +384,9 @@ FILE_RULES = {
         (re.compile(r"(            StableReactionPickerPresenter\(\n                isPresented: )([$]isPickerPresented)(,\n.*?\) [{]\n)(                EmojiPickerView\(.*?\n                \)\n)(            [}]\n            [.]frame\(\n                width: width,\n                height: height\n            \)\n        [}]\n)", re.S),
          lambda m: m.group(1) + "padPopoverBinding(" + m.group(2) + ")" + m.group(3) + m.group(4) + m.group(5)
          + "        .sheet(isPresented: padSheetBinding($isPickerPresented)) {\n" + m.group(4) + "                    .padding(.top, 16)\n                    .presentationDetents([.medium, .large])\n                    .presentationDragIndicator(.visible)\n        }\n"),
+        # A phone has no Esc or Return key to hint at, so Cancel and Save show their titles alone.
+        (re.compile(r"( +)(Text\(key\)\n.*?[.]accessibilityHidden\(true\)\n)", re.S),
+         lambda m: m.group(1) + "if UIDevice.current.userInterfaceIdiom != .phone {\n" + m.group(1) + m.group(2) + m.group(1) + "}\n"),
     ],
     "StableReactionPickerPopover.swift": [
         (re.compile(r"(            popover[.]behavior = behavior\n)"), lambda m: m.group(1) + "            popover.showsArrow = true\n"),
@@ -474,11 +477,12 @@ FILE_RULES = {
         (re.compile(r"maxWidth: InterfaceScale[.]windowLength\(1060, axis: [.]horizontal\)"), "maxWidth: .infinity"),
         (re.compile(r"(\n        case [.]about:\n            AboutSettingsPage\()"),
          lambda m: "\n        case .liveActivities:\n            LiveActivitiesSettingsView(model: model, state: state)"
-         "\n        case .appIntents:\n            AppIntentsSettingsView(model: model, state: state)" + m.group(1)),
+         "\n        case .appIntents:\n            AppIntentsSettingsView(model: model, state: state)"
+         "\n        case .experimental:\n            ExperimentalSettingsView(state: state)" + m.group(1)),
     ],
     # Live Activities and App Intents are the phone's own, so their pages and links exist only here.
     "SettingsDeepLinkDestination.swift": [
-        (re.compile(r'(\n        case [.]about: "about")'), lambda m: '\n        case .liveActivities: "live-activities"\n        case .appIntents: "app-intents"' + m.group(1)),
+        (re.compile(r'(\n        case [.]about: "about")'), lambda m: '\n        case .liveActivities: "live-activities"\n        case .appIntents: "app-intents"\n        case .experimental: "experimental"' + m.group(1)),
     ],
     # A compact window shows one column at a time; the overflow button can hold everything.
     "WorkspaceToolbarItems.swift": [
@@ -569,6 +573,9 @@ FILE_RULES = {
 """ + m.group(1)),
     ],
     "RootView.swift": [
+        # A phone's quick switcher drops in from the top like Spotlight, rather than appearing at once.
+        (re.compile(r"presentation == [.]quickSwitcher [?] [.]instantKeyboardOwned : [.]standard"),
+         "presentation == .quickSwitcher ? (UIDevice.current.userInterfaceIdiom == .phone ? WindowModalBehavior(animates: true, capturesEscape: false, retainsHostWhenDismissed: true) : .instantKeyboardOwned) : .standard"),
         # Credential restoring shows the sign-in backdrop first, so it is dark like the sign-in that may follow.
         (re.compile(r"(                SakuraCordSignInBackdrop\(\)\n                    [.]ignoresSafeArea\(\)\n)"),
          lambda m: m.group(1) + "                    .preferredColorScheme(.dark)\n"),
@@ -765,7 +772,8 @@ FILE_RULES = {
                     .accessibilityLabel("Inbox")
                 }
             } trailing: {
-                if selectedGuild == nil {
+                // Discord's app searches from any server too, not only Messages.
+                Group {
                     Button { model.presentQuickSwitcher() } label: {
                         Image(systemName: "magnifyingglass")
                             .font(.title3)
@@ -950,6 +958,19 @@ FILE_RULES = {
         (re.compile(r"message[.]font = [.]interfaceSystemFont\(ofSize: NSFont[.]smallSystemFontSize\)"),
          "message.font = .interfaceSystemFont(ofSize: UIDevice.current.userInterfaceIdiom == .phone ? 15 : NSFont.smallSystemFontSize)"),
     ],
+    # Diagnostics and issue reports name the device and system the app actually runs on.
+    "DiagnosticsSettingsPage.swift": [
+        (re.compile(r'Text\("macOS \\\(summary[.]system[.]macOSVersion\)"\)'),
+         lambda m: 'Text("\\(UIDevice.current.systemName) \\(summary.system.macOSVersion)")'),
+        (re.compile(r'Text\("Mac"\)'), "Text(UIDevice.current.model)"),
+    ],
+    "IssueReportDiagnostics.swift": [
+        (re.compile(r'"macOS " [+] processInfo'), 'UIDevice.current.systemName + " " + processInfo'),
+    ],
+    # On iOS hw.model is the board ("D64AP"); hw.machine is the model ("iPhone14,3").
+    "CurrentMacHardware.swift": [
+        (re.compile(r'"hw[.]model"'), '"hw.machine"'),
+    ],
     "MediaViewerContent.swift": [
         (re.compile(r"([.]id\(playback\)\n +[.]frame\(width: fittedSize[.]width, height: fittedSize[.]height\)\n)( +)"),
          lambda m: m.group(1) + m.group(2) + ".clipShape(ConcentricRectangle.curve(18))\n" + m.group(2)),
@@ -979,6 +1000,8 @@ FILE_RULES = {
                     magnifyEnded: { magnification, _ in
                         defer { pinchFocus = nil }
                         liveMagnification = 1
+                        // The pan's movement so far is part of the offset committed below.
+                        liveTranslation = .zero
                         if MediaViewerInteractionModel.isAtMinimumScale(scale), magnification < 1,
                            finishPinchDismissal(magnification) { return }
                         interaction.commitScale(scale * magnification)
@@ -991,8 +1014,10 @@ FILE_RULES = {
                     dragEnded: { translation in
                         liveTranslation = .zero
                         interaction.commitOffset(MediaViewerLayoutPolicy.clampedOffset(
-                            CGSize(width: offset.width + translation.width, height: offset.height + translation.height),
-                            scale: scale, fittedSize: fittedSize, availableSize: availableSize
+                            // Read live: a pan ending with a pinch still holds this render's pre-pinch scale, and
+                            // clamping at that scale put the image back in the middle.
+                            CGSize(width: interaction.offset.width + translation.width, height: interaction.offset.height + translation.height),
+                            scale: interaction.scale, fittedSize: fittedSize, availableSize: availableSize
                         ))
                     },
                     doubleTapped: interaction.toggleZoom
@@ -1256,9 +1281,10 @@ FILE_RULES = {
         (re.compile(r"(            let source = SakuraCordThemeRGB\(\n                hue: accentColor[.]hue,\n                saturation: accentColor[.]saturation,\n                brightness: 0[.]82\n            \)\n)            return NSColor\(theme[.]readableForeground\(source, for: themeAppearance\)\)"),
          lambda m: m.group(1) + "            return UIDevice.current.userInterfaceIdiom == .phone ? NSColor(source) : NSColor(theme.readableForeground(source, for: themeAppearance))"),
     ],
+    # Glass drawn as a background view joins the panel's glass container and covers the panel's content.
     "WindowModalPanel.swift": [
         (re.compile(r"return background\(Color\(nsColor: [.]windowBackgroundColor\), in: shape\)"),
-         "return background { if UIDevice.current.userInterfaceIdiom == .phone { Color.clear.glassEffect(.regular, in: shape) } else { Color(nsColor: .windowBackgroundColor) } }"),
+         "return background(UIDevice.current.userInterfaceIdiom == .phone ? Color.clear : Color(nsColor: .windowBackgroundColor), in: shape)\n            .glassEffect(UIDevice.current.userInterfaceIdiom == .phone ? .regular : .identity, in: shape)"),
     ],
     "WindowModalOverlay.swift": [
         (re.compile(r"override func resize\(withOldSuperviewSize"), "func resize(withOldSuperviewSize"),
@@ -1278,7 +1304,7 @@ FILE_RULES = {
     # It stays in the catalog, which settings import and export look its title up in.
     "SettingsCatalog.swift": [
         (re.compile(r"pages[.]filter [{] [$]0[.]group == group [}]"), "pages.filter { $0.group == group && $0.id != .keyboardShortcuts }"),
-        (re.compile(r"(\n    case about\n)"), lambda m: "\n    case liveActivities\n    case appIntents" + m.group(1)),
+        (re.compile(r"(\n    case about\n)"), lambda m: "\n    case liveActivities\n    case appIntents\n    case experimental" + m.group(1)),
         (re.compile(r"(\n        voiceVideoPage,\n)"), lambda m: m.group(1) + """        page(
             .liveActivities, group: .preferences, title: "Live Activities", image: "platter.filled.bottom.iphone",
             help: "Choose which calls and server events show on the Lock Screen and in the Dynamic Island.",
@@ -1289,6 +1315,11 @@ FILE_RULES = {
             help: "Choose what Siri, Spotlight and Shortcuts can do with your account: read, send, call, join servers and more.",
             keywords: ["Siri", "Shortcuts", "Spotlight", "Apple Intelligence", "voice", "automation", "permissions"]
         ),
+        page(
+            .experimental, group: .preferences, title: "Experimental", image: "flask.fill",
+            help: "Try features that are still in beta, such as Rust networking.",
+            keywords: ["Rust", "networking", "beta", "network stack", "experimental", "labs"]
+        ),
 """),
     ],
     "DirectMessageInboxView.swift": [
@@ -1297,6 +1328,9 @@ FILE_RULES = {
         # The special rows mark selection by weight and colour alone; the capsule is for channels.
         (re.compile(r"(        [.]mentionBadgeMotion\(count\)\n)"), lambda m: m.group(1) + "        .padSelectedRow(false)\n"),
         (re.compile(r"([}] header: [{]\n\s+Text\(\"Direct Messages\"\))"), lambda m: m.group(1) + ".padSectionHeaderPill()"),
+        (re.compile(r"([}] header: [{]\n\s+Text\(\"Favorites\"\))"), lambda m: m.group(1) + ".padSectionHeaderPill()"),
+        (re.compile(r"(\n( +)[.]pointerStyle\([.]link\)\n +[.]contextMenu [{]\n +Button\(\"Remove from Favorites\")"),
+         lambda m: "\n" + m.group(2) + ".listRowBackground(Color.clear)" + m.group(1)),
         (re.compile(r"(                    [.]tag\(DirectMessageSidebarSelection[.]channel\(channel[.]id\)\)\n                    [.]pointerStyle\([.]link\)\n)"),
          lambda m: m.group(1) + "                    .listRowBackground(Color.clear)\n                    .padSelectedRow(false)\n"),
         (re.compile(r"(        [.]padding\([.]top, ChatChromeMetrics[.]channelListTopPadding\)\n        )[.]clipped\(\)"), lambda m: m.group(1) + ".padSidebarContentClip(Rectangle())"),
@@ -1307,6 +1341,21 @@ FILE_RULES = {
     ],
     # Fixed popover widths wider than a phone clip their content at the screen edge.
     "WorkspaceNavigationOverlay.swift": [
+        # On a phone the switcher sits near the top, above the keyboard, and springs down out of it.
+        (re.compile(r"( *)QuickSwitcherView\(model: model, animationState: animationState\)\n"),
+         lambda m: f"""{m.group(1)}if UIDevice.current.userInterfaceIdiom == .phone {{
+{m.group(1)}    QuickSwitcherView(model: model, animationState: animationState)
+{m.group(1)}        .scaleEffect(animationState.isVisible ? 1 : 0.9, anchor: .top)
+{m.group(1)}        .offset(y: animationState.isVisible ? 0 : -24)
+{m.group(1)}        .opacity(animationState.isVisible ? 1 : 0)
+{m.group(1)}        .blur(radius: animationState.isVisible ? 0 : 8)
+{m.group(1)}        .animation(.spring(duration: 0.35, bounce: 0.2), value: animationState.isVisible)
+{m.group(1)}        .padding(.top, PadSafeArea.top + 8)
+{m.group(1)}        .frame(maxHeight: .infinity, alignment: .top)
+{m.group(1)}}} else {{
+{m.group(1)}    QuickSwitcherView(model: model, animationState: animationState)
+{m.group(1)}}}
+"""),
         (re.compile(r"frame\(width: InterfaceScale[.]metric\(570\)"), "frame(width: min(InterfaceScale.metric(570), UIScreen.main.bounds.width - 24)"),
     ],
     "MessagePeoplePopover.swift": [
@@ -1488,15 +1537,22 @@ FILE_RULES = {
         (re.compile(r"let minimumWidth: CGFloat = InterfaceScale[.]metric[(]28[)]"),
          "let minimumWidth: CGFloat = UIDevice.current.userInterfaceIdiom == .phone ? oneLineHeight - horizontalPadding * 2 : InterfaceScale.metric(28)"),
         (re.compile(r"return region[.]isOutgoing [?] [.]sakuraCordAccentColor : incomingFillColor"),
-         "return region.isOutgoing ? (UIDevice.current.userInterfaceIdiom == .phone ? .systemBlue : .sakuraCordAccentColor) : incomingFillColor"),
+         "return region.isOutgoing ? (UIDevice.current.userInterfaceIdiom == .phone ? NSColor(srgbRed: 0x58 / 255.0, green: 0x65 / 255.0, blue: 0xF2 / 255.0, alpha: 1) : .sakuraCordAccentColor) : incomingFillColor"),
         # Chrome lined up with the bubbles follows the phone's narrower gap in NativeTimelineMessageLayout.
         (re.compile(r"(            columnGap: )(MessageRowLayoutMetrics[.]columnGap[(]\n *timestampGutterWidth: NativeTimelineCompactTimestampMetrics[.]width[(]settings: settings[)]\n *[)])"),
          lambda m: m.group(1) + "UIDevice.current.userInterfaceIdiom == .phone ? MessageRowLayoutMetrics.avatarColumnGap : " + m.group(2)),
+        # And the phone's narrower bubble avatar column, as in NativeTimelineMessageLayout.
+        (re.compile(r"avatarWidth: MessageRowLayoutMetrics[.]avatarDiameter,"),
+         "avatarWidth: UIDevice.current.userInterfaceIdiom == .phone ? avatarDiameter : MessageRowLayoutMetrics.avatarDiameter,"),
     ],
     # A phone shows no hover timestamps in the gutter, so a bubble keeps the avatar's own gap rather than the gutter's width.
     "NativeTimelineMessageLayout.swift": [
         (re.compile(r"let columnGap = MessageRowLayoutMetrics[.]columnGap[(]timestampGutterWidth: metrics[.]timestampGutterWidth[)]"),
          "let columnGap = usesBubbles && UIDevice.current.userInterfaceIdiom == .phone ? MessageRowLayoutMetrics.avatarColumnGap : MessageRowLayoutMetrics.columnGap(timestampGutterWidth: metrics.timestampGutterWidth)"),
+        # A phone's bubble avatar is smaller than the list's, so its column shrinks to fit it and the avatar
+        # keeps the same margin from the screen's edge that an outgoing bubble keeps on the other side.
+        (re.compile(r"private var avatarWidth: CGFloat [{] MessageRowLayoutMetrics[.]avatarDiameter [}]"),
+         "private var avatarWidth: CGFloat { usesBubbles && UIDevice.current.userInterfaceIdiom == .phone ? NativeTimelineBubbleLayout.avatarDiameter : MessageRowLayoutMetrics.avatarDiameter }"),
     ],
     "ChatWorkspaceView.swift": [
         # Columns fill the screen to the home indicator, which each column's content then clears itself.
@@ -1524,7 +1580,7 @@ FILE_RULES = {
                let typist = model.typingState.usersNewestFirst(in: channel.id).first {
                 AvatarView(name: typist.displayName, url: typist.avatarURL, size: NativeTimelineBubbleLayout.avatarDiameter, animates: false)
                     .id(typist.id)
-                    .padding(.leading, MessageRowLayoutMetrics.horizontalInset + MessageRowLayoutMetrics.avatarDiameter - NativeTimelineBubbleLayout.avatarDiameter)
+                    .padding(.leading, MessageRowLayoutMetrics.horizontalInset)
                     // Level with the bubble's body, above its tail.
                     .padding(.bottom, TypingBubble.size.height - TypingBubble.bodyHeight)
                     .accessibilityHidden(true)
@@ -1924,6 +1980,58 @@ FILE_RULES = {
         (re.compile(r"^( +)contentMode == [.]fill [?]", re.M), lambda m: f"{m.group(1)}nsContentMode == .fill ?"),
     ],
 }
+
+
+# DEBUG (issue #90, bug 6): logs every point where a send's animation is dropped, tagged
+# [SendTransition] in the device log. Temporary: drop this block once the cause is found.
+def _log(message):
+    return 'NSLog("%@", "[SendTransition] ' + message + '")'
+
+SEND_TRANSITION_DEBUG_RULES = {
+    "ComposerView.swift": [
+        (re.compile(r"(                  uploads: model[.]attachmentUploads\n              [)]\n        )else [{] return [}]\n(        model[.]timelineSendTransitionStore[.]register[(]source[)]\n)"),
+         lambda m: m.group(1) + "else { " + _log(r"not registered: animates=\(model.animatesMessageSending) awayFromNewest=\(conversation == .thread ? model.isThreadWindowAwayFromNewest : model.hasMoreLaterMessages); if both are fine the composer gave no source") + "; return }\n"
+         + "        " + _log(r"registered at \(source.capturedAt): chars=\(source.content?.count ?? -1) textSnapshot=\(source.text != nil) attachments=\(source.attachments.count)") + "\n" + m.group(2)),
+    ],
+    "ComposerSendTransitionAnchor.swift": [
+        (re.compile(r"(        guard let textView,\n              let window = textView[.]window\n        )else [{] return nil [}]\n(        let textArea)"),
+         lambda m: m.group(1) + "else { " + _log(r"no field: textView=\(textView != nil) window=\(textView?.window != nil)") + "; return nil }\n" + m.group(2)),
+        (re.compile(r"guard textFrame[.]width > 1, textFrame[.]height > 1 else [{] return nil [}]"),
+         lambda m: "guard textFrame.width > 1, textFrame.height > 1 else { " + _log(r"field frame too small: \(textFrame)") + "; return nil }"),
+        (re.compile(r"(              let textContainer = textView[.]textContainer\n        )else [{] return nil [}]"),
+         lambda m: m.group(1) + "else { " + _log(r"text snapshot: no text view, window, layout manager or container") + "; return nil }"),
+        (re.compile(r"guard glyphRange[.]length > 0 else [{] return nil [}]"),
+         lambda m: "guard glyphRange.length > 0 else { " + _log(r"text snapshot: no glyphs laid out") + "; return nil }"),
+        (re.compile(r"guard !drawRect[.]isEmpty else [{] return nil [}]"),
+         lambda m: "guard !drawRect.isEmpty else { " + _log(r"text snapshot: empty draw rect, used=\(usedRect) visible=\(textView.visibleRect)") + "; return nil }"),
+        (re.compile(r"(\n        [)]) else [{] return nil [}]\n(        return NativeTimelineSendTransitionSource[.]Text[(])"),
+         lambda m: m.group(1) + " else { " + _log(r"text snapshot: render failed") + "; return nil }\n" + m.group(2)),
+    ],
+    "NativeTimelineSendTransition.swift": [
+        (re.compile(r"(        guard let overlay = NativeTimelineSendTransitionOverlay[.]holding[(]source[)]\n        )else [{] return [}]"),
+         lambda m: m.group(1) + "else { " + _log(r"no overlay: the window has no content view") + "; return }"),
+        (re.compile(r"(                  self[.]pending\[source[.]channelID\][?][.]overlay === overlay\n            else [{] return [}]\n)(            self[.]discard[(]source[.]channelID[)]\n)"),
+         lambda m: m.group(1) + "            " + _log(r"expired: no matching row arrived within \(Self.lifetime)s") + "\n" + m.group(2)),
+        (re.compile(r"(              pending\[message[.]channelID\][?][.]source[.]content[.]map\(NativeEmojiCatalogMetadata[.]replacingShortcodes\(in:\)\) == message[.]content\n        )else [{] return nil [}]"),
+         lambda m: m.group(1) + "else { " + _log(r"consume miss at \(now): pending=\(pending[message.channelID] != nil) draft=\(String(reflecting: pending[message.channelID]?.source.content)) message=\(String(reflecting: message.content))") + "; return nil }"),
+        (re.compile(r"(              let channelID = parent[.]conversation[.]sendTransitionChannelID\n        )else [{] return [}]"),
+         lambda m: m.group(1) + "else { if let id = parent.conversation.sendTransitionChannelID, parent.model.timelineSendTransitionStore.hasPendingSource(for: id) { " + _log(r"update skipped: anchor=\(anchor != nil) conversationChanged=\(preparation.conversationChanged)") + " }; return }"),
+        (re.compile(r"(                  row[.]message[.]author[.]id == currentUserID\n            )else [{] continue [}]"),
+         lambda m: m.group(1) + "else {\n                if store.hasPendingSource(for: channelID), case let .message(row, _, _) = items[index] {\n                    "
+         + _log(r'row \(index) skipped: alreadyShown=\(anchor.recentIdentifiers.contains(items[index].identifier)) nonce=\(row.message.nonce ?? "nil") recentLocal=\(row.message.nonce.map { store.isRecentLocalSend(nonce: $0) } ?? false) mine=\(row.message.author.id == currentUserID)')
+         + "\n                }\n                continue\n            }"),
+        (re.compile(r"(              case let [.]message[(]row, _, _[)] = items\[index\]\n        )else [{] return nil [}]\n(        let layout = layouts\[index\]\n)"),
+         lambda m: m.group(1) + "else { " + _log(r"geometry: animates=\(model?.animatesMessageSending == true) sourceWindow=\(source.window === window) overlayWindow=\(overlay.window === window) rowInRange=\(items.indices.contains(index) && layouts.indices.contains(index))") + "; return nil }\n" + m.group(2)),
+        (re.compile(r"guard let target = layout[.]sendTransitionFrame[(]rowWidth: rowFrame[.]width[)] else [{] return nil [}]"),
+         lambda m: "guard let target = layout.sendTransitionFrame(rowWidth: rowFrame.width) else { " + _log(r"geometry: the row has no send target frame") + "; return nil }"),
+        (re.compile(r"guard convert[(]visibleRect, to: nil[)][.]intersects[(]targetInWindow[)] else [{] return nil [}]"),
+         lambda m: "guard convert(visibleRect, to: nil).intersects(targetInWindow) else { " + _log(r"geometry: target off screen, visible=\(convert(visibleRect, to: nil)) target=\(targetInWindow)") + "; return nil }"),
+        (re.compile(r"(            omittingAttachments: flyingAttachments[.]subtracting[(]fadingAttachments[)]\n        [)]) else [{] return nil [}]"),
+         lambda m: m.group(1) + " else { " + _log(r"geometry: no row content snapshot") + "; return nil }"),
+    ],
+}
+for _name, _rules in SEND_TRANSITION_DEBUG_RULES.items():
+    FILE_RULES.setdefault(_name, []).extend(_rules)
 
 
 def transform(text: str, name: str = "") -> str:

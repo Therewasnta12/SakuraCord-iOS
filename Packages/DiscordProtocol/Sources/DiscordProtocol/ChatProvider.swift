@@ -144,6 +144,10 @@ public protocol ChatProvider: Sendable {
     func inboxEventInterests(in guildID: GuildID) async throws -> Set<ScheduledEventID>
     func acknowledgeInboxEvents(in guildID: GuildID, through eventID: ScheduledEventID) async throws
     func setInboxEventInterested(_ interested: Bool, event: InboxScheduledEvent) async throws
+    func scheduledMessages() async throws -> [ScheduledMessage]
+    func scheduleMessage(_ content: String, in channelID: ChannelID, replyTo: MessageID?, at date: Date) async throws -> ScheduledMessage
+    func sendScheduledMessageNow(_ id: ScheduledMessageID) async throws
+    func cancelScheduledMessage(_ id: ScheduledMessageID) async throws
     func updateInboxTab(_ tab: InboxTab) async throws
     func updateInboxCollapsed(_ collapsed: Bool, channelID: ChannelID, guildID: GuildID?) async throws
     func updateGuildRailLayout(_ items: [GuildRailItem]) async throws
@@ -293,6 +297,7 @@ public protocol ChatProvider: Sendable {
         until: Date?
     ) async throws
     func updateDirectMessagePin(channelID: ChannelID, flags: UInt64) async throws
+    func setChannelFavorite(_ channelID: ChannelID, isFavorite: Bool) async throws
     func updateCategoryNotificationLevel(
         guildID: GuildID,
         categoryID: ChannelID,
@@ -1003,6 +1008,7 @@ public extension ChatProvider {
     ) async throws {}
 
     func updateDirectMessagePin(channelID: ChannelID, flags: UInt64) async throws {}
+    func setChannelFavorite(_ channelID: ChannelID, isFavorite: Bool) async throws {}
 
     func updateCategoryNotificationLevel(
         guildID: GuildID,
@@ -1223,6 +1229,16 @@ public enum ChatCapability: String, Codable, CaseIterable, Hashable, Sendable {
 }
 
 public extension ChatProvider {
+    func scheduledMessages() async throws -> [ScheduledMessage] { [] }
+    func scheduleMessage(_ content: String, in channelID: ChannelID, replyTo: MessageID?, at date: Date) async throws -> ScheduledMessage {
+        throw ChatProviderError.invalidRequest("Scheduled messages are unavailable.")
+    }
+    func sendScheduledMessageNow(_ id: ScheduledMessageID) async throws {
+        throw ChatProviderError.invalidRequest("Scheduled messages are unavailable.")
+    }
+    func cancelScheduledMessage(_ id: ScheduledMessageID) async throws {
+        throw ChatProviderError.invalidRequest("Scheduled messages are unavailable.")
+    }
     func setPollAnswers(_ answerIDs: [Int], messageID: MessageID, channelID: ChannelID) async throws {
         throw ChatProviderError.invalidRequest("Poll voting is unavailable.")
     }

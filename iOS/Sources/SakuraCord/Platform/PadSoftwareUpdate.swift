@@ -1,36 +1,72 @@
+import BackgroundTasks
 import SwiftUI
+import UserNotifications
+
+struct PadRelease: Decodable {
+    struct Asset: Decodable {
+        let name: String
+        let browserDownloadUrl: URL
+    }
+
+    let tagName: String
+    let name: String?
+    let htmlUrl: URL
+    let body: String?
+    let assets: [Asset]
+
+    var ipa: URL? { assets.first { $0.name.hasSuffix(".ipa") }?.browserDownloadUrl }
+
+    static let repository = "Therewasnta12/SakuraCord-iOS"
+    // The list, not /releases/latest, because builds are often published as prereleases.
+    private static let newestURL = URL(string: "https://api.github.com/repos/\(repository)/releases?per_page=1")!
+    /// Stamped into the IPA by the release workflows; nil for local and per-commit builds.
+    static let installedTag = Bundle.main.object(forInfoDictionaryKey: "SakuraCordReleaseTag") as? String
+
+    static func newest() async throws -> PadRelease? {
+        let (data, response) = try await URLSession.shared.data(from: newestURL)
+        guard (response as? HTTPURLResponse)?.statusCode == 200 else { throw URLError(.badServerResponse) }
+        let decoder = JSONDecoder()
+        decoder.keyDecodingStrategy = .convertFromSnakeCase
+        return try decoder.decode([PadRelease].self, from: data).first
+    }
+}
+
+/// Posts a local notification when a release newer than this build appears on GitHub, checked on
+/// activation and in background app refresh. Without a server there is no remote push to wait for.
+enum PadReleaseWatcher {
+    static let taskIdentifier = "dev.sakuracord.SakuraCordPad.release-check"
+    nonisolated static let releaseURLKey = "releaseURL"
+    private static let notifiedTagKey = "dev.sakuracord.release-check.notified-tag"
+
+    static func schedule() async {
+        let request = BGAppRefreshTaskRequest(identifier: taskIdentifier)
+        request.earliestBeginDate = .now.addingTimeInterval(6 * 60 * 60)
+        try? await BGTaskScheduler.shared.submitTaskRequest(request)
+    }
+
+    static func notifyIfNewer() async {
+        guard let release = try? await PadRelease.newest(), release.tagName != PadRelease.installedTag,
+              release.tagName != UserDefaults.standard.string(forKey: notifiedTagKey) else { return }
+        let content = UNMutableNotificationContent()
+        content.title = "SakuraCord update available"
+        content.body = "\(release.name ?? release.tagName) is out. Tap to get it."
+        content.userInfo = [releaseURLKey: release.htmlUrl.absoluteString]
+        let request = UNNotificationRequest(identifier: "release-\(release.tagName)", content: content, trigger: nil)
+        guard (try? await UNUserNotificationCenter.current().add(request)) != nil else { return }
+        UserDefaults.standard.set(release.tagName, forKey: notifiedTagKey)
+    }
+}
 
 /// Checks the newest GitHub release and hands its IPA to SideStore or AltStore to re-sign and install:
 /// iOS won't let a sideloaded app replace its own signed bundle, so it can't patch itself.
 struct PadSoftwareUpdateSection: View {
-    private static let repository = "Therewasnta12/SakuraCord-iOS"
-    private static let releasesPage = URL(string: "https://github.com/\(repository)/releases")!
-    // The list, not /releases/latest, because builds are often published as prereleases.
-    private static let newestRelease = URL(string: "https://api.github.com/repos/\(repository)/releases?per_page=1")!
     private static let sideloaders = ["sidestore", "altstore"]
-
-    /// Stamped into the IPA by the release workflows; nil for local and per-commit builds.
-    private let installedTag = Bundle.main.object(forInfoDictionaryKey: "SakuraCordReleaseTag") as? String
+    private let installedTag = PadRelease.installedTag
 
     @Environment(\.openURL) private var openURL
-    @State private var release: Release?
+    @State private var release: PadRelease?
     @State private var failure: String?
     @State private var isChecking = false
-
-    struct Release: Decodable {
-        struct Asset: Decodable {
-            let name: String
-            let browserDownloadUrl: URL
-        }
-
-        let tagName: String
-        let name: String?
-        let htmlUrl: URL
-        let body: String?
-        let assets: [Asset]
-
-        var ipa: URL? { assets.first { $0.name.hasSuffix(".ipa") }?.browserDownloadUrl }
-    }
 
     var body: some View {
         Section {
@@ -71,11 +107,7 @@ struct PadSoftwareUpdateSection: View {
         isChecking = true
         defer { isChecking = false }
         do {
-            let (data, response) = try await URLSession.shared.data(from: Self.newestRelease)
-            guard (response as? HTTPURLResponse)?.statusCode == 200 else { throw URLError(.badServerResponse) }
-            let decoder = JSONDecoder()
-            decoder.keyDecodingStrategy = .convertFromSnakeCase
-            release = try decoder.decode([Release].self, from: data).first
+            release = try await PadRelease.newest()
             failure = release == nil ? "No releases have been published yet." : nil
         } catch {
             failure = "Couldn't check for updates: \(error.localizedDescription)"

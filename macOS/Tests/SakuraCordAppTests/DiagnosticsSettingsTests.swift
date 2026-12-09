@@ -312,6 +312,7 @@ import UserNotifications
         .diagnosticsSupportPreview, .diagnosticsSupportCopy,
         .diagnosticsSupportExport, .diagnosticsOpenFolder,
         .diagnosticConnectionMetrics, .diagnosticDetailedPayloads, .diagnosticDiskCapture, .diagnosticPanicSave,
+        .diagnosticCrashReports,
         .diagnosticRetainedEntries, .diagnosticExport, .diagnosticClear,
     ]
     let controls = SettingsCatalog.foundation.controls.filter {

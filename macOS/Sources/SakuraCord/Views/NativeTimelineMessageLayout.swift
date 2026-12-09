@@ -470,6 +470,12 @@ extension NativeTimelineRowLayout {
                     x: headerX, y: baselineY - editedText.baselineOffset(inHeight: headerHeight),
                     width: editedText.width, height: headerHeight
                 )
+                headerX += editedText.width
+            }
+            if message.flags.contains(.suppressNotifications) {
+                let size = InterfaceScale.metric(14)
+                headerX += InterfaceScale.metric(5)
+                result.silentBadgeFrame = CGRect(x: headerX, y: verticalOffset + (headerHeight - size) / 2, width: size, height: size)
             }
         }
 

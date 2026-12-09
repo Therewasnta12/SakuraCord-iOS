@@ -91,7 +91,10 @@ struct PadMediaZoomGestures: UIViewRepresentable {
             let location = pinch.location(in: view)
             switch pinch.state {
             case .began, .changed: parent?.magnifyChanged(pinch.scale, location)
-            case .ended, .cancelled, .failed: parent?.magnifyEnded(pinch.scale, location)
+            case .ended, .cancelled, .failed:
+                parent?.magnifyEnded(pinch.scale, location)
+                // The pinch committed the pan's movement, so a pan that carries on starts again from here.
+                pan.setTranslation(.zero, in: view)
             default: break
             }
         }
