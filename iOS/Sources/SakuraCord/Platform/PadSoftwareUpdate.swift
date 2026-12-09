@@ -86,7 +86,7 @@ enum PadSigning {
               UserDefaults.standard.object(forKey: remindedKey) as? Date != expiration else { return }
         let content = UNMutableNotificationContent()
         content.title = "SakuraCord needs re-signing"
-        content.body = "This build stops opening on \(expiration.formatted(date: .abbreviated, time: .shortened)). Re-sign it from Settings."
+        content.body = "This build stops opening on \(expiration.formatted(date: .abbreviated, time: .shortened)). Re-sign it from Settings › Experimental."
         let delay = expiration.addingTimeInterval(-lead).timeIntervalSinceNow
         let trigger = delay > 0 ? UNTimeIntervalNotificationTrigger(timeInterval: delay, repeats: false) : nil
         // The fixed identifier lets each activation replace the pending reminder rather than add another.
