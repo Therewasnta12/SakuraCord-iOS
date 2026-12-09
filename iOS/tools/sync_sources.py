@@ -477,11 +477,12 @@ FILE_RULES = {
         (re.compile(r"maxWidth: InterfaceScale[.]windowLength\(1060, axis: [.]horizontal\)"), "maxWidth: .infinity"),
         (re.compile(r"(\n        case [.]about:\n            AboutSettingsPage\()"),
          lambda m: "\n        case .liveActivities:\n            LiveActivitiesSettingsView(model: model, state: state)"
-         "\n        case .appIntents:\n            AppIntentsSettingsView(model: model, state: state)" + m.group(1)),
+         "\n        case .appIntents:\n            AppIntentsSettingsView(model: model, state: state)"
+         "\n        case .experimental:\n            ExperimentalSettingsView(state: state)" + m.group(1)),
     ],
     # Live Activities and App Intents are the phone's own, so their pages and links exist only here.
     "SettingsDeepLinkDestination.swift": [
-        (re.compile(r'(\n        case [.]about: "about")'), lambda m: '\n        case .liveActivities: "live-activities"\n        case .appIntents: "app-intents"' + m.group(1)),
+        (re.compile(r'(\n        case [.]about: "about")'), lambda m: '\n        case .liveActivities: "live-activities"\n        case .appIntents: "app-intents"\n        case .experimental: "experimental"' + m.group(1)),
     ],
     # A compact window shows one column at a time; the overflow button can hold everything.
     "WorkspaceToolbarItems.swift": [
@@ -1303,7 +1304,7 @@ FILE_RULES = {
     # It stays in the catalog, which settings import and export look its title up in.
     "SettingsCatalog.swift": [
         (re.compile(r"pages[.]filter [{] [$]0[.]group == group [}]"), "pages.filter { $0.group == group && $0.id != .keyboardShortcuts }"),
-        (re.compile(r"(\n    case about\n)"), lambda m: "\n    case liveActivities\n    case appIntents" + m.group(1)),
+        (re.compile(r"(\n    case about\n)"), lambda m: "\n    case liveActivities\n    case appIntents\n    case experimental" + m.group(1)),
         (re.compile(r"(\n        voiceVideoPage,\n)"), lambda m: m.group(1) + """        page(
             .liveActivities, group: .preferences, title: "Live Activities", image: "platter.filled.bottom.iphone",
             help: "Choose which calls and server events show on the Lock Screen and in the Dynamic Island.",
@@ -1313,6 +1314,11 @@ FILE_RULES = {
             .appIntents, group: .preferences, title: "App Intents", image: "app.connected.to.app.below.fill",
             help: "Choose what Siri, Spotlight and Shortcuts can do with your account: read, send, call, join servers and more.",
             keywords: ["Siri", "Shortcuts", "Spotlight", "Apple Intelligence", "voice", "automation", "permissions"]
+        ),
+        page(
+            .experimental, group: .preferences, title: "Experimental", image: "flask.fill",
+            help: "Try features that are still in beta, such as Rust networking.",
+            keywords: ["Rust", "networking", "beta", "network stack", "experimental", "labs"]
         ),
 """),
     ],
