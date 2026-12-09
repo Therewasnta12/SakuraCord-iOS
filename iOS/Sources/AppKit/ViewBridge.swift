@@ -840,14 +840,21 @@ final class PointerRouter: NSObject, UIGestureRecognizerDelegate {
 
 /// Draws a very tall canvas through fixed tiles that reach a screen past the visible
 /// area. AppKit tiles large layer-backed views; a UIKit layer beyond the GPU texture
-/// limit renders nothing. Scrolling draws only the tile coming into reach, so no
-/// frame has to rasterize several screens at once.
+/// limit renders nothing. Tiles on screen draw at once; those still out of sight draw
+/// one per frame, so neither opening a conversation nor a redraw rasterizes several
+/// screens in the frame that has to show the first one.
 public final class NSViewportBackingView: UIView {
     public var drawContent: ((CGRect) -> Void)?
     private weak var owner: UIView?
     private var scrollObserver: (any NSObjectProtocol)?
     private var tiles: [Int: Tile] = [:]
-    private static let tileHeight: CGFloat = 512
+    /// Rows whose tiles are out of sight and still owe a full draw.
+    private var deferred: Set<Int> = []
+    private var isDrainScheduled = false
+    private var placedRows: ClosedRange<Int>?
+    private var placedBounds = CGRect.null
+    /// Small, so the strip a scroll frame has to rasterize stays short.
+    private static let tileHeight: CGFloat = 256
 
     override public init(frame: CGRect) {
         super.init(frame: frame)
@@ -872,47 +879,103 @@ public final class NSViewportBackingView: UIView {
         reposition()
     }
 
+    private var visibleArea: CGRect {
+        guard let owner else { return .null }
+        return owner.enclosingScrollView.map { owner.convert($0.bounds, from: $0) } ?? owner.bounds
+    }
+
     public func reposition() {
         guard let owner else { return }
         if abs(frame.width - owner.bounds.width) >= 0.5 {
             tiles.values.forEach { $0.removeFromSuperview() }
             tiles = [:]
+            deferred = []
+            placedRows = nil
         }
         // Sharing the owner's coordinates lets tiles and dirty rects use them unchanged.
-        frame = owner.bounds
-        bounds.origin = owner.bounds.origin
-        let visible = owner.enclosingScrollView.map { owner.convert($0.bounds, from: $0) } ?? owner.bounds
+        if frame != owner.bounds { frame = owner.bounds }
+        if bounds.origin != owner.bounds.origin { bounds.origin = owner.bounds.origin }
+        let visible = visibleArea
+        for row in deferred where tiles[row]?.frame.intersects(visible) == true { display(row) }
         let reach = visible.insetBy(dx: 0, dy: -visible.height).intersection(bounds)
         let height = Self.tileHeight
         let base = bounds.minY
-        let rows = reach.isEmpty ? [] : Array(Int((reach.minY - base) / height) ... Int((reach.maxY - base - 0.5) / height))
-        var spare = tiles.filter { !rows.contains($0.key) }.map(\.value)
-        tiles = tiles.filter { rows.contains($0.key) }
-        for row in rows {
+        let rows = reach.isEmpty ? nil : Int((reach.minY - base) / height) ... Int((reach.maxY - base - 0.5) / height)
+        // Most scroll frames stay within the tiles already placed.
+        if rows == placedRows, bounds == placedBounds { return }
+        placedRows = rows
+        placedBounds = bounds
+        var spare: [Tile] = []
+        for (row, tile) in tiles where rows?.contains(row) != true {
+            spare.append(tile)
+            tiles[row] = nil
+            deferred.remove(row)
+        }
+        for row in rows.map({ Array($0) }) ?? [] {
             let tileFrame = CGRect(x: bounds.minX, y: base + CGFloat(row) * height, width: bounds.width, height: height)
                 .intersection(bounds)
             if let tile = tiles[row], tile.frame == tileFrame { continue }
             let tile = tiles[row] ?? spare.popLast() ?? Tile(backing: self)
             tile.frame = tileFrame
-            tile.setNeedsDisplay()
             tiles[row] = tile
+            if tileFrame.intersects(visible) {
+                display(row)
+            } else {
+                // Draws blank for now, which also clears a reused tile's pixels from its last place.
+                tile.awaitsDisplay = true
+                tile.setNeedsDisplay()
+                deferred.insert(row)
+            }
         }
         spare.forEach { $0.removeFromSuperview() }
+        scheduleDrain()
     }
 
     public func invalidate(_ rect: CGRect?) {
-        for tile in tiles.values {
+        let visible = visibleArea
+        for (row, tile) in tiles {
             guard let rect else {
-                tile.setNeedsDisplay()
+                if tile.frame.intersects(visible) { display(row) } else { deferred.insert(row) }
                 continue
             }
+            // A tile owing a full draw repaints this part with the rest.
+            if deferred.contains(row) { continue }
             let dirty = rect.intersection(tile.frame)
             if !dirty.isEmpty { tile.setNeedsDisplay(dirty.offsetBy(dx: -tile.frame.minX, dy: -tile.frame.minY)) }
         }
+        scheduleDrain()
+    }
+
+    private func display(_ row: Int) {
+        deferred.remove(row)
+        guard let tile = tiles[row] else { return }
+        tile.awaitsDisplay = false
+        tile.setNeedsDisplay()
+    }
+
+    private func scheduleDrain() {
+        guard !deferred.isEmpty, !isDrainScheduled else { return }
+        isDrainScheduled = true
+        Task { @MainActor [weak self] in
+            try? await Task.sleep(for: .milliseconds(8))
+            self?.drain()
+        }
+    }
+
+    /// Draws the waiting tile nearest the visible area, then waits a frame for the next.
+    private func drain() {
+        isDrainScheduled = false
+        let middle = visibleArea.midY
+        let nearest = deferred.min { abs((tiles[$0]?.frame.midY ?? .infinity) - middle) < abs((tiles[$1]?.frame.midY ?? .infinity) - middle) }
+        guard let nearest else { return }
+        display(nearest)
+        scheduleDrain()
     }
 
     private final class Tile: UIView {
         private weak var backing: NSViewportBackingView?
+        /// Set while the tile is out of sight and its draw is put off.
+        var awaitsDisplay = false
 
         init(backing: NSViewportBackingView) {
             self.backing = backing
@@ -927,7 +990,7 @@ public final class NSViewportBackingView: UIView {
         required init?(coder: NSCoder) { super.init(coder: coder) }
 
         override func draw(_ rect: CGRect) {
-            guard let context = UIGraphicsGetCurrentContext() else { return }
+            guard !awaitsDisplay, let context = UIGraphicsGetCurrentContext() else { return }
             context.translateBy(x: -frame.minX, y: -frame.minY)
             backing?.drawContent?(rect.offsetBy(dx: frame.minX, dy: frame.minY))
         }
