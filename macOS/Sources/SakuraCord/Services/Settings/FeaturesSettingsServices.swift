@@ -1,3 +1,4 @@
+import SakuraCordModels
 import Foundation
 
 nonisolated struct FeaturesSettingsSnapshot: Equatable, Sendable {

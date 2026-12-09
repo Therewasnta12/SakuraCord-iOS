@@ -1472,6 +1472,9 @@ private struct ChannelRow: View {
                             channelID: channel.id
                         )
                     )
+                },
+                favoriteAction: .available(isPinned: model.isFavorite(channel)) {
+                    model.toggleFavorite(channel)
                 }
             )
         }

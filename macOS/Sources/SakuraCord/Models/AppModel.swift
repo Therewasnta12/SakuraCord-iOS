@@ -214,6 +214,8 @@ final class AppModel {
         }
     }
     var visibleChannelGroups: [ChannelGroup] = []
+    /// Discord's Favorites, in their saved order.
+    var favoriteChannels: [FavoriteChannel] = []
     var pinnedDirectMessageIDs: Set<ChannelID> {
         guard let settings = readState.settingsByGuild[nil]
         else { return [] }
