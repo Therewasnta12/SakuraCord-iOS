@@ -167,7 +167,40 @@ struct ConversationOverflowToolbarMenu: View {
                 content: .action(model.toggleThreadBrowser)
             ))
         }
-        return ThreadActionsMenu(sections: [entries])
+        let wallpaperSection: [[ThreadMenuEntry]] =
+            if model.chatWallpaperSettings.isEnabled, let channelID = model.selectedChannel?.id {
+                [[ThreadMenuEntry(
+                    id: "wallpaper", title: "Chat Wallpaper", systemImage: "photo.on.rectangle",
+                    content: .submenu(wallpaperEntries(channelID))
+                )]]
+            } else { [] }
+        return ThreadActionsMenu(sections: [entries] + wallpaperSection)
+    }
+
+    private func wallpaperEntries(_ channelID: ChannelID) -> [ThreadMenuEntry] {
+        let current = model.chatWallpaperSettings.channelWallpapers[channelID]
+        let choices: [(String, ChatWallpaper?)] = [
+            (String(localized: "Use Default", bundle: #bundle), nil),
+            (String(localized: "Theme", bundle: #bundle), .plain),
+        ]
+        var entries = choices.enumerated().map { index, choice in
+            ThreadMenuEntry(
+                id: "wallpaper-\(index)", title: choice.0, isChecked: current == choice.1,
+                content: .action { [model] in model.setChatWallpaper(choice.1, for: channelID) }
+            )
+        }
+        if case let .photo(name) = current {
+            entries.append(ThreadMenuEntry(
+                id: "wallpaper-current-photo",
+                title: ChatWallpaperStorage.title(of: name) ?? String(localized: "Photo", bundle: #bundle),
+                isChecked: true, content: .action {}
+            ))
+        }
+        entries.append(ThreadMenuEntry(
+            id: "wallpaper-photo", title: String(localized: "Choose Photo…", bundle: #bundle),
+            content: .action { [model] in model.isChoosingChatWallpaperPhoto = true }
+        ))
+        return entries
     }
 }
 

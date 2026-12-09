@@ -27,6 +27,15 @@ nonisolated extension SettingsCatalog {
             scope: .appWideLocal
         ),
         control(
+            .themeBackgroundPhoto,
+            page: .appearance,
+            section: .appearanceTheme,
+            label: "Background",
+            help: "Show the theme gradient or a photo behind the app.",
+            keywords: ["background", "image", "photo", "wallpaper", "picture"],
+            scope: .appWideLocal
+        ),
+        control(
             .themeDesigner,
             page: .appearance,
             section: .appearanceTheme,

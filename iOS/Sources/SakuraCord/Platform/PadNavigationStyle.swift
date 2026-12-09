@@ -234,6 +234,8 @@ struct PadDrawerDetailChrome: ViewModifier {
             // Holds while the new conversation lays out, so its first heavy frame doesn't eat the spring's start.
             LinearKeyframe(80, duration: 0.05)
             SpringKeyframe(0, duration: 0.35)
+            // The spring is cut off before it settles, which left the page a few points short and the theme showing.
+            LinearKeyframe(0, duration: 0.1)
         }
     }
 

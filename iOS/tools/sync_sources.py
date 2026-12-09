@@ -505,21 +505,49 @@ FILE_RULES = {
             }
 """ + m.group(2)),
         (re.compile(r"(    var presentsPanels = true\n)"),
-         lambda m: m.group(1) + "    var gathersEverything = false\n    var privateChannel: Channel?\n"),
+         lambda m: m.group(1) + "    @State private var openSubmenuID: String?\n    var gathersEverything = false\n    var privateChannel: Channel?\n"),
         # A phone's menu grows out of its button, as a system menu does, rather than appearing beside it.
         (re.compile(r"(        )Button [{]\n            presenter[.]show\(menu\)\n        [}] label: [{]\n            Label\(\"More\", systemImage: \"chevron[.]right[.]2\"\)\n        [}]\n"),
          lambda m: m.group(1) + """Group {
         if UIDevice.current.userInterfaceIdiom == .phone {
             // A system menu morphs out of its button and back into it, which a popover cannot.
             Menu {
-                ForEach(Array(menu.sections.joined())) { entry in
+                // A phone's submenu opens over its parent, so the menu swaps to it in place and resizes.
+                // Looked up by ID so a reopened menu shows the current chat's choices, not the ones it was opened with.
+                if case .submenu(let children)? = menu.sections.joined().first(where: { $0.id == openSubmenuID })?.content {
+                    Button("Back", systemImage: "chevron.backward") { openSubmenuID = nil }
+                        .menuActionDismissBehavior(.disabled)
+                    Section {
+                        ForEach(children) { child in
+                            if case .action(let run) = child.content {
+                                Button {
+                                    openSubmenuID = nil
+                                    run()
+                                } label: {
+                                    if child.isChecked { Label(child.title, systemImage: "checkmark") } else { Text(child.title) }
+                                }
+                            }
+                        }
+                    }
+                } else {
+                ForEach(Array(menu.sections.enumerated()), id: \\.offset) { _, section in
+                Section {
+                ForEach(section) { entry in
                     if case .action(let run) = entry.content {
                         // Threads' symbol is the app's own, which only its loader resolves; a menu
                         // tints only a bare template Image, so it takes no view modifiers here.
                         Button(action: run) {
                             Label { Text(entry.title) } icon: { entry.systemImage.map { $0 == SakuraCordSystemSymbol.thread ? SakuraCordSystemSymbol.bundledImage($0) : Image(systemName: $0) } }
                         }
+                    } else if case .submenu = entry.content {
+                        Button { openSubmenuID = entry.id } label: {
+                            Label { Text(entry.title) } icon: { entry.systemImage.map { Image(systemName: $0) } }
+                        }
+                        .menuActionDismissBehavior(.disabled)
                     }
+                }
+                }
+                }
                 }
             } label: {
                 Label("More", systemImage: "chevron.right.2")
@@ -533,8 +561,8 @@ FILE_RULES = {
         }
         }
 """),
-        (re.compile(r"        return ThreadActionsMenu\(sections: \[entries\]\)\n"),
-         "        if gathersEverything { entries += padGatheredEntries }\n        return ThreadActionsMenu(sections: [entries])\n"),
+        (re.compile(r"        return ThreadActionsMenu\(sections: \[entries\]"),
+         "        if gathersEverything { entries += padGatheredEntries }\n        return ThreadActionsMenu(sections: [entries]"),
         (re.compile(r"(    private var menu: ThreadActionsMenu [{]\n)"),
          lambda m: """    private func padCall(_ channel: Channel, withVideo: Bool) {
         Task { [model] in
