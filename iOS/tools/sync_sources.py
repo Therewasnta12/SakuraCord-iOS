@@ -500,7 +500,7 @@ FILE_RULES = {
             }
 """ + m.group(2)),
         (re.compile(r"(    var presentsPanels = true\n)"),
-         lambda m: m.group(1) + "    var gathersEverything = false\n    var privateChannel: Channel?\n"),
+         lambda m: m.group(1) + "    @State private var openSubmenu: ThreadMenuEntry?\n    var gathersEverything = false\n    var privateChannel: Channel?\n"),
         # A phone's menu grows out of its button, as a system menu does, rather than appearing beside it.
         (re.compile(r"(        )Button [{]\n            presenter[.]show\(menu\)\n        [}] label: [{]\n            Label\(\"More\", systemImage: \"chevron[.]right[.]2\"\)\n        [}]\n"),
          lambda m: m.group(1) + """Group {
@@ -516,16 +516,9 @@ FILE_RULES = {
                         Button(action: run) {
                             Label { Text(entry.title) } icon: { entry.systemImage.map { $0 == SakuraCordSystemSymbol.thread ? SakuraCordSystemSymbol.bundledImage($0) : Image(systemName: $0) } }
                         }
-                    } else if case .submenu(let children) = entry.content {
-                        Menu {
-                            ForEach(children) { child in
-                                if case .action(let run) = child.content {
-                                    Button(action: run) {
-                                        if child.isChecked { Label(child.title, systemImage: "checkmark") } else { Text(child.title) }
-                                    }
-                                }
-                            }
-                        } label: {
+                    } else if case .submenu = entry.content {
+                        // A phone's submenu would open over this menu, so it opens as its own.
+                        Button { openSubmenu = entry } label: {
                             Label { Text(entry.title) } icon: { entry.systemImage.map { Image(systemName: $0) } }
                         }
                     }
@@ -534,6 +527,27 @@ FILE_RULES = {
                 }
             } label: {
                 Label("More", systemImage: "chevron.right.2")
+            }
+            .popover(item: $openSubmenu) { submenu in
+                VStack(alignment: .leading, spacing: 0) {
+                    if case .submenu(let children) = submenu.content {
+                        ForEach(children) { child in
+                            if case .action(let run) = child.content {
+                                Button {
+                                    openSubmenu = nil
+                                    run()
+                                } label: {
+                                    Label { Text(child.title) } icon: { Image(systemName: "checkmark").opacity(child.isChecked ? 1 : 0) }
+                                        .padding(.horizontal, 16).padding(.vertical, 11)
+                                        .frame(maxWidth: .infinity, alignment: .leading)
+                                }
+                                .buttonStyle(.plain)
+                            }
+                        }
+                    }
+                }
+                .fixedSize()
+                .presentationCompactAdaptation(.popover)
             }
         } else {
             Button {
