@@ -1,0 +1,266 @@
+8b020020 ; add x0, x1, x2
+2b050c83 ; adds w3, w4, w5, lsl #3
+cb8824e6 ; sub x6, x7, x8, asr #9
+f1448c20 ; subs x0, x1, #0x123, lsl #12
+71001c3f ; cmp w1, #7
+ab03005f ; cmn x2, x3
+cb0503e4 ; neg x4, x5
+7a0703e6 ; ngcs w6, w7
+9a030041 ; adc x1, x2, x3
+7a030041 ; sbcs w1, w2, w3
+8b23c841 ; add x1, x2, w3, sxtw #2
+cb230041 ; sub x1, x2, w3, uxtb
+eb22243f ; cmp x1, w2, uxth #1
+92089c20 ; and x0, x1, #0xff00ff00ff00ff00
+321f3462 ; orr w2, w3, #0x7ffe
+d200f0a4 ; eor x4, x5, #0x5555555555555555
+f24100df ; tst x6, #0x8000000000000000
+6ac91507 ; ands w7, w8, w9, ror #5
+8a231c41 ; bic x1, x2, x3, lsl #7
+2a230041 ; orn w1, w2, w3
+ca63f041 ; eon x1, x2, x3, lsr #60
+ea230041 ; bics x1, x2, x3
+aa2203e1 ; mvn x1, x2
+d2f579a1 ; movz x1, #0xabcd, lsl #48
+f2a24681 ; movk x1, #0x1234, lsl #16
+12800aa2 ; movn w2, #0x55
+92800003 ; mov x3, #-1
+d373c841 ; lsl x1, x2, #13
+531f7c41 ; lsr w1, w2, #31
+937ffc41 ; asr x1, x2, #63
+93c21c41 ; ror x1, x2, #7
+d3456041 ; ubfx x1, x2, #5, #20
+13032c41 ; sbfx w1, w2, #3, #9
+b3582841 ; bfi x1, x2, #40, #11
+33042c41 ; bfxil w1, w2, #4, #8
+d3440841 ; ubfiz x1, x2, #60, #3
+93401c41 ; sxtb x1, w2
+13003c41 ; sxth w1, w2
+93407c41 ; sxtw x1, w2
+53001c41 ; uxtb w1, w2
+93c34441 ; extr x1, x2, x3, #17
+13832441 ; extr w1, w2, w3, #9
+9ac32041 ; lslv x1, x2, x3
+1ac32441 ; lsrv w1, w2, w3
+9ac32841 ; asrv x1, x2, x3
+1ac32c41 ; rorv w1, w2, w3
+9ac30841 ; udiv x1, x2, x3
+1ac30c41 ; sdiv w1, w2, w3
+9b031041 ; madd x1, x2, x3, x4
+1b039041 ; msub w1, w2, w3, w4
+9b037c41 ; mul x1, x2, x3
+1b03fc41 ; mneg w1, w2, w3
+9b231041 ; smaddl x1, w2, w3, x4
+9ba39041 ; umsubl x1, w2, w3, x4
+9b237c41 ; smull x1, w2, w3
+9ba37c41 ; umull x1, w2, w3
+9b437c41 ; smulh x1, x2, x3
+9bc37c41 ; umulh x1, x2, x3
+dac00041 ; rbit x1, x2
+5ac00041 ; rbit w1, w2
+dac00c41 ; rev x1, x2
+5ac00841 ; rev w1, w2
+dac00441 ; rev16 x1, x2
+5ac00441 ; rev16 w1, w2
+dac00841 ; rev32 x1, x2
+dac01041 ; clz x1, x2
+5ac01041 ; clz w1, w2
+dac01441 ; cls x1, x2
+5ac01441 ; cls w1, w2
+9a838041 ; csel x1, x2, x3, hi
+1a83b441 ; csinc w1, w2, w3, lt
+da836041 ; csinv x1, x2, x3, vs
+5a83a441 ; csneg w1, w2, w3, ge
+1a9f07e1 ; cset w1, ne
+da9f53e1 ; csetm x1, mi
+9a828441 ; cinc x1, x2, ls
+fa420025 ; ccmp x1, x2, #5, eq
+3a513829 ; ccmn w1, #17, #9, cc
+7a5fc820 ; ccmp w1, #31, #0, gt
+d53b4201 ; mrs x1, nzcv
+d51b4202 ; msr nzcv, x2
+d503201f ; nop
+9e670020 ; fmov d0, x1
+9e660062 ; fmov x2, d3
+1e2700a4 ; fmov s4, w5
+1e2600e6 ; fmov w6, s7
+1e6f1001 ; fmov d1, #1.5
+1e3a1001 ; fmov s1, #-0.25
+1e604062 ; fmov d2, d3
+9eae0041 ; fmov x1, v2.d[1]
+9eaf0083 ; fmov v3.d[1], x4
+9e620020 ; scvtf d0, x1
+1e220020 ; scvtf s0, w1
+9e220062 ; scvtf s2, x3
+1e630020 ; ucvtf d0, w1
+9e630041 ; ucvtf d1, x2
+9e780041 ; fcvtzs x1, d2
+1e390041 ; fcvtzu w1, s2
+1e780083 ; fcvtzs w3, d4
+9e640041 ; fcvtas x1, d2
+1e700041 ; fcvtms w1, d2
+9e290041 ; fcvtpu x1, s2
+9e600021 ; fcvtns x1, d1
+1e622820 ; fadd d0, d1, d2
+1e223820 ; fsub s0, s1, s2
+1e620820 ; fmul d0, d1, d2
+1e221820 ; fdiv s0, s1, s2
+1e628820 ; fnmul d0, d1, d2
+1f420c20 ; fmadd d0, d1, d2, d3
+1f028c20 ; fmsub s0, s1, s2, s3
+1f620c20 ; fnmadd d0, d1, d2, d3
+1f628c20 ; fnmsub d0, d1, d2, d3
+1e60c020 ; fabs d0, d1
+1e214020 ; fneg s0, s1
+1e61c020 ; fsqrt d0, d1
+1e22c020 ; fcvt d0, s1
+1e624020 ; fcvt s0, d1
+1e65c020 ; frintz d0, d1
+1e254020 ; frintm s0, s1
+1e64c020 ; frintp d0, d1
+1e664020 ; frinta d0, d1
+1e644020 ; frintn d0, d1
+1e612000 ; fcmp d0, d1
+1e212010 ; fcmpe s0, s1
+1e602008 ; fcmp d0, #0.0
+1e611404 ; fccmp d0, d1, #4, ne
+1e62bc20 ; fcsel d0, d1, d2, lt
+1e624820 ; fmax d0, d1, d2
+1e225820 ; fmin s0, s1, s2
+6f00e400 ; movi v0.2d, #0
+4f02e6a1 ; movi v1.16b, #0x55
+4f004642 ; movi v2.4s, #0x12, lsl #16
+4f04a743 ; movi v3.8h, #0x9a, lsl #8
+6f05e4c4 ; movi v4.2d, #0xff00ff0000ffff00
+2f07e605 ; movi d5, #0xffffffff00000000
+4f03c7e6 ; movi v6.4s, #0x7f, msl #8
+6f010667 ; mvni v7.4s, #0x33
+6f02a488 ; mvni v8.8h, #0x44, lsl #8
+2f00d649 ; mvni v9.2s, #0x12, msl #16
+4f04740a ; orr v10.4s, #0x80, lsl #24
+6f0095eb ; bic v11.8h, #0xf
+6f00f40c ; fmov v12.2d, #2.0
+4f07f60d ; fmov v13.4s, #-1.0
+4e221c20 ; and v0.16b, v1.16b, v2.16b
+0e621c20 ; bic v0.8b, v1.8b, v2.8b
+4ea21c20 ; orr v0.16b, v1.16b, v2.16b
+4ee21c20 ; orn v0.16b, v1.16b, v2.16b
+6e221c20 ; eor v0.16b, v1.16b, v2.16b
+6e621c20 ; bsl v0.16b, v1.16b, v2.16b
+6ea21c20 ; bit v0.16b, v1.16b, v2.16b
+2ee21c20 ; bif v0.8b, v1.8b, v2.8b
+4ea11c20 ; mov v0.16b, v1.16b
+6e205820 ; mvn v0.16b, v1.16b
+4ea28420 ; add v0.4s, v1.4s, v2.4s
+6ee28420 ; sub v0.2d, v1.2d, v2.2d
+5ee28420 ; add d0, d1, d2
+7ee28420 ; sub d0, d1, d2
+4e629c20 ; mul v0.8h, v1.8h, v2.8h
+4ea29420 ; mla v0.4s, v1.4s, v2.4s
+6e229420 ; mls v0.16b, v1.16b, v2.16b
+6e228c20 ; cmeq v0.16b, v1.16b, v2.16b
+6ea23420 ; cmhi v0.4s, v1.4s, v2.4s
+6ee23c20 ; cmhs v0.2d, v1.2d, v2.2d
+4e623420 ; cmgt v0.8h, v1.8h, v2.8h
+4ea23c20 ; cmge v0.4s, v1.4s, v2.4s
+4e228c20 ; cmtst v0.16b, v1.16b, v2.16b
+4ea09820 ; cmeq v0.4s, v1.4s, #0
+4ee0a820 ; cmlt v0.2d, v1.2d, #0
+4e208820 ; cmgt v0.16b, v1.16b, #0
+7ee08820 ; cmge d0, d1, #0
+6e609820 ; cmle v0.8h, v1.8h, #0
+6e226420 ; umax v0.16b, v1.16b, v2.16b
+4ea26c20 ; smin v0.4s, v1.4s, v2.4s
+6e626c20 ; umin v0.8h, v1.8h, v2.8h
+4e226420 ; smax v0.16b, v1.16b, v2.16b
+6ee24420 ; ushl v0.2d, v1.2d, v2.2d
+4ea24420 ; sshl v0.4s, v1.4s, v2.4s
+7ee24420 ; ushl d0, d1, d2
+4ea2bc20 ; addp v0.4s, v1.4s, v2.4s
+4ee2bc20 ; addp v0.2d, v1.2d, v2.2d
+4f7f5420 ; shl v0.2d, v1.2d, #63
+4f0f5420 ; shl v0.16b, v1.16b, #7
+5f4d5420 ; shl d0, d1, #13
+6f210420 ; ushr v0.4s, v1.4s, #31
+4f400420 ; sshr v0.2d, v1.2d, #64
+7f7f0420 ; ushr d0, d1, #1
+4f100420 ; sshr v0.8h, v1.8h, #16
+6f7d1420 ; usra v0.2d, v1.2d, #3
+4f371420 ; ssra v0.4s, v1.4s, #9
+2f20a420 ; ushll v0.2d, v1.2s, #0
+6f0ba420 ; ushll2 v0.8h, v1.16b, #3
+0f1fa420 ; sshll v0.4s, v1.4h, #15
+4f21a420 ; sshll2 v0.2d, v1.4s, #1
+0f088420 ; shrn v0.8b, v1.8h, #8
+4f2f8420 ; shrn2 v0.4s, v1.2d, #17
+0ea12820 ; xtn v0.2s, v1.2d
+4e212820 ; xtn2 v0.16b, v1.8h
+4e010c20 ; dup v0.16b, w1
+4e080c20 ; dup v0.2d, x1
+4e1c0420 ; dup v0.4s, v1.s[3]
+4e160420 ; dup v0.8h, v1.h[5]
+5e180420 ; mov d0, v1.d[1]
+5e140420 ; mov s0, v1.s[2]
+5e130420 ; mov b0, v1.b[9]
+4e181c20 ; ins v0.d[1], x1
+4e171c20 ; ins v0.b[11], w1
+6e0c6420 ; ins v0.s[1], v1.s[3]
+6e1e0420 ; ins v0.h[7], v1.h[0]
+0e1b3c20 ; umov w0, v1.b[13]
+0e1a3c20 ; umov w0, v1.h[6]
+0e1c3c20 ; mov w0, v1.s[3]
+4e183c20 ; mov x0, v1.d[1]
+0e1f2c20 ; smov w0, v1.b[15]
+4e0e2c20 ; smov x0, v1.h[3]
+4e142c20 ; smov x0, v1.s[2]
+6e022820 ; ext v0.16b, v1.16b, v2.16b, #5
+2e021820 ; ext v0.8b, v1.8b, v2.8b, #3
+4e020020 ; tbl v0.16b, {v1.16b}, v2.16b
+0e032020 ; tbl v0.8b, {v1.16b, v2.16b}, v3.8b
+4e045020 ; tbx v0.16b, {v1.16b, v2.16b, v3.16b}, v4.16b
+4e056020 ; tbl v0.16b, {v1.16b, v2.16b, v3.16b, v4.16b}, v5.16b
+4e023820 ; zip1 v0.16b, v1.16b, v2.16b
+4e827820 ; zip2 v0.4s, v1.4s, v2.4s
+4e421820 ; uzp1 v0.8h, v1.8h, v2.8h
+4ec25820 ; uzp2 v0.2d, v1.2d, v2.2d
+4e822820 ; trn1 v0.4s, v1.4s, v2.4s
+4e026820 ; trn2 v0.16b, v1.16b, v2.16b
+0e023820 ; zip1 v0.8b, v1.8b, v2.8b
+4e200820 ; rev64 v0.16b, v1.16b
+4ea00820 ; rev64 v0.4s, v1.4s
+6e600820 ; rev32 v0.8h, v1.8h
+6e200820 ; rev32 v0.16b, v1.16b
+4e201820 ; rev16 v0.16b, v1.16b
+0e205820 ; cnt v0.8b, v1.8b
+4e205820 ; cnt v0.16b, v1.16b
+6e605820 ; rbit v0.16b, v1.16b
+6ea04820 ; clz v0.4s, v1.4s
+4e204820 ; cls v0.16b, v1.16b
+4ee0b820 ; abs v0.2d, v1.2d
+6ea0b820 ; neg v0.4s, v1.4s
+7ee0b820 ; neg d0, d1
+6e202820 ; uaddlp v0.8h, v1.16b
+4ea02820 ; saddlp v0.2d, v1.4s
+4e31b820 ; addv b0, v1.16b
+4eb1b820 ; addv s0, v1.4s
+2e303820 ; uaddlv h0, v1.8b
+6eb03820 ; uaddlv d0, v1.4s
+4e703820 ; saddlv s0, v1.8h
+6e30a820 ; umaxv b0, v1.16b
+6e71a820 ; uminv h0, v1.8h
+4eb0a820 ; smaxv s0, v1.4s
+2ea2c020 ; umull v0.2d, v1.2s, v2.2s
+6e22c020 ; umull2 v0.8h, v1.16b, v2.16b
+0e62c020 ; smull v0.4s, v1.4h, v2.4h
+2ea20020 ; uaddl v0.2d, v1.2s, v2.2s
+6e622020 ; usubl2 v0.4s, v1.8h, v2.8h
+2ea28020 ; umlal v0.2d, v1.2s, v2.2s
+0e62a020 ; smlsl v0.4s, v1.4h, v2.4h
+7e21d800 ; ucvtf s0, s0
+5e61d820 ; scvtf d0, d1
+4e21d820 ; scvtf v0.4s, v1.4s
+6e61d820 ; ucvtf v0.2d, v1.2d
+5ee1b820 ; fcvtzs d0, d1
+7ea1b820 ; fcvtzu s0, s1
+4ea1b820 ; fcvtzs v0.4s, v1.4s
+5ef1b802 ; addp d2, v0.2d

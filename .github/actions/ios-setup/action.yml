@@ -18,6 +18,16 @@ runs:
       if: hashFiles('Packages/DiscordProtocol/rust/build.sh') != ''
       shell: bash
       run: Packages/DiscordProtocol/rust/build.sh
+    # The signer's Rust dependencies take minutes to compile, so its build directory is kept between runs.
+    - name: Restore signer build cache
+      uses: actions/cache@v6
+      with:
+        path: iOS/Signer/target
+        key: signer-${{ runner.os }}-${{ hashFiles('iOS/Signer/sakura_signer/Cargo.lock', 'iOS/Signer/sakura_signer/src/**') }}
+        restore-keys: signer-${{ runner.os }}-
+    - name: Build SakuraSigner.xcframework
+      shell: bash
+      run: iOS/Signer/build.sh
     - name: Generate project
       shell: bash
       working-directory: iOS

@@ -1351,7 +1351,7 @@ FILE_RULES = {
         page(
             .experimental, group: .preferences, title: "Experimental", image: "flask.fill",
             help: "Try features that are still in beta, such as Rust networking.",
-            keywords: ["Rust", "networking", "beta", "network stack", "experimental", "labs"]
+            keywords: ["Rust", "networking", "beta", "network stack", "experimental", "labs", "signer", "re-sign", "Apple ID"]
         ),
 """),
     ],

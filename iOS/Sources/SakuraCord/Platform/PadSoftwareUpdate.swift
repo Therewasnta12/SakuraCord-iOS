@@ -77,13 +77,16 @@ enum PadSigning {
         return profile["ExpirationDate"] as? Date
     }()
 
+    /// True from five days after signing.
+    static var isDue: Bool { expiration.map { $0.addingTimeInterval(-lead) <= .now } ?? false }
+
     /// Posts one reminder per signature, five days in or at once if that has passed.
     static func scheduleReminder() async {
         guard let expiration, expiration > .now,
               UserDefaults.standard.object(forKey: remindedKey) as? Date != expiration else { return }
         let content = UNMutableNotificationContent()
         content.title = "SakuraCord needs re-signing"
-        content.body = "This build stops opening on \(expiration.formatted(date: .abbreviated, time: .shortened)). Re-sign it from Settings."
+        content.body = "This build stops opening on \(expiration.formatted(date: .abbreviated, time: .shortened)). Re-sign it from Settings › Experimental."
         let delay = expiration.addingTimeInterval(-lead).timeIntervalSinceNow
         let trigger = delay > 0 ? UNTimeIntervalNotificationTrigger(timeInterval: delay, repeats: false) : nil
         // The fixed identifier lets each activation replace the pending reminder rather than add another.
