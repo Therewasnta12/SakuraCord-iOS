@@ -2003,7 +2003,7 @@ SEND_TRANSITION_DEBUG_RULES = {
          lambda m: m.group(1) + "else { " + _log(r"no overlay: the window has no content view") + "; return }"),
         (re.compile(r"(                  self[.]pending\[source[.]channelID\][?][.]overlay === overlay\n            else [{] return [}]\n)(            self[.]discard[(]source[.]channelID[)]\n)"),
          lambda m: m.group(1) + "            " + _log(r"expired: no matching row arrived within \(Self.lifetime)s") + "\n" + m.group(2)),
-        (re.compile(r"(              pending\[message[.]channelID\][?][.]source[.]content == message[.]content\n        )else [{] return nil [}]"),
+        (re.compile(r"(              pending\[message[.]channelID\][?][.]source[.]content[.]map\(NativeEmojiCatalogMetadata[.]replacingShortcodes\(in:\)\) == message[.]content\n        )else [{] return nil [}]"),
          lambda m: m.group(1) + "else { " + _log(r"consume miss at \(now): pending=\(pending[message.channelID] != nil) draft=\(String(reflecting: pending[message.channelID]?.source.content)) message=\(String(reflecting: message.content))") + "; return nil }"),
         (re.compile(r"(              let channelID = parent[.]conversation[.]sendTransitionChannelID\n        )else [{] return [}]"),
          lambda m: m.group(1) + "else { if let id = parent.conversation.sendTransitionChannelID, parent.model.timelineSendTransitionStore.hasPendingSource(for: id) { " + _log(r"update skipped: anchor=\(anchor != nil) conversationChanged=\(preparation.conversationChanged)") + " }; return }"),
