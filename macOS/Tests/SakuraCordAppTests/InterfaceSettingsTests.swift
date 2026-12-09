@@ -267,4 +267,6 @@ import Testing
     #expect(value.resolvedWallpaper(for: ChannelID(rawValue: 2)) == .preset(.ocean))
     #expect(value.resolvedWallpaper(for: ChannelID(rawValue: 3)) == .photo("default.image"))
     #expect(ChatWallpaper(storageValue: "photo:../escape") == nil)
+    #expect(ChatWallpaperStorage.title(of: "ID_IMG_0001.image") == "IMG_0001")
+    #expect(ChatWallpaperStorage.title(of: "ID.image") == nil)
 }

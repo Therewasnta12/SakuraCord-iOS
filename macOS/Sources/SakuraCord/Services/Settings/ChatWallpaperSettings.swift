@@ -96,12 +96,19 @@ nonisolated enum ChatWallpaperStorage {
         directory.appending(path: name, directoryHint: .notDirectory)
     }
 
-    /// Copies picked image data into app storage and returns its file name.
-    static func save(_ data: Data) throws -> String {
+    /// Copies picked image data into app storage and returns its file name,
+    /// which carries the picked file's own name after the identifier.
+    static func save(_ data: Data, title: String) throws -> String {
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
-        let name = "\(UUID().uuidString).image"
+        let name = "\(UUID().uuidString)_\(title).image"
         try data.write(to: url(for: name), options: .atomic)
         return name
+    }
+
+    /// The picked file's name, or nil for photos saved before names were kept.
+    static func title(of name: String) -> String? {
+        guard let separator = name.firstIndex(of: "_") else { return nil }
+        return String(name[name.index(after: separator)...].dropLast(".image".count))
     }
 
     /// Deletes stored photos that no setting refers to any more.

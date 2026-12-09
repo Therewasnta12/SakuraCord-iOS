@@ -189,11 +189,16 @@ struct ConversationOverflowToolbarMenu: View {
                 content: .action { [model] in model.setChatWallpaper(choice.1, for: channelID) }
             )
         }
-        var isPhoto = false
-        if case .photo = current { isPhoto = true }
+        if case let .photo(name) = current {
+            entries.append(ThreadMenuEntry(
+                id: "wallpaper-current-photo",
+                title: ChatWallpaperStorage.title(of: name) ?? String(localized: "Photo", bundle: #bundle),
+                isChecked: true, content: .action {}
+            ))
+        }
         entries.append(ThreadMenuEntry(
             id: "wallpaper-photo", title: String(localized: "Choose Photo…", bundle: #bundle),
-            isChecked: isPhoto, content: .action { [model] in model.isChoosingChatWallpaperPhoto = true }
+            content: .action { [model] in model.isChoosingChatWallpaperPhoto = true }
         ))
         return entries
     }

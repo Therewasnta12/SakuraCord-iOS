@@ -77,8 +77,8 @@ struct ChatWallpaperChoices: View {
         ForEach(ChatWallpaperPreset.allCases) { preset in
             Text(preset.title).tag(ChatWallpaper?.some(.preset(preset)))
         }
-        if case .photo = current {
-            Text("Photo", bundle: #bundle).tag(current)
+        if case let .photo(name) = current {
+            Text(ChatWallpaperStorage.title(of: name) ?? String(localized: "Photo", bundle: #bundle)).tag(current)
         }
     }
 }
@@ -129,12 +129,24 @@ private struct ChatWallpaperPhotoImport: ViewModifier {
 
     private func importPhoto(_ item: PhotosPickerItem) async {
         do {
-            guard let data = try await item.loadTransferable(type: Data.self),
-                  NSImage(data: data) != nil
+            guard let file = try await item.loadTransferable(type: PickedWallpaperFile.self),
+                  NSImage(data: file.data) != nil
             else { throw CocoaError(.fileReadCorruptFile) }
-            apply(.photo(try ChatWallpaperStorage.save(data)))
+            apply(.photo(try ChatWallpaperStorage.save(file.data, title: file.title)))
         } catch {
             model.errorMessage = String(localized: "Couldn’t use that photo as a wallpaper. Please try another.", bundle: #bundle)
+        }
+    }
+}
+
+/// A picked image with the name of the file it came from.
+private struct PickedWallpaperFile: Transferable {
+    let data: Data
+    let title: String
+
+    static var transferRepresentation: some TransferRepresentation {
+        FileRepresentation(importedContentType: .image) { received in
+            Self(data: try Data(contentsOf: received.file), title: received.file.deletingPathExtension().lastPathComponent)
         }
     }
 }
