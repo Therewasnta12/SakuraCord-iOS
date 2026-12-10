@@ -51,12 +51,13 @@ enum NativeTimelineTextPresentation {
     static func edited(_ value: Value, isOutgoingBubble: Bool) -> Value {
         guard let attributedContent = value.attributedContent, attributedContent.length > 0 else { return value }
         let resolved = NSMutableAttributedString(attributedString: attributedContent)
-        var attributes = resolved.attributes(at: resolved.length - 1, effectiveRange: nil)
-        attributes.removeValue(forKey: .link)
-        attributes.removeValue(forKey: .attachment)
-        attributes[.font] = NSFont.interfaceSystemFont(ofSize: InterfaceScale.fontSize(InterfaceTypographyMetrics.messageTextSize) * 0.75)
-        attributes[.foregroundColor] = isOutgoingBubble ? NSColor.white.withAlphaComponent(0.7) : NSColor.tertiaryLabelColor
-        for key in [NSAttributedString.Key.underlineStyle, .strikethroughStyle, .backgroundColor] { attributes.removeValue(forKey: key) }
+        // Only the paragraph style carries over: mention, link and emoji attributes on the last run
+        // would otherwise be drawn again for every character of the marker.
+        var attributes: [NSAttributedString.Key: Any] = [
+            .font: NSFont.interfaceSystemFont(ofSize: InterfaceScale.fontSize(InterfaceTypographyMetrics.messageTextSize) * 0.75),
+            .foregroundColor: isOutgoingBubble ? NSColor.white.withAlphaComponent(0.7) : NSColor.tertiaryLabelColor,
+        ]
+        attributes[.paragraphStyle] = resolved.attribute(.paragraphStyle, at: resolved.length - 1, effectiveRange: nil)
         resolved.append(NSAttributedString(string: " (edited)", attributes: attributes))
         return Value(
             attributedContent: resolved,
