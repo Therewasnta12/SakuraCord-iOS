@@ -50,12 +50,29 @@ jobs:
           id=$(xcrun simctl list devices available -j | jq -r '[.devices | to_entries | sort_by(.key)[] | .value[] | select(.name == "iPhone 17")] | last | .udid')
           xcrun simctl boot "$id"
           echo "SIMULATOR_ID=$id" >> "$GITHUB_ENV"
-      # Compares the signer's interpreter with this runner's own Apple silicon CPU.
+      # Compares the signer's interpreter with this runner's own Apple silicon CPU. A pass is remembered per
+      # version of the signer's sources, so the ~10 min run happens only when they change, and never on release.
+      - name: Check for an earlier signer test pass
+        id: signer-tested
+        if: ${{ !inputs.release }}
+        uses: actions/cache@v6
+        with:
+          path: ${{ runner.temp }}/signer-tests-passed
+          key: signer-tests-${{ runner.os }}-${{ hashFiles('iOS/Signer/sakura_signer/**') }}
+      - name: Restore signer test build directory
+        if: ${{ !inputs.release && steps.signer-tested.outputs.cache-hit != 'true' }}
+        uses: actions/cache@v6
+        with:
+          path: iOS/Signer/test-target
+          key: signer-test-target-${{ runner.os }}-${{ hashFiles('iOS/Signer/sakura_signer/Cargo.lock') }}-${{ github.sha }}
+          restore-keys: signer-test-target-${{ runner.os }}-
       - name: Signer tests
+        if: ${{ !inputs.release && steps.signer-tested.outputs.cache-hit != 'true' }}
         working-directory: iOS/Signer/sakura_signer
         run: |
           tests/guest/build.sh "$RUNNER_TEMP/signer-guests"
-          SIGNER_GUEST_DIR="$RUNNER_TEMP/signer-guests" cargo test --release --target-dir ../target
+          SIGNER_GUEST_DIR="$RUNNER_TEMP/signer-guests" cargo test --release --target-dir ../test-target
+          touch "$RUNNER_TEMP/signer-tests-passed"
       - name: Build
         working-directory: iOS
         run: |
