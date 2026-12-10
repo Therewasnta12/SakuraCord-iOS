@@ -52,6 +52,7 @@ struct SakuraCordApp: App {
         })
         ConversationSpotlightIndex.start(model: appModel)
         AppleMusicPresence.shared.start(model: appModel)
+        FocusSync.shared.start(model: appModel)
         NSApp.textKeyEquivalentHandler = { [weak appModel] event in
             guard let appModel, let chord = KeyboardShortcutChord(event: event),
                   let action = KeyboardShortcutAction.allCases.first(where: {
@@ -76,6 +77,7 @@ struct SakuraCordApp: App {
         .backgroundTask(.appRefresh(PadReleaseWatcher.taskIdentifier)) {
             await PadReleaseWatcher.schedule()
             await PadReleaseWatcher.notifyIfNewer()
+            await FocusSync.shared.refresh()
         }
         .onChange(of: scenePhase) { _, phase in
             if phase == .active {
@@ -120,7 +122,7 @@ extension SakuraCordNotificationCenterDelegate: UNUserNotificationCenterDelegate
         withCompletionHandler completionHandler: @escaping @Sendable (Int) -> Void
     ) {
         // C++ interoperability imports this NS_OPTIONS callback as Int, so the async form never matches the protocol.
-        let options: UNNotificationPresentationOptions = [.banner, .list, .sound]
+        let options: UNNotificationPresentationOptions = FocusSync.mutesNotifications ? [.list] : [.banner, .list, .sound]
         completionHandler(Int(options.rawValue))
     }
 
