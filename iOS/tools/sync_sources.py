@@ -1816,10 +1816,6 @@ FILE_RULES = {
          "let anchor: NSView = sender.window?.contentView ?? sender\n            makeMenu().popUp(positioning: nil, at: sender.convert(NSPoint(x: 0, y: sender.bounds.maxY + 4), to: anchor), in: anchor)"),
         (re.compile(r"    override func mouseDown\(with event: NSEvent\) [{].*?\n    [}]\n\n    override func rightMouseDown\(with event: NSEvent\) [{] mouseDown\(with: event\) [}]\n", re.S), ""),
     ],
-    "SoftwareUpdatesSettingsPage.swift": [
-        (re.compile(r"(SettingsPageForm\(page: [.]softwareUpdates, state: state\) [{]\n)"),
-         lambda m: m.group(1) + "                PadSoftwareUpdateSection()\n\n"),
-    ],
     "ComposerTextView.swift": [
         # A draft restored into the view never passes through textDidChange, so its height would stay at one line.
         (re.compile(r"( *)textView[.]textStorage[?][.]setAttributedString\(replacement\)\n"),
