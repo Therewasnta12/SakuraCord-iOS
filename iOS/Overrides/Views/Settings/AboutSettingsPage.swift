@@ -207,6 +207,7 @@ struct ExperimentalSettingsView: View {
         SettingsPageForm(page: .experimental, state: state) {
             RustNetworkingSection()
             PadBuiltInSignerSection()
+            FocusSyncSection()
         }
     }
 }
