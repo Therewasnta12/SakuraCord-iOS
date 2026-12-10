@@ -1386,6 +1386,20 @@ FILE_RULES = {
     # A phone has no hardware keyboard to bind, so the shortcuts page is left out of the sidebar and search.
     # It stays in the catalog, which settings import and export look its title up in.
     "SettingsCatalog+SoftwareUpdates.swift": [
+        # Search lists only what the iOS page has: the Mac's Sparkle, release-track and pull request controls
+        # would open the page with nothing to point at. Their IDs stay defined for settings export and import.
+        (re.compile(r"(static let softwareUpdatesControls: \[SettingsControlMetadata\] = \[\n).*?(\n    \]\n)", re.S),
+         lambda m: m.group(1) + """        control(
+            .checkForUpdates,
+            page: .softwareUpdates,
+            section: .softwareUpdates,
+            label: "Check for Updates",
+            help: "Look for a newer SakuraCord release on GitHub.",
+            keywords: ["update now", "new version", "release"],
+            scope: .appWideLocal,
+            persistence: .notApplicable,
+            reset: .notApplicable
+        ),""" + m.group(2)),
         (re.compile(r'[.]softwareUpdates, group: [.]sakuraCord, title: "Updates",'), '.softwareUpdates, group: .preferences, title: "Update and Sign",'),
         (re.compile(r'help: "Manage signed SakuraCord update checks, downloads, and release tracks[.]",\n        keywords: \[[^\]]*\]'),
          'help: "Update SakuraCord, re-sign it before it expires, and read release notes.",\n'
