@@ -843,9 +843,9 @@ impl AppleAccount {
             hashed_password.to_vec()
         };
 
-        let mut password_buf = [0u8; 32];
-        pbkdf2::pbkdf2::<hmac::Hmac<Sha256>>(&password_hash, salt, iters as u32, &mut password_buf)
-            .context("Failed to derive password using PBKDF2")?;
+        let password_buf =
+            pbkdf2::pbkdf2_array::<hmac::Hmac<Sha256>, 32>(&password_hash, salt, iters as u32)
+                .context("Failed to derive password using PBKDF2")?;
 
         let verifier = srp_client
             .process_reply(&a, self.email.as_bytes(), &password_buf, salt, b_pub)

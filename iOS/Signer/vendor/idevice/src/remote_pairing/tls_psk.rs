@@ -197,8 +197,7 @@ fn encrypt_record(keys: &KeyBlock, seq: u64, ct: u8, plaintext: &[u8]) -> Vec<u8
     let pad_len = 16 - (payload.len() % 16);
     payload.extend(std::iter::repeat_n(pad_len as u8 - 1, pad_len));
 
-    let mut iv = [0u8; 16];
-    rand::fill(&mut iv);
+    let iv: [u8; 16] = rand::random();
 
     let ciphertext = match keys.suite {
         CipherSuite::Aes128CbcSha => {
