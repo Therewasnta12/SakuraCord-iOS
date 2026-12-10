@@ -741,7 +741,7 @@ impl Cpu {
         true
     }
 
-    /// LD1/ST1..LD4/ST4 on whole registers, and LD1R.
+    /// LD1/ST1..LD4/ST4 on whole registers and single lanes, and LD1R..LD4R.
     pub(crate) fn simd_struct(&mut self, insn: u32) -> bool {
         let (rt, rn, rm) = (bits(insn, 4, 0), bits(insn, 9, 5), bits(insn, 20, 16));
         let q = bits(insn, 30, 30) == 1;
@@ -790,19 +790,49 @@ impl Cpu {
             }
             total = addr - base;
         } else {
-            // Only LD1R is supported among the single-structure forms.
-            if bits(insn, 21, 21) != 0 || bits(insn, 15, 12) != 0b1100 || !load || (!post && rm != 0) {
+            // Single structure: LD1..LD4 / ST1..ST4 to one lane, and LD1R..LD4R.
+            if !post && rm != 0 {
                 return false;
             }
-            let esize = 8 << size;
-            let mut bytes = [0u8; 8];
-            unsafe { std::ptr::copy_nonoverlapping(base as *const u8, bytes.as_mut_ptr(), 1 << size) };
-            let mut out = 0u128;
-            for i in 0..(if q { 128 } else { 64 }) / esize {
-                set_lane(&mut out, i, esize, u64::from_le_bytes(bytes));
+            let opcode = bits(insn, 15, 13);
+            let s_bit = bits(insn, 12, 12);
+            let selem = ((opcode & 1) << 1 | bits(insn, 21, 21)) + 1;
+            let (scale, index) = match opcode >> 1 {
+                0 => (0, (q as u32) << 3 | s_bit << 2 | size),
+                1 if size & 1 == 0 => (1, (q as u32) << 2 | s_bit << 1 | size >> 1),
+                2 if size == 0 => (2, (q as u32) << 1 | s_bit),
+                2 if size == 1 && s_bit == 0 => (3, q as u32),
+                3 if load && s_bit == 0 => (size, 0),
+                _ => return false,
+            };
+            let replicate = opcode >> 1 == 3;
+            let (esize, ebytes) = (8 << scale, 1u64 << scale);
+            let mut addr = base;
+            for s in 0..selem {
+                let reg = ((rt + s) % 32) as usize;
+                unsafe {
+                    if load {
+                        let mut bytes = [0u8; 8];
+                        std::ptr::copy_nonoverlapping(addr as *const u8, bytes.as_mut_ptr(), ebytes as usize);
+                        let value = u64::from_le_bytes(bytes);
+                        if replicate {
+                            let mut out = 0u128;
+                            for i in 0..(if q { 128 } else { 64 }) / esize {
+                                set_lane(&mut out, i, esize, value);
+                            }
+                            self.v[reg] = out;
+                        } else {
+                            // A lane load leaves the register's other lanes as they were.
+                            set_lane(&mut self.v[reg], index, esize, value);
+                        }
+                    } else {
+                        let bytes = lane(self.v[reg], index, esize).to_le_bytes();
+                        std::ptr::copy_nonoverlapping(bytes.as_ptr(), addr as *mut u8, ebytes as usize);
+                    }
+                }
+                addr += ebytes;
             }
-            self.v[rt as usize] = out;
-            total = 1 << size;
+            total = addr - base;
         }
         if post {
             let step = if rm == 31 { total } else { self.xr(rm) };
