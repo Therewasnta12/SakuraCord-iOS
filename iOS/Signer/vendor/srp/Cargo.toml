@@ -58,18 +58,6 @@ rand_core = ["common/rand_core"]
 name = "srp"
 path = "src/lib.rs"
 
-[[test]]
-name = "bad_public"
-path = "tests/bad_public.rs"
-
-[[test]]
-name = "rfc5054"
-path = "tests/rfc5054.rs"
-
-[[test]]
-name = "srp"
-path = "tests/srp.rs"
-
 [dependencies.bigint]
 version = "0.7"
 features = ["alloc"]
@@ -86,14 +74,3 @@ version = "0.11"
 version = "2.4"
 default-features = false
 
-[dev-dependencies.hex-literal]
-version = "1"
-
-[dev-dependencies.proptest]
-version = "1.11"
-
-[dev-dependencies.sha1]
-version = "0.11"
-
-[dev-dependencies.sha2]
-version = "0.11"
