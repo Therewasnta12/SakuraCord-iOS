@@ -519,7 +519,9 @@ nonisolated final class DecodedAnimatedImage: @unchecked Sendable {
         var compressedFrameData: [Data?] = []
         frames.reserveCapacity(selections.count)
         frameDurations.reserveCapacity(selections.count)
-        for selection in selections {
+        // A crafted GIF/APNG/WebP can declare thousands of large frames: play only the
+        // frames that fit this budget instead of decoding until memory runs out.
+        for selection in selections.prefix(2000) where storedByteCount < 256 << 20 {
             // Frame expansion is synchronous. Checking between frames lets a
             // viewport change abandon a large animation instead of finishing
             // obsolete work after the media has scrolled away.

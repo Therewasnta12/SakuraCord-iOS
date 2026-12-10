@@ -21,10 +21,13 @@ nonisolated final class LottieStickerFrameRenderer {
     init?(data: Data, maximumPixelDimension: Int?) {
         guard data.first(where: { !" \t\r\n".utf8.contains($0) }) == UInt8(ascii: "{"),
               let animation = try? LottieAnimation.from(data: data),
-              animation.size.width > 0,
-              animation.size.height > 0,
+              // Discord stickers are 512 px and a few seconds long; the caps keep a
+              // crafted document from trapping the Int conversions or the frame buffers.
+              (1...4096).contains(animation.size.width),
+              (1...4096).contains(animation.size.height),
               animation.framerate > 0,
-              animation.endFrame > animation.startFrame
+              animation.endFrame > animation.startFrame,
+              animation.endFrame - animation.startFrame <= 10_000
         else { return nil }
         let longestSide = max(animation.size.width, animation.size.height)
         scale = maximumPixelDimension.map { min(1, CGFloat($0) / longestSide) } ?? 1

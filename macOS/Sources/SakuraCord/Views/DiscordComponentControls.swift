@@ -75,18 +75,19 @@ nonisolated enum ComponentUnicodeEmojiBatchGenerator {
             var atlasWidth = 0
             var atlasHeight = 1
             for value in values {
+                // The value is peer-supplied: draw one grapheme in a bounded canvas.
                 let attributed = NSAttributedString(
-                    string: value,
+                    string: String(value.prefix(1)),
                     attributes: [.font: font]
                 )
                 let measured = attributed.size()
-                let width = max(
-                    1,
-                    Int(ceil(measured.width)) + canvasPadding * 2
+                let width = min(
+                    max(1, Int(ceil(measured.width)) + canvasPadding * 2),
+                    Int(sourceFontSize) * 4
                 )
-                let height = max(
-                    1,
-                    Int(ceil(measured.height)) + canvasPadding * 2
+                let height = min(
+                    max(1, Int(ceil(measured.height)) + canvasPadding * 2),
+                    Int(sourceFontSize) * 4
                 )
                 entries.append(Entry(
                     value: value,
@@ -312,10 +313,11 @@ enum ComponentUnicodeEmojiRenderer {
 
         let font = NSFont(name: "Apple Color Emoji", size: sourceFontSize)
             ?? NSFont.systemFont(ofSize: sourceFontSize)
-        let attributed = NSAttributedString(string: value, attributes: [.font: font])
+        // The value is peer-supplied: draw one grapheme in a bounded canvas.
+        let attributed = NSAttributedString(string: String(value.prefix(1)), attributes: [.font: font])
         let measured = attributed.size()
-        let width = max(1, Int(ceil(measured.width)) + canvasPadding * 2)
-        let height = max(1, Int(ceil(measured.height)) + canvasPadding * 2)
+        let width = min(max(1, Int(ceil(measured.width)) + canvasPadding * 2), Int(sourceFontSize) * 4)
+        let height = min(max(1, Int(ceil(measured.height)) + canvasPadding * 2), Int(sourceFontSize) * 4)
         guard let bitmap = NSBitmapImageRep(
             bitmapDataPlanes: nil,
             pixelsWide: width,
