@@ -1385,7 +1385,30 @@ FILE_RULES = {
     # Three sticker tiles are wider than a phone-width picker.
     # A phone has no hardware keyboard to bind, so the shortcuts page is left out of the sidebar and search.
     # It stays in the catalog, which settings import and export look its title up in.
+    "SettingsCatalog+SoftwareUpdates.swift": [
+        # Search lists only what the iOS page has: the Mac's Sparkle, release-track and pull request controls
+        # would open the page with nothing to point at. Their IDs stay defined for settings export and import.
+        (re.compile(r"(static let softwareUpdatesControls: \[SettingsControlMetadata\] = \[\n).*?(\n    \]\n)", re.S),
+         lambda m: m.group(1) + """        control(
+            .checkForUpdates,
+            page: .softwareUpdates,
+            section: .softwareUpdates,
+            label: "Check for Updates",
+            help: "Look for a newer SakuraCord release on GitHub.",
+            keywords: ["update now", "new version", "release"],
+            scope: .appWideLocal,
+            persistence: .notApplicable,
+            reset: .notApplicable
+        ),""" + m.group(2)),
+        (re.compile(r'[.]softwareUpdates, group: [.]sakuraCord, title: "Updates",'), '.softwareUpdates, group: .preferences, title: "Update and Sign",'),
+        (re.compile(r'help: "Manage signed SakuraCord update checks, downloads, and release tracks[.]",\n        keywords: \[[^\]]*\]'),
+         'help: "Update SakuraCord, re-sign it before it expires, and read release notes.",\n'
+         '        keywords: ["update", "release", "version", "changelog", "release notes", "sign", "re-sign", "signer", "Apple ID", "pairing file", "SideStore", "AltStore", "expire"]'),
+    ],
     "SettingsCatalog.swift": [
+        # Update and Sign sits under General, above Appearance (the interface page), rather than near the end.
+        (re.compile(r"\n        softwareUpdatesPage,\n"), "\n"),
+        (re.compile(r"(\n        generalPage,\n)"), lambda m: m.group(1) + "        softwareUpdatesPage,\n"),
         (re.compile(r"pages[.]filter [{] [$]0[.]group == group [}]"), "pages.filter { $0.group == group && $0.id != .keyboardShortcuts }"),
         (re.compile(r"(\n    case about\n)"), lambda m: "\n    case liveActivities\n    case appIntents\n    case experimental" + m.group(1)),
         (re.compile(r"(\n        voiceVideoPage,\n)"), lambda m: m.group(1) + """        page(
@@ -1401,7 +1424,7 @@ FILE_RULES = {
         page(
             .experimental, group: .preferences, title: "Experimental", image: "flask.fill",
             help: "Try features that are still in beta, such as Rust networking.",
-            keywords: ["Rust", "networking", "beta", "network stack", "experimental", "labs", "signer", "re-sign", "Apple ID"]
+            keywords: ["Rust", "networking", "beta", "network stack", "experimental", "labs"]
         ),
 """),
     ],
@@ -1816,10 +1839,6 @@ FILE_RULES = {
          "let anchor: NSView = sender.window?.contentView ?? sender\n            makeMenu().popUp(positioning: nil, at: sender.convert(NSPoint(x: 0, y: sender.bounds.maxY + 4), to: anchor), in: anchor)"),
         (re.compile(r"    override func mouseDown\(with event: NSEvent\) [{].*?\n    [}]\n\n    override func rightMouseDown\(with event: NSEvent\) [{] mouseDown\(with: event\) [}]\n", re.S), ""),
     ],
-    "SoftwareUpdatesSettingsPage.swift": [
-        (re.compile(r"(SettingsPageForm\(page: [.]softwareUpdates, state: state\) [{]\n)"),
-         lambda m: m.group(1) + "                PadSoftwareUpdateSection()\n\n"),
-    ],
     "ComposerTextView.swift": [
         # A draft restored into the view never passes through textDidChange, so its height would stay at one line.
         (re.compile(r"( *)textView[.]textStorage[?][.]setAttributedString\(replacement\)\n"),
@@ -2170,12 +2189,21 @@ def write_metal_sources(expected: set) -> None:
     write_if_changed(OUT / relative, f"enum SakuraMetalSources {{\n{body}}}\n")
 
 
+# Mac-only screens with nothing on iOS that opens them.
+MAC_ONLY = {
+    # Pull request builds install through Sparkle, which a sideloaded app doesn't have.
+    pathlib.Path("Views/Settings/PullRequestBuildBrowser.swift"),
+}
+
+
 def main() -> None:
     expected = set()
     write_metal_sources(expected)
     for folder in FOLDERS:
         for source in sorted((MAC / folder).rglob("*.swift")):
             relative = source.relative_to(MAC)
+            if relative in MAC_ONLY:
+                continue
             override = OVERRIDES / relative
             expected.add(relative)
             text = override.read_text().replace("import AppKit\n", "import AppKitShim\n") if override.exists() else transform(source.read_text(), source.name)

@@ -82,7 +82,7 @@ struct SakuraCordApp: App {
                 Task {
                     await PadReleaseWatcher.notifyIfNewer()
                     await PadSigning.scheduleReminder()
-                    PadBuiltInSigner.shared.resignIfDue()
+                    PadBuiltInSigner.shared.runAutomaticIfDue()
                 }
             }
             if phase == .background { Task { await PadReleaseWatcher.schedule() } }
