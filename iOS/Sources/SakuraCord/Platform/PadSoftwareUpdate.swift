@@ -16,6 +16,22 @@ struct PadRelease: Decodable {
 
     var ipa: URL? { assets.first { $0.name.hasSuffix(".ipa") }?.browserDownloadUrl }
 
+    /// The notes as inline Markdown: the HTML markers are dropped, and the headings and bullets GitHub
+    /// generates, which inline parsing would show as raw "##" and "*", become bold lines and dots.
+    var displayNotes: AttributedString? {
+        let lines = (body ?? "").split(separator: "\n", omittingEmptySubsequences: false).compactMap { line -> String? in
+            let text = line.trimmingCharacters(in: .whitespaces)
+            if text.hasPrefix("<!--"), text.hasSuffix("-->") { return nil }
+            if let heading = text.firstMatch(of: #/^#+\s+(.+)/#) { return "**\(heading.1)**" }
+            if let item = text.firstMatch(of: #/^[*-]\s+(.+)/#) { return "• \(item.1)" }
+            return String(line)
+        }
+        let notes = lines.joined(separator: "\n").trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !notes.isEmpty else { return nil }
+        return (try? AttributedString(markdown: notes, options: .init(interpretedSyntax: .inlineOnlyPreservingWhitespace)))
+            ?? AttributedString(notes)
+    }
+
     /// The release workflow writes `<!-- security-severity: X -->` into the notes; moderate and higher count.
     var fixesSecurityVulnerability: Bool {
         ["moderate", "high", "critical"].contains { body?.contains("<!-- security-severity: \($0) -->") == true }
@@ -140,12 +156,9 @@ struct PadSoftwareUpdateSection: View {
                 } else {
                     Link("Open Release on GitHub", destination: release.htmlUrl)
                 }
-                if let notes = release.body, !notes.isEmpty {
+                if let notes = release.displayNotes {
                     DisclosureGroup {
-                        Text((try? AttributedString(
-                            markdown: notes,
-                            options: .init(interpretedSyntax: .inlineOnlyPreservingWhitespace)
-                        )) ?? AttributedString(notes))
+                        Text(notes)
                         .font(.interface(.callout))
                         .textSelection(.enabled)
                     } label: {
