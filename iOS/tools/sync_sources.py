@@ -446,6 +446,8 @@ FILE_RULES = {
     ],
     "NativeMemberListCanvasView.swift": [
         (re.compile(r"override func draw\(_ dirtyRect: NSRect\) [{]"), "func drawCanvas(_ dirtyRect: NSRect) {"),
+        (re.compile(r"(    var avatarOverlays: \[ItemID: NSHostingView<AnyView>\] = \[:\]\n)"),
+         lambda m: m.group(1) + "    var padRowAccessories: [ItemID: (member: Member, host: NSHostingView<AnyView>)] = [:]\n"),
         (re.compile(r"(    override func updateTrackingAreas\(\) [{])"), lambda m: """    private lazy var viewportBacking: NSViewportBackingView = {
         let backing = NSViewportBackingView(frame: .zero)
         backing.drawContent = { [weak self] rect in self?.drawCanvas(rect) }
@@ -466,6 +468,12 @@ FILE_RULES = {
     override func setNeedsDisplay(_ rect: CGRect) { viewportBacking.invalidate(rect) }
 
 """ + m.group(1)),
+    ],
+    # A phone keeps every visible row's controls up (PadMemberRowAccessories), so the hovered row adds none.
+    "NativeMemberListOverlays.swift": [
+        (re.compile(r"(            installAvatarOverlays\(in: visible\)\n)"), lambda m: m.group(1) + "            installPadRowAccessories(in: visible)\n"),
+        (re.compile(r"        if let accessory = rowAccessory[?]\(member\) [{]"),
+         "        if UIDevice.current.userInterfaceIdiom != .phone, let accessory = rowAccessory?(member) {"),
     ],
     "DiscordCaptchaPresentation.swift": [
         # A fixed 520-point panel is wider than a phone, and widens the sign-in screen behind it even while hidden.
