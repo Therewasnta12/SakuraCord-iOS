@@ -2189,12 +2189,21 @@ def write_metal_sources(expected: set) -> None:
     write_if_changed(OUT / relative, f"enum SakuraMetalSources {{\n{body}}}\n")
 
 
+# Mac-only screens with nothing on iOS that opens them.
+MAC_ONLY = {
+    # Pull request builds install through Sparkle, which a sideloaded app doesn't have.
+    pathlib.Path("Views/Settings/PullRequestBuildBrowser.swift"),
+}
+
+
 def main() -> None:
     expected = set()
     write_metal_sources(expected)
     for folder in FOLDERS:
         for source in sorted((MAC / folder).rglob("*.swift")):
             relative = source.relative_to(MAC)
+            if relative in MAC_ONLY:
+                continue
             override = OVERRIDES / relative
             expected.add(relative)
             text = override.read_text().replace("import AppKit\n", "import AppKitShim\n") if override.exists() else transform(source.read_text(), source.name)
