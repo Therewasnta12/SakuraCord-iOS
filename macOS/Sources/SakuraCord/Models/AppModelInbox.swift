@@ -439,7 +439,7 @@ extension AppModel {
     func restoreInboxGroup(_ group: InboxUnreadGroup) {
         guard !inbox.groups.contains(where: { $0.id == group.id }) else { return }
         inbox.groups.append(group)
-        let positions = Dictionary(uniqueKeysWithValues: inbox.unreadOrder.enumerated().map { ($1, $0) })
+        let positions = Dictionary(inbox.unreadOrder.enumerated().map { ($1, $0) }, uniquingKeysWith: { first, _ in first })
         inbox.groups.sort { positions[$0.id, default: .max] < positions[$1.id, default: .max] }
     }
 }

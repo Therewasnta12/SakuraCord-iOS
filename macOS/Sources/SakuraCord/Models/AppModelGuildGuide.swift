@@ -301,7 +301,7 @@ extension AppModel {
                     updatedUsers: current.refreshJournal?.updatedUsers ?? [:]
                 )
                 let refreshed = Self.applyingConversationRefreshMutations(mutations, to: preparedRows.map(\.message))
-                let preparedByID = Dictionary(uniqueKeysWithValues: preparedRows.map { ($0.id, $0) })
+                let preparedByID = Dictionary(preparedRows.map { ($0.id, $0) }, uniquingKeysWith: { _, new in new })
                 // Keep the loaded prefix contiguous until REST reaches the live tail.
                 let additions = refreshed.filter {
                     !retainedIDs.contains($0.id) && $0.id > anchor && (!hasMore || $0.id <= cursor)

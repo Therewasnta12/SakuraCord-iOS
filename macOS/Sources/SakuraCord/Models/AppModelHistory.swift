@@ -1024,7 +1024,7 @@ extension AppModel {
         to messages: [Message],
         within span: MessageHistorySpan = .unbounded
     ) -> [Message] {
-        var byID = Dictionary(uniqueKeysWithValues: messages.map { ($0.id, $0) })
+        var byID = Dictionary(messages.map { ($0.id, $0) }, uniquingKeysWith: { _, new in new })
         // Message mutations already contain identity events that followed them.
         // Apply the conversation-wide fallback first so it cannot overwrite
         // explicit message identity fields received later.

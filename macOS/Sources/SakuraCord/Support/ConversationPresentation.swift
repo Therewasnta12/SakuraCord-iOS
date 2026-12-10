@@ -182,8 +182,8 @@ nonisolated enum HiddenChannelAccessPresentation {
         let allowedOverwrites = (channel.permissionOverwrites ?? []).filter {
             $0.allow & DiscordPermissionBits.viewChannel != 0
         }
-        let membersByID = Dictionary(uniqueKeysWithValues: members.map { ($0.id.description, $0) })
-        let rolesByID = Dictionary(uniqueKeysWithValues: roles.map { ($0.id.description, $0) })
+        let membersByID = Dictionary(members.map { ($0.id.description, $0) }, uniquingKeysWith: { first, _ in first })
+        let rolesByID = Dictionary(roles.map { ($0.id.description, $0) }, uniquingKeysWith: { first, _ in first })
 
         let allowedMembers: [HiddenChannelAccessPrincipal] = allowedOverwrites.compactMap { overwrite in
             guard overwrite.type == 1, let member = membersByID[overwrite.id] else { return nil }

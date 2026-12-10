@@ -1302,9 +1302,7 @@ nonisolated extension ForwardDestinationSearchPolicy {
         let destinations = destinations.filter {
             isEligible($0, eligibleChannelIDs: eligibleChannelIDs)
         }
-        let destinationsByID = Dictionary(
-            uniqueKeysWithValues: destinations.map { ($0.id, $0) }
-        )
+        let destinationsByID = Dictionary(destinations.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
         let destinationsByChannelID = Dictionary(
             destinations.compactMap { destination in
                 destination.resolvedChannelID.map { ($0, destination) }
