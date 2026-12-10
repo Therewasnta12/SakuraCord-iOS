@@ -311,7 +311,9 @@ nonisolated struct SettingsPreferenceRegistry: Sendable {
             id: .removeMediaMetadata,
             page: .privacySafety,
             storage: .appWide(key: "settings.privacy.removeMediaMetadata"),
-            defaultValue: .bool(true)
+            defaultValue: .bool(true),
+            // Like trusted domains, safety choices are not taken from someone else's archive.
+            exports: false
         ),
         SettingsPreferenceRegistration(
             id: .anonymiseFileNames,
@@ -727,7 +729,8 @@ nonisolated struct SettingsPreferenceRegistry: Sendable {
             id: .externalLinkProtection,
             page: .privacySafety,
             storage: .appWide(key: "settings.privacy.externalLinkConfirmationPolicy"),
-            defaultValue: .string(ExternalLinkConfirmationPolicy.untrustedDomains.rawValue)
+            defaultValue: .string(ExternalLinkConfirmationPolicy.untrustedDomains.rawValue),
+            exports: false
         ),
         SettingsPreferenceRegistration(
             id: .trustedDomains,
@@ -748,6 +751,7 @@ nonisolated struct SettingsPreferenceRegistry: Sendable {
             page: .diagnostics,
             storage: .appWide(key: DiagnosticsPreferences.capturesDetailedPayloadsKey),
             defaultValue: .bool(false),
+            exports: false,
             resets: false
         ),
         SettingsPreferenceRegistration(
@@ -769,6 +773,7 @@ nonisolated struct SettingsPreferenceRegistry: Sendable {
             page: .diagnostics,
             storage: .appWide(key: DiagnosticsPreferences.savesDiagnosticsToDiskKey),
             defaultValue: .bool(false),
+            exports: false,
             resets: false
         ),
         SettingsPreferenceRegistration(
