@@ -2,7 +2,19 @@
 
 ## 1.0 Beta 3
 
-SakuraCord 1.0 Beta 3 brings SakuraCord to Siri, Spotlight and Shortcuts, adds Favorites, pinned channels, scheduled and silent messages, quick reactions, chat wallpapers, bubble colours, in-app updates and a built-in signer, and shows role icons, gradient role colours and music cards.
+SakuraCord 1.0 Beta 3 brings SakuraCord to Siri, Spotlight and Shortcuts, adds Favorites, pinned channels, scheduled and silent messages, quick reactions, chat wallpapers, bubble colours, in-app updates and a built-in signer, and shows role icons, gradient role colours and music cards. These notes are current as of Beta 3 Preview 6.
+
+### New in Preview 6
+
+- Added Update and Sign, under General, in place of Software Updates. It shows the newest release with the app icon, size, date and notes, offers Update Now and Re-sign Now, and shows each download, sign-in, signing and install step as it happens.
+- Added Automatic Updates, which installs new releases and re-signs SakuraCord when you open it, using the built-in signer.
+- Added alerts for updates that fix a security vulnerability, with a notification and a red Fixed Security Vulnerability tag on the update and its notes.
+- Added Dismiss to messages that failed to send, after Retry when the message can be retried.
+- Fixed the bubble tail starting at the top of a sent message and jumping down when the send animation ended on iPhone.
+- Fixed the built-in signer stopping with "unsupported instruction 0x0d4091cb".
+- Fixed release notes showing raw headings, bullets and hidden markers.
+- Fixed update alerts appearing on development builds, and an update alert staying in Notification Center after updating.
+- Removed the Mac's update controls and Browse Pull Request Builds from iPhone Settings and its search.
 
 ### Siri, Spotlight and Shortcuts
 
@@ -62,16 +74,16 @@ SakuraCord 1.0 Beta 3 brings SakuraCord to Siri, Spotlight and Shortcuts, adds F
 
 ### Updates and diagnostics
 
-- Added Software Updates, which checks GitHub for new releases, notifies you of one, and installs it through SideStore or AltStore.
+- Added Update and Sign, which checks GitHub for new releases, notifies you of one, and installs it with the built-in signer or through SideStore or AltStore.
 - Added opt-in automatic crash reporting in Diagnostics, off by default.
 - Changed Diagnostics and issue reports to name your iPhone or iPad instead of a Mac.
-- Added the build's signature expiry date to Software Updates, with a reminder two days before it expires.
+- Added the build's signature expiry date to Update and Sign, with a reminder two days before it expires.
+- Added a Beta built-in signer in Update and Sign that signs in with your Apple ID, installs updates, and re-signs the app five days after it was signed.
+- Fixed the built-in signer's RSA code being open to the Marvin timing attack, by moving it to the patched RSA library.
 
 ### Experimental
 
 - Added an Experimental settings page with an opt-in Rust networking switch, which uses a faster network stack with pooled connections.
-- Added a Beta built-in signer in Experimental settings that signs in with your Apple ID and re-signs the app when you open it five or more days after it was signed.
-- Fixed the built-in signer's RSA code being open to the Marvin timing attack, by moving it to the patched RSA library.
 
 ### Performance
 
@@ -84,9 +96,10 @@ SakuraCord 1.0 Beta 3 brings SakuraCord to Siri, Spotlight and Shortcuts, adds F
 - Improved iOS PR check times with Xcode's compilation cache, by booting the test simulator during the build, and by removing the separate dependencies job.
 - Updated CI actions to their Node 24 releases.
 - Fixed several Beta 3 build failures.
+- Improved named releases to publish as soon as the IPA builds, without waiting for simulator tests.
 - Fixed changelog entries with inline code crashing the app on iOS.
 
-**Full Changelog:** [Beta2...Beta3](https://github.com/Therewasnta12/SakuraCord-iOS/compare/Beta2...Beta3)
+**Full Changelog:** [Beta2...Beta3](https://github.com/Therewasnta12/SakuraCord-iOS/compare/Beta2...Beta3) · Preview 6: [Security-Patch-Beta-3-Preview-5...Beta-3-Preview-6](https://github.com/Therewasnta12/SakuraCord-iOS/compare/Security-Patch-Beta-3-Preview-5...Beta-3-Preview-6)
 
 ## 1.0 Beta 2
 
