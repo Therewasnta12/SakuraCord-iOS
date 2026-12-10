@@ -67,6 +67,19 @@ ditto "$DMG_PATH" "$STAGING_DIR/$DMG_NAME"
   cat "$RELEASE_NOTES_PATH"
 } >"$STAGING_DIR/${DMG_NAME%.dmg}.md"
 
+# Moderate-or-higher security fixes ship as Sparkle critical updates so the app can urge installation.
+CRITICAL_ARGS=()
+RELEASE_JSON="$ROOT_DIR/Releases/$RELEASE_TAG.json"
+SECURITY_SEVERITY="$(plutil -extract securitySeverity raw -o - "$RELEASE_JSON" 2>/dev/null || true)"
+case "$SECURITY_SEVERITY" in
+  "" | low) ;;
+  moderate | high | critical) CRITICAL_ARGS=(--critical-update-version "") ;;
+  *)
+    echo "Invalid securitySeverity in $RELEASE_JSON: $SECURITY_SEVERITY" >&2
+    exit 1
+    ;;
+esac
+
 DOWNLOAD_URL_PREFIX="https://github.com/SakuraCordApp/SakuraCord/releases/download/$RELEASE_TAG/"
 RELEASE_URL="https://github.com/SakuraCordApp/SakuraCord/releases/tag/$RELEASE_TAG"
 printf '%s\n' "$SPARKLE_ED_PRIVATE_KEY" | "$GENERATE_APPCAST" \
@@ -76,6 +89,7 @@ printf '%s\n' "$SPARKLE_ED_PRIVATE_KEY" | "$GENERATE_APPCAST" \
   --full-release-notes-url "$RELEASE_URL" \
   --link "$RELEASE_URL" \
   --maximum-deltas 0 \
+  ${CRITICAL_ARGS[@]+"${CRITICAL_ARGS[@]}"} \
   -o "$OUTPUT_PATH" \
   "$STAGING_DIR"
 

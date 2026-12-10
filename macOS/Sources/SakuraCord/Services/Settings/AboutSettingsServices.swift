@@ -112,6 +112,8 @@ nonisolated struct AboutReleaseNotes: Decodable, Equatable, Identifiable, Sendab
     let tagName: String
     let githubDescription: String
     let discordAnnouncement: String
+    /// low, moderate, high or critical; moderate and higher are flagged to users.
+    let securitySeverity: String?
     let releaseVersion: AboutReleaseVersion
     let announcementHeadline: String
     let renderedGithubDescription: AttributedString
@@ -126,11 +128,16 @@ nonisolated struct AboutReleaseNotes: Decodable, Equatable, Identifiable, Sendab
         releaseVersion.releaseTrack
     }
 
+    var fixesSecurityVulnerability: Bool {
+        ["moderate", "high", "critical"].contains(securitySeverity)
+    }
+
     private enum CodingKeys: String, CodingKey {
         case schemaVersion
         case tagName
         case githubDescription
         case discordAnnouncement
+        case securitySeverity
     }
 
     init(from decoder: any Decoder) throws {
@@ -139,6 +146,7 @@ nonisolated struct AboutReleaseNotes: Decodable, Equatable, Identifiable, Sendab
         tagName = try container.decode(String.self, forKey: .tagName)
         githubDescription = try container.decode(String.self, forKey: .githubDescription)
         discordAnnouncement = try container.decode(String.self, forKey: .discordAnnouncement)
+        securitySeverity = try container.decodeIfPresent(String.self, forKey: .securitySeverity)
 
         guard schemaVersion == 1,
               let releaseVersion = AboutReleaseVersion(tagName: tagName),

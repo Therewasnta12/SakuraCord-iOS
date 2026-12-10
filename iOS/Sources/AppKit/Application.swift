@@ -476,6 +476,7 @@ public nonisolated final class SUAppcastItem: NSObject, @unchecked Sendable {
     public var fileURL: URL? { nil }
     public var displayVersionString: String { "" }
     public var versionString: String { "" }
+    public var isCriticalUpdate: Bool { false }
 }
 
 @objc public nonisolated protocol SUVersionDisplay: NSObjectProtocol {}

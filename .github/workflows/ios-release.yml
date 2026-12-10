@@ -9,6 +9,11 @@ on:
         description: Release name (e.g. "SakuraCord 1.2 Beta 3")
         required: true
         type: string
+      security_severity:
+        description: Worst security issue this release fixes; moderate and higher alert users to update
+        type: choice
+        default: none
+        options: [none, low, moderate, high, critical]
 
 permissions:
   contents: write
@@ -49,7 +54,11 @@ jobs:
       - env:
           NAME: ${{ inputs.name }}
           TAG: ${{ needs.check-name.outputs.tag }}
+          SEVERITY: ${{ inputs.security_severity }}
           GH_TOKEN: ${{ github.token }}
         run: |
+          # The app reads this hidden marker to flag security fixes; GitHub appends generated notes after it.
+          notes=""
+          [ "$SEVERITY" = none ] || notes="<!-- security-severity: $SEVERITY -->"
           gh release create "$TAG" SakuraCord-unsigned.ipa -R "$GITHUB_REPOSITORY" \
-            --target "$GITHUB_SHA" --title "$NAME" --generate-notes
+            --target "$GITHUB_SHA" --title "$NAME" --notes "$notes" --generate-notes
