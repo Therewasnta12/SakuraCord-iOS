@@ -992,6 +992,9 @@ FILE_RULES = {
         (re.compile(r"(\.padding\(\n\s+\.top,\n\s+MediaViewerTopChromeMetrics\.outerPadding)"), lambda m: m.group(1) + " + PadSafeArea.top"),
         (re.compile(r"topInset: MediaViewerTopChromeMetrics\.mediaTopInset"), "topInset: MediaViewerTopChromeMetrics.mediaTopInset + PadSafeArea.top"),
         (re.compile(r"[.]onExitCommand\(perform: close\)"), lambda m: ".modifier(PadMediaArrowKeys(move: move))\n        " + m.group(0)),
+        # A tap on the image hides the controls and thumbnails (PadMediaArrowKeys).
+        (re.compile(r"(private struct MediaViewerChromePresentationEffect: ViewModifier [{]\n)((?:.|\n)*?        let presentationProgress = isVisible)"),
+         lambda m: m.group(1) + "    @Environment(\\.padMediaChromeHidden) private var padChromeHidden\n" + m.group(2) + " && !padChromeHidden"),
     ],
     "ConnectionBrand.swift": [
         (re.compile(r"let resourceURL = Bundle[.]module[.]url\("),

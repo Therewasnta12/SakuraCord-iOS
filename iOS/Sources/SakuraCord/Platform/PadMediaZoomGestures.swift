@@ -25,6 +25,8 @@ struct PadMediaZoomGestures: UIViewRepresentable {
 
     func updateUIView(_: Anchor, context: Context) {
         context.coordinator.parent = self
+        context.coordinator.move = context.environment.padMediaMove
+        context.coordinator.toggleChrome = context.environment.padToggleMediaChrome
     }
 
     static func dismantleUIView(_: Anchor, coordinator: Coordinator) {
@@ -45,15 +47,20 @@ struct PadMediaZoomGestures: UIViewRepresentable {
     @MainActor
     final class Coordinator: NSObject, UIGestureRecognizerDelegate {
         var parent: PadMediaZoomGestures?
+        var move: (Int) -> Void = { _ in }
+        var toggleChrome: () -> Void = {}
         weak var view: UIView?
         private weak var host: UIWindow?
         private lazy var pinch = UIPinchGestureRecognizer(target: self, action: #selector(pinched(_:)))
         private lazy var pan = UIPanGestureRecognizer(target: self, action: #selector(panned(_:)))
         private lazy var doubleTap = UITapGestureRecognizer(target: self, action: #selector(tapped))
+        private lazy var singleTap = UITapGestureRecognizer(target: self, action: #selector(singleTapped))
+        private lazy var swipeForward = UISwipeGestureRecognizer(target: self, action: #selector(swiped(_:)))
+        private lazy var swipeBackward = UISwipeGestureRecognizer(target: self, action: #selector(swiped(_:)))
 
         func attach(to window: UIWindow?) {
             guard host !== window else { return }
-            for recognizer in [pinch, pan, doubleTap] {
+            for recognizer in [pinch, pan, doubleTap, singleTap, swipeForward, swipeBackward] {
                 host?.removeGestureRecognizer(recognizer)
                 recognizer.delegate = self
                 recognizer.cancelsTouchesInView = false
@@ -62,6 +69,9 @@ struct PadMediaZoomGestures: UIViewRepresentable {
             }
             pan.allowedScrollTypesMask = .continuous
             doubleTap.numberOfTapsRequired = 2
+            singleTap.require(toFail: doubleTap)
+            swipeForward.direction = .left
+            swipeBackward.direction = .right
             host = window
         }
 
@@ -77,6 +87,8 @@ struct PadMediaZoomGestures: UIViewRepresentable {
         func gestureRecognizerShouldBegin(_ gesture: UIGestureRecognizer) -> Bool {
             guard let view else { return false }
             if gesture === pan, parent?.isZoomed != true { return false }
+            // A zoomed image's drag moves around it rather than to the next one.
+            if gesture is UISwipeGestureRecognizer, parent?.isZoomed == true { return false }
             return isOverImage(gesture.location(in: view))
         }
 
@@ -113,5 +125,21 @@ struct PadMediaZoomGestures: UIViewRepresentable {
         @objc private func tapped() {
             parent?.doubleTapped()
         }
+
+        @objc private func singleTapped() {
+            toggleChrome()
+        }
+
+        @objc private func swiped(_ swipe: UISwipeGestureRecognizer) {
+            move(swipe.direction == .left ? 1 : -1)
+        }
     }
+}
+
+extension EnvironmentValues {
+    /// The viewer's previous and next, for a swipe across the image.
+    @Entry var padMediaMove: (Int) -> Void = { _ in }
+    /// Set by a tap on the image, to see it without the viewer's controls and thumbnails.
+    @Entry var padMediaChromeHidden = false
+    @Entry var padToggleMediaChrome: () -> Void = {}
 }
