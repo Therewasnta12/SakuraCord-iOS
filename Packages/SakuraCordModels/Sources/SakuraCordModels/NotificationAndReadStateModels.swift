@@ -122,7 +122,8 @@ public struct ChannelReadState: Codable, Hashable, Sendable {
     ) {
         self.channelID = channelID
         self.lastAcknowledgedMessageID = lastAcknowledgedMessageID
-        self.mentionCount = max(0, mentionCount)
+        // Bounded so local increments and per-guild sums can't overflow on a bogus server count.
+        self.mentionCount = min(max(0, mentionCount), 1_000_000_000)
         self.isManual = isManual
         self.flags = flags
         self.lastViewed = lastViewed
