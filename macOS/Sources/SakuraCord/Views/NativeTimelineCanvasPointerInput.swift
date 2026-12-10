@@ -760,6 +760,9 @@ extension NativeTimelineCanvasView {
         case .retrySend:
             actions?.retry(row.message)
             return true
+        case .discardFailedSend:
+            actions?.discardFailed(row.message)
+            return true
         default:
             break
         }
