@@ -39,10 +39,10 @@ int qi864985u0(uint64_t dsid, uint8_t **mid, uint32_t *mid_length, uint8_t **otp
     char path[600]; state_path(path);
     int fd = open(path, 0, 0);
     if (dsid != (uint64_t)-2 || fd < 0) return -45061;
-    uint8_t *password = malloc(256); long count = read(fd, password, 256); close(fd);
+    uint8_t *otp_data = malloc(256); long count = read(fd, otp_data, 256); close(fd);
     if (count <= 0) return -45061;
-    for (long i = 0; i < count; i++) password[i] ^= 0xff;
+    for (long i = 0; i < count; i++) otp_data[i] ^= 0xff;
     uint8_t *machine = malloc(20); memcpy(machine, "MID:", 4); memcpy(machine + 4, identifier, 16);
-    *mid = machine; *mid_length = 20; *otp = password; *otp_length = (uint32_t)count;
+    *mid = machine; *mid_length = 20; *otp = otp_data; *otp_length = (uint32_t)count;
     return 0;
 }
