@@ -9,6 +9,7 @@ SakuraCord 1.0 Beta 3 brings SakuraCord to Siri, Spotlight and Shortcuts, adds F
 - Added Update and Sign, under General, in place of Software Updates. It shows the newest release with the app icon, size, date and notes, offers Update Now and Re-sign Now, and shows each download, sign-in, signing and install step as it happens.
 - Added Automatic Updates, which installs new releases and re-signs SakuraCord when you open it, using the built-in signer.
 - Added alerts for updates that fix a security vulnerability, with a notification and a red Fixed Security Vulnerability tag on the update and its notes.
+- Added Focus Sync on iPhone, which sets your Discord status while a Focus is on and restores your previous status and custom status when it ends. Add the SakuraCord Status Focus filter to choose Do Not Disturb, Idle or Invisible and an optional custom status, and turn it on in Live Activities settings.
 - Added Dismiss to messages that failed to send, after Retry when the message can be retried.
 - Fixed the bubble tail starting at the top of a sent message and jumping down when the send animation ended on iPhone.
 - Fixed the built-in signer stopping with "unsupported instruction 0x0d4091cb".
@@ -57,6 +58,7 @@ SakuraCord 1.0 Beta 3 brings SakuraCord to Siri, Spotlight and Shortcuts, adds F
 ### Profiles and activity
 
 - Added Listening to Spotify and Apple Music cards on profiles, and showed every activity on profiles instead of only music.
+- Added Focus Sync on iPhone, which sets your Discord status while a Focus is on and restores your previous status and custom status when it ends. Add the SakuraCord Status Focus filter to choose Do Not Disturb, Idle or Invisible and an optional custom status, and turn it on in Live Activities settings.
 - Added an opt-in Share Apple Music switch, off by default, that shares the song playing in Apple Music as your Listening status.
 - Fixed the iPhone profile card springing back instead of closing when swiped down.
 
