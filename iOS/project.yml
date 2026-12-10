@@ -113,6 +113,7 @@ targets:
       path: PhoneApp/SakuraCordPhone.entitlements
       properties:
         com.apple.security.application-groups: [group.dev.sakuracord.SakuraCordPad]
+        com.apple.developer.usernotifications.communication: true
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: dev.sakuracord.SakuraCordPad
