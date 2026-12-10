@@ -1,6 +1,6 @@
 name: iOS · Release
 
-# Run workflow asks for a release name, builds a Release IPA with the full iOS pipeline, then publishes a
+# Run workflow asks for a release name, builds a Release IPA (no simulator tests), then publishes a
 # GitHub release with that name and the IPA attached. The tag is the name with spaces turned into dashes.
 on:
   workflow_dispatch:

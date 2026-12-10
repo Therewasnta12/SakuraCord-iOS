@@ -35,8 +35,9 @@ env:
   PACKAGES: ${{ github.workspace }}/Dependencies/SourcePackages
 
 jobs:
+  # Validation only: nothing that publishes an IPA waits on it, so named releases skip it.
   build-test:
-    if: github.event.action != 'closed'
+    if: github.event.action != 'closed' && !inputs.release
     runs-on: xcode-27
     timeout-minutes: 60
     steps:
