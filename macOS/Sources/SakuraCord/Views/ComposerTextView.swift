@@ -1157,7 +1157,8 @@ final class ComposerNSTextView: ComposerFocusReportingTextView {
         isEditable && onReceiveAttachments != nil && canReceiveAttachments?() != false
     }
 
-    private static let textPasteboardTypes: [NSPasteboard.PasteboardType] = [.string, .rtfd, .rtf, .html]
+    // No HTML: its importer is WebKit, which loads remote resources named in pasted markup.
+    private static let textPasteboardTypes: [NSPasteboard.PasteboardType] = [.string, .rtfd, .rtf]
 
     override func readSelection(from pasteboard: NSPasteboard, type: NSPasteboard.PasteboardType) -> Bool {
         guard isEditable else { return false }
@@ -1185,13 +1186,10 @@ final class ComposerNSTextView: ComposerFocusReportingTextView {
         case .string: return pasteboard.string(forType: .string)
         case .rtfd: documentType = .rtfd
         case .rtf: documentType = .rtf
-        case .html: documentType = .html
         default: return nil
         }
-        var options: [NSAttributedString.DocumentReadingOptionKey: Any] = [.documentType: documentType]
-        if type == .html { options[.characterEncoding] = String.Encoding.utf8.rawValue }
         guard let data = pasteboard.data(forType: type) else { return nil }
-        return try? NSAttributedString(data: data, options: options, documentAttributes: nil).string
+        return try? NSAttributedString(data: data, options: [.documentType: documentType], documentAttributes: nil).string
     }
 
     /// Reads only attachments, leaving text paste to the focused responder.

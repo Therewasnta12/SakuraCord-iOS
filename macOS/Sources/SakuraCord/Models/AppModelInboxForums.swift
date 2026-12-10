@@ -5,13 +5,17 @@ extension AppModel {
     func loadInboxForum(_ group: InboxUnreadGroup, session: AppModelAccountSession, generation: UInt64) async throws {
         var query = ForumPostQuery(sortOrder: .creationDate, limit: 100, requiresFreshPage: true)
         var posts: [ChannelID: ForumPost] = [:]
-        while true {
+        let boundary = group.oldestReadMessageID?.rawValue ?? 0
+        // Pages come newest first: once a whole page is read, later pages are too.
+        // The page cap bounds a server that keeps reporting more.
+        for _ in 0 ..< 10 {
             let page = try await session.provider.forumPosts(in: group.channelID, query: query)
             guard !Task.isCancelled, isCurrentAccountSession(session), inbox.generation == generation else { return }
-            for post in page.posts where !post.thread.isArchived && post.id.rawValue > (group.oldestReadMessageID?.rawValue ?? 0) {
+            for post in page.posts where !post.thread.isArchived && post.id.rawValue > boundary {
                 posts[post.id] = post
             }
-            guard page.hasMore, let offset = page.nextOffset, offset > query.offset else { break }
+            guard page.hasMore, !page.posts.allSatisfy({ $0.id.rawValue <= boundary }),
+                  let offset = page.nextOffset, offset > query.offset else { break }
             query.offset = offset
         }
         let visiblePosts = posts.values.sorted { $0.id < $1.id }

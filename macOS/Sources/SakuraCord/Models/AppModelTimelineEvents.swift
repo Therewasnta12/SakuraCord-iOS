@@ -51,7 +51,7 @@ extension AppModel {
         var resolved = message
         let replacementIndex =
             message.nonce.flatMap { nonce in
-                updated.firstIndex(where: { $0.nonce == nonce })
+                confirmsOwnSend(message) ? updated.firstIndex(where: { $0.nonce == nonce }) : nil
             } ?? selectedMessageIndex(for: message.id)
         if let index = replacementIndex {
             resolved.replyTo = resolved.replyTo ?? updated[index].replyTo
