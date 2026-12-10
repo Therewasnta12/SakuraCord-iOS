@@ -66,8 +66,14 @@ enum PadReleaseWatcher {
     }
 
     static func notifyIfNewer() async {
-        guard let release = try? await PadRelease.newest(), release.tagName != PadRelease.installedTag,
-              release.tagName != UserDefaults.standard.string(forKey: notifiedTagKey) else { return }
+        // Development and per-commit builds have no tag to compare, so they'd be told about every release.
+        guard let installedTag = PadRelease.installedTag, let release = try? await PadRelease.newest() else { return }
+        if release.tagName == installedTag {
+            // Updated since the alert went out: take it out of Notification Center.
+            UNUserNotificationCenter.current().removeDeliveredNotifications(withIdentifiers: ["release-\(installedTag)"])
+            return
+        }
+        guard release.tagName != UserDefaults.standard.string(forKey: notifiedTagKey) else { return }
         let content = UNMutableNotificationContent()
         let version = release.name ?? release.tagName
         if release.fixesSecurityVulnerability {
@@ -146,11 +152,13 @@ struct PadSoftwareUpdateSection: View {
                     Label("SakuraCord is up to date", systemImage: "checkmark.circle.fill")
                     // The same build installed again carries a fresh signature.
                     if PadSigning.expiration != nil, let ipa = release.ipa {
-                        Button("Re-sign Now") { install(ipa, page: release.htmlUrl) }
+                        Button("Re-sign with SideStore or AltStore") { install(ipa, page: release.htmlUrl) }
                     }
                 } else if let ipa = release.ipa {
                     HStack {
-                        Button("Install Update") { install(ipa, page: release.htmlUrl) }
+                        Button(installedTag == nil ? "Install Latest Release" : "Install Update") {
+                            install(ipa, page: release.htmlUrl)
+                        }
                         if release.fixesSecurityVulnerability { SecurityFixTag() }
                     }
                 } else {
@@ -168,7 +176,9 @@ struct PadSoftwareUpdateSection: View {
                         }
                     }
                 }
-            } else if let failure {
+            }
+            // Shown with the last good result too, so a failed refresh isn't mistaken for "up to date".
+            if let failure {
                 Text(failure).foregroundStyle(.secondary)
             }
             Button(isChecking ? "Checking…" : "Check for Updates") { Task { await check() } }
