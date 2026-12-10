@@ -71,6 +71,7 @@ SakuraCord 1.0 Beta 3 brings SakuraCord to Siri, Spotlight and Shortcuts, adds F
 
 - Added an Experimental settings page with an opt-in Rust networking switch, which uses a faster network stack with pooled connections.
 - Added a Beta built-in signer in Experimental settings that signs in with your Apple ID and re-signs the app when you open it five or more days after it was signed.
+- Fixed the built-in signer's RSA code being open to the Marvin timing attack, by moving it to the patched RSA library.
 
 ### Performance
 
