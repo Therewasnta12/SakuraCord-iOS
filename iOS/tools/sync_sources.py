@@ -1385,7 +1385,16 @@ FILE_RULES = {
     # Three sticker tiles are wider than a phone-width picker.
     # A phone has no hardware keyboard to bind, so the shortcuts page is left out of the sidebar and search.
     # It stays in the catalog, which settings import and export look its title up in.
+    "SettingsCatalog+SoftwareUpdates.swift": [
+        (re.compile(r'[.]softwareUpdates, group: [.]sakuraCord, title: "Updates",'), '.softwareUpdates, group: .preferences, title: "Update and Sign",'),
+        (re.compile(r'help: "Manage signed SakuraCord update checks, downloads, and release tracks[.]",\n        keywords: \[[^\]]*\]'),
+         'help: "Update SakuraCord, re-sign it before it expires, and read release notes.",\n'
+         '        keywords: ["update", "release", "version", "changelog", "release notes", "sign", "re-sign", "signer", "Apple ID", "pairing file", "SideStore", "AltStore", "expire"]'),
+    ],
     "SettingsCatalog.swift": [
+        # Update and Sign sits under General, above Appearance (the interface page), rather than near the end.
+        (re.compile(r"\n        softwareUpdatesPage,\n"), "\n"),
+        (re.compile(r"(\n        generalPage,\n)"), lambda m: m.group(1) + "        softwareUpdatesPage,\n"),
         (re.compile(r"pages[.]filter [{] [$]0[.]group == group [}]"), "pages.filter { $0.group == group && $0.id != .keyboardShortcuts }"),
         (re.compile(r"(\n    case about\n)"), lambda m: "\n    case liveActivities\n    case appIntents\n    case experimental" + m.group(1)),
         (re.compile(r"(\n        voiceVideoPage,\n)"), lambda m: m.group(1) + """        page(
@@ -1401,7 +1410,7 @@ FILE_RULES = {
         page(
             .experimental, group: .preferences, title: "Experimental", image: "flask.fill",
             help: "Try features that are still in beta, such as Rust networking.",
-            keywords: ["Rust", "networking", "beta", "network stack", "experimental", "labs", "signer", "re-sign", "Apple ID"]
+            keywords: ["Rust", "networking", "beta", "network stack", "experimental", "labs"]
         ),
 """),
     ],

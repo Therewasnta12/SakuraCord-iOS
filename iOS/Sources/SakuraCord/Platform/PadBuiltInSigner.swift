@@ -350,7 +350,7 @@ struct PadBuiltInSignerSection: View {
             Text("Built-in Signer (Beta)")
         } footer: {
             Text("""
-            Signs SakuraCord with your Apple ID and installs it over this copy, from Settings › Software Updates. \
+            Signs SakuraCord with your Apple ID and installs it over this copy. \
             It needs a pairing file from a computer and a loopback VPN app such as StosVPN switched on. Your \
             password is kept in this device's Keychain and sent only to Apple. The first run downloads Apple's \
             sign-in library from Apple.

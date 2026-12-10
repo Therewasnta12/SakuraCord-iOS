@@ -206,7 +206,6 @@ struct ExperimentalSettingsView: View {
     var body: some View {
         SettingsPageForm(page: .experimental, state: state) {
             RustNetworkingSection()
-            PadBuiltInSignerSection()
         }
     }
 }
