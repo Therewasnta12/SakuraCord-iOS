@@ -16,6 +16,11 @@ struct PadRelease: Decodable {
 
     var ipa: URL? { assets.first { $0.name.hasSuffix(".ipa") }?.browserDownloadUrl }
 
+    /// The release workflow writes `<!-- security-severity: X -->` into the notes; moderate and higher count.
+    var fixesSecurityVulnerability: Bool {
+        ["moderate", "high", "critical"].contains { body?.contains("<!-- security-severity: \($0) -->") == true }
+    }
+
     static let repository = "Therewasnta12/SakuraCord-iOS"
     // The list, not /releases/latest, because builds are often published as prereleases.
     private static let newestURL = URL(string: "https://api.github.com/repos/\(repository)/releases?per_page=1")!
@@ -48,8 +53,14 @@ enum PadReleaseWatcher {
         guard let release = try? await PadRelease.newest(), release.tagName != PadRelease.installedTag,
               release.tagName != UserDefaults.standard.string(forKey: notifiedTagKey) else { return }
         let content = UNMutableNotificationContent()
-        content.title = "SakuraCord update available"
-        content.body = "\(release.name ?? release.tagName) is out. Tap to get it."
+        let version = release.name ?? release.tagName
+        if release.fixesSecurityVulnerability {
+            content.title = "Security update available"
+            content.body = "\(version) fixes a security vulnerability. Please update as soon as possible."
+        } else {
+            content.title = "SakuraCord update available"
+            content.body = "\(version) is out. Tap to get it."
+        }
         content.userInfo = [releaseURLKey: release.htmlUrl.absoluteString]
         let request = UNNotificationRequest(identifier: "release-\(release.tagName)", content: content, trigger: nil)
         guard (try? await UNUserNotificationCenter.current().add(request)) != nil else { return }
@@ -122,18 +133,26 @@ struct PadSoftwareUpdateSection: View {
                         Button("Re-sign Now") { install(ipa, page: release.htmlUrl) }
                     }
                 } else if let ipa = release.ipa {
-                    Button("Install Update") { install(ipa, page: release.htmlUrl) }
+                    HStack {
+                        Button("Install Update") { install(ipa, page: release.htmlUrl) }
+                        if release.fixesSecurityVulnerability { SecurityFixTag() }
+                    }
                 } else {
                     Link("Open Release on GitHub", destination: release.htmlUrl)
                 }
                 if let notes = release.body, !notes.isEmpty {
-                    DisclosureGroup("Release Notes") {
+                    DisclosureGroup {
                         Text((try? AttributedString(
                             markdown: notes,
                             options: .init(interpretedSyntax: .inlineOnlyPreservingWhitespace)
                         )) ?? AttributedString(notes))
                         .font(.interface(.callout))
                         .textSelection(.enabled)
+                    } label: {
+                        HStack {
+                            Text("Release Notes")
+                            if release.fixesSecurityVulnerability { SecurityFixTag() }
+                        }
                     }
                 }
             } else if let failure {

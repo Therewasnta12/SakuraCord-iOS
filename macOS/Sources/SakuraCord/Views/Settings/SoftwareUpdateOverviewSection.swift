@@ -24,6 +24,10 @@ struct SoftwareUpdateOverviewSection<Destination: Hashable>: View {
 
                 Spacer(minLength: InterfaceScale.metric(16))
 
+                if updateController.securityUpdateVersion != nil {
+                    SecurityFixTag()
+                }
+
                 Button("Check Now…") {
                     updateController.checkForUpdates()
                 }

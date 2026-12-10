@@ -24,6 +24,7 @@ struct AboutChangelogPage: View {
                                 AboutChangelogRow(
                                     displayName: release.displayName,
                                     headline: release.announcementHeadline,
+                                    fixesSecurityVulnerability: release.fixesSecurityVulnerability,
                                     systemImage: release.releaseTrack.systemImage
                                 )
                             }
@@ -91,6 +92,7 @@ private struct AboutAcknowledgementPage: View {
 private struct AboutChangelogRow: View {
     let displayName: String
     let headline: String
+    let fixesSecurityVulnerability: Bool
     let systemImage: String
 
     var body: some View {
@@ -108,6 +110,10 @@ private struct AboutChangelogRow: View {
                     .font(.interface(.caption))
                     .foregroundStyle(.secondary)
                     .lineLimit(2)
+
+                if fixesSecurityVulnerability {
+                    SecurityFixTag()
+                }
             }
         }
         .accessibilityElement(children: .combine)
@@ -206,5 +212,16 @@ private struct AboutMarkdownTextView: NSViewRepresentable {
         func textView(_ textView: NSTextView, clickedOnLink link: Any, at charIndex: Int) -> Bool {
             MarkdownDocumentText.scrollToAnchor(link, in: textView)
         }
+    }
+}
+
+struct SecurityFixTag: View {
+    var body: some View {
+        Label("Fixed Security Vulnerability", systemImage: "lock.shield.fill")
+            .font(.interface(.caption).weight(.semibold))
+            .foregroundStyle(.white)
+            .padding(.horizontal, InterfaceScale.metric(6))
+            .padding(.vertical, InterfaceScale.metric(2))
+            .background(.red, in: .capsule)
     }
 }

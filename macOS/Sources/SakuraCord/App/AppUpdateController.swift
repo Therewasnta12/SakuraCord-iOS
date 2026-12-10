@@ -2,6 +2,7 @@ import Combine
 import AppKit
 import Foundation
 import Sparkle
+import UserNotifications
 import SakuraCordModels
 
 nonisolated enum AppUpdateUnavailabilityReason: Equatable, Sendable {
@@ -341,6 +342,8 @@ final class AppUpdateController: NSObject, ObservableObject, SPUUpdaterDelegate,
     @Published var buildSwitchError: String?
     @Published private(set) var isPreparingBuildSwitch = false
     @Published private(set) var recoveryLocation: URL?
+    /// Version of an available update the feed marks critical, i.e. a moderate-or-higher security fix.
+    @Published private(set) var securityUpdateVersion: String?
 
     var installedPullRequestBuildID: String? {
         configuration.installedPullRequestBuildID
@@ -571,6 +574,9 @@ final class AppUpdateController: NSObject, ObservableObject, SPUUpdaterDelegate,
     }
 
     func updater(_: SPUUpdater, didFindValidUpdate item: SUAppcastItem) {
+        if item.isCriticalUpdate, selectedPullRequestBuild == nil, explicitReturnTrack == nil {
+            notifySecurityUpdate(item)
+        }
         if explicitReturnTrack != nil {
             returnBuildVersion = item.versionString
         }
@@ -668,6 +674,20 @@ final class AppUpdateController: NSObject, ObservableObject, SPUUpdaterDelegate,
             configuration.installedPullRequestBuildID == nil
                 && configuration.installedReleaseTrack == .nightly && track == .regular
         )
+    }
+
+    private func notifySecurityUpdate(_ item: SUAppcastItem) {
+        guard securityUpdateVersion != item.versionString else { return }
+        securityUpdateVersion = item.versionString
+        let content = UNMutableNotificationContent()
+        content.title = "Security Update Available"
+        content.body = "SakuraCord \(item.displayVersionString) fixes a security vulnerability. Please update as soon as possible."
+        content.sound = .default
+        // One identifier per version replaces, rather than stacks, repeat alerts across launches.
+        let request = UNNotificationRequest(
+            identifier: "security-update-\(item.versionString)", content: content, trigger: nil
+        )
+        UNUserNotificationCenter.current().add(request)
     }
 
     func recordSuccessfulFeedCheck(at date: Date) {
