@@ -412,9 +412,7 @@ extension AppModel {
         _ existing: [PinnedMessage],
         _ incoming: [PinnedMessage]
     ) -> [PinnedMessage] {
-        var byID = Dictionary(
-            uniqueKeysWithValues: existing.map { ($0.id, $0) }
-        )
+        var byID = Dictionary(existing.map { ($0.id, $0) }, uniquingKeysWith: { _, new in new })
         for item in incoming { byID[item.id] = item }
         return byID.values.sorted {
             if $0.pinnedAt != $1.pinnedAt { return $0.pinnedAt > $1.pinnedAt }

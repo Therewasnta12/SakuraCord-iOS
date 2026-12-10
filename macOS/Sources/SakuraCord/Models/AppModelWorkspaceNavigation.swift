@@ -680,9 +680,7 @@ extension AppModel {
     func messageSearchChannelsByID(
         additionalChannels: [Channel]
     ) -> [ChannelID: Channel] {
-        var channels = Dictionary(
-            uniqueKeysWithValues: (snapshot?.channels ?? []).map { ($0.id, $0) }
-        )
+        var channels = Dictionary((snapshot?.channels ?? []).map { ($0.id, $0) }, uniquingKeysWith: { _, new in new })
         for channel in visibleChannels {
             channels[channel.id] = channel
         }

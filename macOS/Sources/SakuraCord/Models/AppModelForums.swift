@@ -386,9 +386,7 @@ extension AppModel {
     }
 
     func replaceForumCatalogue(with posts: [ForumPost]) {
-        let previousByID = Dictionary(
-            uniqueKeysWithValues: forumCataloguePosts.map { ($0.id, $0) }
-        )
+        let previousByID = Dictionary(forumCataloguePosts.map { ($0.id, $0) }, uniquingKeysWith: { _, new in new })
         forumCataloguePosts = posts.map { incoming in
             readState.merge(forumPost: incoming)
             guard let previous = previousByID[incoming.id] else { return incoming }
@@ -405,9 +403,10 @@ extension AppModel {
             forumCataloguePosts.append(openPost)
         }
         forumCatalogueIndexByID = Dictionary(
-            uniqueKeysWithValues: forumCataloguePosts.indices.map {
+            forumCataloguePosts.indices.map {
                 (forumCataloguePosts[$0].id, $0)
-            }
+            },
+            uniquingKeysWith: { _, new in new }
         )
     }
 
@@ -566,9 +565,7 @@ extension AppModel {
             forumActionError = "The selected tags are invalid for this forum."
             return false
         }
-        let availableTagsByID = Dictionary(
-            uniqueKeysWithValues: channel.availableTags.map { ($0.id, $0) }
-        )
+        let availableTagsByID = Dictionary(channel.availableTags.map { ($0.id, $0) }, uniquingKeysWith: { _, new in new })
         guard uniqueTagIDs.allSatisfy({ availableTagsByID[$0] != nil }) else {
             forumActionError = "One or more selected tags are no longer available."
             return false

@@ -138,9 +138,10 @@ private enum NativeEmojiCatalog {
                     aliases: $0.aliases,
                     category: category,
                     skinToneVariants: Dictionary(
-                        uniqueKeysWithValues: $0.skinToneVariants.compactMap { key, value in
+                        $0.skinToneVariants.compactMap { key, value in
                             NativeEmojiSkinTone(rawValue: key).map { ($0, value) }
-                        }
+                        },
+                        uniquingKeysWith: { _, new in new }
                     ),
                     shortcodes: $0.shortcodes
                 )

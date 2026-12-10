@@ -816,12 +816,10 @@ public extension DiscordRESTProvider {
             let guildDTOs: [GuildDTO] = try await request("/users/@me/guilds")
             let guilds = try guildDTOs.map { try $0.domain() }
             cachedGuildRailItems = guilds.map { .guild($0.id) }
-            cachedGuilds = Dictionary(uniqueKeysWithValues: guilds.map { ($0.id, $0) })
+            cachedGuilds = Dictionary(guilds.map { ($0.id, $0) }, uniquingKeysWith: { _, new in new })
             if let cachedGuildLayout {
                 let result = Self.applyingGuildLayout(cachedGuildLayout, to: guilds)
-                cachedGuilds = Dictionary(
-                    uniqueKeysWithValues: result.guilds.map { ($0.id, $0) }
-                )
+                cachedGuilds = Dictionary(result.guilds.map { ($0.id, $0) }, uniquingKeysWith: { _, new in new })
                 cachedGuildRailItems = result.railItems
             }
         }

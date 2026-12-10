@@ -841,9 +841,7 @@ enum MessageRowsUpdateRecordBuilder {
     ) -> MessageRowsUpdateRecord {
         let oldIdentities = oldRows.map(\.identity)
         let newIdentities = newRows.map(\.identity)
-        let oldRowsByIdentity = Dictionary(
-            uniqueKeysWithValues: oldRows.map { ($0.identity, $0) }
-        )
+        let oldRowsByIdentity = Dictionary(oldRows.map { ($0.identity, $0) }, uniquingKeysWith: { _, new in new })
         let changedMessageIDs = Set<MessageID>(
             newRows.lazy.compactMap { row in
                 guard let oldRow = oldRowsByIdentity[row.identity],

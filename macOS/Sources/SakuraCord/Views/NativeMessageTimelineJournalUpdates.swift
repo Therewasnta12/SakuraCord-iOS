@@ -44,7 +44,7 @@ extension NativeMessageTimelineCoordinator {
             }
 
             if newParent.conversation == .inbox(.unread) {
-                let oldByID = Dictionary(uniqueKeysWithValues: zip(items, layouts).map { ($0.identifier, ($0, $1)) })
+                let oldByID = Dictionary(zip(items, layouts).map { ($0.identifier, ($0, $1)) }, uniquingKeysWith: { _, new in new })
                 let newItems = makeItems(from: newParent, rows: newRows)
                 layouts = newItems.map { item in
                     if let prior = oldByID[item.identifier], prior.0 == item { return prior.1 }

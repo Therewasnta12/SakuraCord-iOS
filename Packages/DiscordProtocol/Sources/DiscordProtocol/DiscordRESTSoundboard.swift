@@ -161,9 +161,12 @@ public extension DiscordRESTProvider {
         }
         let missing = orderedGuildIDs.filter { cachedSoundboardSounds[$0] == nil }
         guard !missing.isEmpty else {
-            return Dictionary(uniqueKeysWithValues: orderedGuildIDs.map {
+            return Dictionary(
+                orderedGuildIDs.map {
                 ($0, cachedSoundboardSounds[$0] ?? [])
-            })
+            },
+                uniquingKeysWith: { _, new in new }
+            )
         }
         guard gatewayReady else {
             throw ChatProviderError.invalidRequest(
@@ -176,9 +179,12 @@ public extension DiscordRESTProvider {
             try await withCheckedThrowingContinuation { continuation in
                 pendingSoundboardRequests[requestID] = PendingSoundboardRequest(
                     remainingGuildIDs: Set(missing),
-                    soundsByGuildID: Dictionary(uniqueKeysWithValues: orderedGuildIDs.compactMap { guildID in
+                    soundsByGuildID: Dictionary(
+                        orderedGuildIDs.compactMap { guildID in
                         cachedSoundboardSounds[guildID].map { (guildID, $0) }
-                    }),
+                    },
+                        uniquingKeysWith: { _, new in new }
+                    ),
                     continuation: continuation
                 )
                 soundboardRequestTimeoutTasks[requestID] = Task { [weak self] in

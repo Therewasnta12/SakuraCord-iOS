@@ -279,9 +279,10 @@ extension AppModel {
 
     func mergeMentionAutocompleteMembers(_ updates: [Member]) {
         var positions = Dictionary(
-            uniqueKeysWithValues: mentionAutocompleteMembers.indices.map {
+            mentionAutocompleteMembers.indices.map {
                 (mentionAutocompleteMembers[$0].id, $0)
-            }
+            },
+            uniquingKeysWith: { _, new in new }
         )
         for member in updates {
             if let index = positions[member.id] {

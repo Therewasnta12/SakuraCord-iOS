@@ -1764,8 +1764,8 @@ private extension ComposerView {
         let sources = attachments.compactMap(sendTransitionAnchor.mediaViewerSource)
         model.mediaViewerSelectedItemID = id.uuidString
         model.mediaViewerPresentation = presentation.withTimelineMedia(
-            previewImages: Dictionary(uniqueKeysWithValues: sources.map { ($0.itemID, $0.image) }),
-            transitionSources: Dictionary(uniqueKeysWithValues: sources.map { ($0.itemID, $0) })
+            previewImages: Dictionary(sources.map { ($0.itemID, $0.image) }, uniquingKeysWith: { _, new in new }),
+            transitionSources: Dictionary(sources.map { ($0.itemID, $0) }, uniquingKeysWith: { _, new in new })
         )
     }
 

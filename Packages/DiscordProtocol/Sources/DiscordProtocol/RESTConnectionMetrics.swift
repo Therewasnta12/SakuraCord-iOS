@@ -46,9 +46,12 @@ struct RESTConnectionMetrics: Sendable {
         ]
         // Offsets preserve incomplete phases and time before fetch begins.
         // Null means unreported, not zero (including on reused connections).
-        var fields = Dictionary(uniqueKeysWithValues: dates.map { name, date in
+        var fields = Dictionary(
+            dates.map { name, date in
             (name, date.map { JSONValue.number($0.timeIntervalSince(start) * 1_000) } ?? .null)
-        })
+        },
+            uniquingKeysWith: { _, new in new }
+        )
         fields["protocol"] = networkProtocol
         fields["reused_connection"] = .bool(metrics.isReusedConnection)
         fields["proxy_connection"] = .bool(metrics.isProxyConnection)

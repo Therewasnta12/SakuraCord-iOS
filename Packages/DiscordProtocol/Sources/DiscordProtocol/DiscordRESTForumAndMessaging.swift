@@ -1180,7 +1180,7 @@ extension DiscordRESTProvider {
         var posts = olderPage.posts
         if query.offset == 0 {
             let activePosts = cachedPosts.filter { !$0.thread.isArchived }
-            var byID = Dictionary(uniqueKeysWithValues: activePosts.map { ($0.id, $0) })
+            var byID = Dictionary(activePosts.map { ($0.id, $0) }, uniquingKeysWith: { _, new in new })
             for post in olderPage.posts {
                 byID[post.id] = post
             }

@@ -34,7 +34,8 @@ extension DiscordRESTProvider {
         var guildIDs = Set(gatewayGuildIDs)
         guildIDs.formUnion(quickSwitcherGuildMemberUserIDsByGuildID.keys)
         guildIDs.formUnion(cachedMembers.keys)
-        let result = Dictionary(uniqueKeysWithValues: guildIDs.map { guildID in
+        let result = Dictionary(
+            guildIDs.map { guildID in
             var remaining = quickSwitcherGuildMemberUserIDsByGuildID[guildID] ?? []
             remaining.formUnion((cachedMembers[guildID] ?? []).map(\.id))
             var ordered: [UserID] = []
@@ -43,26 +44,34 @@ extension DiscordRESTProvider {
             }
             ordered.append(contentsOf: remaining.sorted())
             return (guildID, ordered)
-        })
+        },
+            uniquingKeysWith: { _, new in new }
+        )
         return result
     }
 
     func currentQuickSwitcherGuildMemberAliases() -> [GuildID: [UserID: String]] {
         var guildIDs = Set(gatewayGuildIDs)
         guildIDs.formUnion(cachedMembers.keys)
-        return Dictionary(uniqueKeysWithValues: guildIDs.map { guildID in
+        return Dictionary(
+            guildIDs.map { guildID in
             var aliases: [UserID: String] = [:]
             for member in cachedMembers[guildID] ?? [] {
                 aliases[member.id] = forwardSearchNickname(from: member)
             }
             return (guildID, aliases.filter { !$0.value.isEmpty })
-        })
+        },
+            uniquingKeysWith: { _, new in new }
+        )
     }
 
     func currentQuickSwitcherJoinedGuildMemberUserIDs() -> [GuildID: [UserID]] {
-        Dictionary(uniqueKeysWithValues: quickSwitcherJoinedMemberIDsByGuildID.map { entry in
+        Dictionary(
+            quickSwitcherJoinedMemberIDsByGuildID.map { entry in
             (entry.key, entry.value.sorted())
-        })
+        },
+            uniquingKeysWith: { _, new in new }
+        )
     }
 
     func publishUserSearchAliases() {

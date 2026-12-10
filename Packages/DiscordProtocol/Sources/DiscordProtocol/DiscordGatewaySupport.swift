@@ -19,12 +19,13 @@ enum DiscordGatewayPayloadFactory {
         threadMemberLists: [ChannelID]? = nil
     ) -> [String: Any] {
         let channels = Dictionary(
-            uniqueKeysWithValues: channelRanges.map { channelID, ranges in
+            channelRanges.map { channelID, ranges in
                 (
                     channelID.description,
                     ranges.map { [$0.lowerBound, $0.upperBound] }
                 )
-            }
+            },
+            uniquingKeysWith: { _, new in new }
         )
         var subscription: [String: Any] = [
             "typing": true, "activities": true, "threads": true, "channels": channels
@@ -416,7 +417,7 @@ struct DiscordPendingMemberRequestDescriptor {
 enum DiscordMemberStoreOrdering {
     static func merging(existing: [Member], updates: [Member]) -> [Member] {
         var result = existing
-        var indexByID = Dictionary(uniqueKeysWithValues: result.indices.map { (result[$0].id, $0) })
+        var indexByID = Dictionary(result.indices.map { (result[$0].id, $0) }, uniquingKeysWith: { _, new in new })
         for var member in updates {
             if let index = indexByID[member.id] {
                 if member.flags == nil { member.flags = result[index].flags }
