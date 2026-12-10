@@ -46,6 +46,11 @@ struct GuildGuideView: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .tint(SakuraCordAccentColor.color)
+        // Guide text is server-authored Markdown; its links get the same warning as message links.
+        .environment(\.openURL, OpenURLAction { url in
+            _ = MessageLinkActivator.activate(url, model: model, displayedText: nil)
+            return .handled
+        })
         .task(id: guild?.iconURL) {
             previewColor = nil
             guard let url = guild?.iconURL else { return }

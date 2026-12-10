@@ -52,6 +52,10 @@ struct InboxEventDetailsView: View {
             Text(event.startTime.formatted(date: .complete, time: .shortened)).foregroundStyle(.secondary)
             if let description = event.description, !description.isEmpty {
                 Text(LocalizedStringKey(description)).textSelection(.enabled)
+                    .environment(\.openURL, OpenURLAction { url in
+                        _ = MessageLinkActivator.activate(url, model: model, displayedText: nil)
+                        return .handled
+                    })
             }
             if let location = event.location { Label(location, systemImage: "mappin.and.ellipse") }
             HStack {

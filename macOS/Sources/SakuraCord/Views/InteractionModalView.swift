@@ -33,6 +33,11 @@ struct InteractionModalView: View {
                     .padding(.horizontal, InterfaceScale.metric(18))
                     .padding(.vertical, InterfaceScale.metric(16))
                     .disabled(form.isSubmitting)
+                    // Bot-written Markdown links get the same warning as message links.
+                    .environment(\.openURL, OpenURLAction { url in
+                        _ = MessageLinkActivator.activate(url, model: model, displayedText: nil)
+                        return .handled
+                    })
                 }
                 .scrollBounceBehavior(.always, axes: .vertical)
                 .frame(maxHeight: min(600, max(200, availableSize.height - 180)))

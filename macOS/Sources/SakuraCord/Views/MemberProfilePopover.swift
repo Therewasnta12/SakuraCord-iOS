@@ -1481,7 +1481,8 @@ private struct ProfileConnectionIcon: View {
     var body: some View {
         Group {
             if let profileURL = account.profileURL {
-                Link(destination: profileURL) { logo }
+                // A connection's URL comes from the other user's profile, so it gets the link warning.
+                Button { _ = MessageLinkActivator.activate(profileURL, model: nil, displayedText: nil) } label: { logo }
                     .buttonStyle(.plain)
             } else {
                 logo

@@ -168,8 +168,11 @@ struct MediaViewerFilePage<Accessory: View>: View {
 private struct MediaViewerPDF: NSViewRepresentable {
     let document: PDFDocument
 
+    func makeCoordinator() -> LinkWarning { LinkWarning() }
+
     func makeNSView(context: Context) -> PDFView {
         let view = FittingPDFView()
+        view.delegate = context.coordinator
         view.displayMode = .singlePageContinuous
         view.displaysPageBreaks = true
         view.backgroundColor = .clear
@@ -186,6 +189,13 @@ private struct MediaViewerPDF: NSViewRepresentable {
 /// Fits the page width when a document arrives or the viewer's width
 /// changes. PDFKit's own automatic scale settles on whatever size the view
 /// had when the document arrived, which varies between opens.
+/// Links inside an attachment's PDF get the same warning as message links.
+private final class LinkWarning: NSObject, PDFViewDelegate {
+    func pdfViewWillClick(onLink sender: PDFView, with url: URL) {
+        Task { @MainActor in _ = MessageLinkActivator.activate(url, model: nil, displayedText: nil) }
+    }
+}
+
 private final class FittingPDFView: PDFView {
     private weak var fittedDocument: PDFDocument?
     private var fittedWidth: CGFloat = 0
