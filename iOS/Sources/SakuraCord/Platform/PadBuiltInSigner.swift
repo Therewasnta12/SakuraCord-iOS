@@ -1,6 +1,7 @@
 import SakuraSigner
 import Security
 import SwiftUI
+import UIKit
 import Synchronization
 import UniformTypeIdentifiers
 
@@ -11,22 +12,36 @@ import UniformTypeIdentifiers
 @MainActor
 @Observable
 final class PadBuiltInSigner {
-    enum Question: Identifiable {
+    enum Question {
         case code(sms: Bool, number: String?, numbers: [SignerEvent.PhoneNumber], error: String?)
         case certificates([SignerEvent.Certificate])
+    }
 
-        var id: String {
+    enum Purpose {
+        case update, resign
+    }
+
+    /// The stages a run moves through, in order, for the progress checklist.
+    enum Step: Int, CaseIterable, Comparable {
+        case download, signIn, sign, install
+
+        var title: String {
             switch self {
-            case .code: "code"
-            case .certificates: "certificates"
+            case .download: "Download"
+            case .signIn: "Sign In to Apple"
+            case .sign: "Sign"
+            case .install: "Install"
             }
         }
+
+        static func < (lhs: Step, rhs: Step) -> Bool { lhs.rawValue < rhs.rawValue }
     }
 
     static let shared = PadBuiltInSigner()
 
     private static let appleIDKey = "dev.sakuracord.signer.apple-id"
     private static let automaticKey = "dev.sakuracord.signer.automatic"
+    private static let autoUpdateKey = "dev.sakuracord.signer.auto-update"
     private static let attemptKey = "dev.sakuracord.signer.last-automatic-attempt"
     private static let keychainService = "dev.sakuracord.signer"
     /// Apple Music for Android carries the only copy of Apple's anisette library that can be run outside Apple's own systems.
@@ -40,13 +55,21 @@ final class PadBuiltInSigner {
     var isAutomatic = UserDefaults.standard.bool(forKey: automaticKey) {
         didSet { UserDefaults.standard.set(isAutomatic, forKey: Self.automaticKey) }
     }
+    var installsUpdatesAutomatically = UserDefaults.standard.bool(forKey: autoUpdateKey) {
+        didSet { UserDefaults.standard.set(installsUpdatesAutomatically, forKey: Self.autoUpdateKey) }
+    }
     private(set) var hasPassword = false
     private(set) var hasPairingFile = false
     private(set) var isRunning = false
+    private(set) var purpose = Purpose.update
+    private(set) var target: PadRelease?
+    private(set) var step = Step.download
     private(set) var status: String?
-    private(set) var fraction = 0.0
+    /// Download progress; nil while a stage has no measurable progress.
+    private(set) var fraction: Double?
+    private(set) var detail: String?
     private(set) var failure: String?
-    private(set) var question: Question?
+    private(set) var finished: Purpose?
     private var answer: (@Sendable (String?) -> Void)?
 
     private let directory = URL.applicationSupportDirectory.appending(path: "Signer")
@@ -54,6 +77,10 @@ final class PadBuiltInSigner {
     private var libraries: URL { directory.appending(path: "lib") }
 
     var isConfigured: Bool { !appleID.isEmpty && hasPassword && hasPairingFile }
+
+    var automaticSummary: String {
+        if installsUpdatesAutomatically { "On" } else if isAutomatic { "Re-sign Only" } else { "Off" }
+    }
 
     private init() {
         hasPairingFile = FileManager.default.fileExists(atPath: pairingFile.path)
@@ -104,39 +131,57 @@ final class PadBuiltInSigner {
 
     // MARK: Signing
 
-    /// Starts a run when the signature is five days old, at most once every six hours so a failure doesn't loop.
-    func resignIfDue() {
-        guard isAutomatic, isConfigured, !isRunning, PadSigning.isDue,
+    /// On opening the app: installs a newer release, or re-signs this one once its signature is five days old.
+    /// At most once every six hours, so a failure doesn't loop.
+    func runAutomaticIfDue() {
+        guard installsUpdatesAutomatically || isAutomatic, isConfigured, !isRunning,
               (UserDefaults.standard.object(forKey: Self.attemptKey) as? Date ?? .distantPast).timeIntervalSinceNow < -6 * 60 * 60
         else { return }
-        UserDefaults.standard.set(Date.now, forKey: Self.attemptKey)
-        Task { await resign() }
+        Task {
+            guard let newest = try? await PadRelease.newest() else { return }
+            let hasUpdate = PadRelease.installedTag.map { $0 != newest.tagName } ?? false
+            if installsUpdatesAutomatically, hasUpdate {
+                UserDefaults.standard.set(Date.now, forKey: Self.attemptKey)
+                await install(newest, purpose: .update)
+            } else if isAutomatic, PadSigning.isDue {
+                UserDefaults.standard.set(Date.now, forKey: Self.attemptKey)
+                let current = hasUpdate ? try? await PadRelease.tagged(PadRelease.installedTag!) : newest
+                await install(current ?? newest, purpose: .resign)
+            }
+        }
     }
 
-    func resign() async {
+    /// Signs `release` with the Apple ID and installs it over this app.
+    func install(_ release: PadRelease, purpose: Purpose) async {
         guard !isRunning, let password = password() else { return }
         isRunning = true
+        self.purpose = purpose
+        target = release
         failure = nil
-        fraction = 0
+        finished = nil
+        step = .download
         defer {
             isRunning = false
             status = nil
+            fraction = nil
+            detail = nil
         }
         do {
+            guard let source = release.ipa else { throw SignerError(message: "\(release.title) has no IPA to install.") }
             try await fetchLibrariesIfNeeded()
-            status = "Downloading the latest build"
-            guard let source = try await PadRelease.newest()?.ipa else {
-                throw SignerError(message: "The latest release has no IPA to sign.")
-            }
+            status = "Downloading \(release.title)"
             let ipa = URL.temporaryDirectory.appending(path: "SakuraCord.ipa")
             try await download(source, to: ipa)
+            defer { try? FileManager.default.removeItem(at: ipa) }
+            step = .signIn
+            status = "Signing in to Apple"
             let request = SignerRequest(
                 appleID: appleID, password: password, ipaPath: ipa.path, pairingFile: pairingFile.path,
                 libraryDir: libraries.path, stateDir: directory.appending(path: "state").path,
                 deviceAddress: Self.deviceAddress
             )
             try await Signer.run(request) { [self] event in handle(event) }
-            status = "Installed"
+            finished = purpose
         } catch {
             failure = error.localizedDescription
         }
@@ -144,7 +189,7 @@ final class PadBuiltInSigner {
 
     private func fetchLibrariesIfNeeded() async throws {
         guard !FileManager.default.fileExists(atPath: libraries.appending(path: "libCoreADI.so").path) else { return }
-        status = "Downloading Apple's sign-in library (136 MB, first run only)"
+        status = "Downloading Apple's sign-in library (first run only)"
         let package = URL.temporaryDirectory.appending(path: "applemusic.apk")
         try await download(Self.anisetteSource, to: package)
         defer { try? FileManager.default.removeItem(at: package) }
@@ -158,10 +203,17 @@ final class PadBuiltInSigner {
         let sampler = Task {
             while !Task.isCancelled {
                 try? await Task.sleep(for: .milliseconds(250))
-                if let done = capture.task.withLock({ $0?.progress.fractionCompleted }) { fraction = done }
+                guard let task = capture.task.withLock({ $0 }), task.countOfBytesExpectedToReceive > 0 else { continue }
+                let (done, total) = (task.countOfBytesReceived, task.countOfBytesExpectedToReceive)
+                fraction = Double(done) / Double(total)
+                detail = "\(done.formatted(.byteCount(style: .file))) of \(total.formatted(.byteCount(style: .file)))"
             }
         }
-        defer { sampler.cancel() }
+        defer {
+            sampler.cancel()
+            fraction = nil
+            detail = nil
+        }
         let (file, response) = try await URLSession.shared.download(from: source, delegate: capture)
         guard (response as? HTTPURLResponse)?.statusCode == 200 else { throw URLError(.badServerResponse) }
         try? FileManager.default.removeItem(at: destination)
@@ -172,10 +224,15 @@ final class PadBuiltInSigner {
     private nonisolated func handle(_ event: SignerEvent) -> String? {
         let question: Question
         switch event {
-        case let .progress(message, fraction):
+        case let .progress(message, _):
             Task { @MainActor in
                 status = message
-                self.fraction = fraction
+                switch message {
+                case "Starting the anisette server", "Signing in to Apple": step = .signIn
+                case "Getting a certificate", "Registering the app", "Signing": step = .sign
+                case "Installing": step = .install
+                default: break
+                }
             }
             return nil
         case let .twoFactor(sms, number, numbers, error): question = .code(sms: sms, number: number, numbers: numbers, error: error)
@@ -188,16 +245,59 @@ final class PadBuiltInSigner {
                 reply.withLock { $0 = value }
                 done.signal()
             }
-            self.question = question
+            present(question)
         }
         done.wait()
         return reply.withLock { $0 }
     }
 
     func respond(_ value: String?) {
-        question = nil
         answer?(value)
         answer = nil
+    }
+
+    /// Asks over whatever is on screen: a run can start on opening the app, away from Settings,
+    /// and the signer waits until it's answered.
+    private func present(_ question: Question) {
+        guard var top = UIApplication.shared.connectedScenes.lazy
+            .compactMap({ ($0 as? UIWindowScene)?.keyWindow?.rootViewController }).first
+        else { return respond(nil) }
+        while let next = top.presentedViewController { top = next }
+        let alert: UIAlertController
+        switch question {
+        case let .code(sms, number, numbers, error):
+            let prompt = sms ? "Enter the code Apple texted to \(number ?? "your phone")." : "Enter the code shown on your Apple devices."
+            alert = UIAlertController(
+                title: "Verification Code", message: [error, prompt].compactMap(\.self).joined(separator: "\n"), preferredStyle: .alert
+            )
+            alert.addTextField { field in
+                field.placeholder = "Code"
+                field.keyboardType = .numberPad
+                field.textContentType = .oneTimeCode
+            }
+            alert.addAction(UIAlertAction(title: "Submit", style: .default) { [weak alert] _ in
+                self.respond(alert?.textFields?.first?.text)
+            })
+            if sms {
+                alert.addAction(UIAlertAction(title: "Send to My Devices", style: .default) { _ in self.respond("devices") })
+            }
+            // Other trusted numbers, so a code can go to a phone the user has with them.
+            for phone in numbers where !sms || phone.number != number {
+                alert.addAction(UIAlertAction(title: "Text \(phone.number)", style: .default) { _ in self.respond("sms:\(phone.id)") })
+            }
+        case let .certificates(certificates):
+            alert = UIAlertController(
+                title: "Revoke a Certificate?",
+                message: "Your Apple ID has reached its certificate limit. Apps signed with the certificate you revoke stop opening until they are signed again.",
+                preferredStyle: .alert
+            )
+            for certificate in certificates {
+                let name = certificate.machine ?? certificate.name ?? "Certificate"
+                alert.addAction(UIAlertAction(title: "Revoke \(name)", style: .destructive) { _ in self.respond(certificate.serial) })
+            }
+        }
+        alert.addAction(UIAlertAction(title: "Cancel", style: .cancel) { _ in self.respond(nil) })
+        top.present(alert, animated: true)
     }
 }
 
@@ -213,20 +313,7 @@ private final class TaskCapture: NSObject, URLSessionTaskDelegate, Sendable {
 struct PadBuiltInSignerSection: View {
     @Bindable private var signer = PadBuiltInSigner.shared
     @State private var password = ""
-    @State private var code = ""
     @State private var isImporting = false
-
-    private var codeQuestion: Binding<Bool> {
-        Binding {
-            if case .code = signer.question { true } else { false }
-        } set: { if !$0 { signer.respond(nil) } }
-    }
-
-    private var certificateQuestion: Binding<Bool> {
-        Binding {
-            if case .certificates = signer.question { true } else { false }
-        } set: { if !$0 { signer.respond(nil) } }
-    }
 
     var body: some View {
         Section {
@@ -250,12 +337,9 @@ struct PadBuiltInSignerSection: View {
                 }
             }
             Button(signer.hasPairingFile ? "Replace Pairing File" : "Import Pairing File") { isImporting = true }
-            // Controls that can't be used yet stay hidden rather than greyed out.
-            if signer.isRunning {
-                ProgressView(value: signer.fraction) { Text(signer.status ?? "Working") }
-            } else if signer.isConfigured {
-                Toggle("Re-sign Automatically Every 5 Days", isOn: $signer.isAutomatic)
-                Button("Re-sign Now") { Task { await signer.resign() } }
+            if signer.isConfigured {
+                Label("Ready to update and re-sign", systemImage: "checkmark.circle.fill")
+                    .foregroundStyle(.green)
             }
             if let failure = signer.failure {
                 Text(failure)
@@ -266,10 +350,10 @@ struct PadBuiltInSignerSection: View {
             Text("Built-in Signer (Beta)")
         } footer: {
             Text("""
-            Signs the latest build with your Apple ID and installs it over this one. It needs a pairing file \
-            from a computer and a loopback VPN app such as StosVPN switched on. Automatic re-signing runs when \
-            you open SakuraCord five or more days after it was signed. Your password is kept in this device's \
-            Keychain and sent only to Apple. The first run downloads Apple's sign-in library from Apple.
+            Signs SakuraCord with your Apple ID and installs it over this copy. \
+            It needs a pairing file from a computer and a loopback VPN app such as StosVPN switched on. Your \
+            password is kept in this device's Keychain and sent only to Apple. The first run downloads Apple's \
+            sign-in library from Apple.
 
             Signing is built on isideload by nab138, idevice by jkcoxson and apple-codesign-quick by Dadoum. \
             The approach follows SideStore and AltStore.
@@ -278,48 +362,5 @@ struct PadBuiltInSignerSection: View {
         .fileImporter(isPresented: $isImporting, allowedContentTypes: [.propertyList, .xml, .data]) { result in
             if case let .success(url) = result { signer.importPairingFile(from: url) }
         }
-        .alert("Verification Code", isPresented: codeQuestion, presenting: signer.question) { question in
-            codeActions(for: question)
-        } message: { question in
-            if case let .code(sms, number, _, error) = question {
-                Text([
-                    error,
-                    sms ? "Enter the code Apple texted to \(number ?? "your phone")." : "Enter the code shown on your Apple devices.",
-                ].compactMap(\.self).joined(separator: "\n"))
-            }
-        }
-        .confirmationDialog("Revoke a Certificate?", isPresented: certificateQuestion, titleVisibility: .visible, presenting: signer.question) { question in
-            if case let .certificates(certificates) = question {
-                ForEach(certificates) { certificate in
-                    Button("Revoke \(certificate.machine ?? certificate.name ?? "Certificate")", role: .destructive) {
-                        signer.respond(certificate.serial)
-                    }
-                }
-            }
-            Button("Cancel", role: .cancel) { signer.respond(nil) }
-        } message: { _ in
-            Text("Your Apple ID has reached its certificate limit. Apps signed with the certificate you revoke stop opening until they are signed again.")
-        }
-    }
-
-    @ViewBuilder
-    private func codeActions(for question: PadBuiltInSigner.Question) -> some View {
-        TextField("Code", text: $code)
-            .keyboardType(.numberPad)
-            .textContentType(.oneTimeCode)
-        Button("Submit") {
-            signer.respond(code)
-            code = ""
-        }
-        if case let .code(sms, number, numbers, _) = question {
-            if sms {
-                Button("Send to My Devices") { signer.respond("devices") }
-            }
-            // Other trusted numbers, so a code can go to a phone the user has with them.
-            ForEach(numbers.filter { !sms || $0.number != number }) { phone in
-                Button("Text \(phone.number)") { signer.respond("sms:\(phone.id)") }
-            }
-        }
-        Button("Cancel", role: .cancel) { signer.respond(nil) }
     }
 }

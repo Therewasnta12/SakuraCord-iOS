@@ -5,6 +5,7 @@ import UserNotifications
 struct PadRelease: Decodable {
     struct Asset: Decodable {
         let name: String
+        let size: Int
         let browserDownloadUrl: URL
     }
 
@@ -12,9 +13,13 @@ struct PadRelease: Decodable {
     let name: String?
     let htmlUrl: URL
     let body: String?
+    let publishedAt: Date?
     let assets: [Asset]
 
-    var ipa: URL? { assets.first { $0.name.hasSuffix(".ipa") }?.browserDownloadUrl }
+    private var ipaAsset: Asset? { assets.first { $0.name.hasSuffix(".ipa") } }
+    var ipa: URL? { ipaAsset?.browserDownloadUrl }
+    var ipaSize: Int? { ipaAsset?.size }
+    var title: String { name ?? tagName }
 
     /// The notes as inline Markdown: the HTML markers are dropped, and the headings and bullets GitHub
     /// generates, which inline parsing would show as raw "##" and "*", become bold lines and dots.
@@ -44,11 +49,22 @@ struct PadRelease: Decodable {
     static let installedTag = Bundle.main.object(forInfoDictionaryKey: "SakuraCordReleaseTag") as? String
 
     static func newest() async throws -> PadRelease? {
-        let (data, response) = try await URLSession.shared.data(from: newestURL)
+        try await fetch([PadRelease].self, from: newestURL).first
+    }
+
+    /// The release a build was made from, so it can be signed again without updating.
+    static func tagged(_ tag: String) async throws -> PadRelease {
+        let path = tag.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? tag
+        return try await fetch(PadRelease.self, from: URL(string: "https://api.github.com/repos/\(repository)/releases/tags/\(path)")!)
+    }
+
+    private static func fetch<T: Decodable>(_ type: T.Type, from url: URL) async throws -> T {
+        let (data, response) = try await URLSession.shared.data(from: url)
         guard (response as? HTTPURLResponse)?.statusCode == 200 else { throw URLError(.badServerResponse) }
         let decoder = JSONDecoder()
         decoder.keyDecodingStrategy = .convertFromSnakeCase
-        return try decoder.decode([PadRelease].self, from: data).first
+        decoder.dateDecodingStrategy = .iso8601
+        return try decoder.decode(type, from: data)
     }
 }
 
@@ -66,10 +82,16 @@ enum PadReleaseWatcher {
     }
 
     static func notifyIfNewer() async {
-        guard let release = try? await PadRelease.newest(), release.tagName != PadRelease.installedTag,
-              release.tagName != UserDefaults.standard.string(forKey: notifiedTagKey) else { return }
+        // Development and per-commit builds have no tag to compare, so they'd be told about every release.
+        guard let installedTag = PadRelease.installedTag, let release = try? await PadRelease.newest() else { return }
+        if release.tagName == installedTag {
+            // Updated since the alert went out: take it out of Notification Center.
+            UNUserNotificationCenter.current().removeDeliveredNotifications(withIdentifiers: ["release-\(installedTag)"])
+            return
+        }
+        guard release.tagName != UserDefaults.standard.string(forKey: notifiedTagKey) else { return }
         let content = UNMutableNotificationContent()
-        let version = release.name ?? release.tagName
+        let version = release.title
         if release.fixesSecurityVulnerability {
             content.title = "Security update available"
             content.body = "\(version) fixes a security vulnerability. Please update as soon as possible."
@@ -113,94 +135,12 @@ enum PadSigning {
               UserDefaults.standard.object(forKey: remindedKey) as? Date != expiration else { return }
         let content = UNMutableNotificationContent()
         content.title = "SakuraCord needs re-signing"
-        content.body = "This build stops opening on \(expiration.formatted(date: .abbreviated, time: .shortened)). Re-sign it from Settings › Experimental."
+        content.body = "This build stops opening on \(expiration.formatted(date: .abbreviated, time: .shortened)). Re-sign it from Settings › Update and Sign."
         let delay = expiration.addingTimeInterval(-lead).timeIntervalSinceNow
         let trigger = delay > 0 ? UNTimeIntervalNotificationTrigger(timeInterval: delay, repeats: false) : nil
         // The fixed identifier lets each activation replace the pending reminder rather than add another.
         let request = UNNotificationRequest(identifier: "signing-expiration", content: content, trigger: trigger)
         guard (try? await UNUserNotificationCenter.current().add(request)) != nil, trigger == nil else { return }
         UserDefaults.standard.set(expiration, forKey: remindedKey)
-    }
-}
-
-/// Checks the newest GitHub release and hands its IPA to SideStore or AltStore to re-sign and install:
-/// iOS won't let a sideloaded app replace its own signed bundle, so it can't patch itself.
-struct PadSoftwareUpdateSection: View {
-    private static let sideloaders = ["sidestore", "altstore"]
-    private let installedTag = PadRelease.installedTag
-
-    @Environment(\.openURL) private var openURL
-    @State private var release: PadRelease?
-    @State private var failure: String?
-    @State private var isChecking = false
-
-    var body: some View {
-        Section {
-            LabeledContent("Installed", value: installedTag ?? "Development build")
-            if let expiration = PadSigning.expiration {
-                LabeledContent("Signed Until", value: expiration.formatted(date: .abbreviated, time: .shortened))
-            }
-            if let release {
-                LabeledContent("Latest", value: release.name ?? release.tagName)
-                if release.tagName == installedTag {
-                    Label("SakuraCord is up to date", systemImage: "checkmark.circle.fill")
-                    // The same build installed again carries a fresh signature.
-                    if PadSigning.expiration != nil, let ipa = release.ipa {
-                        Button("Re-sign Now") { install(ipa, page: release.htmlUrl) }
-                    }
-                } else if let ipa = release.ipa {
-                    HStack {
-                        Button("Install Update") { install(ipa, page: release.htmlUrl) }
-                        if release.fixesSecurityVulnerability { SecurityFixTag() }
-                    }
-                } else {
-                    Link("Open Release on GitHub", destination: release.htmlUrl)
-                }
-                if let notes = release.displayNotes {
-                    DisclosureGroup {
-                        Text(notes)
-                        .font(.interface(.callout))
-                        .textSelection(.enabled)
-                    } label: {
-                        HStack {
-                            Text("Release Notes")
-                            if release.fixesSecurityVulnerability { SecurityFixTag() }
-                        }
-                    }
-                }
-            } else if let failure {
-                Text(failure).foregroundStyle(.secondary)
-            }
-            Button(isChecking ? "Checking…" : "Check for Updates") { Task { await check() } }
-                .disabled(isChecking)
-        } header: {
-            Text("Updates")
-        } footer: {
-            Text("Updates install through SideStore or AltStore, which re-sign the new build. Without either, the release opens on GitHub.")
-        }
-        .task { await check() }
-    }
-
-    private func check() async {
-        isChecking = true
-        defer { isChecking = false }
-        do {
-            release = try await PadRelease.newest()
-            failure = release == nil ? "No releases have been published yet." : nil
-        } catch {
-            failure = "Couldn't check for updates: \(error.localizedDescription)"
-        }
-    }
-
-    /// Tries each sideloader's install link in turn, then falls back to the release page.
-    private func install(_ ipa: URL, page: URL, remaining: ArraySlice<String> = sideloaders[...]) {
-        guard let scheme = remaining.first else { return openURL(page) }
-        var link = URLComponents()
-        link.scheme = scheme
-        link.host = "install"
-        link.queryItems = [URLQueryItem(name: "url", value: ipa.absoluteString)]
-        openURL(link.url!) { accepted in
-            if !accepted { install(ipa, page: page, remaining: remaining.dropFirst()) }
-        }
     }
 }

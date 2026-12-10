@@ -246,10 +246,14 @@ struct NativeTimelineRowLayout {
     var ephemeralRegion: EphemeralRegion?
     var failedFrame: CGRect?
     var failedRetryFrame: CGRect?
-    /// A local send's failed-send Retry. Its files' upload rings act on
-    /// their own.
+    var failedDismissFrame: CGRect?
+    /// A local send's failed-send Retry and Dismiss. Its files' upload rings
+    /// act on their own.
     var deliveryActions: [(frame: CGRect, kind: NativeTimelineFooterActionTarget.Kind)] {
-        [failedRetryFrame.map { ($0, .retrySend) }].compactMap(\.self)
+        [
+            failedRetryFrame.map { ($0, .retrySend) },
+            failedDismissFrame.map { ($0, .discardFailedSend) },
+        ].compactMap(\.self)
     }
 
     func deliveryAction(at point: CGPoint) -> NativeTimelineFooterActionTarget.Kind? {

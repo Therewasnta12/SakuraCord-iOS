@@ -233,6 +233,7 @@ nonisolated enum MessageOutboxPresentation {
     }
 
     static let retryTitle = String(localized: "Retry")
+    static let dismissTitle = String(localized: "Dismiss")
 
     static func failureText(for message: Message) -> String {
         guard message.outboxState == .failed,

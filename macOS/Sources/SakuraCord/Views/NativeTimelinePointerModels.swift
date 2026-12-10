@@ -9,6 +9,7 @@ nonisolated struct NativeTimelineFooterActionTarget: Equatable {
         /// Keyed by the run's first message, which a revealed header shares with its first row.
         case suppressedToggle
         case retrySend
+        case discardFailedSend
     }
 
     let messageID: MessageID

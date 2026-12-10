@@ -1,7 +1,9 @@
 # Built-in signer
 
-Re-signs the latest SakuraCord build with the user's Apple ID and installs it over the running app, from
-**Settings › Experimental › Built-in Signer**. The app-side screen and the five-day trigger live in
+Signs a SakuraCord release with the user's Apple ID and installs it over the running app: an update, or the
+installed version again to renew its signature. Everything, account setup included, is in **Settings › Update and
+Sign**
+(`iOS/Overrides/Views/Settings/SoftwareUpdatesSettingsPage.swift`). The model and the automatic run live in
 `iOS/Sources/SakuraCord/Platform/PadBuiltInSigner.swift`.
 
 ## How it works

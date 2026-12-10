@@ -114,10 +114,17 @@ async fn resign(request: Request, host: Arc<Host>) -> Result<(), String> {
         .machine_name("SakuraCord".to_string())
         .build();
 
-    host.progress("Signing and installing", 0.2);
+    host.progress("Getting a certificate", 0.2);
     let progress_host = host.clone();
+    // isideload reports 0.1 with a certificate, 0.15 with app IDs, 0.2 with a profile and 0.3 once signed;
+    // installing reports nothing further, so each value names the stage that starts next.
     let progress = move |fraction: f32| {
-        progress_host.progress("Signing and installing", 0.2 + 0.8 * fraction);
+        let stage = match fraction {
+            f if f < 0.2 => "Registering the app",
+            f if f < 0.3 => "Signing",
+            _ => "Installing",
+        };
+        progress_host.progress(stage, 0.2 + 0.8 * fraction);
         std::future::ready(())
     };
     sideloader.install_app(&device, request.ipa_path, false, Some(progress), None).await.map_err(report)?;
