@@ -1046,11 +1046,14 @@ extension NativeTimelineRowLayout {
                     attributes: [.font: font]
                 )
                 let noticeWidth = InterfaceScale.metric(16) + NativeTimelineRowLayout.measuredTextWidth(failureText.string, font: font)
+                let gap = InterfaceScale.metric(6)
                 let retryWidth = message.canRetrySending
                     ? NativeTimelineRowLayout.measuredTextWidth(MessageOutboxPresentation.retryTitle, font: font)
                     : 0
-                // Retry follows the notice after the icon's column and a word gap.
-                let labelsWidth = noticeWidth + (message.canRetrySending ? InterfaceScale.metric(6) + retryWidth : 0)
+                let dismissWidth = NativeTimelineRowLayout.measuredTextWidth(MessageOutboxPresentation.dismissTitle, font: font)
+                // Retry, then Dismiss, follow the notice after the icon's column and a word gap.
+                let retrySpan = message.canRetrySending ? gap + retryWidth : 0
+                let labelsWidth = noticeWidth + retrySpan + gap + dismissWidth
                 // The notice is below the bubble, so short message content
                 // must not squeeze it into that bubble.
                 let failureWidth = usesBubbles
@@ -1072,7 +1075,7 @@ extension NativeTimelineRowLayout {
                     height: failureHeight
                 )
                 if message.canRetrySending {
-                    let retryX = failureX + noticeWidth + InterfaceScale.metric(6)
+                    let retryX = failureX + noticeWidth + gap
                     result.failedRetryFrame = CGRect(
                         x: retryX,
                         y: verticalOffset,
@@ -1080,6 +1083,13 @@ extension NativeTimelineRowLayout {
                         height: failureHeight
                     )
                 }
+                let dismissX = failureX + noticeWidth + retrySpan + gap
+                result.failedDismissFrame = CGRect(
+                    x: dismissX,
+                    y: verticalOffset,
+                    width: min(dismissWidth, max(0, failureX + failureWidth - dismissX)),
+                    height: failureHeight
+                )
                 verticalOffset += failureHeight
             }
 

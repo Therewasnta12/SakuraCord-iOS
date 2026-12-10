@@ -825,6 +825,15 @@ extension NativeTimelineRowPainter {
                 isInteractiveHovered: input.hoveredDeliveryAction == .retrySend
             )
         }
+        if let frame = layout.failedDismissFrame {
+            text(
+                MessageOutboxPresentation.dismissTitle,
+                in: frame,
+                font: .interfacePreferredFont(forTextStyle: .caption2),
+                color: .sakuraCordAccentColor,
+                isInteractiveHovered: input.hoveredDeliveryAction == .discardFailedSend
+            )
+        }
     }
 
     /// A failed send's icon and wording, so the state also reads without colour.

@@ -1090,6 +1090,17 @@ extension NativeTimelineCanvasView {
                 return true
             })
         }
+        if let frame = layout.failedDismissFrame {
+            children.append(accessibilityElement(
+                role: .button,
+                label: MessageOutboxPresentation.dismissTitle,
+                frame: accessibilityChildFrame(frame, rowIndex: rowIndex),
+                parent: parent
+            ) { [weak self] in
+                self?.actions?.discardFailed(message)
+                return true
+            })
+        }
         appendUploadAccessibility(to: &children, message: message, layout: layout, rowIndex: rowIndex, parent: parent)
     }
 
