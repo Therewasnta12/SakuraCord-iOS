@@ -1423,8 +1423,8 @@ FILE_RULES = {
         ),
         page(
             .experimental, group: .preferences, title: "Experimental", image: "flask.fill",
-            help: "Try features that are still in beta, such as Rust networking and Focus Sync.",
-            keywords: ["Rust", "networking", "beta", "network stack", "experimental", "labs", "Focus", "Do Not Disturb", "status"]
+            help: "Try features that are still in beta, such as Rust networking, Focus Sync and stacked typing avatars.",
+            keywords: ["Rust", "networking", "beta", "network stack", "experimental", "labs", "Focus", "Do Not Disturb", "status", "typing", "typing indicator", "avatars"]
         ),
 """),
     ],
@@ -1685,12 +1685,16 @@ FILE_RULES = {
     # A touch menu ends at the point it is given; from a toolbar button's leading corner it hung off to the button's left.
     # A phone's typing bubble carries the typist's picture beside it, where an incoming bubble's avatar sits,
     # rather than a stack of avatars inside the bubble; in a DM too, so the bubble moves over to make room.
+    # The Experimental page's Stacked Typing Avatars brings the stack back in group conversations.
     "TypingBubbleIndicator.swift": [
-        (re.compile(r"(        let typists = showsAvatars)\n"), lambda m: m.group(1) + " && UIDevice.current.userInterfaceIdiom != .phone\n"),
+        (re.compile(r"(\n    let channel: Channel\n)"),
+         lambda m: m.group(1) + "    @AppStorage(\"dev.sakuracord.typing.stacked-avatars\") private var stacksTypingAvatars = false\n"),
+        (re.compile(r"(        let typists = showsAvatars)\n"),
+         lambda m: m.group(1) + " && (UIDevice.current.userInterfaceIdiom != .phone || stacksTypingAvatars)\n"),
         (re.compile(r"(incomingBubbleMinX\(\n +showsAvatar: showsAvatars)(,)"), lambda m: m.group(1) + " || UIDevice.current.userInterfaceIdiom == .phone" + m.group(2)),
         (re.compile(r"(        [.]frame\(maxWidth: [.]infinity, alignment: [.]leading\)\n)(        [.]transaction [{] [$]0[.]animation = nil [}]\n)"),
          lambda m: m.group(1) + """        .overlay(alignment: .bottomLeading) {
-            if UIDevice.current.userInterfaceIdiom == .phone, presentation != nil,
+            if UIDevice.current.userInterfaceIdiom == .phone, !(stacksTypingAvatars && showsAvatars), presentation != nil,
                let typist = model.typingState.usersNewestFirst(in: channel.id).first {
                 AvatarView(name: typist.displayName, url: typist.avatarURL, size: NativeTimelineBubbleLayout.avatarDiameter, animates: false)
                     .id(typist.id)

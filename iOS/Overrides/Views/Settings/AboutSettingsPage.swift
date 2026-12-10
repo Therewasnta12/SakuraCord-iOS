@@ -199,6 +199,20 @@ struct RustNetworkingSection: View {
     }
 }
 
+struct StackedTypingAvatarsSection: View {
+    @AppStorage("dev.sakuracord.typing.stacked-avatars") private var stacksTypingAvatars = false
+
+    var body: some View {
+        Section {
+            Toggle("Stacked Typing Avatars", isOn: $stacksTypingAvatars)
+        } header: {
+            Text("Typing Indicator")
+        } footer: {
+            Text("In servers and group chats, shows everyone who is typing as a stack of profile pictures inside the typing bubble, instead of only the newest typist beside it.")
+        }
+    }
+}
+
 /// The phone's Experimental page: features still in beta.
 struct ExperimentalSettingsView: View {
     let state: SettingsViewState
@@ -207,6 +221,7 @@ struct ExperimentalSettingsView: View {
         SettingsPageForm(page: .experimental, state: state) {
             RustNetworkingSection()
             FocusSyncSection()
+            StackedTypingAvatarsSection()
         }
     }
 }
