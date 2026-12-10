@@ -13,19 +13,33 @@ runs:
     - name: Install XcodeGen
       shell: bash
       run: brew list xcodegen >/dev/null 2>&1 || brew install xcodegen
-    # Only the Rust branch carries the gateway receiver crate.
-    - name: Build GatewayReceiver.xcframework
-      if: hashFiles('Packages/DiscordProtocol/rust/build.sh') != ''
-      shell: bash
-      run: Packages/DiscordProtocol/rust/build.sh
-    # The signer's Rust dependencies take minutes to compile, so its build directory is kept between runs.
-    - name: Restore signer build cache
+    # Building the two Rust frameworks took ~12 of a ~14 min setup. They only change when their Rust sources
+    # do, so the finished frameworks are cached by a hash of those sources and rebuilt only on a miss.
+    - name: Restore Rust frameworks
+      id: rust-frameworks
       uses: actions/cache@v6
       with:
-        path: iOS/Signer/target
-        key: signer-${{ runner.os }}-${{ hashFiles('iOS/Signer/sakura_signer/Cargo.lock', 'iOS/Signer/sakura_signer/src/**') }}
-        restore-keys: signer-${{ runner.os }}-
+        path: |
+          Packages/DiscordProtocol/rust/GatewayReceiver.xcframework
+          iOS/Signer/SakuraSigner.xcframework
+        key: rust-frameworks-${{ runner.os }}-${{ hashFiles('Packages/DiscordProtocol/rust/build.sh', 'Packages/DiscordProtocol/rust/gateway_receiver/**', 'iOS/Signer/build.sh', 'iOS/Signer/sakura_signer/Cargo.*', 'iOS/Signer/sakura_signer/src/**', 'iOS/Signer/sakura_signer/include/**') }}
+    # On a miss, Rust's own build directories make the rebuild incremental.
+    - name: Restore Rust build directories
+      if: ${{ steps.rust-frameworks.outputs.cache-hit != 'true' }}
+      uses: actions/cache@v6
+      with:
+        path: |
+          Packages/DiscordProtocol/rust/target
+          iOS/Signer/target
+        key: rust-target-${{ runner.os }}-${{ hashFiles('**/Cargo.lock') }}-${{ github.sha }}
+        restore-keys: rust-target-${{ runner.os }}-
+    # Only the Rust branch carries the gateway receiver crate.
+    - name: Build GatewayReceiver.xcframework
+      if: ${{ steps.rust-frameworks.outputs.cache-hit != 'true' && hashFiles('Packages/DiscordProtocol/rust/build.sh') != '' }}
+      shell: bash
+      run: Packages/DiscordProtocol/rust/build.sh
     - name: Build SakuraSigner.xcframework
+      if: ${{ steps.rust-frameworks.outputs.cache-hit != 'true' }}
       shell: bash
       run: iOS/Signer/build.sh
     - name: Generate project
