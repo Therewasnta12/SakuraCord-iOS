@@ -26,3 +26,10 @@ opt-level = 3
 lto = true
 codegen-units = 1
 strip = true
+
+# Copies moved off rsa 0.9 (Marvin timing attack, GHSA-c38w-74pg-36hr) until upstream releases are; see ../vendor/README.md.
+[patch.crates-io]
+idevice = { path = "../vendor/idevice" }
+isideload = { path = "../vendor/isideload" }
+apple-codesign-quick = { path = "../vendor/apple-codesign-quick" }
+srp = { path = "../vendor/srp" }
