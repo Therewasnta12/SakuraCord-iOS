@@ -2033,6 +2033,11 @@ FILE_RULES = {
     ],
     "NativeTimelineSendTransition.swift": [
         (re.compile(r"((?:[lL]ayer|Canvas[.]layer)[?]?[.]contents = )(?!nil)([^\n]+)"), lambda m: f"{m.group(1)}nsLayerContents({m.group(2)})"),
+        # The overlay's layers are top-down on iOS, so the bubble's bottom is maxY, not minY, and the tail path
+        # needs no flip. Without this the tail flew in at the bubble's top and jumped down when the row took over (#144).
+        (re.compile(r"tailLayer[.]position = CGPoint[(]x: target[.]maxX, y: target[.]minY[)]"), "tailLayer.position = CGPoint(x: target.maxX, y: target.maxY)"),
+        (re.compile(r"offset: CGPoint[(]x: field[.]maxX - target[.]maxX, y: field[.]minY - target[.]minY[)]"), "offset: CGPoint(x: field.maxX - target.maxX, y: field.maxY - target.maxY)"),
+        (re.compile(r"\n *path[.]transform[(]using: AffineTransform[(]scaleByX: 1, byY: -1[)][)]\n"), "\n"),
         (re.compile(r"let root = CALayer\(\)"), "let root = layer"),
         (re.compile(r"^\s*layer = root\n", re.M), ""),
     ],
