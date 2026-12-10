@@ -29,6 +29,12 @@ nonisolated enum DangerousDownloadPolicy {
         }
     }
 
+    /// A saved file's own name, which can take its extension from a title or
+    /// content type rather than from the URL.
+    static func isPotentiallyDangerous(filename: String) -> Bool {
+        extensions.contains((filename as NSString).pathExtension.lowercased())
+    }
+
     static func isPotentiallyDangerous(_ url: URL) -> Bool {
         guard let host = url.host() else { return false }
         let path = url.path(percentEncoded: true)

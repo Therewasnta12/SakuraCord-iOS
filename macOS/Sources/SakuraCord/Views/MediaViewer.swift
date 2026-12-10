@@ -303,7 +303,8 @@ struct MediaViewer: View {
         interaction.isSaving = true
         Task {
             defer { interaction.isSaving = false }
-            if DangerousDownloadPolicy.isPotentiallyDangerous(item.url) {
+            let filename = MediaViewerFilePolicy.suggestedFilename(title: item.title, sourceURL: item.url, contentType: item.contentType)
+            if DangerousDownloadPolicy.isPotentiallyDangerous(item.url) || DangerousDownloadPolicy.isPotentiallyDangerous(filename: filename) {
                 guard await DangerousDownloadPolicy.confirm(in: nil) else { return }
             }
             do {

@@ -31,7 +31,11 @@ nonisolated enum StickerSendPolicy {
 }
 
 extension MessageSticker {
+    /// The ID goes into CDN paths and a temporary file name, so only a snowflake is used, as for soundboard sounds.
+    private var hasSnowflakeID: Bool { !id.isEmpty && id.allSatisfy { $0.isASCII && $0.isNumber } }
+
     var pickerMediaURL: URL? {
+        guard hasSnowflakeID else { return nil }
         if format == .lottie {
             return URL(string: "https://discord.com/stickers/\(id).json")
         }
@@ -41,7 +45,8 @@ extension MessageSticker {
     }
 
     var pickerImageLink: URL? {
-        URL(string: "https://media.discordapp.net/stickers/\(id).webp?size=320&quality=lossless")
+        guard hasSnowflakeID else { return nil }
+        return URL(string: "https://media.discordapp.net/stickers/\(id).webp?size=320&quality=lossless")
     }
 }
 
