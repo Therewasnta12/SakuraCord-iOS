@@ -52,13 +52,17 @@ public final class VoiceMessagePlayer {
     // The environment node spatializes mono only, so the mix is folded down first.
     private let monoMixer = AVAudioMixerNode()
     private let environment = AVAudioEnvironmentNode()
-    private var isSpatialized = false
+    /// Nil when the graph is in an unknown state, so the next update rewires it.
+    private var isSpatialized: Bool?
     #endif
     private var file: AVAudioFile?
     private var usesTimePitch = false
     private var idleTask: Task<Void, Never>?
     private var positionTask: Task<Void, Never>?
     private var configurationObserver: (any NSObjectProtocol)?
+    #if os(iOS)
+    private var routeObserver: (any NSObjectProtocol)?
+    #endif
     /// The last position read from the render clock, for resuming after the
     /// output device stops the engine.
     private var lastRenderedTime: TimeInterval = 0
@@ -93,10 +97,18 @@ public final class VoiceMessagePlayer {
             queue: nil,
             using: Self.configurationChange { [weak self] in self?.outputConfigurationChanged() }
         )
+        #if os(iOS)
+        routeObserver = NotificationCenter.default.addObserver(
+            forName: AVAudioSession.routeChangeNotification, object: nil, queue: .main
+        ) { [weak self] _ in MainActor.assumeIsolated { self?.updateSpatialization() } }
+        #endif
     }
 
     isolated deinit {
         if let configurationObserver { NotificationCenter.default.removeObserver(configurationObserver) }
+        #if os(iOS)
+        if let routeObserver { NotificationCenter.default.removeObserver(routeObserver) }
+        #endif
         idleTask?.cancel()
         positionTask?.cancel()
         engine.mainMixerNode.removeTap(onBus: 0)
@@ -230,7 +242,7 @@ public final class VoiceMessagePlayer {
         } catch {
             // Plain stereo always connects.
             try? engine.connectNode(engine.mainMixerNode, to: engine.outputNode, format: nil)
-            isSpatialized = false
+            isSpatialized = nil
         }
     }
     #endif

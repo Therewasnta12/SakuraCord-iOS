@@ -8,7 +8,10 @@ public enum AirPodsRoute {
     public static let defaultsKey = "dev.sakuracord.audio.spatial-airpods"
 
     public static var isActive: Bool {
-        UserDefaults.standard.bool(forKey: defaultsKey) && AVAudioSession.sharedInstance().currentRoute.outputs.contains { $0.portName.contains("AirPods") || $0.isSpatialAudioEnabled }
+        // Spatial audio is only on for the user's AirPods-class Bluetooth output when they have it enabled for them.
+        UserDefaults.standard.bool(forKey: defaultsKey) && AVAudioSession.sharedInstance().currentRoute.outputs.contains {
+            ($0.portType == .bluetoothA2DP || $0.portType == .bluetoothLE) && $0.isSpatialAudioEnabled
+        }
     }
 }
 #endif
@@ -47,6 +50,19 @@ public final class SpatialSoundPlayer {
         environment.outputType = .headphones
         #endif
         monoMixer.position = AVAudio3DPoint(x: 0, y: 0, z: -1.5)
+        // A call, an unplugged output or a route change stops the engine under us; start over on the new route.
+        observer = NotificationCenter.default.addObserver(
+            forName: .AVAudioEngineConfigurationChange, object: engine, queue: .main
+        ) { [weak self] _ in MainActor.assumeIsolated { self?.engineChanged() } }
+    }
+
+    private var observer: (any NSObjectProtocol)?
+
+    isolated deinit { if let observer { NotificationCenter.default.removeObserver(observer) } }
+
+    private func engineChanged() {
+        guard isPlaying else { return }
+        if numberOfLoops == -1 { play() } else { stop() }
     }
 
     /// Starts from the beginning.
@@ -76,7 +92,8 @@ public final class SpatialSoundPlayer {
     }
 
     private func connectGraph() {
-        for node in [playerNode, monoMixer, environment, engine.mainMixerNode] { engine.disconnectNodeOutput(node) }
+        // The main mixer keeps its link to the output, so only the nodes feeding it are rewired.
+        for node in [playerNode, monoMixer, environment] { engine.disconnectNodeOutput(node) }
         #if os(iOS)
         if AirPodsRoute.isActive {
             // The environment node spatializes mono only.
