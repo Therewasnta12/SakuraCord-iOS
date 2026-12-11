@@ -519,6 +519,13 @@ extension AppModel {
         }
     }
 
+    /// Nonces are predictable, so only the user's own message, or a response to
+    /// their own command, may stand in for one of their pending sends.
+    func confirmsOwnSend(_ message: Message) -> Bool {
+        guard let currentUserID = snapshot?.currentUser.id else { return false }
+        return message.author.id == currentUserID || message.interactionMetadata?.user?.id == currentUserID
+    }
+
     func consumeMessageCreated(
         _ message: inout Message,
         preparedTextPlan: NativeTimelineTextPlan?
@@ -529,6 +536,8 @@ extension AppModel {
         typingState.clear(userID: message.author.id, in: message.channelID)
         if let nonce = message.nonce {
             enrichInteractionResponse(&message)
+        }
+        if let nonce = message.nonce, confirmsOwnSend(message) {
             composer.outbox.noteConfirmation(nonce: nonce, channelID: message.channelID)
             // Discord has the upload; the recording is no longer needed.
             if let outgoing = composer.outbox.draftsByNonce[nonce] { discardVoiceMessageFile(for: outgoing) }
