@@ -908,7 +908,9 @@ open class AVPlayerView: UIView {
         // Route changes arrive on an arbitrary thread.
         guard Thread.isMainThread else { return DispatchQueue.main.async { [weak self] in self?.applySpatialAudio() } }
         let outputs = AVAudioSession.sharedInstance().currentRoute.outputs
-        let onAirPods = outputs.contains { $0.portName.contains("AirPods") || $0.isSpatialAudioEnabled }
+        // Experimental setting; the key is AirPodsRoute.defaultsKey in MediaPipeline.
+        let enabled = UserDefaults.standard.bool(forKey: "dev.sakuracord.audio.spatial-airpods")
+        let onAirPods = enabled && outputs.contains { $0.portName.contains("AirPods") || $0.isSpatialAudioEnabled }
         controller.player?.currentItem?.allowedAudioSpatializationFormats = onAirPods ? .monoStereoAndMultichannel : .multichannel
     }
 

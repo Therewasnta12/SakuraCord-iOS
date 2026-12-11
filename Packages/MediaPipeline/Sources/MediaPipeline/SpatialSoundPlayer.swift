@@ -2,10 +2,13 @@
 import Foundation
 
 #if os(iOS)
-/// Whether audio is leaving through AirPods, the only route that gets app-rendered spatialization.
+/// Whether audio should be spatialized: the experimental setting is on and audio is leaving through AirPods.
 public enum AirPodsRoute {
+    /// Also read by the video shim in iOS/Sources/AppKit/Controls.swift.
+    public static let defaultsKey = "dev.sakuracord.audio.spatial-airpods"
+
     public static var isActive: Bool {
-        AVAudioSession.sharedInstance().currentRoute.outputs.contains { $0.portName.contains("AirPods") || $0.isSpatialAudioEnabled }
+        UserDefaults.standard.bool(forKey: defaultsKey) && AVAudioSession.sharedInstance().currentRoute.outputs.contains { $0.portName.contains("AirPods") || $0.isSpatialAudioEnabled }
     }
 }
 #endif
