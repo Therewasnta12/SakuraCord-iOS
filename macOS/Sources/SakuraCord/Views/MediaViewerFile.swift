@@ -168,6 +168,9 @@ struct MediaViewerFilePage<Accessory: View>: View {
 private struct MediaViewerPDF: NSViewRepresentable {
     let document: PDFDocument
 
+    // The iOS bridge defaults Coordinator to Void, which beats inference from makeCoordinator.
+    typealias Coordinator = LinkWarning
+
     func makeCoordinator() -> LinkWarning { LinkWarning() }
 
     func makeNSView(context: Context) -> PDFView {
