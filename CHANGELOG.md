@@ -2,14 +2,39 @@
 
 ## 1.0 Beta 3
 
-SakuraCord 1.0 Beta 3 brings SakuraCord to Siri, Spotlight and Shortcuts, adds Favorites, pinned channels, scheduled and silent messages, quick reactions, chat wallpapers, bubble colours, in-app updates and a built-in signer, and shows role icons, gradient role colours and music cards. These notes are current as of Beta 3 Preview 6.
+SakuraCord 1.0 Beta 3 brings SakuraCord to Siri, Spotlight and Shortcuts, adds Favorites, pinned channels, scheduled and silent messages, quick reactions, chat wallpapers, bubble colours, in-app updates and a built-in signer, and shows role icons, gradient role colours and music cards. These notes are current as of Beta 3 Preview 7.
+
+### New in Preview 7
+
+- Added Stacked Typing Avatars to Experimental settings, off by default, which shows every typist as a stack inside the typing bubble in iPhone servers and group chats.
+- Added swiping between images in the iPhone media viewer, and a tap on the image to hide and show its controls and thumbnail strip.
+- Added holding a reaction on iPhone to see who reacted; a tap now toggles the reaction when you lift your finger.
+- Changed group chat notifications to name the group, or its members when it has no name, and to show the sender's picture when the message has no image.
+- Changed signing and update errors to lead with the likely cause, such as Apple refusing the device's sign-in, a wrong Apple ID or password, an unreadable pairing file, or an install that couldn't reach the phone.
+- Moved Focus Sync settings to the Experimental page.
+- Fixed the updater offering an older release when GitHub listed it above a newer one.
+- Fixed toolbar search closing as soon as you started typing.
+- Fixed friend request Accept and Ignore buttons showing only on the last tapped request on iPhone.
+- Fixed a dark line across images in tall messages every 128 points.
+- Fixed a channel mention at the end of an edited message drawing its pill again over the (edited) marker.
+
+### Security and reliability in Preview 7
+
+- Fixed guide, scheduled event, bot form, PDF and profile connection links opening without the link warning that message links show.
+- Fixed an imported settings archive being able to turn off link warnings, media metadata stripping or diagnostics choices, or change the download folder; these are no longer exported or imported.
+- Fixed attachment previews and saved media being able to write outside their folders, and saving media now asks before writing a dangerous file type in every case.
+- Fixed another member's message being able to mark your pending send as delivered.
+- Fixed pasting rich text loading remote content; paste now reads plain text and RTF only.
+- Fixed Inbox forum loading following a server that kept reporting more pages.
+- Fixed crashes when Discord repeated an ID in a list, or sent a very large mention or member count.
+- Fixed crafted Markdown, Lottie stickers, animated images and component emoji being able to use excessive time or memory.
 
 ### New in Preview 6
 
 - Added Update and Sign, under General, in place of Software Updates. It shows the newest release with the app icon, size, date and notes, offers Update Now and Re-sign Now, and shows each download, sign-in, signing and install step as it happens.
 - Added Automatic Updates, which installs new releases and re-signs SakuraCord when you open it, using the built-in signer.
 - Added alerts for updates that fix a security vulnerability, with a notification and a red Fixed Security Vulnerability tag on the update and its notes.
-- Added Focus Sync on iPhone, which sets your Discord status while a Focus is on and restores your previous status and custom status when it ends. Add the SakuraCord Status Focus filter to choose Do Not Disturb, Idle or Invisible and an optional custom status, and turn it on in Live Activities settings.
+- Added Focus Sync on iPhone, which sets your Discord status while a Focus is on and restores your previous status and custom status when it ends. Add the SakuraCord Status Focus filter to choose Do Not Disturb, Idle or Invisible and an optional custom status, and turn it on in Experimental settings.
 - Added Dismiss to messages that failed to send, after Retry when the message can be retried.
 - Fixed the bubble tail starting at the top of a sent message and jumping down when the send animation ended on iPhone.
 - Fixed the built-in signer stopping with "unsupported instruction 0x0d4091cb".
