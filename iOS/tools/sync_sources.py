@@ -1487,10 +1487,10 @@ FILE_RULES = {
     ],
     "MessagePeoplePopover.swift": [
         (re.compile(r"CGSize\(width: InterfaceScale[.]metric\(540\)"), "CGSize(width: min(InterfaceScale.metric(540), UIScreen.main.bounds.width - 24)"),
-        # A wide sidebar, like a poll's answers, leaves the people too little room beside it on a phone,
-        # so it sits above them; a reaction's narrow emoji sidebar stays beside them (#172).
+        # A sidebar wider than the people column beside it, like a poll's answers on a phone, sits above
+        # them instead; a reaction's narrow emoji sidebar stays beside them at every Interface size (#172).
         (re.compile(r"(\n    var sidebarWidth: CGFloat = 220\n)"),
-         lambda m: m.group(1) + "    private var stacksSidebar: Bool {\n        UIDevice.current.userInterfaceIdiom == .phone && InterfaceScale.metric(sidebarWidth) * 3 > MessagePeoplePopoverLayout.size.width\n    }\n"),
+         lambda m: m.group(1) + "    private var stacksSidebar: Bool {\n        UIDevice.current.userInterfaceIdiom == .phone && InterfaceScale.metric(sidebarWidth) * 2 > MessagePeoplePopoverLayout.size.width\n    }\n"),
         (re.compile(r"( *)HStack\(spacing: 0\) [{]\n( *ScrollView\(\.vertical\) [{])"),
          lambda m: f"{m.group(1)}(stacksSidebar ? AnyLayout(VStackLayout(spacing: 0)) : AnyLayout(HStackLayout(spacing: 0))) {{\n{m.group(2)}"),
         (re.compile(r"[.]frame\(width: InterfaceScale[.]metric\(sidebarWidth\)\)"),
