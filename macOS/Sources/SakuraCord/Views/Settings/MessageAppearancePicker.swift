@@ -37,6 +37,8 @@ struct MessageAppearancePicker: View {
 private struct MessageAppearanceCard: View {
     let appearance: MessageAppearance
     let showsIncomingIdentity: Bool
+    // The stored colour isn't observable; the bubble color picker posts this when it changes.
+    @State private var outgoingColor = OutgoingBubbleColor.current
 
     var body: some View {
         VStack(spacing: InterfaceScale.metric(4)) {
@@ -48,6 +50,9 @@ private struct MessageAppearanceCard: View {
         .padding(.vertical, InterfaceScale.metric(10))
         .frame(width: InterfaceScale.metric(136), height: InterfaceScale.metric(88))
         .accessibilityHidden(true)
+        .onReceive(NotificationCenter.default.publisher(for: .sakuraCordThemeDidCommit)) { _ in
+            outgoingColor = OutgoingBubbleColor.current
+        }
     }
 
     private func message(color: Color, width: CGFloat, outgoing: Bool = false) -> some View {
@@ -100,7 +105,7 @@ private struct MessageAppearanceCard: View {
             )
             Path(NativeTimelineBubbleDrawing.path(for: region).cgPath)
                 .applying(CGAffineTransform(scaleX: scale, y: scale))
-                .fill(outgoing ? SakuraCordAccentColor.color.opacity(0.18) : Color.primary.opacity(0.07))
+                .fill(outgoing ? Color(nsColor: outgoingColor.nsColor) : Color.primary.opacity(0.07))
         }
     }
 
