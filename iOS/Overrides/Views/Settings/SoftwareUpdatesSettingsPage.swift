@@ -28,11 +28,12 @@ struct SoftwareUpdatesSettingsPage: View {
                                 .foregroundStyle(PadSigning.isDue ? .orange : .secondary)
                         }
                     }
-                    if !signer.isConfigured {
-                        NavigationLink("Set Up Built-in Signer") {
-                            Form { PadBuiltInSignerSection() }
-                                .navigationTitle("Built-in Signer")
-                        }
+                    // Stays after setup so the Apple ID and pairing file can be changed.
+                    NavigationLink {
+                        Form { PadBuiltInSignerSection() }
+                            .navigationTitle("Built-in Signer")
+                    } label: {
+                        LabeledContent("Built-in Signer", value: signer.isConfigured ? signer.appleID : "Set Up")
                     }
                 }
 
