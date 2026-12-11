@@ -1,0 +1,88 @@
+@preconcurrency import AVFoundation
+import Foundation
+
+#if os(iOS)
+/// Whether audio is leaving through AirPods, the only route that gets app-rendered spatialization.
+public enum AirPodsRoute {
+    public static var isActive: Bool {
+        AVAudioSession.sharedInstance().currentRoute.outputs.contains { $0.portName.contains("AirPods") || $0.isSpatialAudioEnabled }
+    }
+}
+#endif
+
+/// Plays one short sound from a buffer, standing in for AVAudioPlayer so the
+/// mix can be placed in front of the listener on AirPods. Every other route,
+/// and every other platform, plays it as plain stereo.
+@MainActor
+public final class SpatialSoundPlayer {
+    public let duration: TimeInterval
+    /// -1 loops until stopped; anything else plays once.
+    public var numberOfLoops = 0
+    public private(set) var isPlaying = false
+
+    private let buffer: AVAudioPCMBuffer
+    private let engine = AVAudioEngine()
+    private let playerNode = AVAudioPlayerNode()
+    private let monoMixer = AVAudioMixerNode()
+    private let environment = AVAudioEnvironmentNode()
+    private var generation = 0
+
+    /// Nil when the file cannot be decoded; Ogg Opus, for one, is decoded by AVAudioFile but not by AVAudioPlayer.
+    public init?(contentsOf url: URL) {
+        guard let file = try? AVAudioFile(forReading: url, commonFormat: .pcmFormatFloat32, interleaved: false),
+              file.length > 0,
+              let buffer = AVAudioPCMBuffer(pcmFormat: file.processingFormat, frameCapacity: AVAudioFrameCount(file.length)),
+              (try? file.read(into: buffer)) != nil
+        else { return nil }
+        self.buffer = buffer
+        duration = Double(file.length) / file.processingFormat.sampleRate
+        engine.attach(playerNode)
+        engine.attach(monoMixer)
+        engine.attach(environment)
+        environment.renderingAlgorithm = .HRTFHQ
+        #if os(iOS)
+        environment.outputType = .headphones
+        #endif
+        monoMixer.position = AVAudio3DPoint(x: 0, y: 0, z: -1.5)
+    }
+
+    /// Starts from the beginning.
+    public func play() {
+        stop()
+        let token = generation
+        do {
+            connectGraph()
+            try engine.start()
+        } catch {
+            return
+        }
+        playerNode.scheduleBuffer(
+            buffer, at: nil, options: numberOfLoops == -1 ? .loops : [], completionCallbackType: .dataPlayedBack
+        ) { [weak self] _ in
+            Task { @MainActor in if self?.generation == token { self?.stop() } }
+        }
+        playerNode.play()
+        isPlaying = true
+    }
+
+    public func stop() {
+        generation += 1
+        playerNode.stop()
+        engine.stop()
+        isPlaying = false
+    }
+
+    private func connectGraph() {
+        for node in [playerNode, monoMixer, environment, engine.mainMixerNode] { engine.disconnectNodeOutput(node) }
+        #if os(iOS)
+        if AirPodsRoute.isActive {
+            // The environment node spatializes mono only.
+            engine.connect(playerNode, to: monoMixer, format: buffer.format)
+            engine.connect(monoMixer, to: environment, format: AVAudioFormat(standardFormatWithSampleRate: buffer.format.sampleRate, channels: 1))
+            engine.connect(environment, to: engine.mainMixerNode, format: nil)
+            return
+        }
+        #endif
+        engine.connect(playerNode, to: engine.mainMixerNode, format: buffer.format)
+    }
+}

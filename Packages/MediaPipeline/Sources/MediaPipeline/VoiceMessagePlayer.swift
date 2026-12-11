@@ -48,6 +48,12 @@ public final class VoiceMessagePlayer {
     private let engine = AVAudioEngine()
     private let playerNode = AVAudioPlayerNode()
     private let timePitch = AVAudioUnitTimePitch()
+    #if os(iOS)
+    // The environment node spatializes mono only, so the mix is folded down first.
+    private let monoMixer = AVAudioMixerNode()
+    private let environment = AVAudioEnvironmentNode()
+    private var isSpatialized = false
+    #endif
     private var file: AVAudioFile?
     private var usesTimePitch = false
     private var idleTask: Task<Void, Never>?
@@ -124,6 +130,9 @@ public final class VoiceMessagePlayer {
         idleTask?.cancel()
         idleTask = nil
         if pausedTime >= duration { pausedTime = 0 }
+        #if os(iOS)
+        updateSpatialization()
+        #endif
         if !engine.isRunning { try engine.start() }
         schedule(from: pausedTime)
         try playerNode.playAudio(at: nil)
@@ -190,6 +199,41 @@ public final class VoiceMessagePlayer {
             interrupt(at: pausedTime)
         }
     }
+
+    #if os(iOS)
+    /// App-rendered binaural placement in front of the listener, only on
+    /// AirPods; every other route keeps the plain stereo mix.
+    private func updateSpatialization() {
+        let onAirPods = AirPodsRoute.isActive
+        guard onAirPods != isSpatialized else { return }
+        if engine.attachedNodes.contains(monoMixer) == false {
+            engine.attach(monoMixer)
+            engine.attach(environment)
+            environment.renderingAlgorithm = .HRTFHQ
+            environment.outputType = .headphones
+            environment.listenerPosition = AVAudio3DPoint(x: 0, y: 0, z: 0)
+            monoMixer.position = AVAudio3DPoint(x: 0, y: 0, z: -1.5)
+        }
+        let mono = AVAudioFormat(standardFormatWithSampleRate: file?.processingFormat.sampleRate ?? 48_000, channels: 1)
+        engine.disconnectNodeOutput(engine.mainMixerNode)
+        engine.disconnectNodeOutput(monoMixer)
+        engine.disconnectNodeOutput(environment)
+        do {
+            if onAirPods {
+                try engine.connectNode(engine.mainMixerNode, to: monoMixer, format: nil)
+                try engine.connectNode(monoMixer, to: environment, format: mono)
+                try engine.connectNode(environment, to: engine.outputNode, format: nil)
+            } else {
+                try engine.connectNode(engine.mainMixerNode, to: engine.outputNode, format: nil)
+            }
+            isSpatialized = onAirPods
+        } catch {
+            // Plain stereo always connects.
+            try? engine.connectNode(engine.mainMixerNode, to: engine.outputNode, format: nil)
+            isSpatialized = false
+        }
+    }
+    #endif
 
     /// The engine has stopped itself; the output node converts to the new
     /// rate, so restarting it and rescheduling is enough.

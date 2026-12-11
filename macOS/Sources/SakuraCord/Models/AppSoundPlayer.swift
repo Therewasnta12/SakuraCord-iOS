@@ -1,5 +1,5 @@
-import AVFAudio
 import Foundation
+import MediaPipeline
 import SakuraCordModels
 
 nonisolated enum AppSoundEffect: String, CaseIterable, Sendable {
@@ -62,7 +62,7 @@ final class MacAppSoundPlayer: AppSoundPlaying {
     /// access to a custom file for as long as the player exists.
     private struct NotificationSlot {
         var choice: NotificationSoundLibrary.Choice
-        var player: AVAudioPlayer
+        var player: SpatialSoundPlayer
         var scopedURL: URL?
         /// A player keeps reading its file with the format it opened, so a
         /// file replaced in place needs a new player. Stamped from the chosen
@@ -76,7 +76,7 @@ final class MacAppSoundPlayer: AppSoundPlaying {
         var awaitsBookmark: Bool
     }
 
-    private var players: [AppSoundEffect: AVAudioPlayer] = [:]
+    private var players: [AppSoundEffect: SpatialSoundPlayer] = [:]
     private var notificationSlots: [AppSoundEffect: NotificationSlot] = [:]
     private var previewEffect: AppSoundEffect?
     private var bannerExport: Task<Void, Never>?
@@ -90,7 +90,6 @@ final class MacAppSoundPlayer: AppSoundPlaying {
     func play(_ effect: AppSoundEffect) {
         guard let player = player(for: effect) else { return }
         player.numberOfLoops = 0
-        player.currentTime = 0
         player.play()
     }
 
@@ -101,7 +100,6 @@ final class MacAppSoundPlayer: AppSoundPlaying {
         if let active = existingPlayer(for: effect), active.numberOfLoops == -1 { return nil }
         guard !wasPreviewingThis, let player = player(for: effect) else { return nil }
         player.numberOfLoops = 0
-        player.currentTime = 0
         player.play()
         previewEffect = effect
         return player.duration
@@ -113,7 +111,6 @@ final class MacAppSoundPlayer: AppSoundPlaying {
               player.numberOfLoops != -1
         else { return }
         player.stop()
-        player.currentTime = 0
     }
 
     func setLooping(_ effect: AppSoundEffect, active: Bool) {
@@ -121,11 +118,9 @@ final class MacAppSoundPlayer: AppSoundPlaying {
             guard let player = player(for: effect) else { return }
             guard !player.isPlaying || player.numberOfLoops != -1 else { return }
             player.numberOfLoops = -1
-            player.currentTime = 0
             player.play()
         } else if let player = existingPlayer(for: effect), player.numberOfLoops == -1 {
             player.stop()
-            player.currentTime = 0
             player.numberOfLoops = 0
         }
     }
@@ -133,16 +128,15 @@ final class MacAppSoundPlayer: AppSoundPlaying {
     func stopAll() {
         for player in players.values + notificationSlots.values.map(\.player) {
             player.stop()
-            player.currentTime = 0
             player.numberOfLoops = 0
         }
     }
 
-    private func existingPlayer(for effect: AppSoundEffect) -> AVAudioPlayer? {
+    private func existingPlayer(for effect: AppSoundEffect) -> SpatialSoundPlayer? {
         notificationSlots[effect]?.player ?? players[effect]
     }
 
-    private func player(for effect: AppSoundEffect) -> AVAudioPlayer? {
+    private func player(for effect: AppSoundEffect) -> SpatialSoundPlayer? {
         switch effect {
         case .message:
             return notificationPlayer(for: effect, kind: .message)
@@ -153,15 +147,14 @@ final class MacAppSoundPlayer: AppSoundPlaying {
         }
         if let player = players[effect] { return player }
         guard let url = effect.resourceURL,
-            let player = try? AVAudioPlayer(contentsOf: url)
+            let player = SpatialSoundPlayer(contentsOf: url)
         else { return nil }
-        player.prepareToPlay()
         players[effect] = player
         return player
     }
 
     /// Rebuilds the player only when the stored choice or its file changes.
-    private func notificationPlayer(for effect: AppSoundEffect, kind: NotificationSoundKind) -> AVAudioPlayer? {
+    private func notificationPlayer(for effect: AppSoundEffect, kind: NotificationSoundKind) -> SpatialSoundPlayer? {
         var choice = notificationPreferences.soundChoice(for: kind)
         if let slot = notificationSlots[effect], slot.choice == choice,
            slot.sourceStamp == NotificationSoundLibrary.FileStamp(slot.sourceURL),
