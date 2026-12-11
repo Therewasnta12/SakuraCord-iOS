@@ -1,36 +1,18 @@
-# Folders Graphify doesn't need to index. Same pattern syntax as .gitignore.
-
-# Generated from macOS/Sources by iOS/tools/sync_sources.py; index the source instead.
 iOS/Sources/SakuraCord/Generated/
-
-# Vendored third-party code, maintained upstream.
 iOS/Signer/vendor/
 Packages/DaveKit/Sources/CLibdave/libdave/
 Packages/DaveKit/Sources/CMLS/mlspp/
 Packages/DaveKit/Sources/CJson/
-
-# Build output and local tooling.
+Packages/DiscordProtocol/rust/GatewayReceiver.xcframework/
+macOS/Sources/SakuraCord/Resources/
+macOS/Packaging/
+iOS/SakuraCordPhone.xcodeproj/
+iOS/PhoneApp/Assets.xcassets/
 build/
 dist/
 .build/
 DerivedData/
 Dependencies/
-__pycache__/
-
-# Release metadata, art and packaging assets: no code.
 Releases/
 Brand/
-macOS/Packaging/
-*.xcassets/
-*.icon/
-
-# Test data.
 script/fixtures/
-
-# Media and binary files.
-*.png
-*.jpg
-*.svg
-*.mp3
-*.bin
-*.ipa
