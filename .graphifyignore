@@ -16,3 +16,13 @@ Dependencies/
 Releases/
 Brand/
 script/fixtures/
+macOS/Tests/
+Packages/DaveKit/Tests/
+Packages/DiscordProtocol/Tests/
+Packages/DiscordProtocol/rust/
+Packages/MediaPipeline/Tests/
+Packages/SakuraCordModels/Tests/
+iOS/Signer/
+docs/
+script/
+.github/
