@@ -1503,6 +1503,12 @@ FILE_RULES = {
         # Fixed widths from the Mac overflow a phone-width screen.
         (re.compile(r"contentWidth: CGFloat [{] InterfaceScale[.]metric\(464\) [}]"), "contentWidth: CGFloat { min(InterfaceScale.metric(464), UIScreen.main.bounds.width - 24) }"),
     ],
+    # On a phone the results cover the conversation, so a jump landed out of sight; backing out through
+    # the sidebar then reopened the channel at its newest messages instead of the result (#175).
+    "AppModelWorkspaceNavigation.swift": [
+        (re.compile(r"(            isKnownThread: isGuildThreadResult,\n            fullWidthThread: true\n        \)\n)"),
+         lambda m: m.group(1) + "        if UIDevice.current.userInterfaceIdiom == .phone { dismissMessageSearch() }\n"),
+    ],
     "AccountSwitcherView.swift": [
         # On a phone the card takes the sheet's width and sits under the close button, instead of floating in a sea of padding.
         (re.compile(r"[.]padding[(][.]horizontal, InterfaceScale[.]metric\(34\)\)\n( +)[.]padding[(][.]vertical, InterfaceScale[.]metric\(72\)\)\n +[.]frame[(]maxWidth: [.]infinity, minHeight: geometry[.]size[.]height[)]"),
