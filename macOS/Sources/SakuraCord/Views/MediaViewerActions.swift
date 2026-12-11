@@ -180,6 +180,8 @@ nonisolated enum MediaViewerFilePolicy {
         filename = filename
             .replacingOccurrences(of: "/", with: "-")
             .replacingOccurrences(of: ":", with: "-")
+        // `.` and `..` would name the folder itself or its parent.
+        if filename.allSatisfy({ $0 == "." }) { filename = "Media" }
 
         let sourceExtension = sourceURL.pathExtension.isEmpty
             ? contentType?.preferredFilenameExtension ?? ""

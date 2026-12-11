@@ -309,7 +309,8 @@ enum MediaViewerPreviewFile {
             Task { @MainActor in progress(fraction) }
         }
         let folder = root.appending(path: UUID().uuidString, directoryHint: .isDirectory)
-        let destination = folder.appending(path: item.url.lastPathComponent)
+        // The URL's last component is decoded, so `%2F..` would otherwise leave the folder.
+        let destination = folder.appending(path: MediaViewerFilePolicy.suggestedFilename(title: "", sourceURL: item.url))
         try await Task.detached(priority: .utility) {
             try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
             try FileManager.default.moveItem(at: downloaded, to: destination)
