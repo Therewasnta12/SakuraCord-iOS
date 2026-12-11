@@ -1,20 +1,22 @@
 @preconcurrency import AVFoundation
 import Foundation
 
-#if os(iOS)
 /// Whether audio should be spatialized: the experimental setting is on and audio is leaving through AirPods.
 public enum AirPodsRoute {
     /// Also read by the video shim in iOS/Sources/AppKit/Controls.swift.
     public static let defaultsKey = "dev.sakuracord.audio.spatial-airpods"
 
     public static var isActive: Bool {
+        #if os(iOS)
         // Spatial audio is only on for the user's AirPods-class Bluetooth output when they have it enabled for them.
         UserDefaults.standard.bool(forKey: defaultsKey) && AVAudioSession.sharedInstance().currentRoute.outputs.contains {
             ($0.portType == .bluetoothA2DP || $0.portType == .bluetoothLE) && $0.isSpatialAudioEnabled
         }
+        #else
+        false
+        #endif
     }
 }
-#endif
 
 /// Plays one short sound from a buffer, standing in for AVAudioPlayer so the
 /// mix can be placed in front of the listener on AirPods. Every other route,
@@ -27,7 +29,7 @@ public final class SpatialSoundPlayer {
     public private(set) var isPlaying = false
 
     private let buffer: AVAudioPCMBuffer
-    private let engine = AVAudioEngine()
+    let engine = AVAudioEngine()
     private let playerNode = AVAudioPlayerNode()
     private let monoMixer = AVAudioMixerNode()
     private let environment = AVAudioEnvironmentNode()
@@ -46,9 +48,7 @@ public final class SpatialSoundPlayer {
         engine.attach(monoMixer)
         engine.attach(environment)
         environment.renderingAlgorithm = .HRTFHQ
-        #if os(iOS)
         environment.outputType = .headphones
-        #endif
         monoMixer.position = AVAudio3DPoint(x: 0, y: 0, z: -1.5)
         // A call, an unplugged output or a route change stops the engine under us; start over on the new route.
         observer = NotificationCenter.default.addObserver(
@@ -70,7 +70,7 @@ public final class SpatialSoundPlayer {
         stop()
         let token = generation
         do {
-            connectGraph()
+            connectGraph(spatial: AirPodsRoute.isActive)
             try engine.start()
         } catch {
             return
@@ -91,18 +91,16 @@ public final class SpatialSoundPlayer {
         isPlaying = false
     }
 
-    private func connectGraph() {
+    func connectGraph(spatial: Bool) {
         // The main mixer keeps its link to the output, so only the nodes feeding it are rewired.
         for node in [playerNode, monoMixer, environment] { engine.disconnectNodeOutput(node) }
-        #if os(iOS)
-        if AirPodsRoute.isActive {
+        if spatial {
             // The environment node spatializes mono only.
             engine.connect(playerNode, to: monoMixer, format: buffer.format)
             engine.connect(monoMixer, to: environment, format: AVAudioFormat(standardFormatWithSampleRate: buffer.format.sampleRate, channels: 1))
             engine.connect(environment, to: engine.mainMixerNode, format: nil)
             return
         }
-        #endif
         engine.connect(playerNode, to: engine.mainMixerNode, format: buffer.format)
     }
 }

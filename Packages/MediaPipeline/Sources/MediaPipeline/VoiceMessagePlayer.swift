@@ -45,16 +45,14 @@ public final class VoiceMessagePlayer {
     public var outputLevel: Float { meter.level }
 
     private let meter = VoiceMessageOutputMeter()
-    private let engine = AVAudioEngine()
+    let engine = AVAudioEngine()
     private let playerNode = AVAudioPlayerNode()
     private let timePitch = AVAudioUnitTimePitch()
-    #if os(iOS)
     // The environment node spatializes mono only, so the mix is folded down first.
-    private let monoMixer = AVAudioMixerNode()
-    private let environment = AVAudioEnvironmentNode()
+    let monoMixer = AVAudioMixerNode()
+    let environment = AVAudioEnvironmentNode()
     /// Nil when the graph is in an unknown state, so the next update rewires it.
     private var isSpatialized: Bool?
-    #endif
     private var file: AVAudioFile?
     private var usesTimePitch = false
     private var idleTask: Task<Void, Never>?
@@ -100,7 +98,7 @@ public final class VoiceMessagePlayer {
         #if os(iOS)
         routeObserver = NotificationCenter.default.addObserver(
             forName: AVAudioSession.routeChangeNotification, object: nil, queue: .main
-        ) { [weak self] _ in MainActor.assumeIsolated { self?.updateSpatialization() } }
+        ) { [weak self] _ in MainActor.assumeIsolated { self?.applySpatialization(AirPodsRoute.isActive) } }
         #endif
     }
 
@@ -142,9 +140,7 @@ public final class VoiceMessagePlayer {
         idleTask?.cancel()
         idleTask = nil
         if pausedTime >= duration { pausedTime = 0 }
-        #if os(iOS)
-        updateSpatialization()
-        #endif
+        applySpatialization(AirPodsRoute.isActive)
         if !engine.isRunning { try engine.start() }
         schedule(from: pausedTime)
         try playerNode.playAudio(at: nil)
@@ -212,11 +208,9 @@ public final class VoiceMessagePlayer {
         }
     }
 
-    #if os(iOS)
     /// App-rendered binaural placement in front of the listener, only on
     /// AirPods; every other route keeps the plain stereo mix.
-    private func updateSpatialization() {
-        let onAirPods = AirPodsRoute.isActive
+    func applySpatialization(_ onAirPods: Bool) {
         guard onAirPods != isSpatialized else { return }
         if engine.attachedNodes.contains(monoMixer) == false {
             engine.attach(monoMixer)
@@ -245,7 +239,6 @@ public final class VoiceMessagePlayer {
             isSpatialized = nil
         }
     }
-    #endif
 
     /// The engine has stopped itself; the output node converts to the new
     /// rate, so restarting it and rescheduling is enough.
