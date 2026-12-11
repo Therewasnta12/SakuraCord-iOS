@@ -235,16 +235,15 @@ struct PadKeyboardGap: ViewModifier {
 }
 
 /// Window modals are centred in a frame-placed host that never sees the keyboard's safe area,
-/// so on a phone the modal shrinks and rises to keep its bottom (and text field) above the keyboard.
+/// so on a phone the whole surface, glass included, is centred in the space above the keyboard and
+/// `windowModalSize` shrinks to fit it. The host already keeps clear of the other safe areas,
+/// including the home indicator's strip that the keyboard's frame covers.
 struct PadModalKeyboardAvoidance: ViewModifier {
-    let width: CGFloat
-    let height: CGFloat
     @State private var keyboardHeight: CGFloat = 0
 
     func body(content: Content) -> some View {
         content
-            .windowModalSize(width: width, height: keyboardHeight > 0 ? min(height, UIScreen.main.bounds.height - keyboardHeight - PadSafeArea.top - 48) : height)
-            .offset(y: -keyboardHeight / 2)
+            .padding(.bottom, max(0, keyboardHeight - PadSafeArea.bottom))
             .scrollDismissesKeyboard(.interactively)
             .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillChangeFrameNotification)) { note in
                 guard UIDevice.current.userInterfaceIdiom == .phone,

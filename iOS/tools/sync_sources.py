@@ -1386,6 +1386,12 @@ FILE_RULES = {
     "WindowModalPanel.swift": [
         (re.compile(r"return background\(Color\(nsColor: [.]windowBackgroundColor\), in: shape\)"),
          "return background(UIDevice.current.userInterfaceIdiom == .phone ? Color.clear : Color(nsColor: .windowBackgroundColor), in: shape)\n            .glassEffect(UIDevice.current.userInterfaceIdiom == .phone ? .regular : .identity, in: shape)"),
+        # Moves the surface and its glass together; offsetting only a modal's content left its glass behind (#172).
+        # The backdrop goes behind the padding so it still dims, and dismisses, behind the keyboard.
+        (re.compile(r"\n *WindowModalBackdrop\(dismiss: [{] context\(\) [}]\)\n"), "\n"),
+        (re.compile(r"\n( *)[.]focusable\(\)[.]focusEffectDisabled\(\)[.]accessibilityAddTraits\([.]isModal\)"),
+         lambda m: f"\n{m.group(1)}.modifier(PadModalKeyboardAvoidance())"
+                   f"\n{m.group(1)}.background {{ WindowModalBackdrop(dismiss: {{ context() }}) }}{m.group(0)}"),
     ],
     "WindowModalOverlay.swift": [
         (re.compile(r"override func resize\(withOldSuperviewSize"), "func resize(withOldSuperviewSize"),
@@ -1484,16 +1490,14 @@ FILE_RULES = {
     ],
     "MessagePeoplePopover.swift": [
         (re.compile(r"CGSize\(width: InterfaceScale[.]metric\(540\)"), "CGSize(width: min(InterfaceScale.metric(540), UIScreen.main.bounds.width - 24)"),
-        # Beside each other the two columns are too narrow on a phone, so the categories sit above the people.
+        # A sidebar wider than the people column beside it, like a poll's answers on a phone, sits above
+        # them instead; a reaction's narrow emoji sidebar stays beside them at every Interface size (#172).
+        (re.compile(r"(\n    var sidebarWidth: CGFloat = 220\n)"),
+         lambda m: m.group(1) + "    private var stacksSidebar: Bool {\n        UIDevice.current.userInterfaceIdiom == .phone && InterfaceScale.metric(sidebarWidth) * 2 > MessagePeoplePopoverLayout.size.width\n    }\n"),
         (re.compile(r"( *)HStack\(spacing: 0\) [{]\n( *ScrollView\(\.vertical\) [{])"),
-         lambda m: f"{m.group(1)}(UIDevice.current.userInterfaceIdiom == .phone ? AnyLayout(VStackLayout(spacing: 0)) : AnyLayout(HStackLayout(spacing: 0))) {{\n{m.group(2)}"),
+         lambda m: f"{m.group(1)}(stacksSidebar ? AnyLayout(VStackLayout(spacing: 0)) : AnyLayout(HStackLayout(spacing: 0))) {{\n{m.group(2)}"),
         (re.compile(r"[.]frame\(width: InterfaceScale[.]metric\(sidebarWidth\)\)"),
-         ".frame(width: UIDevice.current.userInterfaceIdiom == .phone ? nil : InterfaceScale.metric(sidebarWidth), height: UIDevice.current.userInterfaceIdiom == .phone ? InterfaceScale.metric(130) : nil)"),
-    ],
-    "ForwardMessageOverlay.swift": [
-        # The keyboard would cover the optional-message field on a phone (#123).
-        (re.compile(r"[.]windowModalSize\(width: ForwardPickerLayoutMetrics[.]width, height: ForwardPickerLayoutMetrics[.]height\)"),
-         ".modifier(PadModalKeyboardAvoidance(width: ForwardPickerLayoutMetrics.width, height: ForwardPickerLayoutMetrics.height))"),
+         ".frame(width: stacksSidebar ? nil : InterfaceScale.metric(sidebarWidth), height: stacksSidebar ? InterfaceScale.metric(130) : nil)"),
     ],
     "ForwardDestinationModels.swift": [
         # Fixed widths from the Mac overflow a phone-width screen.
