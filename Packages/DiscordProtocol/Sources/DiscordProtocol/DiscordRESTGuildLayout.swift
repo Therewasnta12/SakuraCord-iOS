@@ -35,7 +35,7 @@ extension DiscordRESTProvider {
         // with an empty layout event here.
         guard !cachedGuilds.isEmpty else { return }
         let result = Self.applyingGuildLayout(layout, to: guildsInCurrentRailOrder())
-        cachedGuilds = Dictionary(result.guilds.map { ($0.id, $0) }, uniquingKeysWith: { _, new in new })
+        cachedGuilds = Dictionary(uniqueKeysWithValues: result.guilds.map { ($0.id, $0) })
         guard result.railItems != cachedGuildRailItems || presented != nil else { return }
         cachedGuildRailItems = result.railItems
         guard result.railItems != presented else { return }

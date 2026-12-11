@@ -110,12 +110,13 @@ extension AppModel {
         previousChannels: [Channel]
     ) {
         let previousByID = Dictionary(
-            previousChannels.lazy
+            uniqueKeysWithValues: previousChannels.lazy
                 .filter { $0.guildID == guildID }
-                .map { ($0.id, $0) },
-            uniquingKeysWith: { _, new in new }
+                .map { ($0.id, $0) }
         )
-        let currentByID = Dictionary(channels.map { ($0.id, $0) }, uniquingKeysWith: { _, new in new })
+        let currentByID = Dictionary(
+            uniqueKeysWithValues: channels.map { ($0.id, $0) }
+        )
         let affectedChannelIDs = Set(previousByID.keys)
             .union(currentByID.keys)
             .filter {
@@ -148,13 +149,16 @@ extension AppModel {
         currentSnapshot: BootstrapSnapshot
     ) {
         let previousChannelsByID = Dictionary(
-            (previousSnapshot?.channels ?? []).map {
+            uniqueKeysWithValues: (previousSnapshot?.channels ?? []).map {
                 ($0.id, $0)
-            },
-            uniquingKeysWith: { _, new in new }
+            }
         )
-        let currentChannelsByID = Dictionary(currentSnapshot.channels.map { ($0.id, $0) }, uniquingKeysWith: { _, new in new })
-        let currentGuildsByID = Dictionary(currentSnapshot.guilds.map { ($0.id, $0) }, uniquingKeysWith: { _, new in new })
+        let currentChannelsByID = Dictionary(
+            uniqueKeysWithValues: currentSnapshot.channels.map { ($0.id, $0) }
+        )
+        let currentGuildsByID = Dictionary(
+            uniqueKeysWithValues: currentSnapshot.guilds.map { ($0.id, $0) }
+        )
         let affectedGuildIDs = Set(previousGuildsByID.keys)
             .union(currentGuildsByID.keys)
             .filter {

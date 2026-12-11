@@ -30,8 +30,8 @@ extension AppModel {
     func refreshEmojiFrecencyPresentation() {
         discordFrequentlyUsedEmojiKeys = emojiFrecency.frequently
         discordFrequentlyUsedReactionKeys = reactionEmojiFrecency.frequently
-        discordEmojiUsageScores = Dictionary(emojiFrecency.historyForSave().entries.map { ($0.key, Int($0.score)) }, uniquingKeysWith: { _, new in new })
-        discordReactionUsageScores = Dictionary(reactionEmojiFrecency.historyForSave().entries.map { ($0.key, Int($0.score)) }, uniquingKeysWith: { _, new in new })
+        discordEmojiUsageScores = Dictionary(uniqueKeysWithValues: emojiFrecency.historyForSave().entries.map { ($0.key, Int($0.score)) })
+        discordReactionUsageScores = Dictionary(uniqueKeysWithValues: reactionEmojiFrecency.historyForSave().entries.map { ($0.key, Int($0.score)) })
     }
 
     func recordMessageEmojiUsage(_ content: String, session: AppModelAccountSession) {

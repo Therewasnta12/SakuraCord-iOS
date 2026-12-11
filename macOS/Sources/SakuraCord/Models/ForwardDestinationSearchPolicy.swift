@@ -1309,7 +1309,9 @@ nonisolated extension ForwardDestinationSearchPolicy {
             },
             uniquingKeysWith: { existing, _ in existing }
         )
-        let usageSourceOrder = Dictionary(usageOrder.enumerated().map { ($0.element, $0.offset) }, uniquingKeysWith: { first, _ in first })
+        let usageSourceOrder = Dictionary(
+            uniqueKeysWithValues: usageOrder.enumerated().map { ($0.element, $0.offset) }
+        )
         let frequentDestinationIDs = destinations.enumerated().filter { _, destination in
             guard let channelID = destination.resolvedChannelID else { return false }
             return usageScores[channelID.description, default: 0] > 0

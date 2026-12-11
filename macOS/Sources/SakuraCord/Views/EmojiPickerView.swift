@@ -1078,7 +1078,7 @@ final class EmojiPickerDocumentStore {
         }
         navigationRows = selectableRows.map { $0.map(\.id) }
         selectableCells = selectableRows.flatMap(\.self)
-        cellsByID = Dictionary(selectableCells.map { ($0.id, $0) }, uniquingKeysWith: { _, new in new })
+        cellsByID = Dictionary(uniqueKeysWithValues: selectableCells.map { ($0.id, $0) })
     }
 
     private func sections() -> [EmojiDocumentSectionData] {

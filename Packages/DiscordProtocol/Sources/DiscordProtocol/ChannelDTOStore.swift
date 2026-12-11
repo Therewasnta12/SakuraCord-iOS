@@ -13,7 +13,7 @@ struct ChannelDTOStore: ExpressibleByDictionaryLiteral {
     private var storage: [String: Entry]
 
     init(dictionaryLiteral elements: (String, ChannelDTO)...) {
-        storage = Dictionary(elements.map { ($0.0, Entry($0.1)) }, uniquingKeysWith: { _, new in new })
+        storage = Dictionary(uniqueKeysWithValues: elements.map { ($0.0, Entry($0.1)) })
     }
 
     init<Elements: Sequence>(

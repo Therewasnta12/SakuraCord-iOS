@@ -142,7 +142,7 @@ final class InboxState {
             }
         }
         let channelsByID = Dictionary(channels.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
-        let guildsByID = Dictionary(guilds.map { ($0.id, $0) }, uniquingKeysWith: { _, new in new })
+        let guildsByID = Dictionary(uniqueKeysWithValues: guilds.map { ($0.id, $0) })
         return messages.map { source in
             var message = source
             if tab == .mentions, obscuredMentionIDs.contains(message.id) {
@@ -240,7 +240,7 @@ nonisolated struct InboxMessageRowInput: Equatable, Sendable {
     let context: MessageSearchRowContext?
 
     static func reusingRows(_ oldRows: [MessageRowPresentation], inputs: [Self]) -> [MessageRowPresentation] {
-        let previous = Dictionary(oldRows.map { ($0.message.id, $0) }, uniquingKeysWith: { _, new in new })
+        let previous = Dictionary(uniqueKeysWithValues: oldRows.map { ($0.message.id, $0) })
         func continues(_ first: Self, _ second: Self) -> Bool {
             first.context == nil && second.context == nil && first.message.channelID == second.message.channelID
                 && MessageGrouping.continuesGroup(from: first.message, to: second.message,

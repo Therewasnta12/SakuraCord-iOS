@@ -155,12 +155,14 @@ public extension DiscordRESTProvider {
         let validIDs = ids.compactMap(UserID.init)
         let maximumDisplayedMembers = 1_000
         let requestedIDs = Array(validIDs.prefix(maximumDisplayedMembers))
-        let cachedByID = Dictionary((cachedMembers[guildID] ?? []).map { ($0.id, $0) }, uniquingKeysWith: { _, new in new })
+        let cachedByID = Dictionary(
+            uniqueKeysWithValues: (cachedMembers[guildID] ?? []).map { ($0.id, $0) })
         let missing = requestedIDs.filter { cachedByID[$0] == nil }
         if !missing.isEmpty {
             try await requestMembersByID(missing, guildID: guildID)
         }
-        let resolvedByID = Dictionary((cachedMembers[guildID] ?? []).map { ($0.id, $0) }, uniquingKeysWith: { _, new in new })
+        let resolvedByID = Dictionary(
+            uniqueKeysWithValues: (cachedMembers[guildID] ?? []).map { ($0.id, $0) })
         return RoleMemberResult(
             members: requestedIDs.compactMap { resolvedByID[$0] },
             totalCount: validIDs.count,

@@ -20,7 +20,7 @@ extension AppModel {
         let page = try await session.provider.inboxMentions(query, before: before)
         guard !Task.isCancelled, isCurrentAccountSession(session), inbox.generation == generation else { return }
         for thread in page.threads { inbox.threads[thread.id] = thread }
-        var combined = Dictionary(inbox.mentions.map { ($0.id, $0) }, uniquingKeysWith: { _, new in new })
+        var combined = Dictionary(uniqueKeysWithValues: inbox.mentions.map { ($0.id, $0) })
         for message in inboxMessagesPreservingRefreshMutations(page.messages) where !inbox.removedIDs.contains(message.id) {
             combined[message.id] = message
         }
@@ -39,12 +39,9 @@ extension AppModel {
         let fresh = inboxMessagesPreservingRefreshMutations(page.messages).filter { !inbox.removedIDs.contains($0.id) }
         // Retained mentions inside the fresh page's range that it omits were dismissed or deleted elsewhere.
         let floor = page.hasMore ? page.nextBefore : nil
-        var combined = Dictionary(
-            inbox.mentions.filter { message in
+        var combined = Dictionary(uniqueKeysWithValues: inbox.mentions.filter { message in
             floor.map { message.id < $0 } ?? false
-        }.map { ($0.id, $0) },
-            uniquingKeysWith: { _, new in new }
-        )
+        }.map { ($0.id, $0) })
         for message in fresh { combined[message.id] = message }
         let retainsOlderPages = combined.count > fresh.count
         inbox.mentions = combined.values.sorted { $0.id > $1.id }
