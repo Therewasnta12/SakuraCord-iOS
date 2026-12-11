@@ -267,7 +267,7 @@ enum MentionAutocompleteSuggestionFactory {
     private static func mergingMemberStore(_ members: [Member], updates: [Member]) -> [Member] {
         guard !updates.isEmpty else { return members }
         var result = members
-        var positions = Dictionary(members.enumerated().map { ($0.element.id, $0.offset) }, uniquingKeysWith: { first, _ in first })
+        var positions = Dictionary(uniqueKeysWithValues: members.enumerated().map { ($0.element.id, $0.offset) })
         for update in updates {
             if let index = positions[update.id] {
                 result[index] = update

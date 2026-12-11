@@ -87,13 +87,10 @@ extension NativeTimelineCanvasView {
                 // Bars grow from zero when a vote first reveals the results.
                 let wasShowingResults = state.showsResults(for: previous)
                 let current = pollPresentation(for: row.id)
-                let fractions = Dictionary(
-                    previous.answers.map { answer in
+                let fractions = Dictionary(uniqueKeysWithValues: previous.answers.map { answer in
                     (answer.id, !wasShowingResults ? 0 : current.fractions[answer.id]
                         ?? (previous.totalVotes > 0 ? CGFloat(previous.count(for: answer.id)) / CGFloat(previous.totalVotes) : 0))
-                },
-                    uniquingKeysWith: { _, new in new }
-                )
+                })
                 pollAnimations[row.id] = (fractions, CACurrentMediaTime())
             }
             if let previous = pollSnapshots[row.id], !previous.selectedAnswerIDs.isEmpty, poll.selectedAnswerIDs.isEmpty {
@@ -156,7 +153,7 @@ extension NativeTimelineCanvasView {
             pollStates[id] = state
             if state.revealsResults, poll.results == nil { Task { await model.loadUnknownPollResults(hit.message) } }
             if state.revealsResults, poll.results != nil, AppMotionPolicy.animatesUncategorized {
-                pollAnimations[id] = (Dictionary(poll.answers.map { ($0.id, 0) }, uniquingKeysWith: { _, new in new }), CACurrentMediaTime())
+                pollAnimations[id] = (Dictionary(uniqueKeysWithValues: poll.answers.map { ($0.id, 0) }), CACurrentMediaTime())
                 startPollAnimationTicker()
             }
         case .submit:

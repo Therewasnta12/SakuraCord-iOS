@@ -71,8 +71,8 @@ public extension DiscordRESTProvider {
             "/guilds/\(guildID)/onboarding-responses", method: initial ? "POST" : "PUT",
             body: [
                 "onboarding_responses": .array(valid.sorted().map(JSONValue.string)),
-                "onboarding_prompts_seen": .object(Dictionary(prompts.map { ($0.id, seen) }, uniquingKeysWith: { _, new in new })),
-                "onboarding_responses_seen": .object(Dictionary(prompts.flatMap(\.options).map { ($0.id, seen) }, uniquingKeysWith: { _, new in new }))
+                "onboarding_prompts_seen": .object(Dictionary(uniqueKeysWithValues: prompts.map { ($0.id, seen) })),
+                "onboarding_responses_seen": .object(Dictionary(uniqueKeysWithValues: prompts.flatMap(\.options).map { ($0.id, seen) }))
             ]
         )
         guard confirmation.guildID == guildID, confirmation.userID == currentUser?.id,
@@ -106,14 +106,11 @@ public extension DiscordRESTProvider {
             patch["flags"] = .number(Double(enabled ? flags | GuildChannelSelection.enabledFlag : flags & ~GuildChannelSelection.enabledFlag))
         }
         if !channels.isEmpty {
-            patch["channel_overrides"] = .object(Dictionary(
-                channels.map { channelID, selected in
+            patch["channel_overrides"] = .object(Dictionary(uniqueKeysWithValues: channels.map { channelID, selected in
                 let flags = cached?.channelOverrides.first { $0.channelID == channelID }?.flags ?? 0
                 let updated = selected ? flags | GuildChannelSelection.selectedFlag : flags & ~(GuildChannelSelection.selectedFlag | GuildChannelSelection.favoriteFlag)
                 return (channelID.description, .object(["flags": .number(Double(updated))]))
-            },
-                uniquingKeysWith: { _, new in new }
-            ))
+            }))
         }
         guard !patch.isEmpty else { return cached ?? GuildNotificationSettings(guildID: guildID) }
         let response: [GatewayUserGuildSettingsDTO] = try await request(

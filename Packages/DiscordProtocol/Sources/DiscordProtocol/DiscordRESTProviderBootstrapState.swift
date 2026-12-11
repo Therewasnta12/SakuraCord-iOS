@@ -4,7 +4,9 @@ import SakuraCordModels
 extension DiscordRESTProvider {
     func makeBootstrapSnapshot(user: User, ready: InitialGatewaySnapshot) -> BootstrapSnapshot {
         let currentGuilds = guildsInCurrentRailOrder()
-        let currentGuildsByID = Dictionary(currentGuilds.map { ($0.id, $0) }, uniquingKeysWith: { _, new in new })
+        let currentGuildsByID = Dictionary(
+            uniqueKeysWithValues: currentGuilds.map { ($0.id, $0) }
+        )
         var channelGuildIDs = Set<GuildID>()
         let channelGuilds = gatewayGuildIDs.compactMap { guildID -> Guild? in
             guard channelGuildIDs.insert(guildID).inserted else { return nil }
@@ -137,7 +139,7 @@ extension DiscordRESTProvider {
         _ layout: DiscordGuildLayout,
         to guilds: [Guild]
     ) -> (guilds: [Guild], railItems: [GuildRailItem]) {
-        let byID = Dictionary(guilds.map { ($0.id, $0) }, uniquingKeysWith: { _, new in new })
+        let byID = Dictionary(uniqueKeysWithValues: guilds.map { ($0.id, $0) })
         let folderGuildIDs = layout.folders.flatMap(\.guildIDs)
         let orderedIDs = folderGuildIDs.isEmpty ? layout.guildPositions : folderGuildIDs
         guard !orderedIDs.isEmpty else {
@@ -194,7 +196,7 @@ extension DiscordRESTProvider {
     }
 
     static func applyingGuildOrder(_ orderedIDs: [GuildID], to guilds: [Guild]) -> [Guild] {
-        let byID = Dictionary(guilds.map { ($0.id, $0) }, uniquingKeysWith: { _, new in new })
+        let byID = Dictionary(uniqueKeysWithValues: guilds.map { ($0.id, $0) })
         let ordered = orderedIDs.compactMap { byID[$0] }
         let orderedSet = Set(orderedIDs)
         let omitted =

@@ -62,17 +62,24 @@ struct VoiceVideoGrid: View {
             activeVoiceChannelID: model.activeVoiceChannel?.id
         )
         let localParticipants = usesLocalVoiceSession ? model.voiceParticipants : []
-        let speakingByID = Dictionary(localParticipants.map { ($0.userID, $0.isSpeaking) }, uniquingKeysWith: { _, new in new })
-        let volumeByID = Dictionary(localParticipants.map { ($0.userID, $0.volume) }, uniquingKeysWith: { _, new in new })
-        let cameraByID = Dictionary(localParticipants.map { ($0.userID, $0.isCameraEnabled) }, uniquingKeysWith: { _, new in new })
-        var knownUsers = Dictionary(activeChannel.recipients.map { ($0.id, $0) }, uniquingKeysWith: { _, new in new })
+        let speakingByID = Dictionary(
+            uniqueKeysWithValues: localParticipants.map { ($0.userID, $0.isSpeaking) }
+        )
+        let volumeByID = Dictionary(
+            uniqueKeysWithValues: localParticipants.map { ($0.userID, $0.volume) }
+        )
+        let cameraByID = Dictionary(
+            uniqueKeysWithValues: localParticipants.map { ($0.userID, $0.isCameraEnabled) }
+        )
+        var knownUsers = Dictionary(
+            uniqueKeysWithValues: activeChannel.recipients.map { ($0.id, $0) }
+        )
         if let currentUser { knownUsers[currentUser.id] = currentUser }
         var values: [String: VoiceTileParticipant] = [:]
         var statesByUserID = Dictionary(
-            model.voiceStates.values
+            uniqueKeysWithValues: model.voiceStates.values
                 .filter { $0.channelID == activeChannel.id }
-                .map { ($0.userID, $0) },
-            uniquingKeysWith: { _, new in new }
+                .map { ($0.userID, $0) }
         )
         if activeChannel.kind == .directMessage || activeChannel.kind == .groupDirectMessage {
             for state in model.privateCall(in: activeChannel.id)?.voiceStates ?? [] {
@@ -185,7 +192,9 @@ struct VoiceVideoGrid: View {
     private var cards: [VoiceCard] {
         guard let activeChannel = channel ?? model.activeVoiceChannel else { return [] }
         let participants = participants
-        let participantByID = Dictionary(participants.map { ($0.id, $0) }, uniquingKeysWith: { _, new in new })
+        let participantByID = Dictionary(
+            uniqueKeysWithValues: participants.map { ($0.id, $0) }
+        )
         let participantCards = participants.map {
             VoiceCard(id: .participant($0.id), kind: .participant($0))
         }

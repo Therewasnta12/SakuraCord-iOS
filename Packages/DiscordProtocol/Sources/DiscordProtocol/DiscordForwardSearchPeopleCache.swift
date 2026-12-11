@@ -239,7 +239,9 @@ extension DiscordRESTProvider {
                     default: []
                 ].insert(userID).inserted || quickSwitcherMembershipChanged
             }
-            let membersByID = Dictionary((cachedMembers[guildID] ?? []).map { ($0.id, $0) }, uniquingKeysWith: { _, new in new })
+            let membersByID = Dictionary(
+                uniqueKeysWithValues: (cachedMembers[guildID] ?? []).map { ($0.id, $0) }
+            )
             for userID in relevantUserIDs {
                 // Discord's GuildMemberStore indexes the current member
                 // resolved for a history author/mention. It deliberately does

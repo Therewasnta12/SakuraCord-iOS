@@ -640,15 +640,14 @@ private struct ChannelGroupRows: View {
         self.threadsByParentID = threadsByParentID
         self.isUnread = isUnread
         voiceParticipantEntriesByChannel = Dictionary(
-            group.channels.lazy
+            uniqueKeysWithValues: group.channels.lazy
                 .filter { $0.kind == .voice }
                 .map { channel in
                     (
                         channel.id,
                         model.voiceSidebarPresentation.entry(for: channel.id)
                     )
-                },
-            uniquingKeysWith: { _, new in new }
+                }
         )
         let isCollapsed = group.categoryID.flatMap { categoryID in
             group.guildID.map {

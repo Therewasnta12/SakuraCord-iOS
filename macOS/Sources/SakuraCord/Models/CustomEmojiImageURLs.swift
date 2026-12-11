@@ -17,7 +17,7 @@ nonisolated struct CustomEmojiImageURLs: Equatable, Sendable, ExpressibleByDicti
     }
 
     init(dictionaryLiteral elements: (String, URL)...) {
-        sources = Dictionary(elements.map { ($0.0, .custom($0.1)) }, uniquingKeysWith: { _, new in new })
+        sources = Dictionary(uniqueKeysWithValues: elements.map { ($0.0, .custom($0.1)) })
     }
 
     mutating func insert(_ emoji: DiscordEmoji) {

@@ -5,7 +5,9 @@ import SakuraCordModels
 extension AppModel {
     func updateServerRail(from snapshot: BootstrapSnapshot) {
         replaceServerRailGuilds(
-            Dictionary(snapshot.guilds.map { ($0.id, $0) }, uniquingKeysWith: { _, new in new })
+            Dictionary(
+                uniqueKeysWithValues: snapshot.guilds.map { ($0.id, $0) }
+            )
         )
         serverRailItems = snapshot.guildRailItems
     }

@@ -419,12 +419,9 @@ extension DiscordRESTProvider {
 
     func publishRelationshipPresences(complete: Bool, userIDs: [UserID]? = nil) {
         let ids = userIDs ?? Array(cachedRelationships.keys)
-        let presences = Dictionary(
-            ids.lazy
+        let presences = Dictionary(uniqueKeysWithValues: ids.lazy
             .filter { self.cachedRelationships[$0] != nil }
-            .map { ($0, self.relationshipPresence(for: $0)) },
-            uniquingKeysWith: { _, new in new }
-        )
+            .map { ($0, self.relationshipPresence(for: $0)) })
         guard complete || !presences.isEmpty else { return }
         continuation?.yield(.relationshipPresencesChanged(presences, isComplete: complete))
     }

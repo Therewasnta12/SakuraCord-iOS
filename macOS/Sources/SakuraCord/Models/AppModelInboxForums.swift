@@ -35,7 +35,7 @@ extension AppModel {
         guard inbox.isPresented,
               let index = inbox.groups.firstIndex(where: { $0.id == channelID && $0.isForum && $0.isLoaded }) else { return }
         let boundary = inbox.groups[index].oldestReadMessageID?.rawValue ?? 0
-        var values = replacesAll ? [:] : Dictionary(inbox.groups[index].forumPosts.map { ($0.id, $0) }, uniquingKeysWith: { _, new in new })
+        var values = replacesAll ? [:] : Dictionary(uniqueKeysWithValues: inbox.groups[index].forumPosts.map { ($0.id, $0) })
         for post in posts {
             values[post.id] = !post.thread.isArchived && post.id.rawValue > boundary ? post : nil
             inbox.threads[post.id] = post.thread

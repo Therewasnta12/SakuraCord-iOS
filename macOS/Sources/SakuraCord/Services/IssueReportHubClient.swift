@@ -42,13 +42,10 @@ nonisolated struct IssueReportForm: Decodable, Equatable, Sendable {
         meta = try container.decode(Meta.self, forKey: .meta)
         // Kinds this build doesn't know are ignored rather than breaking reporting.
         let raw = try container.decode([String: LossyDefinition].self, forKey: .kinds)
-        kinds = Dictionary(
-            raw.compactMap { key, value in
+        kinds = Dictionary(uniqueKeysWithValues: raw.compactMap { key, value in
             guard let kind = IssueReportKind(rawValue: key), let definition = value.definition else { return nil }
             return (kind, definition)
-        },
-            uniquingKeysWith: { _, new in new }
-        )
+        })
     }
 
     /// Release names compare like the hub's `normalizeVersion`.

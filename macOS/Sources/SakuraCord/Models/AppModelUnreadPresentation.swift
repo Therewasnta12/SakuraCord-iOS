@@ -82,7 +82,9 @@ private nonisolated struct UnreadPresentationPreparationSource: Sendable {
         let railInterval = signposter.beginInterval(
             "UnreadServerRailProjection"
         )
-        let serverRailGuildsByID = Dictionary(guildProjection.guilds.map { ($0.id, $0) }, uniquingKeysWith: { _, new in new })
+        let serverRailGuildsByID = Dictionary(
+            uniqueKeysWithValues: guildProjection.guilds.map { ($0.id, $0) }
+        )
         signposter.endInterval("UnreadServerRailProjection", railInterval)
         return PreparedUnreadPresentation(
             unread: unread,

@@ -35,7 +35,7 @@ extension DiscordRESTProvider {
         )
         try validateProfileWidgetSession(userID: userID, generation: generation)
         guard revision == profileWidgetConnectionRevision else { throw CancellationError() }
-        var result = Dictionary(ids.map { ($0, ProfileWidgetConnection.unlinked) }, uniquingKeysWith: { _, new in new })
+        var result = Dictionary(uniqueKeysWithValues: ids.map { ($0, ProfileWidgetConnection.unlinked) })
         for id in ids { profileWidgetAuthorizationTokenIDs[id] = nil }
         for token in tokens where result[token.application.id] != nil {
             result[token.application.id] = token.connection
