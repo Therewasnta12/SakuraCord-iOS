@@ -1387,8 +1387,11 @@ FILE_RULES = {
         (re.compile(r"return background\(Color\(nsColor: [.]windowBackgroundColor\), in: shape\)"),
          "return background(UIDevice.current.userInterfaceIdiom == .phone ? Color.clear : Color(nsColor: .windowBackgroundColor), in: shape)\n            .glassEffect(UIDevice.current.userInterfaceIdiom == .phone ? .regular : .identity, in: shape)"),
         # Moves the surface and its glass together; offsetting only a modal's content left its glass behind (#172).
+        # The backdrop goes behind the padding so it still dims, and dismisses, behind the keyboard.
+        (re.compile(r"\n *WindowModalBackdrop\(dismiss: [{] context\(\) [}]\)\n"), "\n"),
         (re.compile(r"\n( *)[.]focusable\(\)[.]focusEffectDisabled\(\)[.]accessibilityAddTraits\([.]isModal\)"),
-         lambda m: f"\n{m.group(1)}.modifier(PadModalKeyboardAvoidance()){m.group(0)}"),
+         lambda m: f"\n{m.group(1)}.modifier(PadModalKeyboardAvoidance())"
+                   f"\n{m.group(1)}.background {{ WindowModalBackdrop(dismiss: {{ context() }}) }}{m.group(0)}"),
     ],
     "WindowModalOverlay.swift": [
         (re.compile(r"override func resize\(withOldSuperviewSize"), "func resize(withOldSuperviewSize"),
