@@ -294,6 +294,23 @@ struct MarkdownInlineHTML {
         return nil
     }
 
+    /// The next comment or tag, found in one pass: a regex search restarts
+    /// its scan at every `<`, which is quadratic on unclosed comments or tags.
+    /// An unclosed comment runs to the end, as in HTML.
+    private static func nextTag(in rest: Substring, lastTagEnd: String.Index?) -> Range<String.Index>? {
+        var start = rest.startIndex
+        while let open = rest[start...].firstIndex(of: "<") {
+            let candidate = rest[open...]
+            if candidate.hasPrefix("<!--") {
+                return open..<(candidate.dropFirst(4).range(of: "-->")?.upperBound ?? rest.endIndex)
+            }
+            guard let lastTagEnd, open < lastTagEnd else { return nil }
+            if let match = candidate.prefixMatch(of: /<\/?[A-Za-z][^>]*>/) { return match.range }
+            start = rest.index(after: open)
+        }
+        return nil
+    }
+
     /// A raw HTML block as text: comments dropped, block tags as line
     /// breaks, whitespace collapsed outside `<pre>` and entities decoded.
     static func blockText(_ html: String, font: NSFont) -> NSMutableAttributedString {
@@ -301,17 +318,18 @@ struct MarkdownInlineHTML {
         let output = NSMutableAttributedString()
         var isAtLineStart: Bool { output.length == 0 || output.mutableString.hasSuffix("\u{2028}") }
         var rest = Substring(html)
+        let lastTagEnd = html.lastIndex(of: ">")
         while !rest.isEmpty {
-            let tag = rest.firstMatch(of: /<!--[\s\S]*?-->|<\/?[A-Za-z][^>]*>/)
-            output.append(text(rest[..<(tag?.range.lowerBound ?? rest.endIndex)], state: state, isAtLineStart: isAtLineStart, font: font))
+            let tag = nextTag(in: rest, lastTagEnd: lastTagEnd)
+            output.append(text(rest[..<(tag?.lowerBound ?? rest.endIndex)], state: state, isAtLineStart: isAtLineStart, font: font))
             guard let tag else { break }
-            let source = String(tag.output)
+            let source = String(rest[tag])
             let name = source.firstMatch(of: /^<\/?([A-Za-z0-9]+)/)?.1.lowercased()
             if let name, blockTags.contains(name), !isAtLineStart { output.append(NSAttributedString(string: "\u{2028}")) }
             if !source.hasPrefix("<!--"), let replacement = state.apply(tag: source, font: font) {
                 output.append(replacement)
             }
-            rest = rest[tag.range.upperBound...]
+            rest = rest[tag.upperBound...]
         }
         while output.string.hasSuffix("\u{2028}") || output.string.hasSuffix(" ") {
             output.deleteCharacters(in: NSRange(location: output.length - 1, length: 1))
@@ -368,6 +386,8 @@ struct MarkdownInlineHTML {
 enum MarkdownHeadingAnchors {
     static func assign(to leaves: inout [MarkdownLeaf]) {
         var used: Set<String> = []
+        // Where each slug's suffix search resumes, so many equal headings stay linear.
+        var nextSuffix: [String: Int] = [:]
         for index in leaves.indices {
             guard case .heading = leaves[index].kind else { continue }
             let slug = String(leaves[index].content.string.lowercased().compactMap { character -> Character? in
@@ -376,11 +396,13 @@ enum MarkdownHeadingAnchors {
             })
             // A repeat takes the next free suffix, so "Foo", "Foo", "Foo-1" are foo, foo-1, foo-1-1.
             var anchor = slug
-            var suffix = 0
+            var suffix = nextSuffix[slug, default: 0]
+            if suffix > 0 { anchor = "\(slug)-\(suffix)" }
             while used.contains(anchor) {
                 suffix += 1
                 anchor = "\(slug)-\(suffix)"
             }
+            nextSuffix[slug] = suffix
             used.insert(anchor)
             leaves[index].content.addAttribute(.markdownAnchor, value: anchor, range: NSRange(location: 0, length: leaves[index].content.length))
         }
