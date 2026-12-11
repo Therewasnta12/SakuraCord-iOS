@@ -68,6 +68,11 @@ fn report(error: impl std::fmt::Display) -> String {
     error.to_string()
 }
 
+/// Leads the error chain with what most likely went wrong, in the user's terms; the chain stays below for reports.
+fn explain(cause: &str, error: impl std::fmt::Display) -> String {
+    format!("{cause}\n\n{error}")
+}
+
 async fn resign(request: Request, host: Arc<Host>) -> Result<(), String> {
     // isideload's HTTP client is built without a TLS provider and expects ring to be installed.
     #[allow(deprecated)]
@@ -94,10 +99,20 @@ async fn resign(request: Request, host: Arc<Host>) -> Result<(), String> {
             _ => TwoFactorCallbackResponse::Abort,
         }))
     };
-    let mut account = AppleAccount::builder(&request.apple_id).anisette_provider(anisette).login(&request.password, two_factor).await.map_err(report)?;
+    let mut account = AppleAccount::builder(&request.apple_id).anisette_provider(anisette).login(&request.password, two_factor).await.map_err(|error| {
+        let error = error.to_string();
+        // Provisioning registers this device with Apple before the Apple ID is sent at all.
+        let cause = if error.contains("anisette") {
+            "Apple didn't accept this device's sign-in data, before your Apple ID was checked. Your password, VPN and pairing file aren't the cause."
+        } else {
+            "Apple didn't sign you in. Check your Apple ID email and password."
+        };
+        explain(cause, error)
+    })?;
     let session = DeveloperSession::from_account(&mut account).await.map_err(report)?;
 
-    let pairing_file = idevice::pairing_file::PairingFile::read_from_file(&request.pairing_file).map_err(|error| format!("cannot read the pairing file: {error}"))?;
+    let pairing_file = idevice::pairing_file::PairingFile::read_from_file(&request.pairing_file)
+        .map_err(|error| explain("The pairing file can't be read. Import it again.", error))?;
     let device = idevice::provider::TcpProvider { addr: request.device_address, scope_id: None, pairing_file, label: "SakuraCord".to_string() };
 
     // Revoking a certificate stops every app signed with it, so the user chooses which one, if any.
@@ -127,7 +142,20 @@ async fn resign(request: Request, host: Arc<Host>) -> Result<(), String> {
         progress_host.progress(stage, 0.2 + 0.8 * fraction);
         std::future::ready(())
     };
-    sideloader.install_app(&device, request.ipa_path, false, Some(progress), None).await.map_err(report)?;
+    sideloader.install_app(&device, request.ipa_path, false, Some(progress), None).await.map_err(|error| {
+        let error = error.to_string();
+        // isideload asks the phone for its name and UDID before anything else, then signs, then installs.
+        let cause = if error.contains("Failed to connect to device lockdown") {
+            "Couldn't reach this iPhone. Check that LocalDevVPN is connected."
+        } else if error.contains("lockdown session") || error.contains("pairing file") {
+            "This iPhone didn't accept the pairing file. Import one made for this iPhone."
+        } else if error.contains("Failed to install app on device") {
+            "The update was signed but couldn't be installed. Check that LocalDevVPN is connected."
+        } else {
+            "Apple's developer service refused to sign the update."
+        };
+        explain(cause, error)
+    })?;
     Ok(())
 }
 

@@ -500,7 +500,7 @@ func `DND invalidates native notifications awaiting image preparation`(entersDND
             }
         }
     )
-    #expect(preview.subtitle.isEmpty)
+    #expect(preview.subtitle == "Group")
     #expect(preview.body == "Hi @Friend @Designers #general :wave:")
     let spoilerPreview = { (content: String) in
         var spoilered = message

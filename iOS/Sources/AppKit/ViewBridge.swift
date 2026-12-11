@@ -592,7 +592,7 @@ extension UIResponder {
 extension UIApplication {
     /// Key events pass through local monitors before reaching the responder chain, as in AppKit.
     @objc func ak_swizzled_sendEvent(_ event: UIEvent) {
-        if event.type == .touches, let window = event.allTouches?.first?.window {
+        if event.type == .touches, let window = event.allTouches?.first?.window, window.windowLevel <= .alert {
             UIWindow.ak_lastInteracted = window
         }
         if let pressesEvent = event as? UIPressesEvent {
@@ -654,7 +654,9 @@ extension UIWindow {
     }
 
     @objc func ak_swizzled_sendEvent(_ event: UIEvent) {
-        if event.type == .touches, let touch = event.allTouches?.first {
+        // The system keyboard's windows sit above alerts. A keypress there is no click on the page: as one it
+        // ended editing in fields that close on an outside click, before the typed letter arrived.
+        if event.type == .touches, windowLevel <= .alert, let touch = event.allTouches?.first {
             let isConsumed = touch === Self.ak_consumedTouch
             let location = touch.location(in: nil)
             NSEvent.lastLocation = location

@@ -6,7 +6,8 @@ struct MessageReactionsPopover: View {
     let model: AppModel
     let message: Message
     let dismiss: () -> Void
-    @State private var selectedReactionID: String?
+    /// Starts on the reaction the person held, when there is one.
+    @State var selectedReactionID: String?
     @State private var reactionSnapshot: [Reaction]?
     @State private var pager = MessagePeoplePager<String>()
 
@@ -80,13 +81,13 @@ struct MessageReactionsPopover: View {
 
 extension NativeTimelineCanvasView {
     @discardableResult
-    func showMessageReactions(_ message: Message) -> Bool {
+    func showMessageReactions(_ message: Message, selecting reactionID: String? = nil) -> Bool {
         guard let model, window != nil,
               let anchor = messageReactionPopoverAnchor(for: message) else { return false }
         reactionDetailsPopover?.close()
         reactionDetailsMessageID = message.id
         reactionDetailsPopover = presentMessagePeoplePopover(relativeTo: anchor, followsTimelineScroll: true) { popover in
-            MessageReactionsPopover(model: model, message: message, dismiss: { [weak popover] in popover?.close() })
+            MessageReactionsPopover(model: model, message: message, dismiss: { [weak popover] in popover?.close() }, selectedReactionID: reactionID)
         }
         return reactionDetailsPopover?.isShown == true
     }

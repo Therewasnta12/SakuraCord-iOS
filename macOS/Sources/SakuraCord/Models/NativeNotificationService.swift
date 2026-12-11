@@ -110,7 +110,7 @@ nonisolated struct NotificationContentPresentation: Equatable, Sendable {
         case .full:
             Self(
                 title: message.guildMember?.nickname ?? message.author.displayName,
-                subtitle: channel?.guildID != nil ? channel.map { "#\($0.name)" } ?? "" : "",
+                subtitle: subtitle(for: channel),
                 body: previewText(message: message, mentionLabel: mentionLabel)
             )
         case .senderOnly:
@@ -118,6 +118,14 @@ nonisolated struct NotificationContentPresentation: Equatable, Sendable {
         case .hidden:
             Self(title: "SakuraCord", subtitle: "", body: "New message")
         }
+    }
+
+    /// The server channel, or which group chat; a one-to-one DM needs only the sender.
+    private static func subtitle(for channel: Channel?) -> String {
+        guard let channel else { return "" }
+        if channel.guildID != nil { return "#\(channel.name)" }
+        guard channel.kind == .groupDirectMessage else { return "" }
+        return channel.name.isEmpty ? channel.recipients.map(\.displayName).joined(separator: ", ") : channel.name
     }
 
     private static func previewText(
@@ -622,8 +630,9 @@ final class MacNativeNotificationService: NSObject, NativeNotificationService {
             messageID: message.id
         ).userInfo
         let attachment = NotificationMedia.imageAttachment(in: message, style: style)
+        // A message without a picture of its own shows who sent it.
         let imageData = await preparePreviewImage(
-            attachment?.proxyURL ?? attachment?.url, 1_280
+            attachment?.proxyURL ?? attachment?.url ?? (style == .hidden ? nil : message.author.avatarURL), 1_280
         )
         guard pendingRequests[identifier] == token, !Task.isCancelled,
               preferences.isEnabled, preferences.previewStyle == style

@@ -43,13 +43,14 @@ struct PadRelease: Decodable {
     }
 
     static let repository = "Therewasnta12/SakuraCord-iOS"
-    // The list, not /releases/latest, because builds are often published as prereleases.
-    private static let newestURL = URL(string: "https://api.github.com/repos/\(repository)/releases?per_page=1")!
+    // The list, not /releases/latest, because builds are often published as prereleases. GitHub doesn't
+    // order the list by publish date (a patch release can sort above a newer one), so pick it here.
+    private static let newestURL = URL(string: "https://api.github.com/repos/\(repository)/releases?per_page=10")!
     /// Stamped into the IPA by the release workflows; nil for local and per-commit builds.
     static let installedTag = Bundle.main.object(forInfoDictionaryKey: "SakuraCordReleaseTag") as? String
 
     static func newest() async throws -> PadRelease? {
-        try await fetch([PadRelease].self, from: newestURL).first
+        try await fetch([PadRelease].self, from: newestURL).max { ($0.publishedAt ?? .distantPast) < ($1.publishedAt ?? .distantPast) }
     }
 
     /// The release a build was made from, so it can be signed again without updating.

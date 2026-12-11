@@ -1005,6 +1005,15 @@ extension NativeTimelineCanvasView {
             let exposed = rowFrame.intersection(dirtyRect)
             let firstTile = max(0, Int(floor((exposed.minY - rowFrame.minY) / Self.bitmapTileHeight)))
             let lastTile = max(firstTile, Int(ceil((exposed.maxY - rowFrame.minY) / Self.bitmapTileHeight)) - 1)
+            // Strips meet on whole device pixels: at a fractional row origin each strip's edge pixel is
+            // blended with transparency, and the shared edge shows through as a dark line.
+            let context = NSGraphicsContext.current?.cgContext
+            func pixelSnapped(_ rect: CGRect) -> CGRect {
+                guard let context else { return rect }
+                let device = context.convertToDeviceSpace(rect)
+                let minX = device.minX.rounded(), minY = device.minY.rounded()
+                return context.convertToUserSpace(CGRect(x: minX, y: minY, width: device.maxX.rounded() - minX, height: device.maxY.rounded() - minY))
+            }
             for tileIndex in firstTile ... lastTile {
                 let offset = CGFloat(tileIndex) * Self.bitmapTileHeight
                 let tileFrame = CGRect(
@@ -1017,7 +1026,7 @@ extension NativeTimelineCanvasView {
                         preparedMediaKeys: preparedMediaKeys, tileIndex: tileIndex
                     )
                 image.draw(
-                    in: tileFrame, from: .zero, operation: .sourceOver,
+                    in: pixelSnapped(tileFrame), from: .zero, operation: .sourceOver,
                     fraction: 1, respectFlipped: true, hints: nil
                 )
             }

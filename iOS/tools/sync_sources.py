@@ -446,6 +446,8 @@ FILE_RULES = {
     ],
     "NativeMemberListCanvasView.swift": [
         (re.compile(r"override func draw\(_ dirtyRect: NSRect\) [{]"), "func drawCanvas(_ dirtyRect: NSRect) {"),
+        (re.compile(r"(    var avatarOverlays: \[ItemID: NSHostingView<AnyView>\] = \[:\]\n)"),
+         lambda m: m.group(1) + "    var padRowAccessories: [ItemID: (member: Member, host: NSHostingView<AnyView>)] = [:]\n"),
         (re.compile(r"(    override func updateTrackingAreas\(\) [{])"), lambda m: """    private lazy var viewportBacking: NSViewportBackingView = {
         let backing = NSViewportBackingView(frame: .zero)
         backing.drawContent = { [weak self] rect in self?.drawCanvas(rect) }
@@ -466,6 +468,12 @@ FILE_RULES = {
     override func setNeedsDisplay(_ rect: CGRect) { viewportBacking.invalidate(rect) }
 
 """ + m.group(1)),
+    ],
+    # A phone keeps every visible row's controls up (PadMemberRowAccessories), so the hovered row adds none.
+    "NativeMemberListOverlays.swift": [
+        (re.compile(r"(            installAvatarOverlays\(in: visible\)\n)"), lambda m: m.group(1) + "            installPadRowAccessories(in: visible)\n"),
+        (re.compile(r"        if let accessory = rowAccessory[?]\(member\) [{]"),
+         "        if UIDevice.current.userInterfaceIdiom != .phone, let accessory = rowAccessory?(member) {"),
     ],
     "DiscordCaptchaPresentation.swift": [
         # A fixed 520-point panel is wider than a phone, and widens the sign-in screen behind it even while hidden.
@@ -984,6 +992,9 @@ FILE_RULES = {
         (re.compile(r"(\.padding\(\n\s+\.top,\n\s+MediaViewerTopChromeMetrics\.outerPadding)"), lambda m: m.group(1) + " + PadSafeArea.top"),
         (re.compile(r"topInset: MediaViewerTopChromeMetrics\.mediaTopInset"), "topInset: MediaViewerTopChromeMetrics.mediaTopInset + PadSafeArea.top"),
         (re.compile(r"[.]onExitCommand\(perform: close\)"), lambda m: ".modifier(PadMediaArrowKeys(move: move))\n        " + m.group(0)),
+        # A tap on the image hides the controls and thumbnails (PadMediaArrowKeys).
+        (re.compile(r"(private struct MediaViewerChromePresentationEffect: ViewModifier [{]\n)((?:.|\n)*?        let presentationProgress = isVisible)"),
+         lambda m: m.group(1) + "    @Environment(\\.padMediaChromeHidden) private var padChromeHidden\n" + m.group(2) + " && !padChromeHidden"),
     ],
     "ConnectionBrand.swift": [
         (re.compile(r"let resourceURL = Bundle[.]module[.]url\("),
@@ -1135,6 +1146,13 @@ FILE_RULES = {
          "roleColor(presentation.colorHex).map { UITraitCollection.current.userInterfaceStyle == .dark ? $0 : ($0.blended(withFraction: 0.45, of: .black) ?? $0) } ?? .sakuraCordAccentColor"),
     ],
     "NativeTimelineCanvasPointerInput.swift": [
+        # A finger on a reaction toggles it on lift, not as it lands, so a hold can show who reacted instead (PadReactionPress).
+        (re.compile(r"(        pointer[.]reactionMouseMonitor = NSEvent[.]addLocalMonitorForEvents[(]\n            matching: )[.]leftMouseDown\n"),
+         lambda m: m.group(1) + "UIDevice.current.userInterfaceIdiom == .phone ? [.leftMouseDown, .leftMouseDragged, .leftMouseUp] : .leftMouseDown\n"),
+        (re.compile(r"(            else [{] return event [}]\n)(            let point = self[.]convert[(]event[.]locationInWindow, from: nil[)]\n            // An inline editor's suggestions)"),
+         lambda m: m.group(1) + "            if event.type != .leftMouseDown { return self.padReactionPress.follow(event, in: self) ? nil : event }\n" + m.group(2)),
+        (re.compile(r"            self[.]activateReactionPointerHit[(]hit[)]\n            return nil\n"),
+         "            if !self.padReactionPress.begin(hit, in: self) { self.activateReactionPointerHit(hit) }\n            return nil\n"),
         (re.compile(r"[}] else if attachment[.]mediaKind == [.]video [{]"), "} else if attachment.mediaKind == .video, UIDevice.current.userInterfaceIdiom != .phone {"),
         # An anchored popover is clipped by a phone's screen edges; the shared profile card replaces it.
         (re.compile(r"( *)(let requestID = model[.]showProfile[(]for: user, sourceMessage: sourceMessage[)]\n)"),
@@ -1180,7 +1198,7 @@ FILE_RULES = {
          lambda m: m.group(1) + "            let padSwipeContext = NSGraphicsContext.current?.cgContext\n            padSwipeContext?.saveGState()\n            padSwipeContext?.translateBy(x: padSwipe.offset(forRow: index), y: 0)\n            defer { padSwipeContext?.restoreGState() }\n"),
     ],
     "NativeTimelineCanvasView.swift": [
-        (re.compile(r"(    var actions: NativeTimelineRowActions[?]\n)"), lambda m: m.group(1) + "    let padSwipe = PadTimelineSwipe()\n    let padGIFStar = PadGIFFavoriteStar()\n    lazy var viewportBacking: NSViewportBackingView = {\n        let backing = NSViewportBackingView(frame: .zero)\n        backing.drawContent = { [weak self] rect in self?.drawTimelineCanvas(rect) }\n        return backing\n    }()\n"),
+        (re.compile(r"(    var actions: NativeTimelineRowActions[?]\n)"), lambda m: m.group(1) + "    let padSwipe = PadTimelineSwipe()\n    let padGIFStar = PadGIFFavoriteStar()\n    let padReactionPress = PadReactionPress()\n    lazy var viewportBacking: NSViewportBackingView = {\n        let backing = NSViewportBackingView(frame: .zero)\n        backing.drawContent = { [weak self] rect in self?.drawTimelineCanvas(rect) }\n        return backing\n    }()\n"),
         (re.compile(r"(( *)super[.]init\(frame: frameRect\)\n)"), lambda m: m.group(1) + m.group(2) + "padSwipe.attach(to: self)\n" + m.group(2) + "padGIFStar.attach(to: self)\n"),
         (re.compile(r"mediaViewerHost[.]translatesAutoresizingMaskIntoConstraints = false"), "mediaViewerHost.translatesAutoresizingMaskIntoConstraints = true"),
         (re.compile(r"\n *pressureConfiguration = NSPressureConfiguration\([^\n]*"), ""),
