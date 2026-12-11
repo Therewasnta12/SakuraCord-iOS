@@ -252,6 +252,7 @@ public struct GuildMemberListGroup: Identifiable, Codable, Hashable, Sendable {
 
     public init(id: String, count: Int) {
         self.id = id
-        self.count = max(0, count)
+        // Bounded so summing the groups of one member list can't overflow on a bogus server count.
+        self.count = min(max(0, count), 1_000_000_000)
     }
 }
