@@ -5,6 +5,11 @@ settings:
     DEVELOPMENT_TEAM: ""
     MARKETING_VERSION: "1.0"
     CURRENT_PROJECT_VERSION: "1"
+    # iOS only: no Mac Catalyst, no "Designed for iPhone" Mac build, no visionOS.
+    SUPPORTED_PLATFORMS: "iphoneos iphonesimulator"
+    SUPPORTS_MACCATALYST: NO
+    SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD: NO
+    SUPPORTS_XR_DESIGNED_FOR_IPHONE_IPAD: NO
   configs:
     Debug:
       SWIFT_OPTIMIZATION_LEVEL: "-O"
