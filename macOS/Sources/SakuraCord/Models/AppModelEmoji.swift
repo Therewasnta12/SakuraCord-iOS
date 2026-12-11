@@ -53,7 +53,7 @@ extension AppModel {
             // coalesced REST fallback can obtain a complete catalog.
             return
         }
-        var byID = Dictionary(uniqueKeysWithValues: existing.map { ($0.id, $0) })
+        var byID = Dictionary(existing.map { ($0.id, $0) }, uniquingKeysWith: { _, new in new })
         for id in deletedIDs {
             byID[id] = nil
         }

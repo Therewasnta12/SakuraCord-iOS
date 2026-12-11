@@ -904,9 +904,7 @@ extension AppModel {
 
     func consumeSnapshotChanged(_ value: BootstrapSnapshot) {
         let previousSnapshot = snapshot
-        let previousChannelsByID = Dictionary(
-            uniqueKeysWithValues: (previousSnapshot?.channels ?? []).map { ($0.id, $0) }
-        )
+        let previousChannelsByID = Dictionary((previousSnapshot?.channels ?? []).map { ($0.id, $0) }, uniquingKeysWith: { _, new in new })
         let previousGuildsByID = serverRailGuildsByID
         let previousAccessEvidence = readState.authoritativeAccessEvidenceChannelIDs()
         snapshot = value

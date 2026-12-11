@@ -305,9 +305,8 @@ nonisolated enum PinnedMessagePresentation {
             )
         }
         let oldPresentationsByID = Dictionary(
-            uniqueKeysWithValues: zip(oldItems, oldRows).map {
-                ($0.id, (item: $0, row: $1))
-            }
+            zip(oldItems, oldRows).map { ($0.id, (item: $0, row: $1)) },
+            uniquingKeysWith: { _, new in new }
         )
         return newItems.map { item in
             if let existing = oldPresentationsByID[item.id],
@@ -344,9 +343,7 @@ nonisolated enum MessageSearchPresentation {
         return page.results.map { result in
             let message = result.hit
             let channel = channelsByID[message.channelID]
-            let contextMessagesByID = Dictionary(
-                uniqueKeysWithValues: result.messages.map { ($0.id, $0) }
-            )
+            let contextMessagesByID = Dictionary(result.messages.map { ($0.id, $0) }, uniquingKeysWith: { _, new in new })
             let replyPreview = message.replyTo.flatMap { replyID in
                 contextMessagesByID[replyID].map(MessageReplyPreview.init(message:))
                     ?? message.replyPreview
@@ -754,9 +751,7 @@ nonisolated enum MessageGrouping {
             return
         }
 
-        let insertedByID = Dictionary(
-            uniqueKeysWithValues: insertedMessages.map { ($0.id, $0) }
-        )
+        let insertedByID = Dictionary(insertedMessages.map { ($0.id, $0) }, uniquingKeysWith: { _, new in new })
         let insertedLast = insertedMessages[insertedMessages.count - 1]
         connectPrependingRows(
             &insertedRows,
@@ -1019,9 +1014,7 @@ nonisolated enum MessageGrouping {
             let insertedCount = newMessages.count - oldMessages.count
             if newMessages.suffix(oldMessages.count).elementsEqual(oldMessages) {
                 let insertedMessages = newMessages.prefix(insertedCount)
-                let insertedByID = Dictionary(
-                    uniqueKeysWithValues: insertedMessages.map { ($0.id, $0) }
-                )
+                let insertedByID = Dictionary(insertedMessages.map { ($0.id, $0) }, uniquingKeysWith: { _, new in new })
                 var result =
                     rows(
                         for: Array(insertedMessages),
@@ -1107,7 +1100,7 @@ nonisolated enum MessageGrouping {
         var result = existing
         let appended = newMessages[oldMessageCount...]
         let byID = appended.contains(where: { $0.replyTo != nil })
-            ? Dictionary(uniqueKeysWithValues: newMessages.map { ($0.id, $0) })
+            ? Dictionary(newMessages.map { ($0.id, $0) }, uniquingKeysWith: { _, new in new })
             : [:]
         if !appended.isEmpty, oldMessageCount > 0 {
             result[oldMessageCount - 1] = replacingGroupEdges(
@@ -1144,7 +1137,7 @@ nonisolated enum MessageGrouping {
             newMessages[$0] != oldMessages[$0]
         }
         guard !changed.isEmpty else { return result }
-        let byID = Dictionary(uniqueKeysWithValues: newMessages.map { ($0.id, $0) })
+        let byID = Dictionary(newMessages.map { ($0.id, $0) }, uniquingKeysWith: { _, new in new })
         let changedIDs = Set(changed.lazy.map { newMessages[$0].id })
         var affected = Set(changed)
         for index in changed where newMessages.indices.contains(index - 1) {

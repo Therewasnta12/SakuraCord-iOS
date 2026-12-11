@@ -49,7 +49,7 @@ final class FriendsState {
     func replaceRelationships(_ relationships: [Relationship]) {
         records = relationships
         sortedRows = FriendsListPolicy.rows(relationships, presences: presences)
-        rowIndexes = Dictionary(uniqueKeysWithValues: sortedRows.enumerated().map { ($0.element.id, $0.offset) })
+        rowIndexes = Dictionary(sortedRows.enumerated().map { ($0.element.id, $0.offset) }, uniquingKeysWith: { first, _ in first })
         incomingCount = FriendsListPolicy.incomingRequestCount(relationships)
         initialSection = FriendsListPolicy.initialSection(relationships)
         revealedRequestIDs.formIntersection(Set(relationships.filter { $0.type == .incomingRequest }.map(\.id)))

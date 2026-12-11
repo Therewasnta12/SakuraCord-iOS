@@ -311,9 +311,7 @@ extension DiscordRESTProvider {
         let guilds = readyGuilds.compactMap {
             $0.domain(currentUserID: currentUser?.id)
         }
-        cachedGuilds = Dictionary(
-            uniqueKeysWithValues: guilds.map { ($0.id, $0) }
-        )
+        cachedGuilds = Dictionary(guilds.map { ($0.id, $0) }, uniquingKeysWith: { _, new in new })
         cachedGuildRailItems = guilds.map { .guild($0.id) }
         var voiceStates: [VoiceParticipantState] = []
         var currentUserRolesByGuild: [GuildID: [RoleID]] = [:]
@@ -585,9 +583,10 @@ extension DiscordRESTProvider {
         if !supplemental.lazyPrivateChannels.isEmpty {
             var channels = cachedChannels[nil] ?? []
             var indexByID = Dictionary(
-                uniqueKeysWithValues: channels.enumerated().map {
+                channels.enumerated().map {
                     ($0.element.id, $0.offset)
-                }
+                },
+                uniquingKeysWith: { first, _ in first }
             )
             var nextSourceOrder = (channels.lazy.map(\.position).max() ?? -1) + 1
             for var channel in supplemental.lazyPrivateChannels.compactMap({

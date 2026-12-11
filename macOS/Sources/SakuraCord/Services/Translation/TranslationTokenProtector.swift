@@ -85,7 +85,7 @@ nonisolated struct TranslationTokenProtector: Equatable, Sendable {
               Set(responses.map(\.index)).count == responses.count
         else { throw LocalTranslationError.protectedTokenChanged }
         var output = parts
-        let replacements = Dictionary(uniqueKeysWithValues: responses.map { ($0.index, $0.text) })
+        let replacements = Dictionary(responses.map { ($0.index, $0.text) }, uniquingKeysWith: { _, new in new })
         var isBlockStart = true
         for index in output.indices {
             if let response = replacements[index] {

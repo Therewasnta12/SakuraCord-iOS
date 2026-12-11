@@ -253,7 +253,7 @@ private final class StickerPickerDocumentStore {
         }
         navigationRows = selectableRows.map { $0.map(\.id) }
         selectableCells = selectableRows.flatMap(\.self)
-        cellsByID = Dictionary(uniqueKeysWithValues: selectableCells.map { ($0.id, $0) })
+        cellsByID = Dictionary(selectableCells.map { ($0.id, $0) }, uniquingKeysWith: { _, new in new })
     }
 
     private func documentRows(for section: StickerPickerSection) -> [StickerPickerDocumentRow] {

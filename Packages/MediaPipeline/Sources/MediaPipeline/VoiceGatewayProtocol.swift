@@ -183,10 +183,13 @@ public enum VoiceGatewayCodec {
         case 15:
             let wants = try decodePayload(VideoSinkWantsPayload.self, from: data)
             event = .videoSinkWants(
-                Dictionary(uniqueKeysWithValues: wants.streams.compactMap { key, value in
+                Dictionary(
+                    wants.streams.compactMap { key, value in
                     guard let ssrc = UInt32(key) else { return nil }
                     return (ssrc, value)
-                }),
+                },
+                    uniquingKeysWith: { _, new in new }
+                ),
                 any: wants.any
             )
         case 21:
@@ -316,14 +319,10 @@ public enum VoiceGatewayCodec {
         any: Int = 100,
         pixelCounts: [UInt32: Int] = [:]
     ) throws -> String {
-        var payload: [String: Any] = Dictionary(
-            uniqueKeysWithValues: wants.map { (String($0.key), $0.value as Any) }
-        )
+        var payload: [String: Any] = Dictionary(wants.map { (String($0.key), $0.value as Any) }, uniquingKeysWith: { _, new in new })
         payload["any"] = any
         if !pixelCounts.isEmpty {
-            payload["pixelCounts"] = Dictionary(
-                uniqueKeysWithValues: pixelCounts.map { (String($0.key), $0.value) }
-            )
+            payload["pixelCounts"] = Dictionary(pixelCounts.map { (String($0.key), $0.value) }, uniquingKeysWith: { _, new in new })
         }
         return try json(opcode: 15, payload: payload)
     }

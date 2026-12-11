@@ -138,9 +138,7 @@ final class ForwardDestinationSearchIndexCache {
                 else { return nil }
                 return thread.id
             })
-            let snapshotGuilds = Dictionary(
-                uniqueKeysWithValues: (snapshot?.guilds ?? []).map { ($0.id, $0) }
-            )
+            let snapshotGuilds = Dictionary((snapshot?.guilds ?? []).map { ($0.id, $0) }, uniquingKeysWith: { _, new in new })
             let guilds = snapshotGuilds.merging(serverRailGuildsByID) { _, railGuild in
                 railGuild
             }

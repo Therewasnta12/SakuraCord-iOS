@@ -474,9 +474,12 @@ public actor DiscordVoiceSession: DaveSessionDelegate {
         let wasEnabled = remoteVideoDemandEnabled
         remoteVideoDemandEnabled = enabled
         remoteVideoPixelCount = enabled ? pixelCount : nil
-        let wants = Dictionary(uniqueKeysWithValues: activeRemoteVideoSSRCs.map {
+        let wants = Dictionary(
+            activeRemoteVideoSSRCs.map {
             ($0, enabled && $0 == selectedRemoteVideoSSRC ? 100 : 0)
-        })
+        },
+            uniquingKeysWith: { _, new in new }
+        )
         let pixelCounts: [UInt32: Int] = if enabled,
                                              let selectedRemoteVideoSSRC,
                                              let pixelCount
@@ -1419,12 +1422,15 @@ extension DiscordVoiceSession {
             }
             await requestVideoKeyframe(mediaSSRC: mediaSSRC, reason: "remote video stream started")
         }
-        let wants = Dictionary(uniqueKeysWithValues: activeStreams.map { stream in
+        let wants = Dictionary(
+            activeStreams.map { stream in
             (
                 stream.ssrc,
                 remoteVideoDemandEnabled && stream.ssrc == selectedStream?.ssrc ? 100 : 0
             )
-        })
+        },
+            uniquingKeysWith: { _, new in new }
+        )
         let pixelCounts: [UInt32: Int] = if remoteVideoDemandEnabled,
                                              let selectedRemoteVideoSSRC,
                                              let remoteVideoPixelCount

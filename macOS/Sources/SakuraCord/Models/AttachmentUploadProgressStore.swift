@@ -93,14 +93,17 @@ final class AttachmentUploadProgressStore {
         let ids = draft.attachments.map(\.id)
         defer { for id in ids { preuploads[id] = nil } }
         guard ids.contains(where: { preuploads[$0] != .stored }) else { return }
-        uploads[draft.nonce] = Upload(fractions: Dictionary(uniqueKeysWithValues: ids.map { id in
+        uploads[draft.nonce] = Upload(fractions: Dictionary(
+            ids.map { id in
             let fraction: Double = switch preuploads[id] {
             case .stored: 1
             case let .sending(sent): sent
             case nil: 0
             }
             return (id.uuidString, fraction)
-        }))
+        },
+            uniquingKeysWith: { _, new in new }
+        ))
     }
 
     /// Progress leaves the message unchanged, so only these updates notify;

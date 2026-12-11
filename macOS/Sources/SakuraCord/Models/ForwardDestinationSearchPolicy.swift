@@ -1302,18 +1302,14 @@ nonisolated extension ForwardDestinationSearchPolicy {
         let destinations = destinations.filter {
             isEligible($0, eligibleChannelIDs: eligibleChannelIDs)
         }
-        let destinationsByID = Dictionary(
-            uniqueKeysWithValues: destinations.map { ($0.id, $0) }
-        )
+        let destinationsByID = Dictionary(destinations.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
         let destinationsByChannelID = Dictionary(
             destinations.compactMap { destination in
                 destination.resolvedChannelID.map { ($0, destination) }
             },
             uniquingKeysWith: { existing, _ in existing }
         )
-        let usageSourceOrder = Dictionary(
-            uniqueKeysWithValues: usageOrder.enumerated().map { ($0.element, $0.offset) }
-        )
+        let usageSourceOrder = Dictionary(usageOrder.enumerated().map { ($0.element, $0.offset) }, uniquingKeysWith: { first, _ in first })
         let frequentDestinationIDs = destinations.enumerated().filter { _, destination in
             guard let channelID = destination.resolvedChannelID else { return false }
             return usageScores[channelID.description, default: 0] > 0

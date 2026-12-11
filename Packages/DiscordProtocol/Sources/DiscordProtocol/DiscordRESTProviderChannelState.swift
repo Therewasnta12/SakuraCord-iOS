@@ -295,9 +295,7 @@ extension DiscordRESTProvider {
     }
 
     static func domainChannels(_ values: [ChannelDTO], guildID: GuildID) throws -> [Channel] {
-        let categories = Dictionary(
-            uniqueKeysWithValues: values.filter { $0.type == 4 }.map { ($0.id, $0) }
-        )
+        let categories = Dictionary(values.filter { $0.type == 4 }.map { ($0.id, $0) }, uniquingKeysWith: { _, new in new })
         return try values.filter { $0.type != 4 && !$0.isThread }.map { dto in
             let category = dto.parentID.flatMap { categories[$0] }
             return try dto.domain(

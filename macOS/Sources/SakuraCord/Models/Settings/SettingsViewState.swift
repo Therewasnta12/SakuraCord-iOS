@@ -47,10 +47,13 @@ final class SettingsViewState {
     init(catalog: SettingsCatalog = .foundation) {
         self.catalog = catalog
         searchEntries = Self.makeSearchEntries(catalog: catalog)
-        sectionByControlID = Dictionary(uniqueKeysWithValues: catalog.controls.compactMap {
+        sectionByControlID = Dictionary(
+            catalog.controls.compactMap {
             guard let section = $0.destination.section else { return nil }
             return ($0.id, section)
-        })
+        },
+            uniquingKeysWith: { _, new in new }
+        )
     }
 
     deinit {

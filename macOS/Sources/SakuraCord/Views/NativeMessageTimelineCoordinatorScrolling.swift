@@ -997,7 +997,7 @@ extension NativeMessageTimelineCoordinator {
                       self.parent.conversation == sourceConversation
                 else { return }
                 let preparedByIdentifier = Dictionary(
-                    uniqueKeysWithValues: sourceItems.indices.compactMap { index -> (
+                    sourceItems.indices.compactMap { index -> (
                             NativeMessageTimelineItem.Identifier,
                             (NativeMessageTimelineItem, NativeTimelineRowLayout)
                         )? in
@@ -1006,7 +1006,8 @@ extension NativeMessageTimelineCoordinator {
                             sourceItems[index].identifier,
                             (sourceItems[index], layout)
                         )
-                    }
+                    },
+                    uniquingKeysWith: { _, new in new }
                 )
                 let canReusePreparedPresentation =
                     sourceTimestampDay == Calendar.autoupdatingCurrent.startOfDay(for: .now)
@@ -1047,7 +1048,7 @@ extension NativeMessageTimelineCoordinator {
             rows: [MessageRowPresentation]
         ) -> [NativeMessageTimelineItem] {
             if parent.conversation == .inbox(.unread) {
-                let rowsByID = Dictionary(uniqueKeysWithValues: rows.map { ($0.id, $0) })
+                let rowsByID = Dictionary(rows.map { ($0.id, $0) }, uniquingKeysWith: { _, new in new })
                 var result: [NativeMessageTimelineItem] = []
                 for group in parent.model.inbox.groups {
                     result.append(.inboxGroup(InboxGroupHeaderPresentation(group, model: parent.model)))

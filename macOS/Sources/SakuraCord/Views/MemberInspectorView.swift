@@ -305,7 +305,7 @@ nonisolated struct MemberSection: Identifiable, Equatable, Sendable {
         groups: [GuildMemberListGroup],
         roles: [GuildRole]
     ) -> [MemberSection] {
-        let rolesByID = Dictionary(uniqueKeysWithValues: roles.map { ($0.id, $0) })
+        let rolesByID = Dictionary(roles.map { ($0.id, $0) }, uniquingKeysWith: { _, new in new })
         let inferredMembersByGroup = Dictionary(grouping: members.lazy.filter {
             $0.memberListIndex == nil
         }) { member in

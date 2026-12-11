@@ -47,7 +47,7 @@ extension DiscordSettingsProto {
         return StickerUserSettings(
             favoriteIDs: favorites,
             frequentlyUsedIDs: Array(ordered.prefix(9).map(\.id)),
-            usageScores: Dictionary(uniqueKeysWithValues: scored.map { ($0.id, $0.score) }),
+            usageScores: Dictionary(scored.map { ($0.id, $0.score) }, uniquingKeysWith: { _, new in new }),
             usage: usage,
             usageOrder: usageOrder
         )
