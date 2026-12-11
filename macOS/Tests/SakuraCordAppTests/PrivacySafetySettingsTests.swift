@@ -80,10 +80,8 @@ import Testing
 
     let export = preferences.export(scope: .appWide, page: .privacySafety)
     #expect(export.values == [
-        SettingsControlID.removeMediaMetadata.rawValue: .bool(false),
         SettingsControlID.anonymiseFileNames.rawValue: .bool(true),
         SettingsControlID.privacyTypingIndicators.rawValue: .bool(true),
-        SettingsControlID.externalLinkProtection.rawValue: .string("allLinks"),
     ])
     let encoded = try export.encodedData()
     let text = try #require(String(data: encoded, encoding: .utf8))

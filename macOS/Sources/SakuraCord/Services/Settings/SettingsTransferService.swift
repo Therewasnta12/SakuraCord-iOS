@@ -93,9 +93,6 @@ final class SettingsTransferService {
                 archive.values[SettingsControlID.launchAtLogin.rawValue] = .bool(launchAtLogin.isEnabled)
             }
         }
-        if pages.contains(.storageDownloads) {
-            archive.values[SettingsControlID.downloadFolderBookmark.rawValue] = preferences.value(for: .downloadFolderBookmark)
-        }
         if pages.contains(.softwareUpdates) {
             archive.values[SettingsControlID.updateReleaseTrack.rawValue] = .string(updateController.releaseTrack.rawValue)
             archive.values[SettingsControlID.updateAutomaticChecks.rawValue] = .bool(updateController.exportAutomaticPreference(for: .updateAutomaticChecks))
@@ -111,6 +108,7 @@ final class SettingsTransferService {
         launchAtLogin: LaunchAtLoginController
     ) async -> SettingsImportReport {
         var local = archive
+        // Older archives carry a download-folder bookmark; another device's folder is never adopted.
         let managedIDs: [SettingsControlID] = [.launchAtLogin, .downloadFolderBookmark, .updateAutomaticChecks, .updateAutomaticDownloads]
         for id in managedIDs { local.values[id.rawValue] = nil }
         var report = importPreferences(local)
@@ -149,36 +147,6 @@ final class SettingsTransferService {
                 report.unsupportedKeys.append(SettingsControlID.launchAtLogin.rawValue)
             }
         }
-        restoreDownloadFolder(from: archive, report: &report)
         return report
-    }
-
-    private func restoreDownloadFolder(from archive: SettingsArchive, report: inout SettingsImportReport) {
-        let id = SettingsControlID.downloadFolderBookmark
-        guard let value = archive.values[id.rawValue] else { return }
-        guard case let .string(encoded) = value else {
-            report.unsupportedKeys.append(id.rawValue)
-            return
-        }
-        let store = StorageDownloadsSettingsStore(preferences: preferences)
-        if encoded.isEmpty {
-            preferences.set(.string(""), for: id)
-            preferences.set(.string(""), for: .downloadFolderName)
-            report.importedCount += 1
-            return
-        }
-        do {
-            guard let data = Data(base64Encoded: encoded) else { throw SettingsArchiveError.invalidFile }
-            var stale = false
-            let url = try URL(resolvingBookmarkData: data, options: [.withSecurityScope, .withoutUI, .withoutMounting], bookmarkDataIsStale: &stale)
-            let accessed = url.startAccessingSecurityScopedResource()
-            defer { if accessed { url.stopAccessingSecurityScopedResource() } }
-            let resource = try url.resourceValues(forKeys: [.isDirectoryKey, .isWritableKey])
-            guard url.isFileURL, resource.isDirectory == true, resource.isWritable == true else { throw SettingsArchiveError.invalidFile }
-            try store.saveDefaultFolder(url)
-            report.importedCount += 1
-        } catch {
-            report.notices.append("The saved download folder is unavailable on this Mac. Choose a folder in Storage & Downloads; your current folder was preserved.")
-        }
     }
 }
