@@ -2,12 +2,12 @@ import SakuraCordModels
 import SwiftUI
 
 struct CompactProfileWidgets: View {
+    let displayName: String
     let widgets: [ProfileWidget]
     let resources: ProfileWidgetResources?
     let animates: Bool
     let open: () -> Void
     @Environment(\.serverTagCardModel) private var model
-    @Environment(\.windowModalContext) private var modal
     @State private var showsBoard = false
     @State private var selectedGame: ProfileGame?
 
@@ -33,14 +33,24 @@ struct CompactProfileWidgets: View {
 
     private func board(_ remaining: [ProfileWidget]) -> some View {
         ProfileWidgetBoardViewport {
-            ProfileWidgetsSection(widgets: remaining, resources: resources, animates: animates,
-                                  openGame: model == nil ? nil : { selectedGame = $0 })
+            ProfileWidgetsSection(
+                displayName: displayName,
+                widgets: remaining,
+                resources: resources,
+                animates: animates,
+                openGame: model == nil ? nil : { selectedGame = $0 },
+                connectApplication: resources?.connections == nil ? nil : { configuration in
+                    if let model, let url = configuration.connectionURL {
+                        _ = MessageLinkActivator.activate(url, model: model, displayedText: url.absoluteString)
+                    }
+                }
+            )
         }
         .overlay(alignment: .topTrailing) {
             HoverCloseButton(help: "Close", accessibilityIdentifier: "profile-board-close") { showsBoard = false }
                 .padding(InterfaceScale.metric(10))
         }
-        .windowModalSize(width: 420, height: 640)
+        .windowModalSize(width: InterfaceScale.metric(420), height: InterfaceScale.metric(640))
         .windowModal(item: $selectedGame) { game in
             if let model { ProfileGameView(model: model, game: game) }
         }
@@ -64,6 +74,8 @@ struct ProfileWidgetCollectionButton: View {
     private var isGameCollection: Bool {
         widgets.allSatisfy { if case .games = $0.content { return true }; return false }
     }
+
+    private var title: LocalizedStringKey { isGameCollection ? "View Game Collection" : "View Widgets" }
 
     var body: some View {
         Button(action: open) {
@@ -91,7 +103,7 @@ struct ProfileWidgetCollectionButton: View {
             .contentShape(ConcentricRectangle(cornerRadius: InterfaceScale.metric(10)))
         }
         .buttonStyle(.plain)
-        .help(isGameCollection ? "View Game Collection" : "View Widgets")
-        .accessibilityLabel("\(isGameCollection ? "View Game Collection" : "View Widgets"), \(widgets.count) widgets")
+        .help(title)
+        .accessibilityLabel(Text("\(Text(title)), \(widgets.count) widgets"))
     }
 }
