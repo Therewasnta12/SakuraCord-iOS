@@ -20,6 +20,10 @@ private struct VoiceCard: Identifiable {
 
     let id: VoiceCardID
     let kind: Kind
+
+    var gridSpan: Int {
+        if case .stream = kind { 2 } else { 1 }
+    }
 }
 
 private struct VoiceStreamDemand: Equatable {
@@ -346,72 +350,50 @@ private struct VoiceTileParticipant: Identifiable {
     let soundboardAnimations: [SoundboardCardAnimation]
 }
 
+/// Participants are squares; a screen share is a rectangle two squares wide.
 struct VoiceGridLayout: Equatable {
     static let spacing: CGFloat = 8
     static let padding: CGFloat = 8
-    static let targetAspectRatio: CGFloat = 16 / 9
 
-    let columns: Int
-    let rows: Int
-    let tileSize: CGSize
-    let gridSize: CGSize
+    let frames: [CGRect]
 
-    static func fitted(in size: CGSize, participantCount: Int) -> VoiceGridLayout {
-        guard participantCount > 0 else {
-            return VoiceGridLayout(columns: 1, rows: 0, tileSize: .zero, gridSize: .zero)
-        }
+    /// `spans` gives each card's width in squares, in order. The square size
+    /// comes from whichever column count lets the largest squares fit.
+    static func fitted(in size: CGSize, spans: [Int]) -> VoiceGridLayout {
+        guard !spans.isEmpty else { return VoiceGridLayout(frames: []) }
         let innerWidth = max(1, size.width - padding * 2)
         let innerHeight = max(1, size.height - padding * 2)
-        var best = candidate(
-            innerWidth: innerWidth,
-            innerHeight: innerHeight,
-            participantCount: participantCount,
-            columns: 1
-        )
-        if participantCount > 1 {
-            for columns in 2 ... participantCount {
-                let option = candidate(
-                    innerWidth: innerWidth,
-                    innerHeight: innerHeight,
-                    participantCount: participantCount,
-                    columns: columns
-                )
-                if option.tileSize.width > best.tileSize.width { best = option }
+        var best: (side: CGFloat, rows: [[(index: Int, span: Int)]])?
+        for columns in 1 ... spans.count * 2 {
+            var rows: [[(index: Int, span: Int)]] = [[]]
+            var used = 0
+            for (index, span) in spans.enumerated() {
+                let span = min(span, columns)
+                if used + span > columns { rows.append([]); used = 0 }
+                rows[rows.count - 1].append((index, span))
+                used += span
+            }
+            let side = min(
+                (innerWidth - CGFloat(columns - 1) * spacing) / CGFloat(columns),
+                (innerHeight - CGFloat(rows.count - 1) * spacing) / CGFloat(rows.count)
+            )
+            if side > best?.side ?? 0 { best = (side, rows) }
+        }
+        guard let (side, rows) = best else { return VoiceGridLayout(frames: []) }
+        let gridHeight = side * CGFloat(rows.count) + spacing * CGFloat(rows.count - 1)
+        var frames = [CGRect](repeating: .zero, count: spans.count)
+        for (rowIndex, row) in rows.enumerated() {
+            let columns = row.reduce(0) { $0 + $1.span }
+            var x = (size.width - (side * CGFloat(columns) + spacing * CGFloat(columns - 1))) / 2
+            let y = (size.height - gridHeight) / 2 + CGFloat(rowIndex) * (side + spacing)
+            for (index, columnSpan) in row {
+                let span = CGFloat(columnSpan)
+                let width = side * span + spacing * (span - 1)
+                frames[index] = CGRect(x: x, y: y, width: width, height: side)
+                x += width + spacing
             }
         }
-        return best
-    }
-
-    private static func candidate(
-        innerWidth: CGFloat,
-        innerHeight: CGFloat,
-        participantCount: Int,
-        columns: Int
-    ) -> VoiceGridLayout {
-        let rows = Int(ceil(Double(participantCount) / Double(columns)))
-        let availableWidth = max(1, innerWidth - CGFloat(columns - 1) * spacing)
-        let availableHeight = max(1, innerHeight - CGFloat(rows - 1) * spacing)
-        let cellWidth = availableWidth / CGFloat(columns)
-        let cellHeight = availableHeight / CGFloat(rows)
-        let tileHeight = min(cellHeight, cellWidth / targetAspectRatio)
-        let tileWidth = min(cellWidth, tileHeight * targetAspectRatio)
-        return VoiceGridLayout(
-            columns: columns,
-            rows: rows,
-            tileSize: CGSize(width: tileWidth, height: tileHeight),
-            gridSize: CGSize(
-                width: tileWidth * CGFloat(columns) + spacing * CGFloat(columns - 1),
-                height: tileHeight * CGFloat(rows) + spacing * CGFloat(rows - 1)
-            )
-        )
-    }
-
-    func horizontalOrigin(in containerWidth: CGFloat, itemCount: Int) -> CGFloat {
-        guard itemCount > 0 else { return containerWidth / 2 }
-        let visibleItems = min(columns, itemCount)
-        let rowWidth = tileSize.width * CGFloat(visibleItems)
-            + Self.spacing * CGFloat(visibleItems - 1)
-        return (containerWidth - rowWidth) / 2
+        return VoiceGridLayout(frames: frames)
     }
 }
 
@@ -422,31 +404,14 @@ private struct AdaptiveVoiceGrid<CardContent: View>: View {
 
     var body: some View {
         GeometryReader { geometry in
-            let layout = VoiceGridLayout.fitted(
-                in: geometry.size,
-                participantCount: cards.count
-            )
-            let verticalOrigin = (geometry.size.height - layout.gridSize.height) / 2
+            let layout = VoiceGridLayout.fitted(in: geometry.size, spans: cards.map(\.gridSpan))
             ZStack(alignment: .topLeading) {
                 ForEach(Array(cards.enumerated()), id: \.element.id) { index, card in
-                    let row = index / layout.columns
-                    let column = index % layout.columns
-                    let itemsInRow = min(layout.columns, cards.count - row * layout.columns)
-                    let horizontalOrigin = layout.horizontalOrigin(
-                        in: geometry.size.width,
-                        itemCount: itemsInRow
-                    )
+                    let frame = layout.frames[index]
                     cardContent(card)
                         .matchedGeometryEffect(id: card.id, in: cardNamespace)
-                        .frame(width: layout.tileSize.width, height: layout.tileSize.height)
-                        .position(
-                            x: horizontalOrigin
-                                + CGFloat(column) * (layout.tileSize.width + VoiceGridLayout.spacing)
-                                + layout.tileSize.width / 2,
-                            y: verticalOrigin
-                                + CGFloat(row) * (layout.tileSize.height + VoiceGridLayout.spacing)
-                                + layout.tileSize.height / 2
-                        )
+                        .frame(width: frame.width, height: frame.height)
+                        .position(x: frame.midX, y: frame.midY)
                 }
             }
             .frame(width: geometry.size.width, height: geometry.size.height)

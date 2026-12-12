@@ -94,7 +94,9 @@ private struct BrowseChannelRow: View {
                 Button("Browse") { model.navigate(to: channel.id) }
                     .buttonStyle(.glass).controlSize(.small)
             }
-            Toggle("Show \(channel.name)", isOn: Binding(get: { selected }, set: { _ in toggle() }))
+            // An empty label, since iOS's checkbox style ignores labelsHidden.
+            Toggle(isOn: Binding(get: { selected }, set: { _ in toggle() })) { EmptyView() }
+                .accessibilityLabel("Show \(channel.name)")
                 .toggleStyle(.checkbox).labelsHidden().disabled(followsCategory)
         }
         .padding(.horizontal, InterfaceScale.metric(14)).padding(.vertical, InterfaceScale.metric(12))

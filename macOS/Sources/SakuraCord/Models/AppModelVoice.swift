@@ -996,6 +996,16 @@ extension AppModel {
             currentUserID: snapshot?.currentUser.id
         )
         voiceStates[state.userID] = state.channelID == nil ? nil : state
+        // Discord dropped us (for example while the app was suspended), so the
+        // local session must end too instead of showing a ghost connection.
+        if state.channelID == nil, state.userID == snapshot?.currentUser.id,
+           let channel = activeVoiceChannel, channel.guildID == state.guildID {
+            let account = accountSession()
+            let operation = currentVoiceOperationIdentity()
+            startAccountChildTask(account: account) { model, account in
+                await model.leaveVoice(account: account, expectedOperation: operation, notifyDiscord: false)
+            }
+        }
         stopOutgoingSoundboardAudioIfRestricted(by: state)
         reconcileApplicationStreamWatchSuppression(for: state)
         watchAvailableDirectMessageStreamsAutomatically()
