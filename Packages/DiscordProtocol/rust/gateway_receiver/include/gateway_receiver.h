@@ -7,6 +7,8 @@
 /// Parses one Gateway JSON payload into a flat tagged buffer (see lib.rs for the layout).
 /// Returns 0 on success; `*out` must then be released with `gw_free`.
 int32_t gw_parse(const uint8_t *data, size_t len, uint8_t **out, size_t *out_len);
+/// Parses one ETF Gateway payload into the same flat buffer. Returns 1 when Swift should parse it itself.
+int32_t gw_etf_parse(const uint8_t *data, size_t len, uint8_t **out, size_t *out_len);
 void gw_free(uint8_t *ptr, size_t len);
 
 typedef struct GwDecoder GwDecoder;
@@ -31,10 +33,5 @@ int32_t gw_ws_send(GwSocket *socket, const uint8_t *data, size_t len);
 void gw_ws_close(GwSocket *socket, int32_t code);
 int32_t gw_ws_close_code(GwSocket *socket);
 void gw_ws_free(GwSocket *socket);
-
-/// One HTTPS request. `headers` is `Name: value` lines. On success `*out` holds a u16 status, a u32 header
-/// length, the header lines, then the body (release with `gw_free`). 1 = invalid, 2 = timed out, 3 = connection failed.
-int32_t gw_http_request(const char *method, const char *url, const char *headers, const uint8_t *body, size_t body_len,
-                        uint32_t timeout_ms, uint8_t **out, size_t *out_len);
 
 #endif

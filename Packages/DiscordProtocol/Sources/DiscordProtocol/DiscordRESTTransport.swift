@@ -338,6 +338,8 @@ extension DiscordRESTProvider {
                     decode
                 )
             }
+            // A value Rust's decode cannot take (or a payload it declines) goes to `JSONDecoder`, which stays the authority.
+            if RustNetworking.isEnabled, let value = try? FlatBufferDecoder.decode(Response.self, json: data) { return value }
             return try JSONDecoder().decode(Response.self, from: data)
         } catch {
             apiDiagnostics.recordClientFailure(error, operation: "rest_response_decode")
@@ -569,15 +571,10 @@ extension DiscordRESTProvider {
                         attempt: prepared.attempt,
                         generation: prepared.sessionGeneration
                     ) : nil
-                // With Rust networking on, the production session is the Rust client; an injected session or one with stub protocols (tests) keeps URLSession.
-                if RustNetworking.isEnabled, let configuration = restSessionConfiguration, configuration.protocolClasses?.isEmpty ?? true {
-                    (data, rawResponse) = try await RustHTTPClient.data(for: prepared.request)
-                } else {
-                    (data, rawResponse) = try await prepared.session.data(
-                        for: prepared.request,
-                        delegate: metricsDelegate
-                    )
-                }
+                (data, rawResponse) = try await prepared.session.data(
+                    for: prepared.request,
+                    delegate: metricsDelegate
+                )
             } catch {
                 finishRateLimitReservation(prepared.reservation)
                 apiDiagnostics.recordHTTPFailure(
