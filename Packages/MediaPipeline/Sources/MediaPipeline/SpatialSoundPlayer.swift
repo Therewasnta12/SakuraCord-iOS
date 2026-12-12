@@ -28,12 +28,12 @@ public final class SpatialSoundPlayer {
     public var numberOfLoops = 0
     public private(set) var isPlaying = false
 
-    private let buffer: AVAudioPCMBuffer
+    let buffer: AVAudioPCMBuffer
     let engine = AVAudioEngine()
-    private let playerNode = AVAudioPlayerNode()
+    let playerNode = AVAudioPlayerNode()
     private let monoMixer = AVAudioMixerNode()
     private let environment = AVAudioEnvironmentNode()
-    private var generation = 0
+    private(set) var generation = 0
 
     /// Nil when the file cannot be decoded; Ogg Opus, for one, is decoded by AVAudioFile but not by AVAudioPlayer.
     public init?(contentsOf url: URL) {
@@ -50,6 +50,9 @@ public final class SpatialSoundPlayer {
         environment.renderingAlgorithm = .HRTFHQ
         environment.outputType = .headphones
         monoMixer.position = AVAudio3DPoint(x: 0, y: 0, z: -1.5)
+        // Wired and prepared up front so the first play doesn't pay for the setup.
+        connectGraph(spatial: AirPodsRoute.isActive)
+        engine.prepare()
         // A call, an unplugged output or a route change stops the engine under us; start over on the new route.
         observer = NotificationCenter.default.addObserver(
             forName: .AVAudioEngineConfigurationChange, object: engine, queue: .main
@@ -61,18 +64,20 @@ public final class SpatialSoundPlayer {
     isolated deinit { if let observer { NotificationCenter.default.removeObserver(observer) } }
 
     private func engineChanged() {
-        guard isPlaying else { return }
-        if numberOfLoops == -1 { play() } else { stop() }
+        if isPlaying { play() }
     }
 
     /// Starts from the beginning.
     public func play() {
-        stop()
+        // The engine stays prepared between sounds; only the node restarts.
+        generation += 1
+        playerNode.stop()
         let token = generation
         do {
             connectGraph(spatial: AirPodsRoute.isActive)
-            try engine.start()
+            if !engine.isRunning { try engine.start() }
         } catch {
+            isPlaying = false
             return
         }
         playerNode.scheduleBuffer(

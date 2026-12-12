@@ -896,25 +896,7 @@ open class AVPlayerView: UIView {
 
     public var player: AVPlayer? {
         get { controller.player }
-        set {
-            controller.player = newValue
-            // An item swapped in later needs the format applied too.
-            itemObservation = newValue?.observe(\.currentItem, options: .initial) { [weak self] _, _ in self?.applySpatialAudio() }
-        }
-    }
-
-    private var itemObservation: NSKeyValueObservation?
-
-    /// A Bluetooth route with spatial audio on (AirPods) gets spatialized stereo too;
-    /// any other route, or AirPods with spatial audio off, plays plain stereo, the system default.
-    @objc private func applySpatialAudio() {
-        // Route changes arrive on an arbitrary thread.
-        guard Thread.isMainThread else { return DispatchQueue.main.async { [weak self] in self?.applySpatialAudio() } }
-        let outputs = AVAudioSession.sharedInstance().currentRoute.outputs
-        // Experimental setting; the key is AirPodsRoute.defaultsKey in MediaPipeline.
-        let enabled = UserDefaults.standard.bool(forKey: "dev.sakuracord.audio.spatial-airpods")
-        let onAirPods = enabled && outputs.contains { ($0.portType == .bluetoothA2DP || $0.portType == .bluetoothLE) && $0.isSpatialAudioEnabled }
-        controller.player?.currentItem?.allowedAudioSpatializationFormats = onAirPods ? .monoStereoAndMultichannel : .multichannel
+        set { controller.player = newValue }
     }
 
     public var videoGravity: AVLayerVideoGravity {
@@ -935,10 +917,6 @@ open class AVPlayerView: UIView {
         controller.view.frame = bounds
         controller.view.autoresizingMask = [.flexibleWidth, .flexibleHeight]
         addSubview(controller.view)
-        // Selector observers die with the view, so no removal is needed.
-        NotificationCenter.default.addObserver(
-            self, selector: #selector(applySpatialAudio), name: AVAudioSession.routeChangeNotification, object: nil
-        )
     }
 
     public required init?(coder: NSCoder) { super.init(coder: coder) }

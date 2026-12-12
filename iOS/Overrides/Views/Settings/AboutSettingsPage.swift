@@ -222,7 +222,7 @@ struct SpatialAudioSection: View {
         } header: {
             Text("Audio")
         } footer: {
-            Text("Spatializes videos, voice messages and app sounds while AirPods are connected. Other headphones and speakers keep plain stereo. Applies from the next sound or video.")
+            Text("Spatializes voice messages and app sounds while AirPods are connected. Other headphones and speakers keep plain stereo. Videos already follow the system’s Spatial Audio setting. Applies from the next sound.")
         }
     }
 }
