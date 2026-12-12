@@ -62,6 +62,7 @@ struct PadDrawerHost<Sidebar: View>: ViewModifier {
     @AppStorage(PadNavigationStyle.storageKey) private var style = PadNavigationStyle.drawer
     @State private var dragOffset: CGFloat = 0
     @GestureState private var isDragging = false
+    @State private var prefetchTask: Task<Void, Never>?
 
     /// The strip of conversation left showing while the drawer is open.
     private static var peekWidth: CGFloat { 56 }
@@ -90,9 +91,16 @@ struct PadDrawerHost<Sidebar: View>: ViewModifier {
         }
         .onChange(of: PadLayout.forModel(model).drawerIsOpen, initial: true) { _, isOpen in
             withAnimation(.spring(duration: 0.35, bounce: 0.12)) { syncToolbar(open: isOpen) }
+            prefetchTask?.cancel()
             guard isOpen else { return }
             endEditing()
-            PadHistoryPrefetch.forModel(model).start(model: model)
+            // Starting the requests during the spring's first frames caused a hitch; wait for it to settle.
+            // A close or reopen cancels the wait, so only the latest opening starts them.
+            prefetchTask = Task {
+                try? await Task.sleep(for: .milliseconds(450))
+                guard !Task.isCancelled else { return }
+                PadHistoryPrefetch.forModel(model).start(model: model)
+            }
         }
         // Channels & Roles and the server guide are pages, not channels: picking one should reveal it too.
         .onChange(of: model.guildWorkspacePage) { _, page in
@@ -211,7 +219,9 @@ private struct PadDrawerCardBackground: ViewModifier {
             }
             .background {
                 if glass > 0 {
-                    Rectangle().fill(.clear).glassEffect(.regular, in: .rect).opacity(glass).ignoresSafeArea()
+                    // Fades in over the drag's first stretch, then stays opaque beneath the fading theme;
+                    // fading both through partial opacity let the black window show through mid-transition.
+                    Rectangle().fill(.clear).glassEffect(.regular, in: .rect).opacity(min(1, progress * 8)).ignoresSafeArea()
                 }
             }
             .containerBackground(.clear, for: .navigation)
