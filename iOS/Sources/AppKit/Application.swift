@@ -320,10 +320,52 @@ public final class NSWorkspace: NSObject {
         completionHandler?(nil, nil)
     }
 
-    public func icon(forFile _: String) -> UIImage { UIImage(systemName: "doc") ?? UIImage() }
+    public func icon(forFile path: String) -> UIImage {
+        Self.documentIcon(extension: (path as NSString).pathExtension)
+    }
 
     public func urlsForApplications(toOpen _: URL) -> [URL] { [] }
-    public func icon(for _: UTType) -> UIImage { UIImage(systemName: "doc") ?? UIImage() }
+    public func icon(for type: UTType) -> UIImage {
+        Self.documentIcon(extension: type.preferredFilenameExtension ?? "")
+    }
+
+    /// A square page with a folded corner and the file's extension, as
+    /// Messages draws attachments. Square so a caller's square rect never
+    /// stretches it.
+    private static func documentIcon(extension ext: String) -> UIImage {
+        let side: CGFloat = 128
+        return UIGraphicsImageRenderer(size: CGSize(width: side, height: side)).image { renderer in
+            let page = CGRect(x: 22, y: 6, width: 84, height: 116)
+            let fold: CGFloat = 26
+            let outline = UIBezierPath()
+            outline.move(to: CGPoint(x: page.minX, y: page.minY))
+            outline.addLine(to: CGPoint(x: page.maxX - fold, y: page.minY))
+            outline.addLine(to: CGPoint(x: page.maxX, y: page.minY + fold))
+            outline.addLine(to: CGPoint(x: page.maxX, y: page.maxY))
+            outline.addLine(to: CGPoint(x: page.minX, y: page.maxY))
+            outline.close()
+            UIColor.white.setFill()
+            outline.fill()
+            UIColor.systemGray3.setStroke()
+            outline.lineWidth = 2
+            outline.stroke()
+            let corner = UIBezierPath()
+            corner.move(to: CGPoint(x: page.maxX - fold, y: page.minY))
+            corner.addLine(to: CGPoint(x: page.maxX - fold, y: page.minY + fold))
+            corner.addLine(to: CGPoint(x: page.maxX, y: page.minY + fold))
+            UIColor.systemGray5.setFill()
+            corner.fill()
+            let label = ext.isEmpty ? "FILE" : String(ext.uppercased().prefix(4))
+            let attributes: [NSAttributedString.Key: Any] = [
+                .font: UIFont.systemFont(ofSize: label.count > 3 ? 20 : 24, weight: .bold),
+                .foregroundColor: UIColor.systemGray,
+            ]
+            let size = (label as NSString).size(withAttributes: attributes)
+            (label as NSString).draw(
+                at: CGPoint(x: page.midX - size.width / 2, y: page.maxY - 20 - size.height), withAttributes: attributes
+            )
+        }
+    }
 }
 
 public enum NSSound {
