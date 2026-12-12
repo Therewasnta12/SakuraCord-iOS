@@ -6,6 +6,10 @@ struct CompactProfileWidgets: View {
     let resources: ProfileWidgetResources?
     let animates: Bool
     let open: () -> Void
+    @Environment(\.serverTagCardModel) private var model
+    @Environment(\.windowModalContext) private var modal
+    @State private var showsBoard = false
+    @State private var selectedGame: ProfileGame?
 
     private func hasMiniProfile(_ widget: ProfileWidget) -> Bool {
         guard case let .application(id) = widget.content else { return false }
@@ -21,8 +25,24 @@ struct CompactProfileWidgets: View {
             }
             let remaining = widgets.filter { !hasMiniProfile($0) }
             if !remaining.isEmpty {
-                ProfileWidgetCollectionButton(widgets: remaining, resources: resources, open: open)
+                ProfileWidgetCollectionButton(widgets: remaining, resources: resources) { showsBoard = true }
+                    .windowModal(isPresented: $showsBoard) { board(remaining) }
             }
+        }
+    }
+
+    private func board(_ remaining: [ProfileWidget]) -> some View {
+        ProfileWidgetBoardViewport {
+            ProfileWidgetsSection(widgets: remaining, resources: resources, animates: animates,
+                                  openGame: model == nil ? nil : { selectedGame = $0 })
+        }
+        .overlay(alignment: .topTrailing) {
+            HoverCloseButton(help: "Close", accessibilityIdentifier: "profile-board-close") { showsBoard = false }
+                .padding(InterfaceScale.metric(10))
+        }
+        .windowModalSize(width: 420, height: 640)
+        .windowModal(item: $selectedGame) { game in
+            if let model { ProfileGameView(model: model, game: game) }
         }
     }
 }
@@ -71,7 +91,7 @@ struct ProfileWidgetCollectionButton: View {
             .contentShape(ConcentricRectangle(cornerRadius: InterfaceScale.metric(10)))
         }
         .buttonStyle(.plain)
-        .help("View Full Profile")
-        .accessibilityLabel("View Full Profile, \(widgets.count) widgets")
+        .help(isGameCollection ? "View Game Collection" : "View Widgets")
+        .accessibilityLabel("\(isGameCollection ? "View Game Collection" : "View Widgets"), \(widgets.count) widgets")
     }
 }
