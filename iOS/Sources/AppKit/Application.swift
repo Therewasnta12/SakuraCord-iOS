@@ -251,29 +251,44 @@ public final class NSScreen: NSObject {
 
 /// An icon for a file type, drawn on the main actor because UIKit image rendering requires it.
 public nonisolated enum AKFileTypeIcon {
-    public static func cgImage(for type: UTType) -> CGImage? {
+    public static func image(for type: UTType) -> UIImage? {
         if Thread.isMainThread { return MainActor.assumeIsolated { load(type) } }
         return DispatchQueue.main.sync { MainActor.assumeIsolated { load(type) } }
     }
 
-    /// UIDocumentInteractionController has no icon for many types (lua, mp4), so each category gets an SF Symbol.
+    public static func cgImage(for type: UTType) -> CGImage? { image(for: type)?.cgImage }
+
+    /// UIDocumentInteractionController has no icon for many types (lua, mp4), so each category gets an SF Symbol,
+    /// rendered once and kept, since lookups come from drawing code. Each has its own colour, fixed rather than dynamic: the bitmap is cached, and a label colour resolved
+    /// in one appearance was nearly invisible on the cards in the other.
+    @MainActor private static var cache: [String: UIImage] = [:]
+
     @MainActor
-    private static func load(_ type: UTType) -> CGImage? {
-        let symbol = switch type {
-        case _ where type.conforms(to: .movie): "film"
-        case _ where type.conforms(to: .audio): "waveform"
-        case _ where type.conforms(to: .image): "photo"
-        case _ where type.conforms(to: .pdf): "doc.richtext"
-        case _ where type.conforms(to: .archive): "doc.zipper"
-        case _ where type.conforms(to: .sourceCode) || type.conforms(to: .script): "chevron.left.forwardslash.chevron.right"
-        case _ where type.conforms(to: .text): "doc.text"
-        default: "doc"
+    private static func load(_ type: UTType) -> UIImage? {
+        let (symbol, color): (String, UIColor) = switch type {
+        case _ where type.conforms(to: .movie): ("film.fill", .systemOrange)
+        case _ where type.conforms(to: .audio): ("waveform", .systemPink)
+        case _ where type.conforms(to: .image): ("photo.fill", .systemGreen)
+        case _ where type.conforms(to: .pdf): ("doc.richtext.fill", .systemRed)
+        case _ where type.conforms(to: .archive): ("doc.zipper", .systemBrown)
+        case _ where type.conforms(to: .sourceCode) || type.conforms(to: .script): ("chevron.left.forwardslash.chevron.right", .systemTeal)
+        case _ where type.conforms(to: .text): ("doc.text.fill", .systemIndigo)
+        default: ("doc.fill", .systemGray)
         }
+        if let cached = cache[symbol] { return cached }
         let configuration = UIImage.SymbolConfiguration(pointSize: 128, weight: .regular)
+        let tinted = color.resolvedColor(with: UITraitCollection(userInterfaceStyle: .dark))
         let image = UIImage(systemName: symbol, withConfiguration: configuration)?
-            .withTintColor(.secondaryLabel, renderingMode: .alwaysOriginal)
-        return image.flatMap { icon in UIGraphicsImageRenderer(size: icon.size).image { _ in icon.draw(at: .zero) }.cgImage }
+            .withTintColor(tinted, renderingMode: .alwaysOriginal)
+            .ak_flattened
+        cache[symbol] = image
+        return image
     }
+}
+
+private extension UIImage {
+    /// Drawn into a bitmap, so a CGImage exists and the tint is baked in.
+    @MainActor var ak_flattened: UIImage { UIGraphicsImageRenderer(size: size).image { _ in draw(at: .zero) } }
 }
 
 public final class NSWorkspace: NSObject {
@@ -320,10 +335,12 @@ public final class NSWorkspace: NSObject {
         completionHandler?(nil, nil)
     }
 
-    public func icon(forFile _: String) -> UIImage { UIImage(systemName: "doc") ?? UIImage() }
+    public func icon(forFile path: String) -> UIImage {
+        AKFileTypeIcon.image(for: UTType(filenameExtension: (path as NSString).pathExtension) ?? .data) ?? UIImage()
+    }
 
     public func urlsForApplications(toOpen _: URL) -> [URL] { [] }
-    public func icon(for _: UTType) -> UIImage { UIImage(systemName: "doc") ?? UIImage() }
+    public func icon(for type: UTType) -> UIImage { AKFileTypeIcon.image(for: type) ?? UIImage() }
 }
 
 public enum NSSound {
