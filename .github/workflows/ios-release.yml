@@ -60,5 +60,6 @@ jobs:
           # The app reads this hidden marker to flag security fixes; GitHub appends generated notes after it.
           notes=""
           [ "$SEVERITY" = none ] || notes="<!-- security-severity: $SEVERITY -->"
-          gh release create "$TAG" SakuraCord-unsigned.ipa -R "$GITHUB_REPOSITORY" \
+          mv SakuraCord-unsigned.ipa "$TAG.ipa"
+          gh release create "$TAG" "$TAG.ipa" -R "$GITHUB_REPOSITORY" \
             --target "$GITHUB_SHA" --title "$NAME" --notes "$notes" --generate-notes
