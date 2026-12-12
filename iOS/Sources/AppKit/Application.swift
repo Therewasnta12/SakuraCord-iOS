@@ -258,9 +258,11 @@ public nonisolated enum AKFileTypeIcon {
 
     public static func cgImage(for type: UTType) -> CGImage? { image(for: type)?.cgImage }
 
-    /// UIDocumentInteractionController has no icon for many types (lua, mp4), so each category gets an SF Symbol.
-    /// Each has its own colour, fixed rather than dynamic: the bitmap is cached, and a label colour resolved
+    /// UIDocumentInteractionController has no icon for many types (lua, mp4), so each category gets an SF Symbol,
+    /// rendered once and kept, since lookups come from drawing code. Each has its own colour, fixed rather than dynamic: the bitmap is cached, and a label colour resolved
     /// in one appearance was nearly invisible on the cards in the other.
+    @MainActor private static var cache: [String: UIImage] = [:]
+
     @MainActor
     private static func load(_ type: UTType) -> UIImage? {
         let (symbol, color): (String, UIColor) = switch type {
@@ -273,11 +275,14 @@ public nonisolated enum AKFileTypeIcon {
         case _ where type.conforms(to: .text): ("doc.text.fill", .systemIndigo)
         default: ("doc.fill", .systemGray)
         }
+        if let cached = cache[symbol] { return cached }
         let configuration = UIImage.SymbolConfiguration(pointSize: 128, weight: .regular)
         let tinted = color.resolvedColor(with: UITraitCollection(userInterfaceStyle: .dark))
-        return UIImage(systemName: symbol, withConfiguration: configuration)?
+        let image = UIImage(systemName: symbol, withConfiguration: configuration)?
             .withTintColor(tinted, renderingMode: .alwaysOriginal)
             .ak_flattened
+        cache[symbol] = image
+        return image
     }
 }
 
