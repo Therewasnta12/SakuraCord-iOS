@@ -1,5 +1,6 @@
 import AVFAudio
 import Foundation
+import MediaPipeline
 import OSLog
 
 /// Which notification sound a stored choice controls.
@@ -98,13 +99,9 @@ nonisolated enum NotificationSoundLibrary {
         return Resolution(url: defaultURL(kind: kind), isSecurityScoped: false, isStaleBookmark: false)
     }
 
-    /// A player that can actually play `url`. Some files open but never play,
-    /// such as Ogg Opus, so preparing is part of the check.
+    /// A player that can actually play `url`, or nil when it cannot be decoded.
     @MainActor
-    static func makePlayer(at url: URL) -> AVAudioPlayer? {
-        guard let player = try? AVAudioPlayer(contentsOf: url), player.prepareToPlay() else { return nil }
-        return player
-    }
+    static func makePlayer(at url: URL) -> SpatialSoundPlayer? { SpatialSoundPlayer(contentsOf: url) }
 
     /// Identifies one version of a sound file. Read uncached, unlike URL resource values.
     struct FileStamp: Equatable {
