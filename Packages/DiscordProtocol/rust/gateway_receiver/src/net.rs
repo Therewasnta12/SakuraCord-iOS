@@ -1,7 +1,7 @@
-//! The Gateway WebSocket and the REST client. Both run on blocking calls; Swift drives them from
-//! background threads, so no async runtime is needed.
+//! The Gateway WebSocket. It runs on blocking calls; Swift drives them from a background thread,
+//! so no async runtime is needed.
 
-use std::io::{ErrorKind, Read};
+use std::io::ErrorKind;
 use std::net::{Shutdown, TcpStream};
 use std::os::fd::AsRawFd;
 use std::sync::atomic::{AtomicBool, AtomicI32, Ordering};
@@ -152,74 +152,6 @@ impl Socket {
     pub fn close_code(&self) -> i32 {
         self.close_code.load(Ordering::Acquire)
     }
-}
-
-pub struct HttpResponse {
-    pub status: u16,
-    pub headers: String,
-    pub body: Vec<u8>,
-}
-
-pub enum HttpFailure {
-    Invalid,
-    TimedOut,
-    Connection,
-}
-
-/// One agent for the process: its pool keeps TLS connections to discord.com alive between requests,
-/// so a REST call costs a round trip instead of a TCP + TLS handshake.
-fn agent() -> &'static ureq::Agent {
-    static AGENT: OnceLock<ureq::Agent> = OnceLock::new();
-    AGENT.get_or_init(|| {
-        ureq::Agent::config_builder()
-            .http_status_as_error(false)
-            .max_idle_connections(32)
-            .max_idle_connections_per_host(16)
-            .max_idle_age(Duration::from_secs(90))
-            .timeout_connect(Some(CONNECT_TIMEOUT))
-            .build()
-            .into()
-    })
-}
-
-/// `headers` is `Name: value` lines. Redirects are followed and gzip is decoded; non-2xx statuses are returned, not raised.
-pub fn http(method: &str, url: &str, headers: &str, body: &[u8], timeout: Duration) -> Result<HttpResponse, HttpFailure> {
-    let agent = agent();
-    let mut request = ureq::http::Request::builder().method(method).uri(url);
-    for line in headers.lines() {
-        let Some((name, value)) = line.split_once(':') else { continue };
-        // The client negotiates gzip itself, so a caller's Accept-Encoding must not ask for formats it cannot decode.
-        if !name.eq_ignore_ascii_case("accept-encoding") {
-            request = request.header(name.trim(), value.trim());
-        }
-    }
-    let request = request.body(body).map_err(|_| HttpFailure::Invalid)?;
-    let request = agent.configure_request(request).timeout_global(Some(timeout)).build();
-    let response = agent.run(request).map_err(|e| match e {
-        ureq::Error::Timeout(_) => HttpFailure::TimedOut,
-        ureq::Error::BadUri(_) | ureq::Error::Http(_) | ureq::Error::InvalidProxyUrl => HttpFailure::Invalid,
-        _ => HttpFailure::Connection,
-    })?;
-    let status = response.status().as_u16();
-    let mut headers = String::with_capacity(1024);
-    for (name, value) in response.headers() {
-        if let Ok(value) = value.to_str() {
-            headers.push_str(name.as_str());
-            headers.push_str(": ");
-            headers.push_str(value);
-            headers.push('\n');
-        }
-    }
-    let expected = response.body().content_length().unwrap_or(0) as usize;
-    let mut body = Vec::with_capacity(expected.min(64 * 1024 * 1024));
-    response
-        .into_body()
-        .into_with_config()
-        .limit(512 * 1024 * 1024)
-        .reader()
-        .read_to_end(&mut body)
-        .map_err(|e| if e.kind() == ErrorKind::TimedOut { HttpFailure::TimedOut } else { HttpFailure::Connection })?;
-    Ok(HttpResponse { status, headers, body })
 }
 
 #[cfg(test)]

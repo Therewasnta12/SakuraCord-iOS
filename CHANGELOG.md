@@ -110,7 +110,7 @@ SakuraCord 1.0 Beta 3 brings SakuraCord to Siri, Spotlight and Shortcuts, adds F
 
 ### Experimental
 
-- Added an Experimental settings page with an opt-in Rust networking switch, which uses a faster network stack with pooled connections.
+- Added an Experimental settings page with an opt-in Rust networking switch, which decodes Discord's message history and Gateway traffic in Rust and connects the Gateway through a Rust WebSocket.
 
 ### Performance
 
