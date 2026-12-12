@@ -92,7 +92,12 @@ struct PadDrawerHost<Sidebar: View>: ViewModifier {
             withAnimation(.spring(duration: 0.35, bounce: 0.12)) { syncToolbar(open: isOpen) }
             guard isOpen else { return }
             endEditing()
-            PadHistoryPrefetch.forModel(model).start(model: model)
+            // Starting the requests during the spring's first frames caused a hitch; wait for it to settle.
+            Task {
+                try? await Task.sleep(for: .milliseconds(450))
+                guard PadLayout.forModel(model).drawerIsOpen else { return }
+                PadHistoryPrefetch.forModel(model).start(model: model)
+            }
         }
         // Channels & Roles and the server guide are pages, not channels: picking one should reveal it too.
         .onChange(of: model.guildWorkspacePage) { _, page in
@@ -211,7 +216,8 @@ private struct PadDrawerCardBackground: ViewModifier {
             }
             .background {
                 if glass > 0 {
-                    Rectangle().fill(.clear).glassEffect(.regular, in: .rect).opacity(glass).ignoresSafeArea()
+                    // Opaque beneath the fading theme; fading both let the black window show through mid-transition.
+                    Rectangle().fill(.clear).glassEffect(.regular, in: .rect).ignoresSafeArea()
                 }
             }
             .containerBackground(.clear, for: .navigation)
