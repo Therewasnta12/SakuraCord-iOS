@@ -110,7 +110,8 @@ private struct FlatValue: SingleValueDecodingContainer {
     }
 
     private func integer<Value: FixedWidthInteger>(_ type: Value.Type) throws -> Value {
-        let number = try decode(Double.self)
+        guard buffer.base[offset] == 3 else { throw mismatch(type, buffer, offset) }
+        let number = Double(bitPattern: buffer.base.loadUnaligned(fromByteOffset: offset + 1, as: UInt64.self).littleEndian)
         guard number.isFinite, number.rounded(.towardZero) == number, let result = Value(exactly: number) else {
             throw mismatch(type, buffer, offset)
         }
