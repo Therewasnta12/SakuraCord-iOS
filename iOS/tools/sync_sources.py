@@ -936,6 +936,9 @@ FILE_RULES = {
         (re.compile(r"subviews = subviews[.]filter [{] !\([$]0 is ForumBoardAccessibilityProxyView\) [}] [+] ordered"), "for proxy in ordered { addSubview(proxy) }"),
     ],
     "ForumChannelView.swift": [
+        # A custom emoji drawn by a layer-backed view inside a chip's glass leaves its slot blank; SwiftUI drawing shows it.
+        (re.compile(r"(maximumPixelDimension: max\(1, Int\(\(\(size [+] 4\) [*] 2\)[.]rounded\(\.up\)\)\),\n)(\s+\)\n\s+[.]frame\(width: size, height: size\))"),
+         lambda m: m.group(1) + "                usesSwiftUIRendering: true\n" + m.group(2)),
         # The post composer is a bare hosting view, so SwiftUI's fileImporter has nothing to present from; the open panel presents from the window.
         (re.compile(r"addAttachments: [{] showsFileImporter = true [}]"),
          "addAttachments: {\n                        let panel = NSOpenPanel()\n                        panel.allowsMultipleSelection = true\n                        panel.begin { if $0 == .OK { addAttachments(panel.urls) } }\n                    }"),
