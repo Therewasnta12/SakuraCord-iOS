@@ -71,16 +71,11 @@ nonisolated extension SettingsCatalog {
             reset: .categoryAction
         ),
         control(
-            .adaptiveReplyColors, page: .interface, section: .interfaceMessages,
-            label: "Adaptive reply colors",
-            help: "Switch the replied-to message between light and dark text to match a chat wallpaper's brightness.",
-            keywords: ["reply", "contrast", "readable", "wallpaper", "bright", "color"], scope: .appWideLocal
-        ),
-        control(
-            .glassReplyBubble, page: .interface, section: .interfaceMessages,
-            label: "Glass reply bubble",
-            help: "Wrap the replied-to message in a translucent glass bubble.",
-            keywords: ["reply", "liquid glass", "bubble", "contrast", "readable"], scope: .appWideLocal
+            .replyStyle, page: .interface, section: .interfaceMessages,
+            label: "Reply style",
+            help: "Wrap the replied-to message in a glass bubble, or match its text color to the chat wallpaper's brightness.",
+            keywords: ["reply", "liquid glass", "bubble", "adaptive", "contrast", "readable", "wallpaper", "color"],
+            scope: .appWideLocal
         ),
         control(
             .timestampFormat,

@@ -206,16 +206,16 @@ private struct InterfaceReplySection: View {
 
     var body: some View {
         Section {
-            Toggle("Adaptive reply colors", isOn: $value.adaptsReplyColors)
-                .tint(SakuraCordAccentColor.color)
-                .settingsControlAnchor(.adaptiveReplyColors, state: state)
-            Toggle("Glass reply bubble", isOn: $value.usesGlassReplyBubble)
-                .tint(SakuraCordAccentColor.color)
-                .settingsControlAnchor(.glassReplyBubble, state: state)
+            Picker("Reply style", selection: $value.replyStyle) {
+                ForEach(InterfaceReplyStyle.allCases) { style in
+                    Text(style.title).tag(style)
+                }
+            }
+            .settingsControlAnchor(.replyStyle, state: state)
         } header: {
             Text("Replies", bundle: #bundle)
         } footer: {
-            Text("Make the message you are replying to easier to read over bright wallpapers.", bundle: #bundle)
+            Text("Keeps the message you are replying to readable over bright wallpapers. Adaptive colors apply to photo wallpapers.", bundle: #bundle)
         }
     }
 }

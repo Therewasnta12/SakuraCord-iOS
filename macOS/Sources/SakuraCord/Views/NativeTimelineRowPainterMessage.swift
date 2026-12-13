@@ -269,8 +269,8 @@ extension NativeTimelineRowPainter {
                     bubbleConnector: input.layout.bubbleReferenceConnector,
                     message: input.row.message,
                     model: input.model,
-                    usesGlass: settings.usesGlassReplyBubble,
-                    foregroundColor: settings.adaptsReplyColors && !settings.usesGlassReplyBubble
+                    usesGlass: settings.replyStyle == .glass,
+                    foregroundColor: settings.replyStyle == .adaptive
                         ? input.model?.chatWallpaperSettings.replyForeground(for: input.row.message.channelID)
                         : nil
                 )
@@ -279,7 +279,7 @@ extension NativeTimelineRowPainter {
                     frame: frame,
                     contentFrame: contentFrame,
                     bubbleConnector: input.layout.bubbleReferenceConnector,
-                    usesGlass: (input.model?.interfaceSettings ?? .defaults).usesGlassReplyBubble
+                    usesGlass: (input.model?.interfaceSettings ?? .defaults).replyStyle == .glass
                 )
             }
         }
