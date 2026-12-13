@@ -2040,6 +2040,13 @@ FILE_RULES = {
          lambda m: m.group(1).replace("bottomPadding", "(UIDevice.current.userInterfaceIdiom == .phone && layout == .popover ? max(bottomPadding, PadSafeArea.bottom) : bottomPadding)") + ")"),
         (re.compile(r"(        guard layout == [.]expanded else [{] return )ConcentricRectangle\(cornerRadius: innerCornerRadius\)( [}])"),
          lambda m: m.group(1) + "UIDevice.current.userInterfaceIdiom == .phone && layout == .popover ? ConcentricRectangle(corners: .concentric(minimum: .fixed(innerCornerRadius)), isUniform: false) : ConcentricRectangle(cornerRadius: innerCornerRadius)" + m.group(2)),
+        # The editor's card spans the sheet on a phone, so its content takes the card's width, not the popover's 330, and the preview/editor divider has nothing beside it.
+        (re.compile(r"(            if layout == [.]expanded)( [{]\n                Rectangle\(\)[.]fill\([.]separator\)[.]frame\(width: 1\))"),
+         lambda m: m.group(1) + " && UIDevice.current.userInterfaceIdiom != .phone" + m.group(2)),
+        (re.compile(r"if editor != nil [{]\n( +)profileScrollContent\(width: width - surfaceInset \* 2\)"),
+         lambda m: "if editor != nil && UIDevice.current.userInterfaceIdiom != .phone {\n" + m.group(1) + "profileScrollContent(width: width - surfaceInset * 2)"),
+        (re.compile(r"profileContent[.]frame\(width: width, height: contentHeight [+] surfaceInset \* 2, alignment: [.]top\)"),
+         "profileContent.frame(width: UIDevice.current.userInterfaceIdiom == .phone ? nil : width, height: contentHeight + surfaceInset * 2, alignment: .top)"),
     ],
     # A phone stacks the tiles under their label, where a leading-pinned pair left the card's right side empty.
     "MessageAppearancePicker.swift": [
