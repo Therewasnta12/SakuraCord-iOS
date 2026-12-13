@@ -64,18 +64,30 @@ extension ChatWallpaperSettingsSnapshot {
               let luminance = ChatWallpaperLuminance.average(of: name)
         else { return nil }
         // The tint blends toward the system background (white in light mode, black in dark).
-        let background = NSColor.windowBackgroundColor.usingColorSpace(.genericGray)?.whiteComponent ?? 0
+        let background = ChatWallpaperLuminance.backgroundGray
         return luminance * (1 - tint) + background * tint > 0.5 ? .black : .white
     }
 }
 
 @MainActor
 private enum ChatWallpaperLuminance {
-    private static var cache: [String: Double] = [:]
+    /// A nil entry remembers a photo that could not be read.
+    private static var cache: [String: Double?] = [:]
+
+    /// The window background the tint blends toward: white in light mode, black in dark.
+    static var backgroundGray: Double {
+        NSColor.windowBackgroundColor.usingColorSpace(.genericGray)?.whiteComponent ?? 1
+    }
 
     /// Mean brightness 0...1 of a stored photo, read once per file.
     static func average(of name: String) -> Double? {
         if let cached = cache[name] { return cached }
+        let value = measure(name)
+        cache[name] = .some(value)
+        return value
+    }
+
+    private static func measure(_ name: String) -> Double? {
         guard let image = NSImage(contentsOf: ChatWallpaperStorage.url(for: name)),
               let cgImage = image.cgImage(forProposedRect: nil, context: nil, hints: nil)
         else { return nil }
@@ -85,14 +97,15 @@ private enum ChatWallpaperLuminance {
                 data: buffer.baseAddress, width: 1, height: 1, bitsPerComponent: 8, bytesPerRow: 4,
                 space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
             ) else { return false }
+            // Transparent areas show the window background, not black.
+            context.setFillColor(gray: backgroundGray, alpha: 1)
+            context.fill(CGRect(x: 0, y: 0, width: 1, height: 1))
             context.interpolationQuality = .medium
             context.draw(cgImage, in: CGRect(x: 0, y: 0, width: 1, height: 1))
             return true
         }
         guard drew else { return nil }
-        let value = (0.2126 * Double(pixel[0]) + 0.7152 * Double(pixel[1]) + 0.0722 * Double(pixel[2])) / 255
-        cache[name] = value
-        return value
+        return (0.2126 * Double(pixel[0]) + 0.7152 * Double(pixel[1]) + 0.0722 * Double(pixel[2])) / 255
     }
 }
 

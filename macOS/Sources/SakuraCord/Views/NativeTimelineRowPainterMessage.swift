@@ -278,7 +278,8 @@ extension NativeTimelineRowPainter {
                 unavailableReplyContext(
                     frame: frame,
                     contentFrame: contentFrame,
-                    bubbleConnector: input.layout.bubbleReferenceConnector
+                    bubbleConnector: input.layout.bubbleReferenceConnector,
+                    usesGlass: (input.model?.interfaceSettings ?? .defaults).usesGlassReplyBubble
                 )
             }
         }
@@ -999,6 +1000,8 @@ extension NativeTimelineRowPainter {
     }
 
     private static func glassBubble(_ frame: CGRect) {
+        NSGraphicsContext.saveGraphicsState()
+        defer { NSGraphicsContext.restoreGraphicsState() }
         let path = NSBezierPath(roundedRect: frame, xRadius: frame.height / 2, yRadius: frame.height / 2)
         NSColor.windowBackgroundColor.withAlphaComponent(0.55).setFill()
         path.fill()
@@ -1113,9 +1116,21 @@ extension NativeTimelineRowPainter {
     static func unavailableReplyContext(
         frame: CGRect,
         contentFrame: CGRect,
-        bubbleConnector: NativeTimelineRowLayout.ReferenceConnector?
+        bubbleConnector: NativeTimelineRowLayout.ReferenceConnector?,
+        usesGlass: Bool = false
     ) {
         referenceConnector(bubbleConnector, frame: frame, contentFrame: contentFrame)
+        if usesGlass {
+            let textWidth = NativeTimelineReplyMetrics.textWidth(
+                NativeTimelineReplyMetrics.unavailableText, font: NativeTimelineReplyMetrics.unavailableFont
+            )
+            let bubble = CGRect(
+                x: contentFrame.minX, y: contentFrame.minY,
+                width: min(contentFrame.width, textWidth + InterfaceScale.metric(12)),
+                height: NativeTimelineReplyMetrics.lineHeight
+            )
+            glassBubble(bubble.insetBy(dx: -InterfaceScale.metric(6), dy: -InterfaceScale.metric(1)))
+        }
         text(
             NativeTimelineReplyMetrics.unavailableText,
             in: CGRect(
