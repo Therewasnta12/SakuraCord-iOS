@@ -442,7 +442,7 @@ FILE_RULES = {
     "PopoverEscapeKeyCoordinator.swift": [
         (re.compile(r"arrowEdge: arrowEdge\n"), "arrowEdge: nil\n"),
         (re.compile(r"^( +)(content\((?:value)?\))\n( +)[.]background [{]", re.M),
-         lambda m: f"{m.group(1)}{m.group(2)}\n{m.group(3)}.fixedSize()\n{m.group(3)}.presentationCompactAdaptation(.popover)\n{m.group(3)}.background {{"),
+         lambda m: f"{m.group(1)}{m.group(2)}\n{m.group(3)}.fixedSize()\n{m.group(3)}.presentationCompactAdaptation(.popover)\n{m.group(3)}.presentationSizing(.fitted)\n{m.group(3)}.background {{"),
     ],
     "NativeMemberListCanvasView.swift": [
         (re.compile(r"override func draw\(_ dirtyRect: NSRect\) [{]"), "func drawCanvas(_ dirtyRect: NSRect) {"),
