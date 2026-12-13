@@ -280,19 +280,25 @@ private struct PadChangelogPage: View {
 struct PadAppIcon: View {
     let size: CGFloat
 
-    @MainActor private static let image: UIImage? = {
+    /// An Icon Composer icon isn't always reachable as a named image, and a stored miss would stay a miss, so each draw looks again.
+    @MainActor private static var image: UIImage? {
         let icons = Bundle.main.object(forInfoDictionaryKey: "CFBundleIcons") as? [String: Any]
         let primary = icons?["CFBundlePrimaryIcon"] as? [String: Any]
-        let name = (primary?["CFBundleIconFiles"] as? [String])?.last ?? primary?["CFBundleIconName"] as? String
-        return name.flatMap { UIImage(named: $0) }
-    }()
+        let names = ((primary?["CFBundleIconFiles"] as? [String])?.reversed() ?? []) + [primary?["CFBundleIconName"] as? String].compactMap(\.self)
+        return names.lazy.compactMap { UIImage(named: $0) }.first
+    }
 
     var body: some View {
         Group {
             if let image = Self.image {
                 Image(uiImage: image).resizable()
             } else {
-                Image(systemName: "app.fill").resizable().foregroundStyle(.tint)
+                // The icon's own purple with the logo on it, rather than a generic square.
+                LinearGradient(colors: [Color(.displayP3, red: 0.80, green: 0.68, blue: 1.0), Color(.displayP3, red: 0.66, green: 0.52, blue: 0.96)], startPoint: .top, endPoint: .bottom)
+                    .overlay {
+                        Image(uiImage: UIImage(named: "SakuraCordAboutLogo", in: .module, compatibleWith: nil) ?? UIImage())
+                            .resizable().scaledToFit().padding(size * 0.12)
+                    }
             }
         }
         .frame(width: size, height: size)
