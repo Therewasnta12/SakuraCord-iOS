@@ -776,6 +776,7 @@ private struct ProfileBanner: View {
     var body: some View {
         GeometryReader { proxy in
             let width = ProfileBannerLayout.constrainedWidth(proxy.size.width)
+            let _ = NSLog("[ProfileAssetDebug] banner url=%@", url?.absoluteString ?? "nil")
 
             ZStack {
                 if usesSolidAccent, let accentHex {

@@ -317,6 +317,7 @@ struct AnimatedRemoteImage: View {
                 return
             }
             didFail = false
+            NSLog("[ProfileAssetDebug] load %@", url.absoluteString)
             do {
                 let image = try await SharedAnimatedImageLoader.shared.image(
                     for: url,
@@ -333,6 +334,7 @@ struct AnimatedRemoteImage: View {
                 displayedLoadID = loadID
             } catch {
                 guard !Task.isCancelled else { return }
+                NSLog("[ProfileAssetDebug] FAILED %@ error=%@", url.absoluteString, String(describing: error))
                 decodedImage = nil
                 displayedLoadID = nil
                 didFail = true

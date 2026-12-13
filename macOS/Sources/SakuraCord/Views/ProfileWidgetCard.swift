@@ -11,7 +11,7 @@ struct ProfileWidgetImageView: View {
             // macOS 27's automatic drag snapshots flip NSViewRepresentable images,
             // including NSImageView. SwiftUI images preserve their orientation.
             AnimatedRemoteImage(url: url, animates: animates, contentMode: contentMode, usesSwiftUIRendering: true)
-        } else { Rectangle().fill(.primary.opacity(0.06)).accessibilityHidden(true) }
+        } else { Rectangle().fill(.primary.opacity(0.06)).accessibilityHidden(true).onAppear { NSLog("[ProfileAssetDebug] widget image has no URL") } }
     }
 }
 
