@@ -191,7 +191,12 @@ struct SakuraCordFocusFilter: SetFocusFilterIntent {
         let defaults = FocusSync.defaults
         // iOS calls this again when the Focus ends; the Focus status says which one this is when access was granted.
         let center = INFocusStatusCenter.default
-        let active = center.authorizationStatus != .authorized || center.focusStatus.isFocused == true
+        var active = center.authorizationStatus != .authorized || center.focusStatus.isFocused == true
+        if !active {
+            // The Focus status can trail the call that reports it, which read an activation as the Focus ending.
+            try? await Task.sleep(for: .milliseconds(700))
+            active = center.focusStatus.isFocused == true
+        }
         defaults.set(active, forKey: FocusSync.Key.filterActive)
         defaults.set(status.rawValue, forKey: FocusSync.Key.filterStatus)
         defaults.set(customStatus, forKey: FocusSync.Key.filterText)
