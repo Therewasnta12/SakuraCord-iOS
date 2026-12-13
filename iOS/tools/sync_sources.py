@@ -305,6 +305,18 @@ FILE_RULES = {
         (re.compile(r"(            workspace\n)(                [.]navigationTitle\(\"\"\))"),
          lambda m: m.group(1) + "                .containerBackground(for: .navigation) { SakuraCordThemeBackground() }\n" + m.group(2)),
     ],
+    # The page is laid out for a 1180 pt window: a main column beside a 360 pt details column, and a header of
+    # large title and labelled buttons. On a phone the columns stack and the header shrinks to fit.
+    "ProfileGameView.swift": [
+        (re.compile(r"HStack\(alignment: [.]top, spacing: InterfaceScale[.]metric\(24\)\) [{]\n"),
+         "(UIDevice.current.userInterfaceIdiom == .phone ? AnyLayout(VStackLayout(alignment: .leading, spacing: InterfaceScale.metric(24))) : AnyLayout(HStackLayout(alignment: .top, spacing: InterfaceScale.metric(24)))) {\n"),
+        (re.compile(r"ProfileGameDetails\(metadata: metadata, open: openLink\)[.]frame\(width: InterfaceScale[.]metric\(360\)\)"),
+         "ProfileGameDetails(metadata: metadata, open: openLink).frame(width: UIDevice.current.userInterfaceIdiom == .phone ? nil : InterfaceScale.metric(360)).frame(maxWidth: UIDevice.current.userInterfaceIdiom == .phone ? .infinity : nil)"),
+        (re.compile(r"Text\(game[.]name\)[.]font\([.]interfaceSystem\(size: 32, weight: [.]bold\)\)"),
+         "Text(game.name).font(.interfaceSystem(size: UIDevice.current.userInterfaceIdiom == .phone ? 22 : 32, weight: .bold)).lineLimit(2)"),
+        (re.compile(r"[}] label: [{] Label\(\"Add to Profile\", systemImage: \"plus\"\) [}]"),
+         "} label: { if UIDevice.current.userInterfaceIdiom == .phone { Image(systemName: \"plus\").accessibilityLabel(\"Add to Profile\") } else { Label(\"Add to Profile\", systemImage: \"plus\") } }"),
+    ],
     # No hover on a phone, so the button's resting tint is its only box; 0.06 vanishes on the pastel popover.
     "ProfileWidgetCollectionButton.swift": [
         (re.compile(r"backgroundOpacity: 0[.]06"), "backgroundOpacity: 0.16"),
