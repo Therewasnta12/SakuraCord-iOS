@@ -36,8 +36,10 @@ public final class NSApplication: NSObject {
         }
         center.addObserver(forName: UIApplication.didBecomeActiveNotification, object: nil, queue: .main, using: restore)
         // The screenshot notification can arrive with the app still active, after the keyboard dropped.
-        center.addObserver(forName: UIApplication.userDidTakeScreenshotNotification, object: nil, queue: .main) { note in
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { restore(note) }
+        center.addObserver(forName: UIApplication.userDidTakeScreenshotNotification, object: nil, queue: .main) { _ in
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) {
+                restore(Notification(name: UIApplication.userDidTakeScreenshotNotification))
+            }
         }
     }
 
