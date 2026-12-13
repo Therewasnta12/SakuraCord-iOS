@@ -280,30 +280,15 @@ private struct PadChangelogPage: View {
 struct PadAppIcon: View {
     let size: CGFloat
 
-    /// An Icon Composer icon isn't always reachable as a named image, and a stored miss would stay a miss, so each draw looks again.
-    @MainActor private static var image: UIImage? {
-        let icons = Bundle.main.object(forInfoDictionaryKey: "CFBundleIcons") as? [String: Any]
-        let primary = icons?["CFBundlePrimaryIcon"] as? [String: Any]
-        let names = ((primary?["CFBundleIconFiles"] as? [String])?.reversed() ?? []) + [primary?["CFBundleIconName"] as? String].compactMap(\.self)
-        // The light rendition: the home screen shows it, while a dark one is dimmer, with a greyer glyph.
-        return names.lazy.compactMap { UIImage(named: $0, in: .main, compatibleWith: UITraitCollection(userInterfaceStyle: .light)) }.first
-    }
-
+    // The icon the system hands over by name is a 120 px stand-in with no eye holes, so the glyph is drawn on the icon's purple instead.
     var body: some View {
-        Group {
-            if let image = Self.image {
-                Image(uiImage: image).resizable().environment(\.colorScheme, .light)
-            } else {
-                // The icon's own purple with the logo on it, rather than a generic square.
-                LinearGradient(colors: [Color(.displayP3, red: 0.80, green: 0.68, blue: 1.0), Color(.displayP3, red: 0.66, green: 0.52, blue: 0.96)], startPoint: .top, endPoint: .bottom)
-                    .overlay {
-                        Image(uiImage: UIImage(named: "SakuraCordAboutLogo", in: .module, compatibleWith: nil) ?? UIImage())
-                            .resizable().scaledToFit().padding(size * 0.12)
-                    }
+        LinearGradient(colors: [Color(.displayP3, red: 0.80, green: 0.68, blue: 1.0), Color(.displayP3, red: 0.66, green: 0.52, blue: 0.96)], startPoint: .top, endPoint: .bottom)
+            .overlay {
+                Image(uiImage: UIImage(named: "SakuraCordAboutLogo", in: .module, compatibleWith: nil) ?? UIImage())
+                    .resizable().scaledToFit().padding(size * 0.12)
             }
-        }
-        .frame(width: size, height: size)
-        .clipShape(.rect(cornerRadius: size * 0.225, style: .continuous))
-        .accessibilityHidden(true)
+            .frame(width: size, height: size)
+            .clipShape(.rect(cornerRadius: size * 0.225, style: .continuous))
+            .accessibilityHidden(true)
     }
 }
