@@ -157,6 +157,9 @@ private struct PadBottomCard<Content: View>: View {
                 .frame(height: min(contentHeight, UIScreen.main.bounds.height * 0.8))
                 .animation(.snappy(duration: 0.2), value: contentHeight)
                 .onScrollGeometryChange(for: Bool.self) { $0.contentOffset.y <= -$0.contentInsets.top + 0.5 } action: { isScrolledToTop = $1 }
+                // The drag gesture reports only after ~10pt of travel, by which time the scroll view may have
+                // reached the top; the touch-down phase is the last moment the offset still says where it began.
+                .onScrollPhaseChange { _, phase in if phase == .tracking { dragBeganAtTop = isScrolledToTop } }
                 .clipShape(shape)
                 // Everything inside takes its corners from this shape, less its own inset.
                 .containerShape(UnevenRoundedRectangle(topLeadingRadius: top, bottomLeadingRadius: 32, bottomTrailingRadius: 32, topTrailingRadius: top))
