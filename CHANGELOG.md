@@ -1,5 +1,34 @@
 # Changelog
 
+## 1.0 Beta 4
+
+SakuraCord 1.0 Beta 4 adds a Game Collection board on profiles, wallpaper blur with optional per-chat settings, readable replies over bright wallpapers and spatial audio on AirPods, and decodes Discord data faster with Rust networking. These notes are current as of Beta 4 Preview 2.
+
+### New in Preview 2
+
+- Added a Game Collection board to profiles: the Game Collection button opens a board of Games in Rotation, Games I Like and Favourite Game, and tapping a game opens its page.
+- Added wallpaper blur next to tint, and a Same tint and blur for all chats switch, on by default. Turn it off to set a chat's own tint and blur from the toolbar wallpaper menu; Reset Chats clears them.
+- Added Adaptive reply colors and Glass reply bubble to Settings > Interface > Replies, both off by default, so a replied-to line stays readable over a bright wallpaper.
+- Added swiping down to dismiss the media viewer for every kind of item; zoomed images still pan.
+- Changed the iPhone + menu and other menus opened from a button to grow out of that button, and Schedule Message to open the scheduler directly.
+- Changed Edit Profile on iPhone to stack the widget board under the profile and size the card to its content.
+- Changed the profile card to sit 8 points in from the display edges so its corners show, and picker sheets to regular glass so text is readable over bright themes.
+- Changed the voice grid to square tiles, with screen shares two tiles wide, and the Forum New Post composer to a glass surface without a black backdrop.
+- Changed spatial audio to feed the environment node mono at the output's sample rate, which should reduce the fuzz heard on AirPods.
+- Fixed the channel name and buttons drawing over the photo picker and other sheets on iPhone.
+- Fixed a swipe that started lower and scrolled to the top closing the profile sheet.
+- Fixed a stale connected voice channel showing after Discord reported you out of voice.
+- Fixed the onboarding channel checkbox showing its name beside the box.
+- Fixed the iPhone sign-in card growing taller than the screen when the QR code and an error showed, by removing the QR panel from the phone, and shortened the captcha panel. A captcha that ends in an error now retries once before it is reported as cancelled.
+- Fixed attachments that report no dimensions showing as 16:9 in the gallery; they now use the loaded image's shape.
+
+### New in Preview 1
+
+- Added spatial audio on AirPods for videos, voice messages, app sounds and ringtones. Other routes stay stereo, and voice calls are unchanged.
+- Improved Rust networking, in Experimental settings: it now decodes REST and Gateway data in Rust. In Rust-only measurements on a Mac, REST page decoding was 40% faster and the Gateway READY event 54% faster, and opening a channel from the cache was 21% to 25% faster. The Rust REST client was removed because URLSession was faster.
+- Changed file icons to a coloured icon for each kind of file, such as video, audio, images, PDFs, archives, code and text, in file cards, the media viewer, the composer tray and attachment thumbnails. Before, some showed a faint gray icon that was hard to see.
+- Fixed a black flicker and a stutter when the conversation slides aside to open the channel list.
+
 ## 1.0 Beta 3
 
 SakuraCord 1.0 Beta 3 brings SakuraCord to Siri, Spotlight and Shortcuts, adds Favorites, pinned channels, scheduled and silent messages, quick reactions, chat wallpapers, bubble colours, in-app updates and a built-in signer, and shows role icons, gradient role colours and music cards. These notes are current as of Beta 3 Preview 7.
