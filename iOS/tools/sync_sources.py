@@ -1350,14 +1350,17 @@ FILE_RULES = {
         private func watchPresentations() {
             guard presentationWatch == nil else { return }
             presentationWatch = Timer.scheduledTimer(withTimeInterval: 0.2, repeats: true) { [weak self] timer in
-                MainActor.assumeIsolated {
-                    guard let self else { return timer.invalidate() }
-                    guard let window = self.window, let top = window.ak_topViewController, top !== window.rootViewController else {
+                // The timer stays outside the main-actor closure: sending it in is a data-race error.
+                let isAlive = MainActor.assumeIsolated {
+                    guard let self else { return false }
+                    if let window = self.window, let top = window.ak_topViewController, top !== window.rootViewController {
+                        self.overlay.isHidden = top.modalPresentationStyle != .popover
+                    } else {
                         self.overlay.isHidden = false
-                        return
                     }
-                    self.overlay.isHidden = top.modalPresentationStyle != .popover
+                    return true
                 }
+                if !isAlive { timer.invalidate() }
             }
         }
 
