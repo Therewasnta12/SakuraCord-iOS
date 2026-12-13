@@ -673,7 +673,7 @@ struct ForumPostComposerOverlay: View {
         WindowModalOverlay(presentation: isPresented ? channel : nil, dismiss: { isPresented = false }, content: { channel, context in
             GeometryReader { geometry in
                 ZStack {
-                    WindowModalBackdrop(opacity: 0.48)
+                    WindowModalBackdrop(opacity: 0)
                     GlassEffectContainer(spacing: 0) {
                         ForumPostComposer(model: model, channel: channel, isPresented: Binding(
                             get: { isPresented },
@@ -721,14 +721,7 @@ private struct ForumPostComposer: View {
             Divider()
             composerFooter
         }
-        .background(
-            Color(nsColor: .windowBackgroundColor),
-            in: ConcentricRectangle(cornerRadius: InterfaceScale.metric(20), style: .continuous)
-        )
-        .overlay {
-            ConcentricRectangle(cornerRadius: InterfaceScale.metric(20), style: .continuous)
-                .stroke(.separator, lineWidth: 1)
-        }
+        .glassEffect(.regular, in: ConcentricRectangle(cornerRadius: InterfaceScale.metric(20), style: .continuous))
         .shadow(color: .black.opacity(0.28), radius: InterfaceScale.metric(24), y: 10)
         .frame(
             idealWidth: InterfaceScale.metric(760),
