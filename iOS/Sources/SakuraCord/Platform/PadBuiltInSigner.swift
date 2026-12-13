@@ -141,9 +141,17 @@ final class PadBuiltInSigner {
         let scoped = url.startAccessingSecurityScopedResource()
         defer { if scoped { url.stopAccessingSecurityScopedResource() } }
         do {
+            var pairing = try PropertyListSerialization.propertyList(from: Data(contentsOf: url), format: nil) as? [String: Any] ?? [:]
+            // Some pairing tools leave out the Wi-Fi address, which the signer's parser requires but a TCP connection never uses.
+            pairing["WiFiMACAddress"] = pairing["WiFiMACAddress"] ?? ""
+            let keys = ["DeviceCertificate", "HostPrivateKey", "HostCertificate", "RootPrivateKey", "RootCertificate"]
+            let missing = keys.filter { !(pairing[$0] is Data) } + ["SystemBUID", "HostID"].filter { !(pairing[$0] is String) }
+            guard missing.isEmpty else {
+                failure = "This isn't a pairing file for an iPhone (missing \(missing.joined(separator: ", "))). Make one with a tool such as idevice_pair or JitterbugPair."
+                return
+            }
             try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
-            try? FileManager.default.removeItem(at: pairingFile)
-            try FileManager.default.copyItem(at: url, to: pairingFile)
+            try PropertyListSerialization.data(fromPropertyList: pairing, format: .xml, options: 0).write(to: pairingFile)
             hasPairingFile = true
             failure = nil
         } catch {
