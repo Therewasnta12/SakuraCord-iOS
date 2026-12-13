@@ -527,6 +527,9 @@ FILE_RULES = {
          lambda m: ".containerBackground(.clear, for: .navigation)\n            " + m.group(0)),
         (re.compile(r"(profileEditor: profileEditor\n            \))(\n        [}]\n        [.]searchable)"),
          lambda m: m.group(1) + "\n            .containerBackground(.clear, for: .navigation)" + m.group(2)),
+        # Searching hides the navigation bar by default, which pulled the results up under the sheet's top edge.
+        (re.compile(r"([.]searchFocused\([$]isSearchFocused\)\n)"),
+         lambda m: m.group(1) + "        .searchPresentationToolbarBehavior(.avoidHidingContent)\n"),
         # A phone shows one column at a time, and starts on the list of pages rather than the first page.
         (re.compile(r"(    @State private var columnVisibility: NavigationSplitViewVisibility = [.]all\n)"),
          lambda m: m.group(1) + "    @State private var compactColumn: NavigationSplitViewColumn = .sidebar\n"),
@@ -2130,6 +2133,9 @@ FILE_RULES = {
         # A preselected page would open its detail and hide the page list on a phone, so none is selected until one is tapped.
         (re.compile(r"List\(selection: [$]selection\) [{]"),
          "List(selection: Binding<SettingsPageID?>(get: { hasChosen ? selection : nil }, set: { hasChosen = $0 != nil || UIDevice.current.userInterfaceIdiom != .phone; if let value = $0 { selection = value } })) {"),
+        # A search result opens its page too; without this the page list stays up, since only a tapped row counted as a choice.
+        (re.compile(r"onResultActivated: onSearchResultActivated"),
+         "onResultActivated: { hasChosen = true; onSearchResultActivated() }"),
         # Popping back leaves the old row selected, which would swallow a second tap on it.
         (re.compile(r"            [.]listStyle[(][.]sidebar[)]\n"),
          "            .onAppear { if UIDevice.current.userInterfaceIdiom == .phone { hasChosen = false } }\n            .padSettingsSidebarChrome()\n"),
