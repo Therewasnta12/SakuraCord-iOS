@@ -44,6 +44,7 @@ struct SakuraCordApp: App {
         UNUserNotificationCenter.current().delegate = appDelegate.notificationCenterDelegate
         // Here rather than in a window, so a Live Activity button that launches the app in the background finds the controller.
         LiveActivityManager.shared.start(model: appModel)
+        CallKitController.shared.start(model: appModel)
         // Siri and Shortcuts can launch the app with no window, and a window is what otherwise starts the session.
         let delegate = appDelegate
         AppDependencyManager.shared.add(dependency: { @MainActor in
