@@ -1000,14 +1000,33 @@ extension NativeTimelineRowPainter {
     }
 
     private static func glassBubble(_ frame: CGRect) {
-        NSGraphicsContext.saveGraphicsState()
-        defer { NSGraphicsContext.restoreGraphicsState() }
-        let path = NSBezierPath(roundedRect: frame, xRadius: frame.height / 2, yRadius: frame.height / 2)
-        NSColor.windowBackgroundColor.withAlphaComponent(0.55).setFill()
-        path.fill()
-        NSColor.white.withAlphaComponent(0.35).setStroke()
-        path.lineWidth = 1
-        path.stroke()
+        guard let context = NSGraphicsContext.current?.cgContext else { return }
+        let path = CGPath(roundedRect: frame, cornerWidth: frame.height / 2, cornerHeight: frame.height / 2, transform: nil)
+        context.saveGState()
+        defer { context.restoreGState() }
+        context.setShadow(offset: .zero, blur: InterfaceScale.metric(6), color: NSColor.black.withAlphaComponent(0.2).cgColor)
+        context.addPath(path)
+        context.setFillColor(NSColor.windowBackgroundColor.withAlphaComponent(0.45).cgColor)
+        context.fillPath()
+        context.setShadow(offset: .zero, blur: 0, color: nil)
+        context.addPath(path)
+        context.setFillColor(NSColor.sakuraCordAccentColor.withAlphaComponent(0.2).cgColor)
+        context.fillPath()
+        // A sheen that fades across the bubble gives it the look of glass.
+        context.addPath(path)
+        context.clip()
+        if let sheen = CGGradient(
+            colorsSpace: CGColorSpaceCreateDeviceRGB(),
+            colors: [NSColor.white.withAlphaComponent(0.6).cgColor, NSColor.white.withAlphaComponent(0.1).cgColor] as CFArray,
+            locations: [0, 1]
+        ) {
+            context.drawLinearGradient(sheen, start: CGPoint(x: frame.midX, y: frame.minY), end: CGPoint(x: frame.midX, y: frame.maxY), options: [])
+        }
+        context.resetClip()
+        context.addPath(path)
+        context.setStrokeColor(NSColor.white.withAlphaComponent(0.75).cgColor)
+        context.setLineWidth(1)
+        context.strokePath()
     }
 
     private static func referenceConnector(
