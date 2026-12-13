@@ -53,6 +53,8 @@ nonisolated struct ChatWallpaperSettingsSnapshot: Equatable, Sendable {
     var isEnabled = false
     var wallpaper: ChatWallpaper = .plain
     var channelWallpapers: [ChannelID: ChatWallpaper] = [:]
+    /// When true every chat shows the default wallpaper; otherwise chats may choose their own.
+    var syncsWallpaper = false
     /// How strongly the window background washes over a wallpaper.
     var tint = 0.2
     var blur = 0.0
@@ -81,7 +83,7 @@ nonisolated struct ChatWallpaperSettingsSnapshot: Equatable, Sendable {
     /// What the chat shows, or nil when wallpapers are off or the chat uses none.
     func resolvedWallpaper(for channelID: ChannelID) -> ChatWallpaper? {
         guard isEnabled else { return nil }
-        let value = channelWallpapers[channelID] ?? wallpaper
+        let value = syncsWallpaper ? wallpaper : channelWallpapers[channelID] ?? wallpaper
         // Photo chosen before any photo was set shows the theme.
         return value == .plain || value == .photo("") ? nil : value
     }
@@ -215,6 +217,9 @@ final class ChatWallpaperSettingsStore {
         {
             value.wallpaper = wallpaper
         }
+        if case let .bool(syncs) = preferences.value(for: .chatWallpaperSync) {
+            value.syncsWallpaper = syncs
+        }
         if case let .double(tint) = preferences.value(for: .chatWallpaperTint) {
             value.tint = tint
         }
@@ -259,6 +264,7 @@ final class ChatWallpaperSettingsStore {
             .strings(value.channelWallpapers.map { "\($0.key.rawValue)=\($0.value.storageValue)" }.sorted()),
             for: .chatWallpaperOverrides
         )
+        preferences.set(.bool(value.syncsWallpaper), for: .chatWallpaperSync)
         preferences.set(.double(value.tint), for: .chatWallpaperTint)
         preferences.set(.double(value.blur), for: .chatWallpaperBlur)
         preferences.set(.bool(value.syncsAppearance), for: .chatWallpaperSyncAppearance)

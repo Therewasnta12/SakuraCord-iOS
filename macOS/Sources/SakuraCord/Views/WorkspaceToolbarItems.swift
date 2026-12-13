@@ -168,7 +168,7 @@ struct ConversationOverflowToolbarMenu: View {
             ))
         }
         let wallpaperSection: [[ThreadMenuEntry]] =
-            if model.chatWallpaperSettings.isEnabled, let channelID = model.selectedChannel?.id {
+            if model.chatWallpaperSettings.isEnabled, !model.chatWallpaperSettings.syncsWallpaper, let channelID = model.selectedChannel?.id {
                 [[ThreadMenuEntry(
                     id: "wallpaper", title: "Chat Wallpaper", systemImage: "photo.on.rectangle",
                     content: .submenu(wallpaperEntries(channelID))

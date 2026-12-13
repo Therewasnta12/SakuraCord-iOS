@@ -116,6 +116,12 @@ nonisolated extension SettingsCatalog {
             keywords: ["wallpaper", "background", "gradient", "photo", "image"], scope: .appWideLocal
         ),
         control(
+            .chatWallpaperSync, page: .interface, section: .interfaceChatWallpaper,
+            label: "Same wallpaper for all chats",
+            help: "Show the default wallpaper in every chat, ignoring chat-specific ones.",
+            keywords: ["wallpaper", "sync", "everywhere", "all chats", "per chat"], scope: .appWideLocal
+        ),
+        control(
             .chatWallpaperOverrides, page: .interface, section: .interfaceChatWallpaper,
             label: "Chat-specific wallpapers", help: "Return every chat to the default wallpaper.",
             keywords: ["wallpaper", "per chat", "per channel", "reset"], scope: .appWideLocal
