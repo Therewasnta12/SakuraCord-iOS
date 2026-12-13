@@ -198,7 +198,8 @@ struct MemberProfilePopover<Footer: View>: View {
                     .background { popoverBackground }
             case .expanded:
                 if editor != nil {
-                    profileContent.frame(width: width, alignment: .top)
+                    // Its own height, or the card keeps the room the widget board needs beneath it.
+                    profileContent.frame(width: width, height: contentHeight + surfaceInset * 2, alignment: .top)
                 } else {
                     profileContent.frame(width: width, height: maximumPopoverHeight, alignment: .top)
                 }
@@ -221,7 +222,7 @@ struct MemberProfilePopover<Footer: View>: View {
             }
         }
         .onPreferenceChange(ProfileContentHeightKey.self) { newHeight in
-            guard editor == nil, newHeight.isFinite, newHeight > 0 else { return }
+            guard newHeight.isFinite, newHeight > 0 else { return }
             let measuredHeight = max(InterfaceScale.metric(250), newHeight)
             guard contentHeight != measuredHeight else { return }
             contentHeight = measuredHeight
@@ -362,7 +363,7 @@ struct MemberProfilePopover<Footer: View>: View {
             // Use the card's minimum, not its previous viewport height, so a
             // loading or expanded card can shrink when its content changes.
             .frame(minHeight: layout == .popover ? InterfaceScale.metric(236) : 0, alignment: .top)
-            .padding(.bottom, bottomPadding)
+            .padding(.bottom, editor == nil ? bottomPadding : InterfaceScale.metric(4))
             .background {
                 GeometryReader { proxy in
                     Color.clear.preference(key: ProfileContentHeightKey.self, value: proxy.size.height)

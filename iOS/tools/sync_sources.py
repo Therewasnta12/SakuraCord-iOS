@@ -138,6 +138,8 @@ PAD_CONNECTED_LAYOUT = """    // The buttons sit inside the box, so each one's c
     }
 """
 
+PAD_COMPOSER_LEADING_METHOD = '    /// A phone\'s + button is a native menu, which UIKit grows out of the button itself.\n    @ViewBuilder private func padComposerLeading(appearance: ComposerBarAppearance) -> some View {\n        if case .idle = voiceMessage.phase, hasComposerActions, !hasActiveCommand, voiceMessage.canPreview {\n            Menu {\n                if canAddAttachments {\n                    Button("Select from Photos", systemImage: "photo.on.rectangle") { showPhotosPicker = true }\n                    Button("Upload a File", systemImage: "doc.badge.plus") { showFileImporter = true }\n                }\n                if canCreateThread {\n                    Button { model.beginThreadCreation() } label: {\n                        Label { Text("Create Thread") } icon: { SakuraCordSystemSymbol.swiftUIImage(named: SakuraCordSystemSymbol.thread) }\n                    }\n                }\n                if canCreatePoll { Button("Create a Poll", systemImage: "chart.bar.xaxis") { showPollCreator = true } }\n                if !isCreatingThread, activeConversationID != nil {\n                    Button("Schedule Message", systemImage: "clock") { showScheduler = true }\n                }\n                ComposerTranslateDraftRow(model: model, destination: conversation) {}\n            } label: {\n                ComposerActionButton(\n                    icon: Image(systemName: leadingSymbol), help: leadingHelp, iconSize: 19, iconWeight: .regular,\n                    showsHoverBackground: appearance == .legacy, appearance: appearance, action: nil\n                )\n            }\n            .menuIndicator(.hidden)\n            .buttonStyle(.plain)\n        } else {\n            composerLeadingButton(appearance: appearance)\n        }\n    }\n\n'
+
 FILE_RULES = {
     # The list's pointer monitor takes the whole touch so taps reach rows above the
     # composer's hit-test bounds; a finger dragging it scrolls the list instead.
@@ -373,6 +375,11 @@ FILE_RULES = {
          lambda m: m.group(1) + "            UIDevice.current.userInterfaceIdiom == .phone ? ChatChromeMetrics.composerCornerRadius / 2 :\n"),
     ],
     "ComposerView.swift": [
+        # A phone's + button is a native menu, which UIKit grows out of the button; the popover stays for the other states.
+        (re.compile(r"( +)composerLeadingButton[(]appearance: appearance[)]\n( +[.]escapeDismissiblePopover)"),
+         lambda m: m.group(1) + "padComposerLeading(appearance: appearance)\n" + m.group(2)),
+        (re.compile(r"(    private var composerGIFPicker: some View [{])"),
+         lambda m: PAD_COMPOSER_LEADING_METHOD + m.group(1)),
         # A phone's one emoji button opens a panel with GIF and sticker tabs, so those two buttons go.
         (re.compile(r"(    @State private var showEmojiPicker = false\n)"), lambda m: m.group(1) + "    @State private var padMediaTab = PadMediaTab.emoji\n"),
         (re.compile(r"if model[.]supportedCapabilities[.]contains\([.]gifs\), !isCreatingThread [{]\n( *)ComposerIconView\(icon: [.]gif"),
@@ -397,7 +404,7 @@ FILE_RULES = {
         (re.compile(r"( *)StableReactionPickerPresenter\(\n( *)isPresented: [$]showEmojiPicker,"),
          lambda m: m.group(1) + "StableReactionPickerPresenter(\n" + m.group(2) + "isPresented: UIDevice.current.userInterfaceIdiom == .phone ? .constant(false) : $showEmojiPicker,"),
         (re.compile(r"( *)(composerMediaPicker\n)( *)[}]\n( *)[.]frame\(width: accessoryButtonSize, height: accessoryButtonSize\)\n"),
-         lambda m: m.group(0) + m.group(4) + ".sheet(isPresented: UIDevice.current.userInterfaceIdiom == .phone ? $showEmojiPicker : .constant(false)) {\n" + m.group(4) + "    composerMediaPicker\n" + m.group(4) + "        .presentationDetents([.medium, .belowBar])\n" + m.group(4) + "        .presentationDragIndicator(.visible)\n" + m.group(4) + "        .presentationBackground { ZStack { SakuraCordThemeBackground(); Rectangle().fill(.clear).glassEffect(.clear, in: .rect) }.ignoresSafeArea() }\n" + m.group(4) + "}\n"),
+         lambda m: m.group(0) + m.group(4) + ".sheet(isPresented: UIDevice.current.userInterfaceIdiom == .phone ? $showEmojiPicker : .constant(false)) {\n" + m.group(4) + "    composerMediaPicker\n" + m.group(4) + "        .presentationDetents([.medium, .belowBar])\n" + m.group(4) + "        .presentationDragIndicator(.visible)\n" + m.group(4) + "        .presentationBackground { ZStack { SakuraCordThemeBackground(); Rectangle().fill(.clear).glassEffect(.regular, in: .rect) }.ignoresSafeArea() }\n" + m.group(4) + "}\n"),
     ],
     "NativeTimelineCanvasInteractions.swift": [
         # A phone's picker is a bottom sheet; closing the picker closes the sheet too.
@@ -442,7 +449,7 @@ FILE_RULES = {
     "PopoverEscapeKeyCoordinator.swift": [
         (re.compile(r"arrowEdge: arrowEdge\n"), "arrowEdge: nil\n"),
         (re.compile(r"^( +)(content\((?:value)?\))\n( +)[.]background [{]", re.M),
-         lambda m: f"{m.group(1)}{m.group(2)}\n{m.group(3)}.fixedSize()\n{m.group(3)}.presentationCompactAdaptation(.popover)\n{m.group(3)}.background {{"),
+         lambda m: f"{m.group(1)}{m.group(2)}\n{m.group(3)}.fixedSize()\n{m.group(3)}.presentationCompactAdaptation(.popover)\n{m.group(3)}.presentationSizing(.fitted)\n{m.group(3)}.background {{"),
     ],
     "NativeMemberListCanvasView.swift": [
         (re.compile(r"override func draw\(_ dirtyRect: NSRect\) [{]"), "func drawCanvas(_ dirtyRect: NSRect) {"),
@@ -929,6 +936,12 @@ FILE_RULES = {
         (re.compile(r"subviews = subviews[.]filter [{] !\([$]0 is ForumBoardAccessibilityProxyView\) [}] [+] ordered"), "for proxy in ordered { addSubview(proxy) }"),
     ],
     "ForumChannelView.swift": [
+        # A custom emoji drawn by a layer-backed view inside a chip's glass leaves its slot blank; SwiftUI drawing shows it.
+        (re.compile(r"(maximumPixelDimension: max\(1, Int\(\(\(size [+] 4\) [*] 2\)[.]rounded\(\.up\)\)\),\n)(\s+\)\n\s+[.]frame\(width: size, height: size\))"),
+         lambda m: m.group(1) + "                usesSwiftUIRendering: true\n" + m.group(2)),
+        # The post composer is a bare hosting view, so SwiftUI's fileImporter has nothing to present from; the open panel presents from the window.
+        (re.compile(r"addAttachments: [{] showsFileImporter = true [}]"),
+         "addAttachments: {\n                        let panel = NSOpenPanel()\n                        panel.allowsMultipleSelection = true\n                        panel.begin { if $0 == .OK { addAttachments(panel.urls) } }\n                    }"),
         # A phone is too narrow for search, tags, sort and New Post in one row, which squeezed the tags to a sliver.
         (re.compile(r"(    var body: some View [{]\n)(        HStack[(]spacing: InterfaceScale[.]metric[(]10[)][)] [{]\n            // A side chat[\s\S]*?        [.]frame[(]height: InterfaceScale[.]metric[(]50[)][)]\n)(    [}]\n[}]\n\n/// The forum's tags on one line)"),
          lambda m: m.group(1) + "        if UIDevice.current.userInterfaceIdiom == .phone {\n"
@@ -1025,6 +1038,8 @@ FILE_RULES = {
         # A finger can't hover, so the tile's actions stay showing.
         (re.compile(r"@State private var isHovered = false"), "@State private var isHovered = UIDevice.current.userInterfaceIdiom == .phone"),
         (re.compile(r"isHovered = hovering [}]"), "isHovered = hovering || UIDevice.current.userInterfaceIdiom == .phone }"),
+        # Interactive glass lights a circle under the finger, which read as a stray round button inside the square tile.
+        (re.compile(r"[.]regular[.]interactive\(\),\n(\s+in: ConcentricRectangle\(cornerRadius: InterfaceScale[.]metric\(14\))"), lambda m: ".regular,\n" + m.group(1)),
     ],
     "ProfileStylesControls.swift": [
         # The decoration is previewed on the person's own picture, not a blank disc.
@@ -1259,7 +1274,7 @@ FILE_RULES = {
     "WorkspaceTitlebar.swift": [
         (re.compile(r"(    let showsSearch: Bool\n)"), lambda m: m.group(1) + "    var drawerOffset: CGFloat = 0\n    var drawerProgress: CGFloat = 0\n    var coveredByMediaViewer = false\n"),
         (re.compile(r"(        anchor[.]overlay[.]apply[(]groups, showsSearch: showsSearch, environment: context[.]environment[)]\n)"),
-         lambda m: m.group(1) + "        // While the phone's search field is open the items stay hidden: seen through its glass they read as a ghost of the field.\n        // The media viewer hides the bar, but these items float above it, over the viewer's own buttons.\n        let alpha: CGFloat = (UIDevice.current.userInterfaceIdiom == .phone && (PadToolbarSearch.shared.isExpanded || coveredByMediaViewer)) ? 0 : 1 - drawerProgress\n        // The items ride the conversation card as the drawer is dragged, and settle in its spring.\n        let transform = CGAffineTransform(translationX: drawerOffset, y: 0)\n        // Dragging tracks the finger; the drawer's own spring settles the items, and a modal fades them.\n        let isSpringing = context.transaction.animation != nil\n        let isDragging = drawerProgress > 0 && drawerProgress < 1 && !isSpringing\n        if isDragging { anchor.overlay.transform = transform; anchor.overlay.alpha = alpha } else if anchor.overlay.alpha != alpha || anchor.overlay.transform != transform {\n            UIView.animate(withDuration: isSpringing ? 0.35 : (alpha == 0 ? 0.15 : 0.06), delay: 0, usingSpringWithDamping: isSpringing ? 0.85 : 1, initialSpringVelocity: 0, options: [.beginFromCurrentState, .allowUserInteraction]) { anchor.overlay.transform = transform; anchor.overlay.alpha = alpha }\n        }\n        anchor.overlay.isUserInteractionEnabled = drawerProgress == 0 && alpha > 0\n"),
+         lambda m: m.group(1) + "        // While the phone's search field is open the items stay hidden: seen through its glass they read as a ghost of the field.\n        // The media viewer hides the bar, but these items float above it, over the viewer's own buttons.\n        let alpha: CGFloat = (UIDevice.current.userInterfaceIdiom == .phone && (PadToolbarSearch.shared.isExpanded || coveredByMediaViewer)) ? 0 : 1 - drawerProgress\n        anchor.targetAlpha = alpha\n        // The items ride the conversation card as the drawer is dragged, and settle in its spring.\n        let transform = CGAffineTransform(translationX: drawerOffset, y: 0)\n        // Dragging tracks the finger; the drawer's own spring settles the items, and a modal fades them.\n        let isSpringing = context.transaction.animation != nil\n        let isDragging = drawerProgress > 0 && drawerProgress < 1 && !isSpringing\n        if isDragging { anchor.overlay.transform = transform; anchor.overlay.alpha = alpha } else if anchor.overlay.alpha != alpha || anchor.overlay.transform != transform {\n            UIView.animate(withDuration: isSpringing ? 0.35 : (alpha == 0 ? 0.15 : 0.06), delay: 0, usingSpringWithDamping: isSpringing ? 0.85 : 1, initialSpringVelocity: 0, options: [.beginFromCurrentState, .allowUserInteraction]) { anchor.overlay.transform = transform; anchor.overlay.alpha = alpha }\n        }\n        anchor.overlay.isUserInteractionEnabled = drawerProgress == 0 && alpha > 0\n"),
         # Windows place their own columns; one shared geometry would move every window's toolbar.
         (re.compile(r"\n *WorkspaceColumnsGeometry[.]shared[.]observe\(self\)"), ""),
         (re.compile(r"static let shared = WorkspaceColumnsGeometry\(\)\n"),
@@ -1309,6 +1324,9 @@ FILE_RULES = {
         # A phone's pane reaches the screen's edge, where its actions keep the same inset as the search field.
         (re.compile(r"(            if !endsAtSearch [{] visibleMaxX = maxX [}] else [{] maxX = min\(maxX, bounds[.]maxX\) [}]\n)"),
          lambda m: m.group(1) + "            if UIDevice.current.userInterfaceIdiom == .phone, id != WorkspaceTitlebar.conversationID { maxX -= 8 }\n"),
+        # A phone's pane covers the conversation entirely; its own title must not show through the pane's glass.
+        (re.compile(r"let alpha = leavingPaneAlphas\[id\] \?\? 1\n"),
+         "let coveredByPane = UIDevice.current.userInterfaceIdiom == .phone && id == WorkspaceTitlebar.conversationID\n                && geometry.columns.contains { $0.id.hasPrefix(\"side-\") && !$0.isDeparting && $0.reveal > 0.5 }\n            let alpha = leavingPaneAlphas[id] ?? (coveredByPane ? 0 : 1)\n"),
         # In a narrow workspace a side chat covers the conversation rather than narrowing it.
         (re.compile(r"visibleMaxX = min\(span[.]upperBound, fullWidth[?][.]minX [?][?] [.]infinity\)"),
          lambda m: "let padCover = PadLayout.isNarrow(span.upperBound - span.lowerBound)\n                    ? geometry.columns.lazy.filter { $0.id.hasPrefix(\"side-\") }.map { $0.minX + columnShift }.min() : nil\n                visibleMaxX = min(span.upperBound, fullWidth?.minX ?? .infinity, padCover ?? .infinity)"),
@@ -1323,6 +1341,9 @@ FILE_RULES = {
          "installOverlay()\n"),
         (re.compile(r"(        let overlay = WorkspaceTitlebarView\(\)\n)"),
          lambda m: m.group(1) + """
+        /// Where the overlay's alpha is headed, for an overlay this view installs after the first update has run.
+        var targetAlpha: CGFloat = 1
+
         func installOverlay() {
             guard let content = window?.contentView else {
                 overlay.removeFromSuperview()
@@ -1330,7 +1351,14 @@ FILE_RULES = {
             }
             // SwiftUI rebuilds this view on unrelated updates; a fresh overlay starts unseen and fades in only when shown,
             // instead of flashing through a hidden one's glass.
-            if overlay.superview == nil { overlay.alpha = 0 }
+            if overlay.superview == nil {
+                overlay.alpha = 0
+                // The first update ran before this view had a window, so nothing else would fade the items in until the next update.
+                DispatchQueue.main.async { [weak self] in
+                    guard let self else { return }
+                    UIView.animate(withDuration: 0.15, delay: 0, options: [.beginFromCurrentState, .allowUserInteraction]) { self.overlay.alpha = self.targetAlpha }
+                }
+            }
             // Over the window the items take the touches; only while a phone's search field is open do they
             // move beneath the navigation bar's controls, so the field's glass draws above them.
             let bar = UIDevice.current.userInterfaceIdiom == .phone && PadToolbarSearch.shared.isExpanded

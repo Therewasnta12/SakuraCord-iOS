@@ -100,9 +100,10 @@ public final class SpatialSoundPlayer {
         // The main mixer keeps its link to the output, so only the nodes feeding it are rewired.
         for node in [playerNode, monoMixer, environment] { engine.disconnectNodeOutput(node) }
         if spatial {
-            // The environment node spatializes mono only.
+            // The environment node spatializes mono only, and renders at the
+            // output's rate; any other input rate comes out as fuzz.
             engine.connect(playerNode, to: monoMixer, format: buffer.format)
-            engine.connect(monoMixer, to: environment, format: AVAudioFormat(standardFormatWithSampleRate: buffer.format.sampleRate, channels: 1))
+            engine.connect(monoMixer, to: environment, format: AVAudioFormat(standardFormatWithSampleRate: engine.outputNode.outputFormat(forBus: 0).sampleRate, channels: 1))
             engine.connect(environment, to: engine.mainMixerNode, format: nil)
             return
         }

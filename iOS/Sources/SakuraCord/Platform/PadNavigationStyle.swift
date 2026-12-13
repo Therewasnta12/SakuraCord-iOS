@@ -257,6 +257,13 @@ struct PadDrawerDetailChrome: ViewModifier {
         }
     }
 
+    /// A thread or forum post goes back to the channel or forum it came from, not to the channel list.
+    private var threadBack: (() -> Void)? {
+        let presentation = model.workspacePresentation
+        guard presentation.primary == .fullWidthThread || presentation.paneSideConversation != nil else { return nil }
+        return model.closeSideConversation
+    }
+
     private struct Destination: Equatable {
         let channelID: ChannelID?
         let requests: Bool
@@ -290,6 +297,17 @@ struct PadDrawerDetailChrome: ViewModifier {
                                 PadLayout.forModel(model).drawerIsOpen = true
                             }
                         }
+                    }
+                }
+                // Beneath the bar's menu button, which stays where it is.
+                .overlay(alignment: .topLeading) {
+                    if let back = threadBack, closePane == nil {
+                        Button("Back", systemImage: "chevron.left", action: back)
+                            .labelStyle(.iconOnly)
+                            .buttonStyle(.glass)
+                            .buttonBorderShape(.circle)
+                            .padding(.leading, 16)
+                            .padding(.top, 4)
                     }
                 }
         } else {

@@ -59,14 +59,14 @@ nonisolated struct ChatWallpaperSettingsSnapshot: Equatable, Sendable {
     /// When true every chat uses the default tint and blur; otherwise chats may override them.
     var syncsAppearance = true
     var channelAppearances: [ChannelID: ChatWallpaperAppearance] = [:]
-    /// A photo the app's theme background shows instead of its gradient.
-    var themePhoto: String?
+    /// The photo every wallpaper set to Photo shows; chosen in Appearance.
+    var photo: String?
 
     static let tintRange = 0.0...0.8
 
     /// Every stored photo a setting refers to.
     var photos: Set<String> {
-        var names = Set(themePhoto.map { [$0] } ?? [])
+        var names = Set(photo.map { [$0] } ?? [])
         for wallpaper in [wallpaper] + channelWallpapers.values {
             if case let .photo(name) = wallpaper { names.insert(name) }
         }
@@ -82,7 +82,19 @@ nonisolated struct ChatWallpaperSettingsSnapshot: Equatable, Sendable {
     func resolvedWallpaper(for channelID: ChannelID) -> ChatWallpaper? {
         guard isEnabled else { return nil }
         let value = channelWallpapers[channelID] ?? wallpaper
-        return value == .plain ? nil : value
+        // Photo chosen before any photo was set shows the theme.
+        return value == .plain || value == .photo("") ? nil : value
+    }
+
+    /// Sets the one photo; wallpapers set to Photo follow it, and return to the theme when it is removed.
+    mutating func setPhoto(_ name: String?) {
+        photo = name
+        func following(_ wallpaper: ChatWallpaper) -> ChatWallpaper {
+            guard case .photo = wallpaper else { return wallpaper }
+            return name.map(ChatWallpaper.photo) ?? .plain
+        }
+        wallpaper = following(wallpaper)
+        channelWallpapers = channelWallpapers.mapValues(following)
     }
 }
 
@@ -221,10 +233,10 @@ final class ChatWallpaperSettingsStore {
                 value.channelAppearances[ChannelID(rawValue: rawID)] = appearance
             }
         }
-        if case let .string(stored) = preferences.value(for: .themeBackgroundPhoto),
+        if case let .string(stored) = preferences.value(for: .chatWallpaperPhoto),
            case let .photo(name)? = existing(stored)
         {
-            value.themePhoto = name
+            value.photo = name
         }
         if case let .strings(entries) = preferences.value(for: .chatWallpaperOverrides) {
             for entry in entries {
@@ -253,7 +265,7 @@ final class ChatWallpaperSettingsStore {
             .strings(value.channelAppearances.map { "\($0.key.rawValue)=\($0.value.storageValue)" }.sorted()),
             for: .chatWallpaperAppearanceOverrides
         )
-        preferences.set(.string(value.themePhoto.map { ChatWallpaper.photo($0).storageValue } ?? ""), for: .themeBackgroundPhoto)
+        preferences.set(.string(value.photo.map { ChatWallpaper.photo($0).storageValue } ?? ""), for: .chatWallpaperPhoto)
     }
 }
 
@@ -265,7 +277,6 @@ extension AppModel {
         let photosChanged = proposedValue.photos != chatWallpaperSettings.photos
         chatWallpaperSettings = proposedValue
         ChatWallpaperSettingsStore.shared.save(proposedValue)
-        SakuraCordThemeStore.shared.backgroundPhoto = proposedValue.themePhoto
         if photosChanged { ChatWallpaperStorage.removeUnused(keeping: proposedValue.photos) }
     }
 

@@ -68,6 +68,7 @@ struct MediaViewerStage: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .coordinateSpace(.named(Self.space))
+        .simultaneousGesture(swipeDownDismissal)
         .onChange(of: item.url, initial: true) { _, url in
             openFile?.stopAccessingSecurityScopedResource()
             openFile = url.isFileURL && url.startAccessingSecurityScopedResource() ? url : nil
@@ -77,6 +78,23 @@ struct MediaViewerStage: View {
             openFile = nil
         }
         .clipped()
+    }
+
+    /// A downward swipe dismisses through the pinch path, so it fades and
+    /// shrinks the same way. An image zoomed in pans instead.
+    private var swipeDownDismissal: some Gesture {
+        func magnification(_ value: DragGesture.Value) -> CGFloat {
+            guard MediaViewerInteractionModel.isAtMinimumScale(interaction.scale),
+                  value.translation.height > abs(value.translation.width)
+            else { return 1 }
+            return 1 - value.translation.height / 400
+        }
+        return DragGesture(minimumDistance: 12)
+            .onChanged { interaction.updatePinchDismissal(magnification: magnification($0)) }
+            .onEnded { value in
+                let flicked = magnification(value) < 1 && value.predictedEndTranslation.height > 300
+                _ = finishPinchDismissal(flicked ? 0.5 : magnification(value))
+            }
     }
 
     @ViewBuilder private var content: some View {

@@ -201,10 +201,12 @@ private final class MenuPresenter: NSObject, UIContextMenuInteractionDelegate {
     /// UIKit reparents the one it lifts, so reusing it for the dismissal makes the row jump back.
     private var targetedPreview: UITargetedPreview? {
         guard let view else { return nil }
-        let preview = (liftsContent ? view.contextMenuPreview(at: location) : nil)
-            ?? UIView(frame: CGRect(origin: location, size: CGSize(width: 1, height: 1)))
         let parameters = UIPreviewParameters()
         parameters.backgroundColor = .clear
+        // A menu opened from a button grows out of that button rather than out of a point.
+        if !liftsContent, view is UIControl { return UITargetedPreview(view: view, parameters: parameters) }
+        let preview = (liftsContent ? view.contextMenuPreview(at: location) : nil)
+            ?? UIView(frame: CGRect(origin: location, size: CGSize(width: 1, height: 1)))
         return UITargetedPreview(
             view: preview,
             parameters: parameters,

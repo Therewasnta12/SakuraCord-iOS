@@ -657,28 +657,19 @@ extension NativeTimelineRowLayout {
                     verticalOffset += InterfaceScale.metric(8)
                 }
                 let galleryWidth = min(InterfaceScale.metric(500), max(InterfaceScale.metric(180), inlineMediaMaximumWidth))
+                // Without reported dimensions the loaded image's own shape beats a 16:9 guess.
+                let sizes = media.map { attachment -> CGSize in
+                    if let width = attachment.width, let height = attachment.height, width > 0, height > 0 {
+                        return CGSize(width: width, height: height)
+                    }
+                    let key = attachment.mediaKind == .video ? NativeTimelineMediaKey.videoPoster(attachment) : .attachment(attachment)
+                    return key.flatMap { NativeTimelineMediaStore.shared.image(for: $0)?.size } ?? .zero
+                }
                 let galleryFrames = MediaGalleryPlan.frames(
                     count: media.count,
                     width: galleryWidth,
-                    aspectRatios: media.map {
-                        guard let width = $0.width,
-                              let height = $0.height,
-                              width > 0,
-                              height > 0
-                        else { return 16 / 9 }
-                        return CGFloat(width) / CGFloat(height)
-                    },
-                    intrinsicSizes: media.map {
-                        guard let width = $0.width,
-                              let height = $0.height,
-                              width > 0,
-                              height > 0
-                        else { return .zero }
-                        return CGSize(
-                            width: CGFloat(width),
-                            height: CGFloat(height)
-                        )
-                    },
+                    aspectRatios: sizes.map { $0.height > 0 ? $0.width / $0.height : 16 / 9 },
+                    intrinsicSizes: sizes,
                     spacing: InterfaceScale.metric(4)
                 )
                 for (attachment, frame) in zip(media, galleryFrames) {

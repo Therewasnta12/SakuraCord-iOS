@@ -15,7 +15,6 @@ struct AppearanceSettingsPage: View {
         value.colorScheme == AppearanceSettingsSnapshot.defaults.colorScheme
             && value.windowOpacity == AppearanceSettingsSnapshot.defaults.windowOpacity
             && themeStore.activeTheme == .defaultTheme
-            && model.chatWallpaperSettings.themePhoto == nil
     }
 
     private var windowOpacityHelp: String {
@@ -71,29 +70,18 @@ struct AppearanceSettingsPage: View {
                 .help(windowOpacityHelp)
                 .settingsControlAnchor(.windowOpacity, state: state)
 
-                LabeledContent("Background") {
+                LabeledContent("Chat wallpaper photo") {
                     HStack {
-                        Picker("Background", selection: Binding(
-                            get: { model.chatWallpaperSettings.themePhoto != nil },
-                            set: { usesImage in
-                                if usesImage { isPickingPhoto = true } else { setThemePhoto(nil) }
+                        if model.chatWallpaperSettings.photo != nil {
+                            Button("Remove") { setPhoto(nil) }
+                        }
+                        Button("Choose Photo…") { isPickingPhoto = true }
+                            .chatWallpaperPhotoImport(model: model, isPresented: $isPickingPhoto) { wallpaper in
+                                if case let .photo(name) = wallpaper { setPhoto(name) }
                             }
-                        )) {
-                            Text("Theme", bundle: #bundle).tag(false)
-                            Text("Image", bundle: #bundle).tag(true)
-                        }
-                        .labelsHidden()
-                        .pickerStyle(.segmented)
-                        .fixedSize()
-                        if model.chatWallpaperSettings.themePhoto != nil {
-                            Button("Choose Photo…") { isPickingPhoto = true }
-                        }
                     }
                 }
-                .settingsControlAnchor(.themeBackgroundPhoto, state: state)
-                .chatWallpaperPhotoImport(model: model, isPresented: $isPickingPhoto) { wallpaper in
-                    if case let .photo(name) = wallpaper { setThemePhoto(name) }
-                }
+                .settingsControlAnchor(.chatWallpaperPhoto, state: state)
 
                 GradientThemeEditor(
                     themeStore: themeStore,
@@ -136,12 +124,11 @@ struct AppearanceSettingsPage: View {
         value.colorScheme = AppearanceSettingsSnapshot.defaults.colorScheme
         value.windowOpacity = AppearanceSettingsSnapshot.defaults.windowOpacity
         themeStore.apply(.defaultTheme)
-        setThemePhoto(nil)
     }
 
-    private func setThemePhoto(_ name: String?) {
+    private func setPhoto(_ name: String?) {
         var settings = model.chatWallpaperSettings
-        settings.themePhoto = name
+        settings.setPhoto(name)
         model.applyChatWallpaperSettings(settings)
     }
 }
