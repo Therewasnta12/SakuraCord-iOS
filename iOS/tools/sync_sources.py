@@ -1668,7 +1668,7 @@ FILE_RULES = {
         # A phone's glass category pills already set the page rows apart, so the divider only draws a stray line.
         (re.compile(r"(            if )(input[.]hasGuide \|\| input[.]hasCustomization \{\n                Divider\(\))"), lambda m: m.group(1) + "UIDevice.current.userInterfaceIdiom != .phone, " + m.group(2)),
         # Page rows and their divider take the sidebar's themed background, as the channel rows do, instead of the list's white.
-        (re.compile(r"(        [.]tag\(GuildSidebarSelection[.]page\(page\)\)\n)"), lambda m: m.group(1) + "        .listRowBackground(Color.clear)\n"),
+        (re.compile(r"(        [.]tag\(GuildSidebarSelection[.]page\(page\)\)\n)"), lambda m: m.group(1) + "        .padding(.horizontal, UIDevice.current.userInterfaceIdiom == .phone ? 16 : 0)\n        .listRowBackground(Color.clear)\n"),
         (re.compile(r"(                    [.]listRowInsets\(EdgeInsets\(\)\)\n)(                    [.]selectionDisabled\(\)\n)"), lambda m: m.group(1) + "                    .listRowBackground(Color.clear)\n" + m.group(2)),
         # The list reports no change for the row already selected, so picking the channel a server switch restored closes the drawer here.
         (re.compile(r"(        [.]mentionBadgeMotion\(channel[.]mentionCount\)\n)"), lambda m: m.group(1) + "        .padSelectedRow(isSelected)\n"
@@ -1684,9 +1684,6 @@ FILE_RULES = {
          lambda m: m.group(1) + "\n                    .padSectionHeaderPill()"),
         (re.compile(r"(Section [{] channelRows [}] header: [{]\n\s+categoryHeader\n\s+[.]interfaceFontOverride\([.]interface\([.]subheadline\)[.]weight\([.]bold\)\))"),
          lambda m: m.group(1) + "\n                        .padSectionHeaderPill()"),
-        # The first category after the Guide and Channels & Roles rows is a plain row, not a section header.
-        (re.compile(r"(            [}] else if followsPageDestinations [{]\n\s+categoryHeader\n\s+[.]font\([.]interface\([.]subheadline\)[.]weight\([.]semibold\)\))"),
-         lambda m: m.group(1) + "\n                    .padSectionHeaderPill()"),
         # A phone's plain list paints opaque rows over the theme; macOS's sidebar rows are clear.
         (re.compile(r"(                    [)] [?][?] false\n                [)])\n(            [}]\n\n        [}]\n        [.]listStyle\([.]sidebar\))"),
          lambda m: m.group(1) + "\n                .listRowBackground(Color.clear)\n" + m.group(2)),

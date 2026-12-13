@@ -129,6 +129,7 @@ extension View {
                 .padding(.vertical, 6)
                 .foregroundStyle(.primary)
                 .glassEffect(.regular, in: Capsule())
+                .padding(.horizontal, 16)
                 .listRowBackground(Color.clear)
         } else {
             self
