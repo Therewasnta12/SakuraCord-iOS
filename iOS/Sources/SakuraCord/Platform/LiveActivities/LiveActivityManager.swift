@@ -34,6 +34,8 @@ final class LiveActivityManager {
 
     private static let logger = Logger(subsystem: "dev.sakuracord.SakuraCordPad", category: "LiveActivities")
     private static let ringTimeout: TimeInterval = 30
+    /// A call's activity is refreshed well inside this; one that outlives it belongs to an app that was killed mid-call.
+    private static let callStaleAfter: TimeInterval = 90
     private static let updateInterval: TimeInterval = 1
 
     private init() {}
@@ -50,6 +52,16 @@ final class LiveActivityManager {
             manager.failedAssets = []
             manager.eventService.invalidate()
             manager.reconcile()
+        }
+        // A quit app takes its calls with it, but the island would otherwise keep showing them.
+        NotificationCenter.default.addObserver(forName: UIApplication.willTerminateNotification, object: nil, queue: .main) { _ in
+            let ended = DispatchSemaphore(value: 0)
+            Task.detached {
+                for activity in Activity<OngoingCallAttributes>.activities { await activity.end(nil, dismissalPolicy: .immediate) }
+                for activity in Activity<IncomingCallAttributes>.activities { await activity.end(nil, dismissalPolicy: .immediate) }
+                ended.signal()
+            }
+            _ = ended.wait(timeout: .now() + 1)
         }
         Task {
             var last: Snapshot?
@@ -124,7 +136,7 @@ final class LiveActivityManager {
                     participants: participants, speakingIDs: call.speakingIDs,
                     isMuted: call.isMuted, isDeafened: call.isDeafened,
                     isCameraOn: call.isCameraOn, isSpeakerOn: call.isSpeakerOn, inputLevel: call.inputLevel
-                ), staleDate: nil, relevanceScore: item.relevanceScore))
+                ), staleDate: now + Self.callStaleAfter, relevanceScore: item.relevanceScore))
             case .event(let id, let guildID, let start, let status, let alsoIDs):
                 guard let event = snapshot.events.first(where: { $0.id.description == id }) else { continue }
                 let guild = snapshot.guilds[guildID]
@@ -162,6 +174,7 @@ final class LiveActivityManager {
             + events.values.map(\.attributes.guildIconFile))
 
         wakes += ringStarts.values.map { $0 + Self.ringTimeout }
+        if !ongoing.isEmpty { wakes.append(now + Self.callStaleAfter / 2) }
         for candidate in candidates {
             let showAt = snapshot.settings.prefs(for: candidate.guildID).leadTime.showAt(for: candidate.start)
             wakes += [showAt, candidate.start, candidate.start + ActivityPriorityResolver.startingGrace]

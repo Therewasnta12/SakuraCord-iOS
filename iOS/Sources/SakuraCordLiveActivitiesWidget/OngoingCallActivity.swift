@@ -16,11 +16,15 @@ struct OngoingCallActivity: Widget {
                         Text(context.attributes.channelName).font(.headline).lineLimit(1)
                     }
                     Spacer()
-                    CallTimer(startedAt: context.attributes.startedAt).font(.title3).foregroundStyle(.green)
+                    if context.isStale {
+                        Text("Call ended").font(.subheadline).foregroundStyle(.secondary)
+                    } else {
+                        CallTimer(startedAt: context.attributes.startedAt).font(.title3).foregroundStyle(.green)
+                    }
                 }
                 AvatarStack(state: context.state, size: 32)
                 // On its own row, so five buttons keep their full width instead of sharing it with the avatars.
-                CallControls(state: context.state)
+                if !context.isStale { CallControls(state: context.state) }
             }
             .padding()
             .sakuraActivityStyle()
@@ -31,7 +35,11 @@ struct OngoingCallActivity: Widget {
                     AvatarStack(state: context.state, size: 28, limit: 3)
                 }
                 DynamicIslandExpandedRegion(.trailing) {
-                    CallTimer(startedAt: context.attributes.startedAt).font(.title3.weight(.semibold)).foregroundStyle(.green)
+                    if context.isStale {
+                        Text("Ended").font(.subheadline).foregroundStyle(.secondary)
+                    } else {
+                        CallTimer(startedAt: context.attributes.startedAt).font(.title3.weight(.semibold)).foregroundStyle(.green)
+                    }
                 }
                 DynamicIslandExpandedRegion(.center) {
                     VStack(spacing: 1) {
@@ -42,16 +50,15 @@ struct OngoingCallActivity: Widget {
                     }
                 }
                 DynamicIslandExpandedRegion(.bottom) {
-                    CallControls(state: context.state)
-                        .padding(.top, 4)
+                    if !context.isStale { CallControls(state: context.state).padding(.top, 4) }
                 }
             } compactLeading: {
                 // Whoever is talking, or the first person in the call; the ring lights while they speak.
-                LeadingParticipant(state: context.state)
+                if context.isStale { Image(systemName: "phone.down.fill").foregroundStyle(.secondary) } else { LeadingParticipant(state: context.state) }
             } compactTrailing: {
-                CallWaveform(state: context.state)
+                if !context.isStale { CallWaveform(state: context.state) }
             } minimal: {
-                CallWaveform(state: context.state)
+                if context.isStale { Image(systemName: "phone.down.fill").foregroundStyle(.secondary) } else { CallWaveform(state: context.state) }
             }
             .keylineTint(.green)
         }
