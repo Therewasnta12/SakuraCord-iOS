@@ -1324,6 +1324,9 @@ FILE_RULES = {
         # A phone's pane reaches the screen's edge, where its actions keep the same inset as the search field.
         (re.compile(r"(            if !endsAtSearch [{] visibleMaxX = maxX [}] else [{] maxX = min\(maxX, bounds[.]maxX\) [}]\n)"),
          lambda m: m.group(1) + "            if UIDevice.current.userInterfaceIdiom == .phone, id != WorkspaceTitlebar.conversationID { maxX -= 8 }\n"),
+        # A phone's pane covers the conversation entirely; its own title must not show through the pane's glass.
+        (re.compile(r"let alpha = leavingPaneAlphas\[id\] \?\? 1\n"),
+         "let coveredByPane = UIDevice.current.userInterfaceIdiom == .phone && id == WorkspaceTitlebar.conversationID\n                && geometry.columns.contains { $0.id.hasPrefix(\"side-\") && !$0.isDeparting && $0.reveal > 0.5 }\n            let alpha = leavingPaneAlphas[id] ?? (coveredByPane ? 0 : 1)\n"),
         # In a narrow workspace a side chat covers the conversation rather than narrowing it.
         (re.compile(r"visibleMaxX = min\(span[.]upperBound, fullWidth[?][.]minX [?][?] [.]infinity\)"),
          lambda m: "let padCover = PadLayout.isNarrow(span.upperBound - span.lowerBound)\n                    ? geometry.columns.lazy.filter { $0.id.hasPrefix(\"side-\") }.map { $0.minX + columnShift }.min() : nil\n                visibleMaxX = min(span.upperBound, fullWidth?.minX ?? .infinity, padCover ?? .infinity)"),
