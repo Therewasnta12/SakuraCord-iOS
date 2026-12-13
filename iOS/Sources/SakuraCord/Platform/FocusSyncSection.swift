@@ -25,6 +25,9 @@ struct FocusSyncSection: View {
             if isDenied {
                 Label("SakuraCord can't see your Focus. Allow Focus Status for SakuraCord in iOS Settings.", systemImage: "exclamationmark.triangle.fill")
             }
+            if syncsFocus, focusAuthorization == .authorized, INFocusStatusCenter.default.focusStatus.isFocused == nil {
+                Label("iOS isn't sharing whether a Focus is on. Turn on Share Focus Status in Settings > Focus > Focus Status, and for SakuraCord.", systemImage: "exclamationmark.triangle.fill")
+            }
             Picker("Status while focused", selection: $focusedStatus) {
                 Text("Do Not Disturb").tag(PresenceStatus.dnd)
                 Text("Idle").tag(PresenceStatus.idle)
