@@ -341,7 +341,7 @@ struct MemberProfilePopover<Footer: View>: View {
                             .padding(.horizontal, InterfaceScale.metric(16))
                     }
                     if openProfile != nil, let widgets = profile.widgets, !widgets.isEmpty {
-                        CompactProfileWidgets(widgets: widgets, resources: profile.widgetResources, animates: animatesRemoteMedia, open: expandProfile)
+                        CompactProfileWidgets(displayName: profile.displayName, widgets: widgets, resources: profile.widgetResources, animates: animatesRemoteMedia, open: expandProfile)
                             .padding(.horizontal, InterfaceScale.metric(16))
                     }
                     ProfileMembershipSection(createdAt: profile.id.createdAt)

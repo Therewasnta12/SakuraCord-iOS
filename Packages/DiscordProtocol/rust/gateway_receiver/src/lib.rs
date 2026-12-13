@@ -4,8 +4,10 @@
 //! intermediate tree, so Swift never runs `Codable`'s value-by-value type probing over the (often
 //! multi-megabyte) READY and GUILD_CREATE frames. Layout, all integers little-endian:
 //!   0 null | 1 false | 2 true | 3 f64 (8 bytes) | 4 string: u32 len + UTF-8
-//!   5 array: u32 count + values | 6 object: u32 count + (u32 key len + UTF-8 key + value)*
+//!   5 array: u32 count + u32 body bytes + values | 6 object: u32 count + u32 body bytes + (u32 key len + UTF-8 key + value)*
+//! A container's body size lets a reader skip it without walking its children.
 
+mod etf;
 mod net;
 mod stream;
 
@@ -13,6 +15,9 @@ use std::fmt;
 
 use serde::de::{DeserializeSeed, Deserializer, Error, MapAccess, SeqAccess, Visitor};
 use stream::{Failure, StreamDecoder};
+
+/// Largest integer a JSON double holds exactly; a larger JSON integer is left to Swift's exact decoder.
+pub(crate) const MAX_EXACT: u64 = (1 << 53) - 1;
 
 fn put_len(out: &mut Vec<u8>, len: usize) {
     out.extend_from_slice(&(len as u32).to_le_bytes());
@@ -29,13 +34,15 @@ struct Value<'a>(&'a mut Vec<u8>);
 /// Writes the next object key (u32 len + UTF-8, no tag).
 struct Key<'a>(&'a mut Vec<u8>);
 
-/// Reserves a u32 count, runs `fill`, then patches the count it returns in.
+/// Reserves the count and body size, runs `fill`, then patches in the count it returns and the bytes it wrote.
 fn counted<E>(out: &mut Vec<u8>, tag: u8, fill: impl FnOnce(&mut Vec<u8>) -> Result<usize, E>) -> Result<(), E> {
     out.push(tag);
     let at = out.len();
-    out.extend_from_slice(&[0; 4]);
+    out.extend_from_slice(&[0; 8]);
     let count = fill(out)?;
+    let size = out.len() - at - 8;
     out[at..at + 4].copy_from_slice(&(count as u32).to_le_bytes());
+    out[at + 4..at + 8].copy_from_slice(&(size as u32).to_le_bytes());
     Ok(())
 }
 
@@ -66,9 +73,11 @@ impl<'de> Visitor<'de> for Value<'_> {
         Ok(())
     }
     fn visit_i64<E: Error>(self, v: i64) -> Result<(), E> {
+        if v.unsigned_abs() > MAX_EXACT { return Err(E::custom("integer beyond f64 precision")) }
         self.visit_f64(v as f64)
     }
     fn visit_u64<E: Error>(self, v: u64) -> Result<(), E> {
+        if v > MAX_EXACT { return Err(E::custom("integer beyond f64 precision")) }
         self.visit_f64(v as f64)
     }
     fn visit_str<E: Error>(self, v: &str) -> Result<(), E> {
@@ -129,6 +138,22 @@ pub unsafe extern "C" fn gw_parse(data: *const u8, len: usize, out: *mut *mut u8
     let bytes = unsafe { std::slice::from_raw_parts(data, len) };
     let mut buffer = Vec::with_capacity(len + len / 4);
     if transcode(bytes, &mut buffer).is_err() {
+        return 1;
+    }
+    release(buffer, out, out_len);
+    0
+}
+
+/// Parses one ETF Gateway payload into the same flat buffer as `gw_parse`. Returns 1 for a payload this parser
+/// leaves to the Swift one (malformed, or a rare shape such as a float map key).
+///
+/// # Safety
+/// `data` must point to `len` readable bytes; `out` and `out_len` must be valid for writes.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn gw_etf_parse(data: *const u8, len: usize, out: *mut *mut u8, out_len: *mut usize) -> i32 {
+    let bytes = unsafe { std::slice::from_raw_parts(data, len) };
+    let mut buffer = Vec::with_capacity(len + len / 2);
+    if !etf::parse(bytes, &mut buffer) {
         return 1;
     }
     release(buffer, out, out_len);
@@ -220,41 +245,6 @@ pub unsafe extern "C" fn gw_ws_free(socket: *mut GwSocket) {
     }
 }
 
-/// Performs one HTTPS request. On success `*out` holds a u16 status, a u32 header length, the `Name: value`
-/// header lines, then the body. Returns 1 for an invalid request, 2 on timeout, 3 on a connection failure.
-///
-/// # Safety
-/// The strings are NUL-terminated; `body` has `body_len` readable bytes; `out` and `out_len` are valid for writes.
-#[unsafe(no_mangle)]
-pub unsafe extern "C" fn gw_http_request(
-    method: *const std::ffi::c_char,
-    url: *const std::ffi::c_char,
-    headers: *const std::ffi::c_char,
-    body: *const u8,
-    body_len: usize,
-    timeout_ms: u32,
-    out: *mut *mut u8,
-    out_len: *mut usize,
-) -> i32 {
-    let text = |p: *const std::ffi::c_char| unsafe { std::ffi::CStr::from_ptr(p) }.to_str().ok();
-    let (Some(method), Some(url), Some(headers)) = (text(method), text(url), text(headers)) else { return 1 };
-    let body = unsafe { std::slice::from_raw_parts(body, body_len) };
-    match net::http(method, url, headers, body, std::time::Duration::from_millis(timeout_ms as u64)) {
-        Ok(response) => {
-            let mut buffer = Vec::with_capacity(6 + response.headers.len() + response.body.len());
-            buffer.extend_from_slice(&response.status.to_le_bytes());
-            put_len(&mut buffer, response.headers.len());
-            buffer.extend_from_slice(response.headers.as_bytes());
-            buffer.extend_from_slice(&response.body);
-            release(buffer, out, out_len);
-            0
-        }
-        Err(net::HttpFailure::Invalid) => 1,
-        Err(net::HttpFailure::TimedOut) => 2,
-        Err(net::HttpFailure::Connection) => 3,
-    }
-}
-
 pub struct GwDecoder(StreamDecoder);
 
 #[unsafe(no_mangle)]
@@ -333,7 +323,7 @@ mod tests {
     fn transcodes_escapes_and_keeps_key_order() {
         let mut out = vec![];
         transcode(br#"{"b\u0041":"x\n","a":[]}"#, &mut out).unwrap();
-        let expected = [&[6u8, 2, 0, 0, 0, 2, 0, 0, 0][..], b"bA", &[4, 2, 0, 0, 0], b"x\n", &[1, 0, 0, 0], b"a", &[5, 0, 0, 0, 0]].concat();
+        let expected = [&[6u8, 2, 0, 0, 0, 27, 0, 0, 0, 2, 0, 0, 0][..], b"bA", &[4, 2, 0, 0, 0], b"x\n", &[1, 0, 0, 0], b"a", &[5, 0, 0, 0, 0, 0, 0, 0, 0]].concat();
         assert_eq!(out, expected);
         assert!(transcode(b"{} trailing", &mut vec![]).is_err());
     }
@@ -390,15 +380,7 @@ mod tests {
         assert!(matches!(decoder.append(&frame, &mut vec![]), Err(Failure::DecompressedLimit(_))));
     }
 
-    /// Live checks against Discord's public, unauthenticated endpoints: `cargo test -- --ignored`.
-    #[test]
-    #[ignore]
-    fn http_gets_the_public_gateway_url() {
-        let r = net::http("GET", "https://discord.com/api/v10/gateway", "User-Agent: sakuracord-test", &[], std::time::Duration::from_secs(20)).ok().unwrap();
-        assert_eq!(r.status, 200);
-        assert!(String::from_utf8_lossy(&r.body).contains("wss://gateway.discord.gg"));
-    }
-
+    /// Live check against Discord's public, unauthenticated gateway: `cargo test -- --ignored`.
     #[test]
     #[ignore]
     fn websocket_receives_hello() {

@@ -62,10 +62,11 @@ public struct JSONGatewayCodec: GatewayCodec {
     }
 
     public func decode(_ data: Data) throws -> GatewayEnvelope {
-        guard RustNetworking.isEnabled else { return try JSONDecoder().decode(GatewayEnvelope.self, from: data) }
-        guard case let .object(fields) = try RustGatewayParser.parse(data),
+        // Rust declines malformed payloads and integers beyond a double, which `JSONDecoder` then handles.
+        guard RustNetworking.isEnabled,
+              case let .object(fields)? = RustGatewayParser.parse(json: data),
               case let .number(op)? = fields["op"], let op = Int(exactly: op)
-        else { throw RustGatewayParser.malformed }
+        else { return try JSONDecoder().decode(GatewayEnvelope.self, from: data) }
         var sequence: Int?
         if case let .number(value)? = fields["s"] { sequence = Int(exactly: value) }
         var eventName: String?
@@ -78,21 +79,56 @@ public struct JSONGatewayCodec: GatewayCodec {
 
 /// Reads the flat buffer `gw_parse` (Rust, `rust/gateway_receiver`) produces for one JSON payload.
 enum RustGatewayParser {
-    static let malformed = DecodingError.dataCorrupted(.init(codingPath: [], debugDescription: "Malformed Gateway payload"))
+    static func parse(json data: Data) -> JSONValue? { read(data, with: gw_parse) }
 
-    static func parse(_ data: Data) throws -> JSONValue {
+    /// An ETF payload, or nil when Rust leaves it to the Swift parser.
+    static func parse(etf data: Data) -> JSONValue? { read(data, with: gw_etf_parse) }
+
+    private static func read(
+        _ data: Data,
+        with parse: (UnsafePointer<UInt8>?, Int, UnsafeMutablePointer<UnsafeMutablePointer<UInt8>?>?, UnsafeMutablePointer<Int>?) -> Int32
+    ) -> JSONValue? {
         var out: UnsafeMutablePointer<UInt8>?
         var count = 0
-        let status = data.withUnsafeBytes { gw_parse($0.bindMemory(to: UInt8.self).baseAddress, $0.count, &out, &count) }
-        guard status == 0, let out else { throw malformed }
+        let status = data.withUnsafeBytes { parse($0.bindMemory(to: UInt8.self).baseAddress, $0.count, &out, &count) }
+        guard status == 0, let out else { return nil }
         defer { gw_free(out, count) }
         var reader = Reader(base: UnsafeRawBufferPointer(start: out, count: count), offset: 0)
         return reader.value()
     }
 
-    private struct Reader {
+    /// Builds the `JSONValue` tree for the value at `offset`.
+    struct Reader {
+        /// A READY or GUILD_CREATE array this big is built on every core; the tree is the cost, not the parse.
+        static let parallelBytes = 256 * 1024
+
         let base: UnsafeRawBufferPointer
         var offset: Int
+        var parallel = true
+
+        /// Reads the `count` elements of the array body starting at `offset` concurrently, then moves past it.
+        private mutating func parallelItems(count: Int, size: Int) -> [JSONValue] {
+            let base = base
+            var starts: [Int] = []
+            starts.reserveCapacity(count)
+            var cursor = offset
+            for _ in 0 ..< count {
+                starts.append(cursor)
+                cursor = FlatBuffer(base: base).end(of: cursor)
+            }
+            offset += size
+            let lanes = min(count, ProcessInfo.processInfo.activeProcessorCount)
+            return [JSONValue](unsafeUninitializedCapacity: count) { slots, initialized in
+                nonisolated(unsafe) let slots = slots.baseAddress!
+                DispatchQueue.concurrentPerform(iterations: lanes) { lane in
+                    for index in stride(from: lane, to: count, by: lanes) {
+                        var reader = Reader(base: base, offset: starts[index], parallel: false)
+                        (slots + index).initialize(to: reader.value())
+                    }
+                }
+                initialized = count
+            }
+        }
 
         mutating func length() -> Int {
             defer { offset += 4 }
@@ -116,13 +152,16 @@ enum RustGatewayParser {
                 return .number(Double(bitPattern: base.loadUnaligned(fromByteOffset: offset, as: UInt64.self).littleEndian))
             case 4: return .string(string())
             case 5:
-                var items: [JSONValue] = []
                 let count = length()
+                let size = length()
+                if parallel, size >= Self.parallelBytes, count >= 8 { return .array(parallelItems(count: count, size: size)) }
+                var items: [JSONValue] = []
                 items.reserveCapacity(count)
                 for _ in 0 ..< count { items.append(value()) }
                 return .array(items)
             case 6:
                 let count = length()
+                offset += 4
                 var fields: [String: JSONValue] = [:]
                 fields.reserveCapacity(count)
                 for _ in 0 ..< count {
@@ -169,7 +208,8 @@ public struct ETFGatewayCodec: GatewayCodec {
     }
 
     public func decode(_ data: Data) throws -> GatewayEnvelope {
-        let value = try data.withUnsafeBytes { rawBytes in
+        // Rust declines malformed payloads and rare shapes, so Swift's parser stays the authority on those.
+        let value = try (RustNetworking.isEnabled ? RustGatewayParser.parse(etf: data) : nil) ?? data.withUnsafeBytes { rawBytes in
             var parser = ETFParser(bytes: rawBytes.bindMemory(to: UInt8.self))
             let value = try parser.parse()
             guard parser.isAtEnd else { throw GatewaySessionError.malformedPayload }

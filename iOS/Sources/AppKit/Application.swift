@@ -251,29 +251,44 @@ public final class NSScreen: NSObject {
 
 /// An icon for a file type, drawn on the main actor because UIKit image rendering requires it.
 public nonisolated enum AKFileTypeIcon {
-    public static func cgImage(for type: UTType) -> CGImage? {
+    public static func image(for type: UTType) -> UIImage? {
         if Thread.isMainThread { return MainActor.assumeIsolated { load(type) } }
         return DispatchQueue.main.sync { MainActor.assumeIsolated { load(type) } }
     }
 
-    /// UIDocumentInteractionController has no icon for many types (lua, mp4), so each category gets an SF Symbol.
+    public static func cgImage(for type: UTType) -> CGImage? { image(for: type)?.cgImage }
+
+    /// UIDocumentInteractionController has no icon for many types (lua, mp4), so each category gets an SF Symbol,
+    /// rendered once and kept, since lookups come from drawing code. Each has its own colour, fixed rather than dynamic: the bitmap is cached, and a label colour resolved
+    /// in one appearance was nearly invisible on the cards in the other.
+    @MainActor private static var cache: [String: UIImage] = [:]
+
     @MainActor
-    private static func load(_ type: UTType) -> CGImage? {
-        let symbol = switch type {
-        case _ where type.conforms(to: .movie): "film"
-        case _ where type.conforms(to: .audio): "waveform"
-        case _ where type.conforms(to: .image): "photo"
-        case _ where type.conforms(to: .pdf): "doc.richtext"
-        case _ where type.conforms(to: .archive): "doc.zipper"
-        case _ where type.conforms(to: .sourceCode) || type.conforms(to: .script): "chevron.left.forwardslash.chevron.right"
-        case _ where type.conforms(to: .text): "doc.text"
-        default: "doc"
+    private static func load(_ type: UTType) -> UIImage? {
+        let (symbol, color): (String, UIColor) = switch type {
+        case _ where type.conforms(to: .movie): ("film.fill", .systemOrange)
+        case _ where type.conforms(to: .audio): ("waveform", .systemPink)
+        case _ where type.conforms(to: .image): ("photo.fill", .systemGreen)
+        case _ where type.conforms(to: .pdf): ("doc.richtext.fill", .systemRed)
+        case _ where type.conforms(to: .archive): ("doc.zipper", .systemBrown)
+        case _ where type.conforms(to: .sourceCode) || type.conforms(to: .script): ("chevron.left.forwardslash.chevron.right", .systemTeal)
+        case _ where type.conforms(to: .text): ("doc.text.fill", .systemIndigo)
+        default: ("doc.fill", .systemGray)
         }
+        if let cached = cache[symbol] { return cached }
         let configuration = UIImage.SymbolConfiguration(pointSize: 128, weight: .regular)
+        let tinted = color.resolvedColor(with: UITraitCollection(userInterfaceStyle: .dark))
         let image = UIImage(systemName: symbol, withConfiguration: configuration)?
-            .withTintColor(.secondaryLabel, renderingMode: .alwaysOriginal)
-        return image.flatMap { icon in UIGraphicsImageRenderer(size: icon.size).image { _ in icon.draw(at: .zero) }.cgImage }
+            .withTintColor(tinted, renderingMode: .alwaysOriginal)
+            .ak_flattened
+        cache[symbol] = image
+        return image
     }
+}
+
+private extension UIImage {
+    /// Drawn into a bitmap, so a CGImage exists and the tint is baked in.
+    @MainActor var ak_flattened: UIImage { UIGraphicsImageRenderer(size: size).image { _ in draw(at: .zero) } }
 }
 
 public final class NSWorkspace: NSObject {
@@ -321,57 +336,11 @@ public final class NSWorkspace: NSObject {
     }
 
     public func icon(forFile path: String) -> UIImage {
-        Self.documentIcon(extension: (path as NSString).pathExtension)
+        AKFileTypeIcon.image(for: UTType(filenameExtension: (path as NSString).pathExtension) ?? .data) ?? UIImage()
     }
 
     public func urlsForApplications(toOpen _: URL) -> [URL] { [] }
-    public func icon(for type: UTType) -> UIImage {
-        Self.documentIcon(extension: type.preferredFilenameExtension ?? "")
-    }
-
-    /// A square page with a folded corner and the file's extension, as
-    /// Messages draws attachments. Square so a caller's square rect never
-    /// stretches it.
-    private static var documentIcons: [String: UIImage] = [:]
-
-    private static func documentIcon(extension ext: String) -> UIImage {
-        let ext = ext.lowercased()
-        if let cached = documentIcons[ext] { return cached }
-        let side: CGFloat = 128
-        let icon = UIGraphicsImageRenderer(size: CGSize(width: side, height: side)).image { _ in
-            let page = CGRect(x: 22, y: 6, width: 84, height: 116)
-            let fold: CGFloat = 26
-            let outline = UIBezierPath()
-            outline.move(to: CGPoint(x: page.minX, y: page.minY))
-            outline.addLine(to: CGPoint(x: page.maxX - fold, y: page.minY))
-            outline.addLine(to: CGPoint(x: page.maxX, y: page.minY + fold))
-            outline.addLine(to: CGPoint(x: page.maxX, y: page.maxY))
-            outline.addLine(to: CGPoint(x: page.minX, y: page.maxY))
-            outline.close()
-            UIColor.white.setFill()
-            outline.fill()
-            UIColor.systemGray3.setStroke()
-            outline.lineWidth = 2
-            outline.stroke()
-            let corner = UIBezierPath()
-            corner.move(to: CGPoint(x: page.maxX - fold, y: page.minY))
-            corner.addLine(to: CGPoint(x: page.maxX - fold, y: page.minY + fold))
-            corner.addLine(to: CGPoint(x: page.maxX, y: page.minY + fold))
-            UIColor.systemGray5.setFill()
-            corner.fill()
-            let label = ext.isEmpty ? "FILE" : String(ext.uppercased().prefix(4))
-            let attributes: [NSAttributedString.Key: Any] = [
-                .font: UIFont.systemFont(ofSize: label.count > 3 ? 20 : 24, weight: .bold),
-                .foregroundColor: UIColor.systemGray,
-            ]
-            let size = (label as NSString).size(withAttributes: attributes)
-            (label as NSString).draw(
-                at: CGPoint(x: page.midX - size.width / 2, y: page.maxY - 20 - size.height), withAttributes: attributes
-            )
-        }
-        documentIcons[ext] = icon
-        return icon
-    }
+    public func icon(for type: UTType) -> UIImage { AKFileTypeIcon.image(for: type) ?? UIImage() }
 }
 
 public enum NSSound {

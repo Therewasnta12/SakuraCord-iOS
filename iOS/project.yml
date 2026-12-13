@@ -36,11 +36,13 @@ schemes:
       targets:
         SakuraCordPhone: all
         SakuraCordLiveActivityKitTests: [test]
+        SakuraCordAppKitShimTests: [test]
     run:
       config: Debug
     test:
       targets:
         - SakuraCordLiveActivityKitTests
+        - SakuraCordAppKitShimTests
 targetTemplates:
   SwiftModule:
     platform: iOS
@@ -80,6 +82,19 @@ targets:
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: dev.sakuracord.SakuraCordPad.KitTests
+        TARGETED_DEVICE_FAMILY: "1"
+        SWIFT_VERSION: 6
+        SWIFT_OBJC_INTEROP_MODE: objcxx
+        GENERATE_INFOPLIST_FILE: YES
+  SakuraCordAppKitShimTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources: [Tests/SakuraCordAppKitShimTests]
+    dependencies:
+      - target: AppKitShim
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: dev.sakuracord.SakuraCordPad.ShimTests
         TARGETED_DEVICE_FAMILY: "1"
         SWIFT_VERSION: 6
         SWIFT_OBJC_INTEROP_MODE: objcxx
