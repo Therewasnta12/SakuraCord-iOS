@@ -42,10 +42,13 @@ final class PadBuiltInSigner {
     private static let appleIDKey = "dev.sakuracord.signer.apple-id"
     private static let automaticKey = "dev.sakuracord.signer.automatic"
     private static let autoUpdateKey = "dev.sakuracord.signer.auto-update"
+    private static let publicAnisetteKey = "dev.sakuracord.signer.public-anisette"
     private static let attemptKey = "dev.sakuracord.signer.last-automatic-attempt"
     private static let keychainService = "dev.sakuracord.signer"
     /// Apple Music for Android carries the only copy of Apple's anisette library that can be run outside Apple's own systems.
     private static let anisetteSource = URL(string: "https://apps.mzstatic.com/content/android-apple-music-apk/applemusic.apk")!
+    /// SideStore's server, which Apple accepts; see `usesPublicAnisette`.
+    private static let publicAnisetteURL = "https://ani.sidestore.io"
     /// The address StosVPN and LocalDevVPN give this device.
     private static let deviceAddress = "10.7.0.1"
 
@@ -59,6 +62,11 @@ final class PadBuiltInSigner {
     }
     var isAutomatic = UserDefaults.standard.bool(forKey: automaticKey) {
         didSet { UserDefaults.standard.set(isAutomatic, forKey: Self.automaticKey) }
+    }
+    /// Apple refuses the registration the signer's own anisette server makes, so this sends that step to a public
+    /// server instead. It sees a random device ID and this device's address, never the Apple ID or password.
+    var usesPublicAnisette = UserDefaults.standard.bool(forKey: publicAnisetteKey) {
+        didSet { UserDefaults.standard.set(usesPublicAnisette, forKey: Self.publicAnisetteKey) }
     }
     var installsUpdatesAutomatically = UserDefaults.standard.bool(forKey: autoUpdateKey) {
         didSet { UserDefaults.standard.set(installsUpdatesAutomatically, forKey: Self.autoUpdateKey) }
@@ -182,7 +190,7 @@ final class PadBuiltInSigner {
         }
         do {
             guard let source = release.ipa else { throw SignerError(message: "\(release.title) has no IPA to install.") }
-            try await fetchLibrariesIfNeeded()
+            if !usesPublicAnisette { try await fetchLibrariesIfNeeded() }
             status = "Downloading \(release.title)"
             let ipa = URL.temporaryDirectory.appending(path: "SakuraCord.ipa")
             try await download(source, to: ipa)
@@ -192,7 +200,7 @@ final class PadBuiltInSigner {
             let request = SignerRequest(
                 appleID: appleID, password: password, ipaPath: ipa.path, pairingFile: pairingFile.path,
                 libraryDir: libraries.path, stateDir: directory.appending(path: "state").path,
-                deviceAddress: Self.deviceAddress
+                deviceAddress: Self.deviceAddress, anisetteURL: usesPublicAnisette ? Self.publicAnisetteURL : nil
             )
             try await Signer.run(request) { [self] event in handle(event) }
             finished = purpose
@@ -352,6 +360,7 @@ struct PadBuiltInSignerSection: View {
                 }
             }
             Button(signer.hasPairingFile ? "Replace Pairing File" : "Import Pairing File") { isImporting = true }
+            Toggle("Use Public Anisette Server", isOn: $signer.usesPublicAnisette)
             Button(didReset ? "Sign-in Data Reset" : "Reset Sign-in Data") {
                 signer.resetSignInData()
                 didReset = true
@@ -375,9 +384,12 @@ struct PadBuiltInSignerSection: View {
             password is kept in this device's Keychain and sent only to Apple. The first run downloads Apple's \
             sign-in library from Apple.
 
+            Apple currently refuses the sign-in registration the built-in signer makes on this device (error -29003). \
+            Use Public Anisette Server sends that one step to SideStore's server, which sees a random device ID and \
+            your IP address, never your Apple ID or password.
+
             Reset Sign-in Data makes the next run register this phone with Apple again, and keeps your password, \
-            pairing file and downloads. It doesn't help with error -29003: Apple no longer accepts the library the \
-            built-in signer uses for that step, so update with SideStore or AltStore until that changes.
+            pairing file and downloads. It doesn't help with error -29003.
 
             Signing is built on isideload by nab138, idevice by jkcoxson and apple-codesign-quick by Dadoum. \
             The approach follows SideStore and AltStore.

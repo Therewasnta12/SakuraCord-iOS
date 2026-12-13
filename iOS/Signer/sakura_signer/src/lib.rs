@@ -62,6 +62,9 @@ struct Request {
     state_dir: PathBuf,
     /// The phone's own address as seen through the loopback VPN.
     device_address: std::net::IpAddr,
+    /// A public anisette v3 server to use instead of the loopback one, which Apple currently refuses.
+    #[serde(default)]
+    anisette_url: Option<String>,
 }
 
 fn report(error: impl std::fmt::Display) -> String {
@@ -77,7 +80,7 @@ fn explain(cause: &str, error: impl std::fmt::Display) -> String {
 /// sent at all, and a connection failure says nothing about the password, so only the rest blames it.
 fn login_cause(error: &str) -> &'static str {
     if error.contains("-29003") {
-        "Apple refused this device's sign-in registration (error -29003, \"possible environment mismatch\"). Apple no longer accepts the library the built-in signer relies on, so retrying or resetting won't help. Install with SideStore or AltStore instead."
+        "Apple refused this device's sign-in registration (error -29003, \"possible environment mismatch\"). Apple no longer accepts the library the built-in signer relies on, so retrying or resetting won't help. Turn on Use Public Anisette Server in the Built-in Signer settings, or install with SideStore or AltStore."
     } else if error.contains("anisette") {
         "Apple didn't accept this device's sign-in data, before your Apple ID was checked. Your password, VPN and pairing file aren't the cause. Try Reset Sign-in Data, or wait a few hours and try again."
     } else if ["error sending request", "timed out", "dns error", "connection refused", "connection reset"].iter().any(|text| error.contains(text)) {
@@ -94,10 +97,17 @@ async fn resign(request: Request, host: Arc<Host>) -> Result<(), String> {
     let _ = isideload::init();
 
     host.progress("Starting the anisette server", 0.0);
-    let adi = adi::Adi::new(&request.library_dir, &request.state_dir.join("anisette"))?;
-    // Dropped, and so shut down, when this function returns.
-    let server = server::AnisetteServer::start(adi).await.map_err(|error| format!("cannot start the anisette server: {error}"))?;
-    let anisette = RemoteV3AnisetteProvider::new(&server.url, Box::new(FsStorage::new(request.state_dir.clone())), "0".to_string()).map_err(report)?;
+    // Held until this function returns, which shuts the loopback server down.
+    let (_server, anisette_url) = match &request.anisette_url {
+        Some(url) => (None, url.clone()),
+        None => {
+            let adi = adi::Adi::new(&request.library_dir, &request.state_dir.join("anisette"))?;
+            let server = server::AnisetteServer::start(adi).await.map_err(|error| format!("cannot start the anisette server: {error}"))?;
+            let url = server.url.clone();
+            (Some(server), url)
+        }
+    };
+    let anisette = RemoteV3AnisetteProvider::new(&anisette_url, Box::new(FsStorage::new(request.state_dir.clone())), "0".to_string()).map_err(report)?;
 
     host.progress("Signing in to Apple", 0.05);
     let two_factor_host = host.clone();
