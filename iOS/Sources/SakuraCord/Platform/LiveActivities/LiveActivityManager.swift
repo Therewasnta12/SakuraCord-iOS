@@ -26,7 +26,7 @@ final class LiveActivityManager {
     @ObservationIgnored private var wakeTask: Task<Void, Never>?
     @ObservationIgnored private var ringStarts: [String: Date] = [:]
     @ObservationIgnored private var lastUpdates: [String: Date] = [:]
-    @ObservationIgnored private var failedAssets: Set<String> = []
+    @ObservationIgnored private var failedAssets: [String: Date] = [:]
     /// "Type/key" of each activity that was running after the last pass.
     @ObservationIgnored private var live: Set<String> = []
     /// Whether the call's activity lists its participants; the island has no other way to hold a menu.
@@ -51,7 +51,7 @@ final class LiveActivityManager {
         didBecomeActiveToken = NotificationCenter.default.addObserver(of: UIApplication.self, for: .didBecomeActive) { _ in
             let manager = LiveActivityManager.shared
             // A network or permission change may have happened while away.
-            manager.failedAssets = []
+            manager.failedAssets = [:]
             manager.eventService.invalidate()
             manager.reconcile()
         }
@@ -270,9 +270,17 @@ final class LiveActivityManager {
     private func asset(_ url: URL?, owner: String) async -> String? {
         guard let url else { return nil }
         let file = "\(owner)-\(url.deletingPathExtension().lastPathComponent).png"
-        guard !failedAssets.contains(file) else { return nil }
-        if let stored = await ActivityAssetStore.store(url, as: file) { return stored }
-        failedAssets.insert(file)
+        if let failed = failedAssets[file], Date.now.timeIntervalSince(failed) < 10 { return nil }
+        if let stored = await ActivityAssetStore.store(url, as: file) {
+            failedAssets[file] = nil
+            return stored
+        }
+        failedAssets[file] = .now
+        // A picture that could not load yet, such as at the start of a call, is tried again rather than left out for good.
+        Task {
+            try? await Task.sleep(for: .seconds(11))
+            reconcile()
+        }
         return nil
     }
 

@@ -128,7 +128,13 @@ private struct ParticipantAvatar: View {
     var size: CGFloat
 
     var body: some View {
-        ActivityImage(file: participant.avatarFile, name: participant.name ?? participant.id, size: size)
+        ActivityImage(file: participant.avatarFile, size: size) {
+            Image(systemName: "person.fill")
+                .font(.system(size: size * 0.5))
+                .foregroundStyle(.secondary)
+                .frame(width: size, height: size)
+                .background(.quaternary, in: .circle)
+        }
             .overlay { Circle().strokeBorder(.green, lineWidth: isSpeaking ? 2 : 0) }
     }
 }
