@@ -271,6 +271,7 @@ extension NativeTimelineRowPainter {
                     model: input.model,
                     usesGlass: settings.replyStyle == .glass,
                     glassShadow: settings.replyShadow,
+                    textShadow: settings.replyStyle == .shadow,
                     foregroundColor: settings.replyStyle == .adaptive
                         ? input.model?.chatWallpaperSettings.replyForeground(for: input.row.message.channelID)
                         : nil
@@ -970,6 +971,7 @@ extension NativeTimelineRowPainter {
         model: AppModel?,
         usesGlass: Bool = false,
         glassShadow: Bool = false,
+        textShadow: Bool = false,
         foregroundColor: NSColor? = nil
     ) {
         referenceConnector(bubbleConnector, frame: frame, contentFrame: contentFrame)
@@ -988,6 +990,11 @@ extension NativeTimelineRowPainter {
             glassBubble(bubble.insetBy(dx: -InterfaceScale.metric(6), dy: -InterfaceScale.metric(1)), shadow: glassShadow)
         }
         // A bubble's preview is laid out at its natural width.
+        if textShadow, let context = NSGraphicsContext.current?.cgContext {
+            context.saveGState()
+            context.setShadow(offset: .zero, blur: InterfaceScale.metric(5), color: NSColor.black.withAlphaComponent(0.75).cgColor)
+        }
+        defer { if textShadow { NSGraphicsContext.current?.cgContext.restoreGState() } }
         replyPreviewLine(
             preview,
             frame: bubbleConnector == nil

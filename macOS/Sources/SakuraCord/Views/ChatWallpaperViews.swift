@@ -37,9 +37,17 @@ struct ChatWallpaperBackground: View {
     }
 }
 
+/// Decoded wallpapers, so a chat that appears paints its wallpaper in its first frame rather than after a file read.
+@MainActor private var decodedWallpapers: [String: NSImage] = [:]
+
 struct ChatWallpaperPhoto: View {
     let name: String
     @State private var image: NSImage?
+
+    init(name: String) {
+        self.name = name
+        _image = State(initialValue: decodedWallpapers[name])
+    }
 
     var body: some View {
         Color.clear
@@ -50,9 +58,11 @@ struct ChatWallpaperPhoto: View {
             }
             .clipped()
             .task(id: name) {
+                if let cached = decodedWallpapers[name] { image = cached; return }
                 let url = ChatWallpaperStorage.url(for: name)
                 let data = await Task.detached { try? Data(contentsOf: url) }.value
                 image = data.flatMap(NSImage.init(data:))
+                decodedWallpapers[name] = image
             }
     }
 }

@@ -64,8 +64,9 @@ final class PadBuiltInSigner {
         didSet { UserDefaults.standard.set(isAutomatic, forKey: Self.automaticKey) }
     }
     /// Apple refuses the registration the signer's own anisette server makes, so this sends that step to a public
-    /// server instead. It sees a random device ID and this device's address, never the Apple ID or password.
-    var usesPublicAnisette = UserDefaults.standard.bool(forKey: publicAnisetteKey) {
+    /// server instead, as SideStore does. It sees a random device ID and this device's address, never the Apple ID
+    /// or password. On unless the reader turned it off.
+    var usesPublicAnisette = UserDefaults.standard.object(forKey: publicAnisetteKey) as? Bool ?? true {
         didSet { UserDefaults.standard.set(usesPublicAnisette, forKey: Self.publicAnisetteKey) }
     }
     var installsUpdatesAutomatically = UserDefaults.standard.bool(forKey: autoUpdateKey) {
@@ -140,9 +141,17 @@ final class PadBuiltInSigner {
         let scoped = url.startAccessingSecurityScopedResource()
         defer { if scoped { url.stopAccessingSecurityScopedResource() } }
         do {
+            var pairing = try PropertyListSerialization.propertyList(from: Data(contentsOf: url), format: nil) as? [String: Any] ?? [:]
+            // Some pairing tools leave out the Wi-Fi address, which the signer's parser requires but a TCP connection never uses.
+            pairing["WiFiMACAddress"] = pairing["WiFiMACAddress"] ?? ""
+            let keys = ["DeviceCertificate", "HostPrivateKey", "HostCertificate", "RootPrivateKey", "RootCertificate"]
+            let missing = keys.filter { !(pairing[$0] is Data) } + ["SystemBUID", "HostID"].filter { !(pairing[$0] is String) }
+            guard missing.isEmpty else {
+                failure = "This isn't a pairing file for an iPhone (missing \(missing.joined(separator: ", "))). Make one with a tool such as idevice_pair or JitterbugPair."
+                return
+            }
             try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
-            try? FileManager.default.removeItem(at: pairingFile)
-            try FileManager.default.copyItem(at: url, to: pairingFile)
+            try PropertyListSerialization.data(fromPropertyList: pairing, format: .xml, options: 0).write(to: pairingFile)
             hasPairingFile = true
             failure = nil
         } catch {
@@ -385,8 +394,8 @@ struct PadBuiltInSignerSection: View {
             sign-in library from Apple.
 
             Apple currently refuses the sign-in registration the built-in signer makes on this device (error -29003). \
-            Use Public Anisette Server sends that one step to SideStore's server, which sees a random device ID and \
-            your IP address, never your Apple ID or password.
+            Use Public Anisette Server, on by default as in SideStore, sends that one step to SideStore's server, which \
+            sees a random device ID and your IP address, never your Apple ID or password.
 
             Reset Sign-in Data makes the next run register this phone with Apple again, and keeps your password, \
             pairing file and downloads. It doesn't help with error -29003.

@@ -305,11 +305,26 @@ FILE_RULES = {
         (re.compile(r"(            workspace\n)(                [.]navigationTitle\(\"\"\))"),
          lambda m: m.group(1) + "                .containerBackground(for: .navigation) { SakuraCordThemeBackground() }\n" + m.group(2)),
     ],
+    # The page is laid out for a 1180 pt window: a main column beside a 360 pt details column, and a header of
+    # large title and labelled buttons. On a phone the columns stack and the header shrinks to fit.
+    "ProfileGameView.swift": [
+        (re.compile(r"HStack\(alignment: [.]top, spacing: InterfaceScale[.]metric\(24\)\) [{]\n"),
+         "(UIDevice.current.userInterfaceIdiom == .phone ? AnyLayout(VStackLayout(alignment: .leading, spacing: InterfaceScale.metric(24))) : AnyLayout(HStackLayout(alignment: .top, spacing: InterfaceScale.metric(24)))) {\n"),
+        (re.compile(r"ProfileGameDetails\(metadata: metadata, open: openLink\)[.]frame\(width: InterfaceScale[.]metric\(360\)\)"),
+         "ProfileGameDetails(metadata: metadata, open: openLink).frame(width: UIDevice.current.userInterfaceIdiom == .phone ? nil : InterfaceScale.metric(360)).frame(maxWidth: UIDevice.current.userInterfaceIdiom == .phone ? .infinity : nil)"),
+        (re.compile(r"Text\(game[.]name\)[.]font\([.]interfaceSystem\(size: 32, weight: [.]bold\)\)"),
+         "Text(game.name).font(.interfaceSystem(size: UIDevice.current.userInterfaceIdiom == .phone ? 22 : 32, weight: .bold)).lineLimit(2)"),
+        (re.compile(r"[}] label: [{] Label\(\"Add to Profile\", systemImage: \"plus\"\) [}]"),
+         "} label: { if UIDevice.current.userInterfaceIdiom == .phone { Image(systemName: \"plus\").accessibilityLabel(\"Add to Profile\") } else { Label(\"Add to Profile\", systemImage: \"plus\") } }"),
+    ],
     # No hover on a phone, so the button's resting tint is its only box; 0.06 vanishes on the pastel popover.
     "ProfileWidgetCollectionButton.swift": [
         (re.compile(r"backgroundOpacity: 0[.]06"), "backgroundOpacity: 0.16"),
         # The profile is a sheet UIKit presents, which a window modal sits behind; the board rises from the bottom like it.
         (re.compile(r"[.]windowModal\((isPresented: [$]showsBoard|item: [$]selectedGame)\)"), r".padProfileSheet(\1)"),
+        # The sheet takes its height from its content; the Mac's fixed 640 left a phone's card mostly empty.
+        (re.compile(r"[.]windowModalSize\(width: InterfaceScale[.]metric\(420\), height: InterfaceScale[.]metric\(640\)\)"),
+         ".windowModalSize(width: InterfaceScale.metric(420), height: UIDevice.current.userInterfaceIdiom == .phone ? nil : InterfaceScale.metric(640))"),
     ],
     # Grouped form cells are opaque white, hiding the theme the Settings list lets through.
     "SettingsPageComponents.swift": [
@@ -547,7 +562,8 @@ FILE_RULES = {
     # A compact window shows one column at a time; the overflow button can hold everything.
     "WorkspaceToolbarItems.swift": [
         (re.compile(r"        Button [{]\n            presenter[.]show\(menu\)\n        [}] label: [{]\n            Label\(\"More\", systemImage: \"chevron[.]right[.]2\"\)\n        [}]\n"),
-         "        PadThreadActionsMenu(menu: menu) { Label(\"More\", systemImage: \"chevron.right.2\") }\n"),
+         # The header redraws constantly in a call, and the native menu closed itself as it opened, so a call keeps the popup.
+         "        Group {\n            if model.activeVoiceChannel != nil {\n                Button { presenter.show(menu) } label: { Label(\"More\", systemImage: \"chevron.right.2\") }\n            } else {\n                PadThreadActionsMenu(menu: menu) { Label(\"More\", systemImage: \"chevron.right.2\") }\n            }\n        }\n"),
         # Touch targets, as Apple recommends for a finger.
         (re.compile(r"[.]frame\(minHeight: 36\)"), ".frame(minHeight: 44)"),
         (re.compile(r"[.]frame\(minWidth: 36\)"), ".frame(minWidth: 44)"),
@@ -1438,6 +1454,9 @@ FILE_RULES = {
         (re.compile(r"\n( *)[.]focusable\(\)[.]focusEffectDisabled\(\)[.]accessibilityAddTraits\([.]isModal\)"),
          lambda m: f"\n{m.group(1)}.modifier(PadModalKeyboardAvoidance())"
                    f"\n{m.group(1)}.background {{ WindowModalBackdrop(dismiss: {{ context() }}) }}{m.group(0)}"),
+        # A tall modal (Forward) filled the whole window, running under the header pills and over the composer; it keeps clear of both.
+        (re.compile(r"(height: max\(0, geometry[.]size[.]height - InterfaceScale[.]metric\(48\) - \(title == nil [?] 0 : InterfaceScale[.]metric\(56\)\))\)"),
+         lambda m: m.group(1) + " - (UIDevice.current.userInterfaceIdiom == .phone ? 2 * (PadSafeArea.top + 60) : 0))"),
     ],
     "WindowModalOverlay.swift": [
         (re.compile(r"override func resize\(withOldSuperviewSize"), "func resize(withOldSuperviewSize"),
@@ -1668,7 +1687,7 @@ FILE_RULES = {
         # A phone's glass category pills already set the page rows apart, so the divider only draws a stray line.
         (re.compile(r"(            if )(input[.]hasGuide \|\| input[.]hasCustomization \{\n                Divider\(\))"), lambda m: m.group(1) + "UIDevice.current.userInterfaceIdiom != .phone, " + m.group(2)),
         # Page rows and their divider take the sidebar's themed background, as the channel rows do, instead of the list's white.
-        (re.compile(r"(        [.]tag\(GuildSidebarSelection[.]page\(page\)\)\n)"), lambda m: m.group(1) + "        .listRowBackground(Color.clear)\n"),
+        (re.compile(r"(        [.]tag\(GuildSidebarSelection[.]page\(page\)\)\n)"), lambda m: m.group(1) + "        .padding(.horizontal, UIDevice.current.userInterfaceIdiom == .phone ? 16 : 0)\n        .listRowBackground(Color.clear)\n"),
         (re.compile(r"(                    [.]listRowInsets\(EdgeInsets\(\)\)\n)(                    [.]selectionDisabled\(\)\n)"), lambda m: m.group(1) + "                    .listRowBackground(Color.clear)\n" + m.group(2)),
         # The list reports no change for the row already selected, so picking the channel a server switch restored closes the drawer here.
         (re.compile(r"(        [.]mentionBadgeMotion\(channel[.]mentionCount\)\n)"), lambda m: m.group(1) + "        .padSelectedRow(isSelected)\n"
@@ -1684,9 +1703,6 @@ FILE_RULES = {
          lambda m: m.group(1) + "\n                    .padSectionHeaderPill()"),
         (re.compile(r"(Section [{] channelRows [}] header: [{]\n\s+categoryHeader\n\s+[.]interfaceFontOverride\([.]interface\([.]subheadline\)[.]weight\([.]bold\)\))"),
          lambda m: m.group(1) + "\n                        .padSectionHeaderPill()"),
-        # The first category after the Guide and Channels & Roles rows is a plain row, not a section header.
-        (re.compile(r"(            [}] else if followsPageDestinations [{]\n\s+categoryHeader\n\s+[.]font\([.]interface\([.]subheadline\)[.]weight\([.]semibold\)\))"),
-         lambda m: m.group(1) + "\n                    .padSectionHeaderPill()"),
         # A phone's plain list paints opaque rows over the theme; macOS's sidebar rows are clear.
         (re.compile(r"(                    [)] [?][?] false\n                [)])\n(            [}]\n\n        [}]\n        [.]listStyle\([.]sidebar\))"),
          lambda m: m.group(1) + "\n                .listRowBackground(Color.clear)\n" + m.group(2)),
@@ -1913,7 +1929,16 @@ FILE_RULES = {
          "PadCenteredSymbol.draw(SakuraCordSystemSymbol.emojiFaceGrinning, in: frame, visibleHeight: InterfaceScale.metric(15), color: NSColor.labelColor.withAlphaComponent(0.8))"),
     ],
     # iPadOS has no browser to look up; opening a web URL already goes to the default one.
+    # A tall phone left a 16:9 tile floating in a square frame with empty bands above and below; the tile fills its frame instead,
+    # and one participant gets the whole area.
+    "VoiceVideoGrid.swift": [
+        (re.compile(r"(private struct VoiceParticipantTile: View [{].*?)[.]aspectRatio\(16 / 9, contentMode: [.]fit\)\n", re.S), r"\1"),
+        (re.compile(r"(        guard !spans[.]isEmpty else [{] return VoiceGridLayout\(frames: \[\]\) [}]\n)"),
+         lambda m: m.group(1) + "        if spans == [1] {\n            return VoiceGridLayout(frames: [CGRect(x: padding, y: padding, width: max(1, size.width - padding * 2), height: max(1, size.height - padding * 2))])\n        }\n"),
+    ],
     "MediaViewerActions.swift": [
+        # runModal spins the main run loop, which hangs the app when the picker cannot present over the menu that opened it.
+        (re.compile(r"        let response = panel[.]runModal[(][)]\n"), "        let response = await panel.begin()\n"),
         (re.compile(r"static func openInBrowser\(_ url: URL\) [{].*?\n    [}]\n", re.S),
          "static func openInBrowser(_ url: URL) {\n        NSWorkspace.shared.open(url)\n    }\n"),
     ],
@@ -2050,6 +2075,13 @@ FILE_RULES = {
                    + "        .backgroundPreferenceValue(ProfileFrameAnchorKey.self) { ProfileFrameDecoration(anchor: $0, order: \"back\") }\n"
                    + "        .overlayPreferenceValue(ProfileFrameAnchorKey.self) { ProfileFrameDecoration(anchor: $0, order: \"front\") }\n"
                    + m.group(2)),
+        # The editor's card spans the sheet on a phone, so its content takes the card's width, not the popover's 330, and the preview/editor divider has nothing beside it.
+        (re.compile(r"(            if layout == [.]expanded)( [{]\n                Rectangle\(\)[.]fill\([.]separator\)[.]frame\(width: 1\))"),
+         lambda m: m.group(1) + " && UIDevice.current.userInterfaceIdiom != .phone" + m.group(2)),
+        (re.compile(r"if editor != nil [{]\n( +)profileScrollContent\(width: width - surfaceInset \* 2\)"),
+         lambda m: "if editor != nil && UIDevice.current.userInterfaceIdiom != .phone {\n" + m.group(1) + "profileScrollContent(width: width - surfaceInset * 2)"),
+        (re.compile(r"profileContent[.]frame\(width: width, height: contentHeight [+] surfaceInset \* 2, alignment: [.]top\)"),
+         "profileContent.frame(width: UIDevice.current.userInterfaceIdiom == .phone ? nil : width, height: contentHeight + surfaceInset * 2, alignment: .top)"),
     ],
     # A phone stacks the tiles under their label, where a leading-pinned pair left the card's right side empty.
     "MessageAppearancePicker.swift": [
@@ -2062,6 +2094,24 @@ FILE_RULES = {
     "AddServerRailButton.swift": [
         (re.compile(r"[.]background\([.]quaternary, in: RoundedRectangle\(cornerRadius: InterfaceScale[.]metric\(13\)\)\)"),
          ".glassEffect(.regular.interactive(), in: .rect(cornerRadius: InterfaceScale.metric(13)))"),
+    ],
+    # A phone's status editor opens as a sheet that grows out of the bubble, as UIKit does for a glass button, not a popover floating above it.
+    "ProfileCustomStatusEditor.swift": [
+        (re.compile(r"(    @State private var isPresented = false\n    @State private var isHovered = false\n)"), lambda m: m.group(1) + "    @Namespace private var statusMorph\n"),
+        (re.compile(r"StableAnchoredPopoverPresenter\(isPresented: isPresented, configuration: [.]toolbarPanel, onDismiss: [{] isPresented = false [}], content: [{]\n( +)ProfileCustomStatusEditor"),
+         lambda m: "StableAnchoredPopoverPresenter(isPresented: isPresented && UIDevice.current.userInterfaceIdiom != .phone, configuration: .toolbarPanel, onDismiss: { isPresented = false }, content: {\n" + m.group(1) + "ProfileCustomStatusEditor"),
+        (re.compile(r"(        [.]accessibilityLabel\(profile[.]customStatus == nil [?] \"Add custom status\" : \"Edit custom status\"\)\n)"),
+         lambda m: m.group(1) + "        .matchedTransitionSource(id: \"status\", in: statusMorph)\n"
+                   "        .sheet(isPresented: UIDevice.current.userInterfaceIdiom == .phone ? $isPresented : .constant(false)) {\n"
+                   "            ProfileCustomStatusEditor(editor: editor, profile: profile)\n"
+                   "                .environment(\\.colorScheme, colorScheme)\n"
+                   "                .environment(\\.locale, locale)\n"
+                   "                .navigationTransition(.zoom(sourceID: \"status\", in: statusMorph))\n"
+                   "                .presentationDetents([.height(190)])\n"
+                   "        }\n"),
+        (re.compile(r"(    @FocusState private var isTextFocused: Bool\n)"), lambda m: m.group(1) + "    @Environment(\\.dismiss) private var dismissSheet\n"),
+        (re.compile(r"popover[?][.]dismiss[?]\(\)"), "if let dismiss = popover?.dismiss { dismiss() } else { dismissSheet() }"),
+        (re.compile(r"(        [.]onDisappear [{] popover[?][.]escapeAction = nil [}]\n)"), lambda m: m.group(1) + "        .task { if UIDevice.current.userInterfaceIdiom == .phone { isTextFocused = true } }\n"),
     ],
     "ProfileDisplayName.swift": [
         # The name is laid out bottom-up for an unflipped AppKit view, but a UIKit context is top-down.

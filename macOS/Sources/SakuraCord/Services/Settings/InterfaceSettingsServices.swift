@@ -16,6 +16,7 @@ nonisolated enum InterfaceTypographyMetrics {
 nonisolated enum InterfaceReplyStyle: String, CaseIterable, Identifiable, Sendable {
     case glass
     case adaptive
+    case shadow
 
     var id: String { rawValue }
 
@@ -23,6 +24,7 @@ nonisolated enum InterfaceReplyStyle: String, CaseIterable, Identifiable, Sendab
         switch self {
         case .glass: LocalizedStringResource("Glass bubble", bundle: #bundle)
         case .adaptive: LocalizedStringResource("Adaptive colors", bundle: #bundle)
+        case .shadow: LocalizedStringResource("Shadow", bundle: #bundle)
         }
     }
 }

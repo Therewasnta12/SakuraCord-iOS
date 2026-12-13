@@ -280,6 +280,13 @@ final class ChatWallpaperSettingsStore {
 extension AppModel {
     func applyChatWallpaperSettings(_ proposedValue: ChatWallpaperSettingsSnapshot) {
         guard proposedValue != chatWallpaperSettings else { return }
+        var proposedValue = proposedValue
+        // Turning on one wallpaper for every chat shares the photo this chat shows, which would otherwise stay in this chat alone.
+        if proposedValue.syncsWallpaper, !chatWallpaperSettings.syncsWallpaper, proposedValue.wallpaper == .plain,
+           let channelID = selectedChannel?.id, case let .photo(name)? = proposedValue.channelWallpapers[channelID]
+        {
+            proposedValue.wallpaper = .photo(name)
+        }
         // Dragging the tint slider applies on every tick, so files are only checked when a photo changes.
         let photosChanged = proposedValue.photos != chatWallpaperSettings.photos
         chatWallpaperSettings = proposedValue

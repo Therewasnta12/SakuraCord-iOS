@@ -10,20 +10,34 @@ public final class NSApplication: NSObject {
     }()
 
     /// A screenshot's thumbnail briefly deactivates the scene, which can drop the keyboard; typing resumes where it was.
+    /// The field is tracked as editing begins and ends, since the keyboard can already be gone when the app resigns.
     private func restoreTypingAfterInterruption() {
         nonisolated(unsafe) weak var typing: UIResponder?
-        NotificationCenter.default.addObserver(forName: UIApplication.willResignActiveNotification, object: nil, queue: .main) { _ in
-            MainActor.assumeIsolated {
-                typing = UIApplication.shared.connectedScenes.lazy
-                    .compactMap { ($0 as? UIWindowScene)?.keyWindow?.firstResponder }
-                    .first { $0 is UITextInput }
+        let center = NotificationCenter.default
+        for name in [UITextView.textDidBeginEditingNotification, UITextField.textDidBeginEditingNotification] {
+            center.addObserver(forName: name, object: nil, queue: .main) { note in
+                nonisolated(unsafe) let object = note.object
+                MainActor.assumeIsolated { typing = object as? UIResponder }
             }
         }
-        NotificationCenter.default.addObserver(forName: UIApplication.didBecomeActiveNotification, object: nil, queue: .main) { _ in
+        for name in [UITextView.textDidEndEditingNotification, UITextField.textDidEndEditingNotification] {
+            center.addObserver(forName: name, object: nil, queue: .main) { note in
+                nonisolated(unsafe) let object = note.object
+                MainActor.assumeIsolated {
+                    // Only an end the user caused forgets the field; one during an interruption is what gets restored.
+                    if UIApplication.shared.applicationState == .active, typing === object as? UIResponder { typing = nil }
+                }
+            }
+        }
+        let restore: @Sendable (Notification) -> Void = { _ in
             MainActor.assumeIsolated {
                 if let responder = typing, !responder.isFirstResponder { responder.becomeFirstResponder() }
-                typing = nil
             }
+        }
+        center.addObserver(forName: UIApplication.didBecomeActiveNotification, object: nil, queue: .main, using: restore)
+        // The screenshot notification can arrive with the app still active, after the keyboard dropped.
+        center.addObserver(forName: UIApplication.userDidTakeScreenshotNotification, object: nil, queue: .main) { note in
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { restore(note) }
         }
     }
 
