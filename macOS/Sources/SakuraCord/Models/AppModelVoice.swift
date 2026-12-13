@@ -989,13 +989,26 @@ extension AppModel {
     }
 
     func consumeVoiceStateChanged(_ state: VoiceParticipantState) {
+        let previousState = voiceStates[state.userID]
         let effects = VoiceStateSoundPolicy.effects(
-            previous: voiceStates[state.userID],
+            previous: previousState,
             current: state,
             activeChannelID: activeVoiceChannel?.id,
             currentUserID: snapshot?.currentUser.id
         )
         voiceStates[state.userID] = state.channelID == nil ? nil : state
+        // Discord dropped this app's session (for example while it was suspended), so the
+        // local one must end too. Another device's session and the echo of our own leave,
+        // which arrives after `voiceSession` is cleared, must not end it.
+        if state.channelID == nil, state.userID == snapshot?.currentUser.id,
+           voiceSession != nil, previousState?.sessionID == state.sessionID,
+           let channel = activeVoiceChannel, channel.guildID == state.guildID {
+            let account = accountSession()
+            let operation = currentVoiceOperationIdentity()
+            startAccountChildTask(account: account) { model, account in
+                await model.leaveVoice(account: account, expectedOperation: operation, notifyDiscord: false)
+            }
+        }
         stopOutgoingSoundboardAudioIfRestricted(by: state)
         reconcileApplicationStreamWatchSuppression(for: state)
         watchAvailableDirectMessageStreamsAutomatically()

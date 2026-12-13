@@ -3,30 +3,17 @@ import CoreGraphics
 import Testing
 
 @MainActor
-@Test func `voice grid uses vertical space instead of forcing a horizontal row`() {
-    let layout = VoiceGridLayout.fitted(
-        in: CGSize(width: 600, height: 900),
-        participantCount: 3
-    )
+@Test func `voice grid draws participants as squares and a stream two squares wide`() {
+    let layout = VoiceGridLayout.fitted(in: CGSize(width: 400, height: 900), spans: [1, 1, 2])
 
-    #expect(layout.columns == 1)
-    #expect(layout.rows == 3)
+    #expect(layout.frames[0].width == layout.frames[0].height)
+    #expect(layout.frames[2].width == layout.frames[0].width * 2 + VoiceGridLayout.spacing)
+    #expect(layout.frames[2].minY > layout.frames[0].maxY)
 }
 
 @MainActor
-@Test func `voice grid centers an incomplete final row`() {
-    let containerWidth: CGFloat = 1_200
-    let layout = VoiceGridLayout.fitted(
-        in: CGSize(width: containerWidth, height: 500),
-        participantCount: 3
-    )
+@Test func `voice grid keeps a lone screen share two squares wide in a wide short view`() {
+    let layout = VoiceGridLayout.fitted(in: CGSize(width: 1_200, height: 300), spans: [2])
 
-    #expect(layout.columns == 2)
-    #expect(layout.rows == 2)
-    let finalRowOrigin = layout.horizontalOrigin(
-        in: containerWidth,
-        itemCount: 1
-    )
-    let finalCardCenter = finalRowOrigin + layout.tileSize.width / 2
-    #expect(abs(finalCardCenter - containerWidth / 2) < 0.001)
+    #expect(layout.frames[0].width == layout.frames[0].height * 2 + VoiceGridLayout.spacing)
 }
