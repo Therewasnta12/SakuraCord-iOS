@@ -92,20 +92,30 @@ struct DiscordCaptchaView: NSViewRepresentable {
                     self.onInteractionRequired()
                 }
             }
-            hcaptcha.validate(on: host, resetOnError: false) { [weak self] result in
+            validate(on: host, retriesLeft: 1)
+        }
+
+        private func validate(on host: NSView, retriesLeft: Int) {
+            hcaptcha?.validate(on: host, resetOnError: false) { [weak self] result in
                 guard let self else { return }
                 // Closing the picture challenge is the person backing out, not a failure.
-                let (token, closed): (String?, Bool) = {
+                let (token, closed, retryable): (String?, Bool, Bool) = {
                     do {
-                        return (try result.dematerialize(), false)
+                        return (try result.dematerialize(), false, false)
                     } catch HCaptchaError.challengeClosed {
-                        return (nil, true)
+                        return (nil, true, false)
+                    } catch HCaptchaError.rateLimit {
+                        return (nil, false, false)
                     } catch {
-                        return (nil, false)
+                        return (nil, false, true)
                     }
                 }()
                 Task { @MainActor in
-                    if closed, let onCancel = self.onCancel, !self.finished {
+                    if retryable, retriesLeft > 0, !self.finished {
+                        // An expired token or a failed setup is usually gone on a fresh widget.
+                        self.hcaptcha?.reset()
+                        self.validate(on: host, retriesLeft: retriesLeft - 1)
+                    } else if closed, let onCancel = self.onCancel, !self.finished {
                         self.stop()
                         onCancel()
                     } else {
