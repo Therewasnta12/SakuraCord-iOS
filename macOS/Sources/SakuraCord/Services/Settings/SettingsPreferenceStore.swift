@@ -266,8 +266,8 @@ nonisolated struct SettingsPreferenceRegistry: Sendable {
             defaultValue: .strings([])
         ),
         SettingsPreferenceRegistration(
-            id: .themeBackgroundPhoto, page: .appearance,
-            storage: .appWide(key: "settings.appearance.themeBackgroundPhoto"),
+            id: .chatWallpaperPhoto, page: .appearance,
+            storage: .appWide(key: "settings.appearance.chatWallpaperPhoto"),
             defaultValue: .string("")
         ),
         SettingsPreferenceRegistration(

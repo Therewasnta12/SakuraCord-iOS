@@ -182,25 +182,14 @@ struct ConversationOverflowToolbarMenu: View {
         let choices: [(String, ChatWallpaper?)] = [
             (String(localized: "Use Default", bundle: #bundle), nil),
             (String(localized: "Theme", bundle: #bundle), .plain),
+            (String(localized: "Photo", bundle: #bundle), .photo(model.chatWallpaperSettings.photo ?? "")),
         ]
-        var entries = choices.enumerated().map { index, choice in
+        return choices.enumerated().map { index, choice in
             ThreadMenuEntry(
                 id: "wallpaper-\(index)", title: choice.0, isChecked: current == choice.1,
                 content: .action { [model] in model.setChatWallpaper(choice.1, for: channelID) }
             )
         }
-        if case let .photo(name) = current {
-            entries.append(ThreadMenuEntry(
-                id: "wallpaper-current-photo",
-                title: ChatWallpaperStorage.title(of: name) ?? String(localized: "Photo", bundle: #bundle),
-                isChecked: true, content: .action {}
-            ))
-        }
-        entries.append(ThreadMenuEntry(
-            id: "wallpaper-photo", title: String(localized: "Choose Photo…", bundle: #bundle),
-            content: .action { [model] in model.isChoosingChatWallpaperPhoto = true }
-        ))
-        return entries
     }
 }
 

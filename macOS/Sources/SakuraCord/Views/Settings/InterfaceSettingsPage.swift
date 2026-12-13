@@ -252,7 +252,6 @@ private struct InterfaceTimeSection: View {
 private struct ChatWallpaperSettingsSection: View {
     let model: AppModel
     let state: SettingsViewState
-    @State private var isPickingPhoto = false
 
     private func binding<Value>(
         _ keyPath: WritableKeyPath<ChatWallpaperSettingsSnapshot, Value>
@@ -280,11 +279,18 @@ private struct ChatWallpaperSettingsSection: View {
                         get: { settings.wallpaper },
                         set: { if let wallpaper = $0 { binding(\.wallpaper).wrappedValue = wallpaper } }
                     )) {
-                        ChatWallpaperChoices(current: settings.wallpaper)
+                        ChatWallpaperChoices(photo: settings.photo)
                     }
                     .labelsHidden()
                     .fixedSize()
-                    Button("Choose Photo…") { isPickingPhoto = true }
+                    if settings.wallpaper != .plain {
+                        Button("Set Photo in Appearance") {
+                            state.navigate(
+                                to: SettingsDestination(page: .appearance, section: .appearanceTheme),
+                                controlID: .chatWallpaperPhoto
+                            )
+                        }
+                    }
                 }
             }
             .disabled(!settings.isEnabled)
@@ -340,9 +346,6 @@ private struct ChatWallpaperSettingsSection: View {
             Text("Chat Wallpaper", bundle: #bundle)
         } footer: {
             Text("Give one chat its own wallpaper from the wallpaper button in its toolbar, or from View › Chat Wallpaper.", bundle: #bundle)
-        }
-        .chatWallpaperPhotoImport(model: model, isPresented: $isPickingPhoto) { wallpaper in
-            binding(\.wallpaper).wrappedValue = wallpaper
         }
     }
 }

@@ -27,11 +27,11 @@ nonisolated extension SettingsCatalog {
             scope: .appWideLocal
         ),
         control(
-            .themeBackgroundPhoto,
+            .chatWallpaperPhoto,
             page: .appearance,
             section: .appearanceTheme,
-            label: "Background",
-            help: "Show the theme gradient or a photo behind the app.",
+            label: "Chat Wallpaper Photo",
+            help: "Choose the photo that chat wallpapers show.",
             keywords: ["background", "image", "photo", "wallpaper", "picture"],
             scope: .appWideLocal
         ),

@@ -60,7 +60,7 @@ struct ChatWallpaperPicker: View {
             )
         ) {
             Text("Use Default", bundle: #bundle).tag(ChatWallpaper?.none)
-            ChatWallpaperChoices(current: current)
+            ChatWallpaperChoices(photo: model.chatWallpaperSettings.photo)
         }
         .pickerStyle(.inline)
     }
@@ -98,13 +98,12 @@ struct ChatWallpaperAppearancePicker: View {
 /// The wallpapers a picker offers; tags are optional so they also match a
 /// picker whose nil selection means "use the default".
 struct ChatWallpaperChoices: View {
-    let current: ChatWallpaper?
+    /// The photo set in Appearance; Photo shows the theme until there is one.
+    let photo: String?
 
     var body: some View {
         Text("Theme", bundle: #bundle).tag(ChatWallpaper?.some(.plain))
-        if case let .photo(name) = current {
-            Text(ChatWallpaperStorage.title(of: name) ?? String(localized: "Photo", bundle: #bundle)).tag(current)
-        }
+        Text("Photo", bundle: #bundle).tag(ChatWallpaper?.some(.photo(photo ?? "")))
     }
 }
 
@@ -119,8 +118,6 @@ struct ChatWallpaperToolbarMenu: View {
             if !model.chatWallpaperSettings.syncsAppearance {
                 ChatWallpaperAppearancePicker(model: model, channelID: channelID)
             }
-            Divider()
-            Button("Choose Photo…") { model.isChoosingChatWallpaperPhoto = true }
         } label: {
             Label("Chat Wallpaper", systemImage: "photo.on.rectangle")
         }

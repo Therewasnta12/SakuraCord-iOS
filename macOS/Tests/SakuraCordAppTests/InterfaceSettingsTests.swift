@@ -260,13 +260,13 @@ import Testing
         ChannelID(rawValue: 2): .photo("chat.image"),
     ]
     value.tint = 0.5
-    value.themePhoto = "theme.image"
+    value.photo = "wallpaper.image"
     store.save(value)
     // Photos whose files aren't on this machine, such as imported ones, fall back to the defaults.
     var loaded = value
     loaded.wallpaper = ChatWallpaperSettingsSnapshot.defaults.wallpaper
     loaded.channelWallpapers[ChannelID(rawValue: 2)] = nil
-    loaded.themePhoto = nil
+    loaded.photo = nil
     #expect(store.load() == loaded)
     #expect(value.resolvedWallpaper(for: ChannelID(rawValue: 1)) == nil)
     #expect(value.resolvedWallpaper(for: ChannelID(rawValue: 2)) == .photo("chat.image"))

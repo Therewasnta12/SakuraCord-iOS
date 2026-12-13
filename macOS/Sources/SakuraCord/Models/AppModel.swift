@@ -256,8 +256,6 @@ final class AppModel {
     var interfaceSettings: InterfaceSettingsSnapshot
     var generalInputSettings: GeneralInputSettingsSnapshot
     var chatWallpaperSettings: ChatWallpaperSettingsSnapshot
-    /// Set by wallpaper menus; the open chat presents Photos for itself.
-    var isChoosingChatWallpaperPhoto = false
     var featuresSettings: FeaturesSettingsSnapshot
     var attachmentSettings: AttachmentSettingsSnapshot
     var accessibilitySettings: AccessibilitySettingsSnapshot
