@@ -308,6 +308,8 @@ FILE_RULES = {
     # No hover on a phone, so the button's resting tint is its only box; 0.06 vanishes on the pastel popover.
     "ProfileWidgetCollectionButton.swift": [
         (re.compile(r"backgroundOpacity: 0[.]06"), "backgroundOpacity: 0.16"),
+        # The profile is a sheet UIKit presents, which a window modal sits behind; the board rises from the bottom like it.
+        (re.compile(r"[.]windowModal\((isPresented: [$]showsBoard|item: [$]selectedGame)\)"), r".padProfileSheet(\1)"),
     ],
     # Grouped form cells are opaque white, hiding the theme the Settings list lets through.
     "SettingsPageComponents.swift": [
