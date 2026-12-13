@@ -547,7 +547,8 @@ FILE_RULES = {
     # A compact window shows one column at a time; the overflow button can hold everything.
     "WorkspaceToolbarItems.swift": [
         (re.compile(r"        Button [{]\n            presenter[.]show\(menu\)\n        [}] label: [{]\n            Label\(\"More\", systemImage: \"chevron[.]right[.]2\"\)\n        [}]\n"),
-         "        PadThreadActionsMenu(menu: menu) { Label(\"More\", systemImage: \"chevron.right.2\") }\n"),
+         # The header redraws constantly in a call, and the native menu closed itself as it opened, so a call keeps the popup.
+         "        Group {\n            if model.activeVoiceChannel != nil {\n                Button { presenter.show(menu) } label: { Label(\"More\", systemImage: \"chevron.right.2\") }\n            } else {\n                PadThreadActionsMenu(menu: menu) { Label(\"More\", systemImage: \"chevron.right.2\") }\n            }\n        }\n"),
         # Touch targets, as Apple recommends for a finger.
         (re.compile(r"[.]frame\(minHeight: 36\)"), ".frame(minHeight: 44)"),
         (re.compile(r"[.]frame\(minWidth: 36\)"), ".frame(minWidth: 44)"),
