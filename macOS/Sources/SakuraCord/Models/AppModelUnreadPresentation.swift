@@ -281,7 +281,7 @@ extension AppModel {
         let badgeCount: Int? = switch notificationPreferences.dockBadgeStyle {
         case .mentions:
             AppPerformanceSignposts.measureSync("UnreadDockBadgeProjection") {
-                readState.totalMentions
+                readState.totalMentions + friends.incomingCount
             }
         case .unreadConversations:
             readState.unreadPresentationProjection().unreadConversationCount

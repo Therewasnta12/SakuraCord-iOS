@@ -277,7 +277,7 @@ extension AppModel {
 
     func refreshDockBadge() {
         let count: Int? = switch notificationPreferences.dockBadgeStyle {
-        case .mentions: readState.totalMentions
+        case .mentions: readState.totalMentions + friends.incomingCount
         case .unreadConversations:
             readState.unreadPresentationProjection().unreadConversationCount
         case .off: nil
