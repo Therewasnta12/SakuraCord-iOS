@@ -189,7 +189,10 @@ struct ConversationOverflowToolbarMenu: View {
                 id: "wallpaper-\(index)", title: choice.0, isChecked: current == choice.1,
                 content: .action { [model] in model.setChatWallpaper(choice.1, for: channelID) }
             )
-        }
+        } + [ThreadMenuEntry(
+            id: "wallpaper-add", title: String(localized: "Add Wallpaper…", bundle: #bundle), systemImage: "plus",
+            content: .action { [model] in model.chooseChatWallpaperPhoto(for: channelID) }
+        )]
     }
 }
 

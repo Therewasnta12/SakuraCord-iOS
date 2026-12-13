@@ -281,6 +281,27 @@ extension AppModel {
         if photosChanged { ChatWallpaperStorage.removeUnused(keeping: proposedValue.photos) }
     }
 
+    /// Asks for an image, makes it the wallpaper photo, and shows it in this chat.
+    func chooseChatWallpaperPhoto(for channelID: ChannelID) {
+        let panel = NSOpenPanel()
+        panel.allowedContentTypes = [.image]
+        panel.begin { [weak self] response in
+            guard response == .OK, let url = panel.url else { return }
+            do {
+                let data = try Data(contentsOf: url)
+                guard NSImage(data: data) != nil else { throw CocoaError(.fileReadCorruptFile) }
+                let name = try ChatWallpaperStorage.save(data, title: url.deletingPathExtension().lastPathComponent)
+                guard let self else { return }
+                var value = self.chatWallpaperSettings
+                value.setPhoto(name)
+                value.channelWallpapers[channelID] = .photo(name)
+                self.applyChatWallpaperSettings(value)
+            } catch {
+                self?.errorMessage = String(localized: "Couldn’t use that photo as a wallpaper. Please try another.", bundle: #bundle)
+            }
+        }
+    }
+
     /// Sets one chat's wallpaper; nil returns the chat to the default wallpaper.
     func setChatWallpaper(_ wallpaper: ChatWallpaper?, for channelID: ChannelID) {
         var value = chatWallpaperSettings
