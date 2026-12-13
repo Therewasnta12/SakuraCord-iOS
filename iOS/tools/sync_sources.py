@@ -1913,6 +1913,13 @@ FILE_RULES = {
          "PadCenteredSymbol.draw(SakuraCordSystemSymbol.emojiFaceGrinning, in: frame, visibleHeight: InterfaceScale.metric(15), color: NSColor.labelColor.withAlphaComponent(0.8))"),
     ],
     # iPadOS has no browser to look up; opening a web URL already goes to the default one.
+    # A tall phone left a 16:9 tile floating in a square frame with empty bands above and below; the tile fills its frame instead,
+    # and one participant gets the whole area.
+    "VoiceVideoGrid.swift": [
+        (re.compile(r"(private struct VoiceParticipantTile: View [{].*?)[.]aspectRatio\(16 / 9, contentMode: [.]fit\)\n", re.S), r"\1"),
+        (re.compile(r"(        guard !spans[.]isEmpty else [{] return VoiceGridLayout\(frames: \[\]\) [}]\n)"),
+         lambda m: m.group(1) + "        if spans == [1] {\n            return VoiceGridLayout(frames: [CGRect(x: padding, y: padding, width: max(1, size.width - padding * 2), height: max(1, size.height - padding * 2))])\n        }\n"),
+    ],
     "MediaViewerActions.swift": [
         (re.compile(r"static func openInBrowser\(_ url: URL\) [{].*?\n    [}]\n", re.S),
          "static func openInBrowser(_ url: URL) {\n        NSWorkspace.shared.open(url)\n    }\n"),
