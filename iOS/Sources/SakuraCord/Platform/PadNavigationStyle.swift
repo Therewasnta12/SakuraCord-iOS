@@ -260,6 +260,8 @@ struct PadDrawerDetailChrome: ViewModifier {
     /// A thread or forum post goes back to the channel or forum it came from, not to the channel list.
     private var threadBack: (() -> Void)? {
         let presentation = model.workspacePresentation
+        // A guide page's text runs full width under the bar and would sit beneath this button; its own bar button closes it.
+        if case .guideResource? = presentation.paneSideConversation { return nil }
         guard presentation.primary == .fullWidthThread || presentation.paneSideConversation != nil else { return nil }
         return { model.closeSideConversation() }
     }
