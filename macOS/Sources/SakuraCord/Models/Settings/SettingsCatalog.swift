@@ -264,6 +264,7 @@ nonisolated extension SettingsControlID {
     static let composerIcons = Self(rawValue: "appearance.composer-icons")
     static let alwaysShowTimestamps = Self(rawValue: "interface.always-show-timestamps")
     static let replyStyle = Self(rawValue: "interface.reply-style")
+    static let replyShadow = Self(rawValue: "interface.reply-shadow")
     static let chatWallpaperEnabled = Self(rawValue: "interface.chat-wallpaper-enabled")
     static let chatWallpaper = Self(rawValue: "interface.chat-wallpaper")
     static let chatWallpaperSync = Self(rawValue: "interface.chat-wallpaper-sync")

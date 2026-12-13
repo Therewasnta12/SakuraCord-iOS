@@ -50,6 +50,7 @@ nonisolated struct InterfaceSettingsSnapshot: Equatable, Sendable {
     var includesTimestampSeconds: Bool
     var alwaysShowsTimestamps = false
     var replyStyle = InterfaceReplyStyle.glass
+    var replyShadow = false
 }
 
 nonisolated enum InterfaceTimestampFormatter {
@@ -178,6 +179,7 @@ final class InterfaceSettingsStore {
             ?? value.includesTimestampSeconds
         value.alwaysShowsTimestamps = boolValue(.alwaysShowTimestamps) ?? false
         value.replyStyle = enumValue(.replyStyle) ?? value.replyStyle
+        value.replyShadow = boolValue(.replyShadow) ?? false
         return value
     }
 
@@ -186,6 +188,7 @@ final class InterfaceSettingsStore {
         preferences.set(.bool(value.includesTimestampSeconds), for: .timestampSeconds)
         preferences.set(.bool(value.alwaysShowsTimestamps), for: .alwaysShowTimestamps)
         preferences.set(.string(value.replyStyle.rawValue), for: .replyStyle)
+        preferences.set(.bool(value.replyShadow), for: .replyShadow)
     }
 
     private func boolValue(_ id: SettingsControlID) -> Bool? {

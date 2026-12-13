@@ -212,6 +212,9 @@ private struct InterfaceReplySection: View {
                 }
             }
             .settingsControlAnchor(.replyStyle, state: state)
+            Toggle("Reply shadow", isOn: $value.replyShadow)
+                .disabled(value.replyStyle != .glass)
+                .settingsControlAnchor(.replyShadow, state: state)
         } header: {
             Text("Replies", bundle: #bundle)
         } footer: {
