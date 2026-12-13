@@ -1328,7 +1328,7 @@ FILE_RULES = {
         (re.compile(r"let filled = isFullWidth [?] min\(available, views[.]paneTitleWidth [?][?] available\) : available\n"),
          "let filled = isFullWidth && UIDevice.current.userInterfaceIdiom != .phone ? min(available, views.paneTitleWidth ?? available) : available\n"),
         (re.compile(r"let titleWidth = fills [?] filled [*] \(1 - widening\) [+] natural [*] widening : natural\n"),
-         "let titleWidth = fills ? (UIDevice.current.userInterfaceIdiom == .phone ? filled : filled * (1 - widening) + natural * widening) : natural\n"),
+         "let titleWidth = fills && UIDevice.current.userInterfaceIdiom != .phone ? filled * (1 - widening) + natural * widening : natural\n"),
         (re.compile(r"let actionsLimit = max\(0, width - inset [*] 3 - InterfaceScale[.]metric\(96\)\)"),
          "let actionsLimit = max(0, width - inset * 3 - InterfaceScale.metric(UIDevice.current.userInterfaceIdiom == .phone ? 60 : 96))"),
         # A phone's pane reaches the screen's edge, where its actions keep the same inset as the search field.
