@@ -530,6 +530,9 @@ FILE_RULES = {
         # Searching hides the navigation bar by default, which pulled the results up under the sheet's top edge.
         (re.compile(r"([.]searchFocused\([$]isSearchFocused\)\n)"),
          lambda m: m.group(1) + "        .searchPresentationToolbarBehavior(.avoidHidingContent)\n"),
+        # The compact stack is told outright to show the page a result chose, since it can lose the push to the search that is closing.
+        (re.compile(r"onSearchResultActivated: dismissSearchFocus"),
+         "onSearchResultActivated: { compactColumn = .detail; dismissSearchFocus() }"),
         # A phone shows one column at a time, and starts on the list of pages rather than the first page.
         (re.compile(r"(    @State private var columnVisibility: NavigationSplitViewVisibility = [.]all\n)"),
          lambda m: m.group(1) + "    @State private var compactColumn: NavigationSplitViewColumn = .sidebar\n"),
