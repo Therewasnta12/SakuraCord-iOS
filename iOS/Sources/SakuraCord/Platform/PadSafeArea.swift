@@ -107,6 +107,16 @@ extension View {
         }
     }
 
+    @ViewBuilder func padProfileSheet<Item: Identifiable, Content: View>(item: Binding<Item?>, @ViewBuilder content: @escaping (Item) -> Content) -> some View {
+        if UIDevice.current.userInterfaceIdiom == .phone {
+            fullScreenCover(item: item) { value in
+                PadBottomCard(isPresented: Binding(get: { item.wrappedValue != nil }, set: { if !$0 { item.wrappedValue = nil } })) { content(value) }
+            }
+        } else {
+            windowModal(item: item, content: content)
+        }
+    }
+
     /// A phone's Settings rows sit on translucent cards, so the theme shows through them.
     @ViewBuilder func padSettingsRow() -> some View {
         if UIDevice.current.userInterfaceIdiom == .phone { listRowBackground(Rectangle().fill(.ultraThinMaterial)) } else { self }
@@ -148,6 +158,8 @@ private struct PadBottomCard<Content: View>: View {
             Color.clear.contentShape(.rect).ignoresSafeArea().onTapGesture { isPresented = false }
             ScrollView {
                 content()
+                    // Window modals nested in the card (a game's page) size themselves to the card, as they do to a window.
+                    .environment(\.windowModalAvailableSize, CGSize(width: UIScreen.main.bounds.width - 16, height: UIScreen.main.bounds.height * 0.8))
                     .frame(maxWidth: .infinity)
                     .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { contentHeight = $0 }
             }
