@@ -13,10 +13,12 @@ public struct SignerRequest: Encodable, Sendable {
     public var stateDir: String
     /// This device's own address through the loopback VPN.
     public var deviceAddress: String
+    /// A public anisette v3 server to use instead of the signer's own; nil keeps everything on this device.
+    public var anisetteURL: String?
 
     public init(
         appleID: String, password: String, ipaPath: String, pairingFile: String,
-        libraryDir: String, stateDir: String, deviceAddress: String
+        libraryDir: String, stateDir: String, deviceAddress: String, anisetteURL: String? = nil
     ) {
         self.appleID = appleID
         self.password = password
@@ -25,11 +27,12 @@ public struct SignerRequest: Encodable, Sendable {
         self.libraryDir = libraryDir
         self.stateDir = stateDir
         self.deviceAddress = deviceAddress
+        self.anisetteURL = anisetteURL
     }
 
     private enum CodingKeys: String, CodingKey {
         case appleID = "apple_id", password, ipaPath = "ipa_path", pairingFile = "pairing_file"
-        case libraryDir = "library_dir", stateDir = "state_dir", deviceAddress = "device_address"
+        case libraryDir = "library_dir", stateDir = "state_dir", deviceAddress = "device_address", anisetteURL = "anisette_url"
     }
 }
 
