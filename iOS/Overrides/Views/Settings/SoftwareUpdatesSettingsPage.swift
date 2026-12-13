@@ -60,8 +60,17 @@ struct SoftwareUpdatesSettingsPage: View {
                 }
 
                 Section {
-                    Button(isChecking ? "Checking…" : "Check for Updates") { Task { await check() } }
-                        .disabled(isChecking || signer.isRunning)
+                    // The title and enabled state stay put: swapping them for a check that ends in under a second reads as a flicker.
+                    Button {
+                        Task { await check() }
+                    } label: {
+                        HStack {
+                            Text("Check for Updates")
+                            Spacer()
+                            if isChecking { ProgressView() }
+                        }
+                    }
+                    .disabled(signer.isRunning)
                         .settingsControlAnchor(.checkForUpdates, state: state)
                 }
             }
@@ -144,14 +153,18 @@ struct SoftwareUpdatesSettingsPage: View {
     }
 
     private func check() async {
+        guard !isChecking else { return }
         isChecking = true
         defer { isChecking = false }
+        // Holds the spinner long enough to read, since the check itself can finish in a blink.
+        async let minimumSpinner: Void? = try? await Task.sleep(for: .milliseconds(700))
         do {
             release = try await PadRelease.newest()
             failure = release == nil ? "No releases have been published yet." : nil
         } catch {
             failure = "Couldn't check for updates: \(error.localizedDescription)"
         }
+        _ = await minimumSpinner
     }
 
     /// Tries each sideloader's install link in turn, then falls back to the release page.
