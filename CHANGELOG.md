@@ -2,7 +2,25 @@
 
 ## 1.0 Beta 4
 
-SakuraCord 1.0 Beta 4 adds a Game Collection board on profiles, wallpaper blur with optional per-chat settings, readable replies over bright wallpapers and spatial audio on AirPods, and decodes Discord data faster with Rust networking. These notes are current as of Beta 4 Preview 3.
+SakuraCord 1.0 Beta 4 adds a Game Collection board on profiles, wallpaper blur with optional per-chat settings, readable replies over bright wallpapers and spatial audio on AirPods, shows direct-message calls in the system call screen, and decodes Discord data faster with Rust networking. These notes are current as of Beta 4 Preview 4.
+
+### New in Preview 4
+
+- Added CallKit for direct-message calls while the app is running: an incoming ring shows the system call screen with Answer and Decline, and an active call shows the green call pill and lock-screen controls, with mute and hang-up wired to the call. A call that arrives while the app is closed still can't ring.
+- Added a send time above the first bubble of each run of messages in one-to-one DMs, in your Time format setting.
+- Added Same wallpaper for all chats, which shows the default wallpaper in every chat, and an Add Wallpaper option in a chat's wallpaper menu that picks a photo for it.
+- Added Reply shadow to Settings > Interface > Replies, off by default, which darkens and widens the shadow under the glass reply bubble so it stands out from the wallpaper.
+- Added Use Public Anisette Server to the built-in signer.
+- Changed chat wallpapers to also show in threads and forums, and a newly chosen wallpaper photo now becomes the default wallpaper.
+- Changed a thread or forum post's title on iPhone to list its members when tapped, and to take only the width its text needs.
+- Changed the thread actions menu and the More menu on iPhone to grow out of their buttons, and the Back button on iPhone to match the menu button's size.
+- Changed the media viewer to swipe between attachments and swipe down to close with one gesture over the whole stage, so it works on very small attachments too.
+- Changed the forward picker on iPhone to open without raising the keyboard, which left the destination list a few rows tall.
+- Changed the built-in signer to say why Apple refused a sign-in registration.
+- Fixed the Game Collection board opening behind a profile; it now rises from the bottom above the profile card.
+- Fixed header items on iPhone showing over pickers and sheets, and the + menu lifting the whole input bar instead of only its button.
+- Fixed a Live Activity for a call left by a killed app still showing as ongoing; it now reads Call ended after about 90 seconds.
+- Fixed the soundboard not scrolling because a tile press took the touch.
 
 ### New in Preview 3
 
