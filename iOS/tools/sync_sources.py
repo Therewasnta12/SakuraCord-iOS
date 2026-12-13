@@ -2031,6 +2031,8 @@ FILE_RULES = {
         # The macOS window minimum is wider than a phone and pushed every card and the wordmark off screen.
         (re.compile(r"\n        [.]frame\(minWidth: InterfaceScale[.]metric\(860\), minHeight: InterfaceScale[.]metric\(600\)\)"), ""),
         (re.compile(r"[.]padding\([.]horizontal, InterfaceScale[.]metric\(34\)\)"), ".padding(.horizontal, InterfaceScale.metric(16))"),
+        # A phone cannot scan its own screen, so the QR panel only made the card taller than the display.
+        (re.compile(r"\n\n +Rectangle\(\)\n +[.]fill\(Color\(nsColor: [.]separatorColor\)[.]opacity\(0[.]72\)\)\n +[.]frame\(width: 1, height: InterfaceScale[.]metric\(300\)\)\n\n +DiscordRemoteAuthPanel\(\n +state: remoteAuthState,\n +retry: restartRemoteAuth\n +\)\n +[.]frame\(width: InterfaceScale[.]metric\(236\)\)"), ""),
         # The sign-in form and its QR code stack instead of sitting side by side.
         (re.compile(r"HStack\(alignment: [.]center, spacing: InterfaceScale[.]metric\(32\)\) [{](\n\s+VStack\(alignment: [.]leading, spacing: InterfaceScale[.]metric\(22\)\) [{]\n\s+DiscordLoginHeader)"),
          lambda m: "VStack(spacing: InterfaceScale.metric(24)) {" + m.group(1)),
