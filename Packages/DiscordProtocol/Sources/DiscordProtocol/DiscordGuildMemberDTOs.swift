@@ -98,10 +98,15 @@ struct GuildActivityDTO: Decodable {
         )
     }
 
-    /// Discord's asset keys: `spotify:` covers, `mp:` proxied images, or an application asset ID.
+    /// Discord's asset keys: `spotify:` covers, `mp:` proxied images (also sent without the prefix),
+    /// a direct web address, or an application asset ID.
     private func artworkURL(_ key: String) -> URL? {
         if key.hasPrefix("spotify:") { return URL(string: "https://i.scdn.co/image/\(key.dropFirst(8))") }
         if key.hasPrefix("mp:") { return URL(string: "https://media.discordapp.net/\(key.dropFirst(3))") }
+        if key.hasPrefix("external/") { return URL(string: "https://media.discordapp.net/\(key)") }
+        if key.hasPrefix("attachments/") { return URL(string: "https://cdn.discordapp.com/\(key)") }
+        // Rich presence from a game or bot may carry the image's own address, as Roblox's does.
+        if key.hasPrefix("https://") { return URL(string: key) }
         guard let applicationID else { return nil }
         return URL(string: "https://cdn.discordapp.com/app-assets/\(applicationID)/\(key).png")
     }
