@@ -280,6 +280,8 @@ extension NativeTimelineRowLayout {
                     + MessageRowLayoutMetrics.authorToContentSpacing(
                         isCommandResponse: message.type == .chatInputCommand
                     )
+            } else if usesBubbles, !bubbleContext.showsAvatar, row.startsGroup, !row.isResource, !isGenerated {
+                appendBubbleTimestamp()
             } else if !isGenerated, !isOutgoingBubble, showsIncomingIdentity,
                       !showsIncomingAvatar
             {
@@ -300,6 +302,22 @@ extension NativeTimelineRowLayout {
                 )
             }
 
+        }
+
+        /// A one-to-one bubble has no name or avatar, so a group's send time heads it, on the bubble's own side.
+        private mutating func appendBubbleTimestamp() {
+            let text = NativeIdentityTextPresentation(
+                NativeTimelineTimestamp.headerText(for: message.timestamp, settings: source?.interfaceSettings ?? .defaults),
+                font: metrics.timestampFont, maximumWidth: ordinaryContentWidth
+            )
+            let padding = NativeTimelineBubbleLayout.horizontalPadding
+            let height = MessageRowLayoutMetrics.authorLineHeight
+            result.timestampText = text
+            result.timestampFrame = CGRect(
+                x: isOutgoingBubble ? contentX + contentWidth + padding - text.width : contentX - padding,
+                y: verticalOffset, width: text.width, height: height
+            )
+            verticalOffset += height + MessageRowLayoutMetrics.authorToContentSpacing(isCommandResponse: message.type == .chatInputCommand)
         }
 
         /// A bubble joins one reference to itself. A reply that is also a
