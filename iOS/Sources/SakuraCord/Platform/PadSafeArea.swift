@@ -179,8 +179,6 @@ private struct PadBottomCard<Content: View>: View {
                 .glassEffect(.regular, in: shape)
                 .backgroundPreferenceValue(ProfileFrameAnchorKey.self) { ProfileFrameDecoration(anchor: $0, order: "back") }
                 .overlayPreferenceValue(ProfileFrameAnchorKey.self) { ProfileFrameDecoration(anchor: $0, order: "front") }
-                // Inset from the screen's edges so the display's own corners never crop the card or its frame.
-                .padding([.horizontal, .bottom], 8)
                 // Moved at render time, so the glass, frame art and content shift in one pass instead of
                 // each catching up on its own layout update (which drew as ghosted, torn copies).
                 .visualEffect { [dragOffset] content, _ in content.offset(y: dragOffset) }
