@@ -253,7 +253,9 @@ struct PadDrawerDetailChrome: ViewModifier {
         switch model.workspacePresentation.supplementaryPane {
         case .memberInspector: model.toggleMemberInspector
         case .messageSearch: model.dismissMessageSearch
-        case .sideConversation, nil: nil
+        case .sideConversation: model.closeSideConversation
+        // A thread or forum post goes back to the channel or forum it came from, not to the channel list.
+        case nil: model.workspacePresentation.primary == .fullWidthThread ? model.closeSideConversation : nil
         }
     }
 
