@@ -218,7 +218,7 @@ private struct InterfaceReplySection: View {
         } header: {
             Text("Replies", bundle: #bundle)
         } footer: {
-            Text("Keeps the message you are replying to readable over bright wallpapers. Adaptive colors apply to photo wallpapers.", bundle: #bundle)
+            Text("Keeps the message you are replying to readable over bright wallpapers: a glass bubble, a shadow behind it, or colors that follow a photo wallpaper.", bundle: #bundle)
         }
     }
 }
