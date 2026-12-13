@@ -138,7 +138,7 @@ PAD_CONNECTED_LAYOUT = """    // The buttons sit inside the box, so each one's c
     }
 """
 
-PAD_COMPOSER_LEADING_METHOD = '    /// A phone\'s + button is a native menu, which UIKit grows out of the button itself.\n    @ViewBuilder private func padComposerLeading(appearance: ComposerBarAppearance) -> some View {\n        if case .idle = voiceMessage.phase, hasComposerActions, !hasActiveCommand, voiceMessage.canPreview {\n            Menu {\n                if canAddAttachments {\n                    Button("Select from Photos", systemImage: "photo.on.rectangle") { showPhotosPicker = true }\n                    Button("Upload a File", systemImage: "doc.badge.plus") { showFileImporter = true }\n                }\n                if canCreateThread {\n                    Button { model.beginThreadCreation() } label: {\n                        Label { Text("Create Thread") } icon: { SakuraCordSystemSymbol.swiftUIImage(named: SakuraCordSystemSymbol.thread) }\n                    }\n                }\n                if canCreatePoll { Button("Create a Poll", systemImage: "chart.bar.xaxis") { showPollCreator = true } }\n                if !isCreatingThread, activeConversationID != nil {\n                    Button("Schedule Message", systemImage: "clock") { showScheduler = true }\n                }\n                ComposerTranslateDraftRow(model: model, destination: conversation) {}\n            } label: {\n                ComposerActionButton(\n                    icon: Image(systemName: leadingSymbol), help: leadingHelp, iconSize: 19, iconWeight: .regular,\n                    showsHoverBackground: appearance == .legacy, appearance: appearance, action: nil\n                )\n            }\n            .menuIndicator(.hidden)\n            .buttonStyle(.plain)\n        } else {\n            composerLeadingButton(appearance: appearance)\n        }\n    }\n\n'
+PAD_COMPOSER_LEADING_METHOD = '    /// A phone\'s + button is a native menu, which UIKit grows out of the button itself.\n    @ViewBuilder private func padComposerLeading(appearance: ComposerBarAppearance) -> some View {\n        if case .idle = voiceMessage.phase, hasComposerActions, !hasActiveCommand, voiceMessage.canPreview {\n            Menu {\n                if canAddAttachments {\n                    Button("Select from Photos", systemImage: "photo.on.rectangle") { showPhotosPicker = true }\n                    Button("Upload a File", systemImage: "doc.badge.plus") { showFileImporter = true }\n                }\n                if canCreateThread {\n                    Button { model.beginThreadCreation() } label: {\n                        Label { Text("Create Thread") } icon: { SakuraCordSystemSymbol.swiftUIImage(named: SakuraCordSystemSymbol.thread) }\n                    }\n                }\n                if canCreatePoll { Button("Create a Poll", systemImage: "chart.bar.xaxis") { showPollCreator = true } }\n                if !isCreatingThread, activeConversationID != nil {\n                    Button("Schedule Message", systemImage: "clock") { showScheduler = true }\n                }\n                ComposerTranslateDraftRow(model: model, destination: conversation) {}\n            } label: {\n                ComposerActionButton(\n                    icon: Image(systemName: leadingSymbol), help: leadingHelp, iconSize: 19, iconWeight: .regular,\n                    showsHoverBackground: appearance == .legacy, appearance: appearance, action: nil\n                )\n                // Without a preview shape the menu lifts the whole bar glass, which then vanishes behind it.\n                .contentShape(.contextMenuPreview, Circle())\n            }\n            .menuIndicator(.hidden)\n            .buttonStyle(.plain)\n        } else {\n            composerLeadingButton(appearance: appearance)\n        }\n    }\n\n'
 
 FILE_RULES = {
     # The list's pointer monitor takes the whole touch so taps reach rows above the
@@ -1345,29 +1345,8 @@ FILE_RULES = {
          lambda m: m.group(1) + """
         /// Where the overlay's alpha is headed, for an overlay this view installs after the first update has run.
         var targetAlpha: CGFloat = 1
-        private var presentationWatch: Timer?
-
-        /// The overlay sits above every other view in the window, presented pickers and sheets included, and a presentation
-        /// raises no event of its own, so it is checked on a timer. Popovers and menus leave the items showing.
-        private func watchPresentations() {
-            guard presentationWatch == nil else { return }
-            presentationWatch = Timer.scheduledTimer(withTimeInterval: 0.2, repeats: true) { [weak self] timer in
-                // The timer stays outside the main-actor closure: sending it in is a data-race error.
-                let isAlive = MainActor.assumeIsolated {
-                    guard let self else { return false }
-                    if let window = self.window, let top = window.ak_topViewController, top !== window.rootViewController {
-                        self.overlay.isHidden = top.modalPresentationStyle != .popover
-                    } else {
-                        self.overlay.isHidden = false
-                    }
-                    return true
-                }
-                if !isAlive { timer.invalidate() }
-            }
-        }
 
         func installOverlay() {
-            watchPresentations()
             guard let content = window?.contentView else {
                 overlay.removeFromSuperview()
                 return
@@ -1392,7 +1371,11 @@ FILE_RULES = {
                 if overlay.superview !== host || (order.firstIndex(of: overlay) ?? 0) > (order.firstIndex(of: bar.navigationBar) ?? 0) {
                     host.insertSubview(overlay, belowSubview: bar.navigationBar)
                 }
-            } else if overlay.superview !== host || (host.subviews.last.map { $0 !== overlay && !String(describing: type(of: $0)).contains("ContextMenu") } ?? false) {
+            } else if let rootView = window?.rootViewController?.view, rootView.superview === host {
+                // Directly above the app's own views: a picker or sheet, which UIKit adds to the window later, then draws over the items.
+                let order = host.subviews
+                if order.firstIndex(of: overlay) != (order.firstIndex(of: rootView) ?? -2) + 1 { host.insertSubview(overlay, aboveSubview: rootView) }
+            } else if overlay.superview == nil {
                 host.addSubview(overlay)
             }
             let frame = CGRect(x: 0, y: 0, width: host.bounds.width, height: UIWindow.ak_toolbarCenterY * 2)
