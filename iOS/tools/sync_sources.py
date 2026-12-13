@@ -310,6 +310,9 @@ FILE_RULES = {
         (re.compile(r"backgroundOpacity: 0[.]06"), "backgroundOpacity: 0.16"),
         # The profile is a sheet UIKit presents, which a window modal sits behind; the board rises from the bottom like it.
         (re.compile(r"[.]windowModal\((isPresented: [$]showsBoard|item: [$]selectedGame)\)"), r".padProfileSheet(\1)"),
+        # The sheet takes its height from its content; the Mac's fixed 640 left a phone's card mostly empty.
+        (re.compile(r"[.]windowModalSize\(width: InterfaceScale[.]metric\(420\), height: InterfaceScale[.]metric\(640\)\)"),
+         ".windowModalSize(width: InterfaceScale.metric(420), height: UIDevice.current.userInterfaceIdiom == .phone ? nil : InterfaceScale.metric(640))"),
     ],
     # Grouped form cells are opaque white, hiding the theme the Settings list lets through.
     "SettingsPageComponents.swift": [
