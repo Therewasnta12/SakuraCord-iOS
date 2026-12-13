@@ -136,6 +136,7 @@ final class ServerRailPresentationStore {
     @ObservationIgnored private var folderEntriesByGuildID:
         [GuildID: [ServerRailFolderEntry]] = [:]
     @ObservationIgnored private var selectedGuildID: GuildID?
+    @ObservationIgnored private var favoritesSelected = false
     @ObservationIgnored private var selectedChannelID: ChannelID?
     @ObservationIgnored private var directMessageEntriesByID:
         [ChannelID: ServerRailDirectMessageEntry] = [:]
@@ -320,8 +321,13 @@ final class ServerRailPresentationStore {
         }
     }
 
+    func updateFavoritesSelected(_ selected: Bool) {
+        favoritesSelected = selected
+        refreshHomeSelection()
+    }
+
     private func refreshHomeSelection() {
-        home.isSelected = selectedGuildID == nil
+        home.isSelected = selectedGuildID == nil && !favoritesSelected
             && selectedChannelID.flatMap { directMessageEntriesByID[$0] } == nil
     }
 

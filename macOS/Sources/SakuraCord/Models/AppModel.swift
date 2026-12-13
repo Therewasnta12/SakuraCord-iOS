@@ -221,6 +221,10 @@ final class AppModel {
     }
     /// Discord's Favorites, in their saved order.
     var favoriteChannels: [FavoriteChannel] = []
+    /// Whether the sidebar shows Favorites in place of Messages; entering any server leaves it.
+    var showsFavorites = false {
+        didSet { serverRailPresentation.updateFavoritesSelected(showsFavorites) }
+    }
     var pinnedDirectMessageIDs: Set<ChannelID> {
         guard let settings = readState.settingsByGuild[nil]
         else { return [] }
@@ -648,6 +652,7 @@ final class AppModel {
     var selectedGuildID: GuildID? {
         didSet {
             if oldValue != selectedGuildID { switchMessageSearchScope(from: oldValue) }
+            if selectedGuildID != nil { showsFavorites = false }
             refreshServerRailSelection()
             refreshSelectedGuildPresentation()
         }

@@ -31,6 +31,7 @@ nonisolated enum ConversationNavigationTarget: Hashable, Sendable {
 
 extension AppModel {
     func selectGuild(_ guildID: GuildID?) {
+        showsFavorites = false
         startConversationNavigation { model, account in
             await model.activateGuild(guildID, account: account)
         }
