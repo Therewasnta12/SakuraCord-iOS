@@ -251,6 +251,21 @@ nonisolated struct SettingsPreferenceRegistry: Sendable {
             defaultValue: .double(ChatWallpaperSettingsSnapshot.defaults.tint)
         ),
         SettingsPreferenceRegistration(
+            id: .chatWallpaperBlur, page: .interface,
+            storage: .appWide(key: "settings.interface.chatWallpaperBlur"),
+            defaultValue: .double(ChatWallpaperSettingsSnapshot.defaults.blur)
+        ),
+        SettingsPreferenceRegistration(
+            id: .chatWallpaperSyncAppearance, page: .interface,
+            storage: .appWide(key: "settings.interface.chatWallpaperSyncAppearance"),
+            defaultValue: .bool(true)
+        ),
+        SettingsPreferenceRegistration(
+            id: .chatWallpaperAppearanceOverrides, page: .interface,
+            storage: .appWide(key: "settings.interface.chatWallpaperAppearanceOverrides"),
+            defaultValue: .strings([])
+        ),
+        SettingsPreferenceRegistration(
             id: .themeBackgroundPhoto, page: .appearance,
             storage: .appWide(key: "settings.appearance.themeBackgroundPhoto"),
             defaultValue: .string("")

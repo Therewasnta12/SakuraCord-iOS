@@ -125,5 +125,21 @@ nonisolated extension SettingsCatalog {
             label: "Wallpaper tint", help: "Choose how much the background softens the wallpaper.",
             keywords: ["wallpaper", "tint", "dim", "fade", "white", "opacity"], scope: .appWideLocal
         ),
+        control(
+            .chatWallpaperBlur, page: .interface, section: .interfaceChatWallpaper,
+            label: "Wallpaper blur", help: "Soften the wallpaper behind messages.",
+            keywords: ["wallpaper", "blur", "soften", "focus"], scope: .appWideLocal
+        ),
+        control(
+            .chatWallpaperSyncAppearance, page: .interface, section: .interfaceChatWallpaper,
+            label: "Same tint and blur for all chats",
+            help: "Turn off to let each chat set its own wallpaper tint and blur.",
+            keywords: ["wallpaper", "tint", "blur", "sync", "per chat"], scope: .appWideLocal
+        ),
+        control(
+            .chatWallpaperAppearanceOverrides, page: .interface, section: .interfaceChatWallpaper,
+            label: "Chat-specific tint and blur", help: "Per-chat tint and blur used when sync is off.",
+            keywords: ["wallpaper", "tint", "blur", "per chat", "reset"], scope: .appWideLocal
+        ),
     ]
 }

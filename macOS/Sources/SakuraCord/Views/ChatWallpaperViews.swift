@@ -6,7 +6,7 @@ import SwiftUI
 /// Fills the space behind a conversation's transparent timeline.
 struct ChatWallpaperBackground: View {
     let wallpaper: ChatWallpaper
-    let tint: Double
+    let appearance: ChatWallpaperAppearance
 
     var body: some View {
         Group {
@@ -17,8 +17,9 @@ struct ChatWallpaperBackground: View {
                 ChatWallpaperPhoto(name: name)
             }
         }
+        .blur(radius: appearance.blur * 40, opaque: true)
         // Keeps message text legible over bright wallpapers.
-        .overlay(.background.opacity(tint))
+        .overlay(.background.opacity(appearance.tint))
         .ignoresSafeArea()
         .accessibilityHidden(true)
     }
@@ -65,6 +66,35 @@ struct ChatWallpaperPicker: View {
     }
 }
 
+/// One chat's tint and blur, offered when appearance is not synced.
+struct ChatWallpaperAppearancePicker: View {
+    let model: AppModel
+    let channelID: ChannelID
+
+    var body: some View {
+        let current = model.chatWallpaperSettings.resolvedAppearance(for: channelID)
+        let hasOverride = model.chatWallpaperSettings.channelAppearances[channelID] != nil
+        Picker("Tint", selection: Binding(
+            get: { current.tint },
+            set: { model.setChatWallpaperAppearance(ChatWallpaperAppearance(tint: $0, blur: current.blur), for: channelID) }
+        )) {
+            ForEach(ChatWallpaperAppearance.levels, id: \.self) { Text($0, format: .percent) }
+        }
+        // Blur acts on the photo, so the theme's clear background has nothing to soften.
+        if case .photo? = model.chatWallpaperSettings.resolvedWallpaper(for: channelID) {
+            Picker("Blur", selection: Binding(
+                get: { current.blur },
+                set: { model.setChatWallpaperAppearance(ChatWallpaperAppearance(tint: current.tint, blur: $0), for: channelID) }
+            )) {
+                ForEach(ChatWallpaperAppearance.levels, id: \.self) { Text($0, format: .percent) }
+            }
+        }
+        if hasOverride {
+            Button("Use Default Tint and Blur") { model.setChatWallpaperAppearance(nil, for: channelID) }
+        }
+    }
+}
+
 /// The wallpapers a picker offers; tags are optional so they also match a
 /// picker whose nil selection means "use the default".
 struct ChatWallpaperChoices: View {
@@ -86,6 +116,9 @@ struct ChatWallpaperToolbarMenu: View {
     var body: some View {
         Menu {
             ChatWallpaperPicker(model: model, channelID: channelID)
+            if !model.chatWallpaperSettings.syncsAppearance {
+                ChatWallpaperAppearancePicker(model: model, channelID: channelID)
+            }
             Divider()
             Button("Choose Photo…") { model.isChoosingChatWallpaperPhoto = true }
         } label: {
