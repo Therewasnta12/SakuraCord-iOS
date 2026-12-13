@@ -721,7 +721,7 @@ private struct ForumPostComposer: View {
             Divider()
             composerFooter
         }
-        .glassEffect(.regular, in: ConcentricRectangle(cornerRadius: InterfaceScale.metric(20), style: .continuous))
+        .glassEffect(.clear, in: ConcentricRectangle(cornerRadius: InterfaceScale.metric(20), style: .continuous))
         .shadow(color: .black.opacity(0.28), radius: InterfaceScale.metric(24), y: 10)
         .frame(
             idealWidth: InterfaceScale.metric(760),
