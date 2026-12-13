@@ -2,7 +2,16 @@
 
 ## 1.0 Beta 4
 
-SakuraCord 1.0 Beta 4 adds a Game Collection board on profiles, wallpaper blur with optional per-chat settings, readable replies over bright wallpapers and spatial audio on AirPods, and decodes Discord data faster with Rust networking. These notes are current as of Beta 4 Preview 2.
+SakuraCord 1.0 Beta 4 adds a Game Collection board on profiles, wallpaper blur with optional per-chat settings, readable replies over bright wallpapers and spatial audio on AirPods, and decodes Discord data faster with Rust networking. These notes are current as of Beta 4 Preview 3.
+
+### New in Preview 3
+
+- Added Reset Sign-in Data to the built-in signer, which deletes the device registration Apple was sent so the next run registers the phone afresh. Before, a rejected registration was sent again every run. Your password, pairing file and libraries are kept.
+- Changed sign-in errors in the built-in signer to say Apple couldn't be reached when the cause was a network problem, instead of blaming the password, and to point to Reset Sign-in Data when Apple rejects the device's sign-in data.
+- Changed the Apple ID field in the built-in signer to trim a stray space or line break left by pasting.
+- Changed checking for updates to say that GitHub is limiting checks from the network when it hits GitHub's rate limit, instead of a generic failure.
+- Fixed a sign-in library download cut short leaving a truncated file that the signer took for a complete one; files are now written under another name and moved into place, and the signer checks both libraries.
+- Fixed automatic re-signing on a build that has no tagged release; it no longer runs, since signing again would have updated that build to the newest release.
 
 ### New in Preview 2
 
