@@ -280,23 +280,15 @@ private struct PadChangelogPage: View {
 struct PadAppIcon: View {
     let size: CGFloat
 
-    @MainActor private static let image: UIImage? = {
-        let icons = Bundle.main.object(forInfoDictionaryKey: "CFBundleIcons") as? [String: Any]
-        let primary = icons?["CFBundlePrimaryIcon"] as? [String: Any]
-        let name = (primary?["CFBundleIconFiles"] as? [String])?.last ?? primary?["CFBundleIconName"] as? String
-        return name.flatMap { UIImage(named: $0) }
-    }()
-
+    // The icon the system hands over by name is a 120 px stand-in with no eye holes, so the glyph is drawn on the icon's purple instead.
     var body: some View {
-        Group {
-            if let image = Self.image {
-                Image(uiImage: image).resizable()
-            } else {
-                Image(systemName: "app.fill").resizable().foregroundStyle(.tint)
+        LinearGradient(colors: [Color(.displayP3, red: 0.80, green: 0.68, blue: 1.0), Color(.displayP3, red: 0.66, green: 0.52, blue: 0.96)], startPoint: .top, endPoint: .bottom)
+            .overlay {
+                Image(uiImage: UIImage(named: "SakuraCordAboutLogo", in: .module, compatibleWith: nil) ?? UIImage())
+                    .resizable().scaledToFit().padding(size * 0.12)
             }
-        }
-        .frame(width: size, height: size)
-        .clipShape(.rect(cornerRadius: size * 0.225, style: .continuous))
-        .accessibilityHidden(true)
+            .frame(width: size, height: size)
+            .clipShape(.rect(cornerRadius: size * 0.225, style: .continuous))
+            .accessibilityHidden(true)
     }
 }
