@@ -118,6 +118,8 @@ extension AppModel {
         forwardSearchSourceRevision &+= 1
         let ids = Set(relationships.map(\.id))
         friends.pendingUserIDs.formIntersection(ids)
+        // Discord's badge counts incoming friend requests with mentions.
+        refreshDockBadge()
     }
 
     func applyRelationshipPresences(_ presences: [UserID: UserPresence], isComplete: Bool) {
