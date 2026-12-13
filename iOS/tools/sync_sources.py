@@ -1929,6 +1929,21 @@ FILE_RULES = {
          "PadCenteredSymbol.draw(SakuraCordSystemSymbol.emojiFaceGrinning, in: frame, visibleHeight: InterfaceScale.metric(15), color: NSColor.labelColor.withAlphaComponent(0.8))"),
     ],
     # iPadOS has no browser to look up; opening a web URL already goes to the default one.
+    # A phone's width fits one column of compact cards; 16:9 cards left a few small tiles floating in padding.
+    "VoiceChannelView.swift": [
+        (re.compile(r"LazyVGrid\(columns: columns, spacing: InterfaceScale[.]metric\(12\)\) [{]"), "VStack(spacing: InterfaceScale.metric(12)) {"),
+        (re.compile(r"[.]aspectRatio\(16 / 9, contentMode: [.]fit\)\n"), ".frame(height: InterfaceScale.metric(132))\n"),
+    ],
+    # The footer overlaid its Start Sharing button on the settings buttons, and their labels wrapped; on a phone they stack.
+    "ScreenShareWindowOverlay.swift": [
+        (re.compile(r"        ZStack [{]\n            HStack\(spacing: InterfaceScale[.]metric\(10\)\) [{]\n                settingsButton\("),
+         "        VStack(spacing: InterfaceScale.metric(10)) {\n            HStack(spacing: InterfaceScale.metric(8)) {\n                settingsButton("),
+        (re.compile(r"            HStack [{]\n                Spacer\(\)\n                primaryButton\n            [}]\n"), "            primaryButton\n"),
+        (re.compile(r"( *)[.]font\([.]interface\([.]callout\)[.]weight\([.]medium\)\)\n"),
+         lambda m: m.group(0) + m.group(1) + ".lineLimit(1)\n" + m.group(1) + ".minimumScaleFactor(0.8)\n"),
+        (re.compile(r"[.]padding\([.]horizontal, InterfaceScale[.]metric\(14\)\)\n( +)[.]frame\(height: InterfaceScale[.]metric\(40\)\)"),
+         lambda m: ".padding(.horizontal, InterfaceScale.metric(10))\n" + m.group(1) + ".frame(height: InterfaceScale.metric(40))"),
+    ],
     # A tall phone left a 16:9 tile floating in a square frame with empty bands above and below; the tile fills its frame instead,
     # and one participant gets the whole area.
     "VoiceVideoGrid.swift": [
