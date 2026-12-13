@@ -261,7 +261,7 @@ struct PadDrawerDetailChrome: ViewModifier {
     private var threadBack: (() -> Void)? {
         let presentation = model.workspacePresentation
         guard presentation.primary == .fullWidthThread || presentation.paneSideConversation != nil else { return nil }
-        return model.closeSideConversation
+        return { model.closeSideConversation() }
     }
 
     private struct Destination: Equatable {
