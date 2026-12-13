@@ -364,7 +364,8 @@ struct VoiceGridLayout: Equatable {
         let innerWidth = max(1, size.width - padding * 2)
         let innerHeight = max(1, size.height - padding * 2)
         var best: (side: CGFloat, rows: [[(index: Int, span: Int)]])?
-        for columns in 1 ... spans.count * 2 {
+        // Starting at the widest card keeps a lone screen share two squares wide.
+        for columns in spans.max()! ... spans.count * 2 {
             var rows: [[(index: Int, span: Int)]] = [[]]
             var used = 0
             for (index, span) in spans.enumerated() {

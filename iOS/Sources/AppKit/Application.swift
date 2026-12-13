@@ -332,9 +332,13 @@ public final class NSWorkspace: NSObject {
     /// A square page with a folded corner and the file's extension, as
     /// Messages draws attachments. Square so a caller's square rect never
     /// stretches it.
+    private static var documentIcons: [String: UIImage] = [:]
+
     private static func documentIcon(extension ext: String) -> UIImage {
+        let ext = ext.lowercased()
+        if let cached = documentIcons[ext] { return cached }
         let side: CGFloat = 128
-        return UIGraphicsImageRenderer(size: CGSize(width: side, height: side)).image { renderer in
+        let icon = UIGraphicsImageRenderer(size: CGSize(width: side, height: side)).image { _ in
             let page = CGRect(x: 22, y: 6, width: 84, height: 116)
             let fold: CGFloat = 26
             let outline = UIBezierPath()
@@ -365,6 +369,8 @@ public final class NSWorkspace: NSObject {
                 at: CGPoint(x: page.midX - size.width / 2, y: page.maxY - 20 - size.height), withAttributes: attributes
             )
         }
+        documentIcons[ext] = icon
+        return icon
     }
 }
 
