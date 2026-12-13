@@ -106,7 +106,7 @@ private enum ChatWallpaperLuminance {
 
     /// The window background the tint blends toward: white in light mode, black in dark.
     static var backgroundGray: Double {
-        NSColor.windowBackgroundColor.usingColorSpace(.genericGray)?.whiteComponent ?? 1
+        Double(NSColor.windowBackgroundColor.usingColorSpace(.genericGray)?.whiteComponent ?? 1)
     }
 
     /// Mean brightness 0...1 of a stored photo, read once per file.
