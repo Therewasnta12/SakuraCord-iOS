@@ -49,8 +49,13 @@ final class PadBuiltInSigner {
     /// The address StosVPN and LocalDevVPN give this device.
     private static let deviceAddress = "10.7.0.1"
 
+    /// Pasted with a stray space or newline, an Apple ID fails to sign in and is blamed on the password.
     var appleID = UserDefaults.standard.string(forKey: appleIDKey) ?? "" {
-        didSet { UserDefaults.standard.set(appleID, forKey: Self.appleIDKey) }
+        didSet {
+            let trimmed = appleID.trimmingCharacters(in: .whitespacesAndNewlines)
+            if trimmed != appleID { appleID = trimmed }
+            UserDefaults.standard.set(appleID, forKey: Self.appleIDKey)
+        }
     }
     var isAutomatic = UserDefaults.standard.bool(forKey: automaticKey) {
         didSet { UserDefaults.standard.set(isAutomatic, forKey: Self.automaticKey) }
@@ -151,9 +156,10 @@ final class PadBuiltInSigner {
             if installsUpdatesAutomatically, hasUpdate {
                 UserDefaults.standard.set(Date.now, forKey: Self.attemptKey)
                 await install(newest, purpose: .update)
-            } else if isAutomatic, PadSigning.isDue {
+            } else if isAutomatic, PadSigning.isDue, let installedTag = PadRelease.installedTag {
+                // A build with no tag has no release to sign again, and signing the newest would update it.
                 UserDefaults.standard.set(Date.now, forKey: Self.attemptKey)
-                let current = hasUpdate ? try? await PadRelease.tagged(PadRelease.installedTag!) : newest
+                let current = hasUpdate ? try? await PadRelease.tagged(installedTag) : newest
                 await install(current ?? newest, purpose: .resign)
             }
         }
@@ -196,7 +202,7 @@ final class PadBuiltInSigner {
     }
 
     private func fetchLibrariesIfNeeded() async throws {
-        guard !FileManager.default.fileExists(atPath: libraries.appending(path: "libCoreADI.so").path) else { return }
+        guard !["libCoreADI.so", "libstoreservicescore.so"].allSatisfy({ FileManager.default.fileExists(atPath: libraries.appending(path: $0).path) }) else { return }
         status = "Downloading Apple's sign-in library (first run only)"
         let package = URL.temporaryDirectory.appending(path: "applemusic.apk")
         try await download(Self.anisetteSource, to: package)
