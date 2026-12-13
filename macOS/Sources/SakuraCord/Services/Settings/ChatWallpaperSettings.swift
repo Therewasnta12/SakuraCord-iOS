@@ -25,6 +25,27 @@ nonisolated enum ChatWallpaper: Hashable, Sendable {
     }
 }
 
+/// How strongly a wallpaper is washed by the window background (`tint`) and softened (`blur`).
+nonisolated struct ChatWallpaperAppearance: Equatable, Sendable {
+    static let levels = [0.0, 0.25, 0.5, 0.75]
+
+    var tint: Double
+    var blur: Double
+
+    init(tint: Double, blur: Double) {
+        self.tint = tint
+        self.blur = blur
+    }
+
+    init?(storageValue: String) {
+        let parts = storageValue.split(separator: ",").map { Double($0) }
+        guard parts.count == 2, let tint = parts[0], let blur = parts[1] else { return nil }
+        self.init(tint: tint, blur: blur)
+    }
+
+    var storageValue: String { "\(tint),\(blur)" }
+}
+
 nonisolated struct ChatWallpaperSettingsSnapshot: Equatable, Sendable {
     static let defaults = Self()
 
@@ -33,6 +54,10 @@ nonisolated struct ChatWallpaperSettingsSnapshot: Equatable, Sendable {
     var channelWallpapers: [ChannelID: ChatWallpaper] = [:]
     /// How strongly the window background washes over a wallpaper.
     var tint = 0.2
+    var blur = 0.0
+    /// When true every chat uses the default tint and blur; otherwise chats may override them.
+    var syncsAppearance = true
+    var channelAppearances: [ChannelID: ChatWallpaperAppearance] = [:]
     /// A photo the app's theme background shows instead of its gradient.
     var themePhoto: String?
 
@@ -45,6 +70,11 @@ nonisolated struct ChatWallpaperSettingsSnapshot: Equatable, Sendable {
             if case let .photo(name) = wallpaper { names.insert(name) }
         }
         return names
+    }
+
+    func resolvedAppearance(for channelID: ChannelID) -> ChatWallpaperAppearance {
+        let standard = ChatWallpaperAppearance(tint: tint, blur: blur)
+        return syncsAppearance ? standard : channelAppearances[channelID] ?? standard
     }
 
     /// What the chat shows, or nil when wallpapers are off or the chat uses none.
@@ -121,6 +151,22 @@ final class ChatWallpaperSettingsStore {
         if case let .double(tint) = preferences.value(for: .chatWallpaperTint) {
             value.tint = tint
         }
+        if case let .double(blur) = preferences.value(for: .chatWallpaperBlur) {
+            value.blur = blur
+        }
+        if case let .bool(syncs) = preferences.value(for: .chatWallpaperSyncAppearance) {
+            value.syncsAppearance = syncs
+        }
+        if case let .strings(entries) = preferences.value(for: .chatWallpaperAppearanceOverrides) {
+            for entry in entries {
+                let parts = entry.split(separator: "=", maxSplits: 1).map(String.init)
+                guard parts.count == 2,
+                      let rawID = UInt64(parts[0]),
+                      let appearance = ChatWallpaperAppearance(storageValue: parts[1])
+                else { continue }
+                value.channelAppearances[ChannelID(rawValue: rawID)] = appearance
+            }
+        }
         if case let .string(stored) = preferences.value(for: .themeBackgroundPhoto),
            case let .photo(name)? = existing(stored)
         {
@@ -147,6 +193,12 @@ final class ChatWallpaperSettingsStore {
             for: .chatWallpaperOverrides
         )
         preferences.set(.double(value.tint), for: .chatWallpaperTint)
+        preferences.set(.double(value.blur), for: .chatWallpaperBlur)
+        preferences.set(.bool(value.syncsAppearance), for: .chatWallpaperSyncAppearance)
+        preferences.set(
+            .strings(value.channelAppearances.map { "\($0.key.rawValue)=\($0.value.storageValue)" }.sorted()),
+            for: .chatWallpaperAppearanceOverrides
+        )
         preferences.set(.string(value.themePhoto.map { ChatWallpaper.photo($0).storageValue } ?? ""), for: .themeBackgroundPhoto)
     }
 }
@@ -167,6 +219,13 @@ extension AppModel {
     func setChatWallpaper(_ wallpaper: ChatWallpaper?, for channelID: ChannelID) {
         var value = chatWallpaperSettings
         value.channelWallpapers[channelID] = wallpaper
+        applyChatWallpaperSettings(value)
+    }
+
+    /// Sets one chat's tint and blur; nil returns the chat to the default appearance.
+    func setChatWallpaperAppearance(_ appearance: ChatWallpaperAppearance?, for channelID: ChannelID) {
+        var value = chatWallpaperSettings
+        value.channelAppearances[channelID] = appearance
         applyChatWallpaperSettings(value)
     }
 }
