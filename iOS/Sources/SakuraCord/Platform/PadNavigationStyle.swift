@@ -298,19 +298,11 @@ struct PadDrawerDetailChrome: ViewModifier {
                             }
                         }
                     }
-                }
-                // Beneath the bar's menu button, which stays where it is.
-                .overlay(alignment: .topLeading) {
+                    // Beside the menu button, as a bar button of the same size, so it never sits over the page's text.
                     if let back = threadBack, closePane == nil {
-                        // The size of the bar's own buttons, which this sits beneath.
-                        Button(action: back) {
-                            Image(systemName: "chevron.left").font(.system(size: 17, weight: .semibold)).frame(width: 44, height: 44)
+                        ToolbarItem(placement: .topBarLeading) {
+                            Button("Back", systemImage: "chevron.left", action: back)
                         }
-                        .accessibilityLabel("Back")
-                            .buttonStyle(.glass)
-                            .buttonBorderShape(.circle)
-                            .padding(.leading, 16)
-                            .padding(.top, 4)
                     }
                 }
         } else {
