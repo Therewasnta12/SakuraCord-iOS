@@ -2070,6 +2070,24 @@ FILE_RULES = {
         (re.compile(r"[.]background\([.]quaternary, in: RoundedRectangle\(cornerRadius: InterfaceScale[.]metric\(13\)\)\)"),
          ".glassEffect(.regular.interactive(), in: .rect(cornerRadius: InterfaceScale.metric(13)))"),
     ],
+    # A phone's status editor opens as a sheet that grows out of the bubble, as UIKit does for a glass button, not a popover floating above it.
+    "ProfileCustomStatusEditor.swift": [
+        (re.compile(r"(    @State private var isPresented = false\n    @State private var isHovered = false\n)"), lambda m: m.group(1) + "    @Namespace private var statusMorph\n"),
+        (re.compile(r"StableAnchoredPopoverPresenter\(isPresented: isPresented, configuration: [.]toolbarPanel, onDismiss: [{] isPresented = false [}], content: [{]\n( +)ProfileCustomStatusEditor"),
+         lambda m: "StableAnchoredPopoverPresenter(isPresented: isPresented && UIDevice.current.userInterfaceIdiom != .phone, configuration: .toolbarPanel, onDismiss: { isPresented = false }, content: {\n" + m.group(1) + "ProfileCustomStatusEditor"),
+        (re.compile(r"(        [.]accessibilityLabel\(profile[.]customStatus == nil [?] \"Add custom status\" : \"Edit custom status\"\)\n)"),
+         lambda m: m.group(1) + "        .matchedTransitionSource(id: \"status\", in: statusMorph)\n"
+                   "        .sheet(isPresented: UIDevice.current.userInterfaceIdiom == .phone ? $isPresented : .constant(false)) {\n"
+                   "            ProfileCustomStatusEditor(editor: editor, profile: profile)\n"
+                   "                .environment(\\.colorScheme, colorScheme)\n"
+                   "                .environment(\\.locale, locale)\n"
+                   "                .navigationTransition(.zoom(sourceID: \"status\", in: statusMorph))\n"
+                   "                .presentationDetents([.height(190)])\n"
+                   "        }\n"),
+        (re.compile(r"(    @FocusState private var isTextFocused: Bool\n)"), lambda m: m.group(1) + "    @Environment(\\.dismiss) private var dismissSheet\n"),
+        (re.compile(r"popover[?][.]dismiss[?]\(\)"), "if let dismiss = popover?.dismiss { dismiss() } else { dismissSheet() }"),
+        (re.compile(r"(        [.]onDisappear [{] popover[?][.]escapeAction = nil [}]\n)"), lambda m: m.group(1) + "        .task { if UIDevice.current.userInterfaceIdiom == .phone { isTextFocused = true } }\n"),
+    ],
     "ProfileDisplayName.swift": [
         # The name is laid out bottom-up for an unflipped AppKit view, but a UIKit context is top-down.
         (re.compile(r"(        guard let context = NSGraphicsContext[.]current[?][.]cgContext, let naturalLayout else [{] return [}]\n)"),
