@@ -61,12 +61,21 @@ struct PadRelease: Decodable {
 
     private static func fetch<T: Decodable>(_ type: T.Type, from url: URL) async throws -> T {
         let (data, response) = try await URLSession.shared.data(from: url)
-        guard (response as? HTTPURLResponse)?.statusCode == 200 else { throw URLError(.badServerResponse) }
+        let status = (response as? HTTPURLResponse)?.statusCode
+        // GitHub allows few unauthenticated requests an hour, and pulling to refresh uses them quickly.
+        if status == 403 || status == 429 { throw UpdateCheckError.rateLimited }
+        guard status == 200 else { throw URLError(.badServerResponse) }
         let decoder = JSONDecoder()
         decoder.keyDecodingStrategy = .convertFromSnakeCase
         decoder.dateDecodingStrategy = .iso8601
         return try decoder.decode(type, from: data)
     }
+}
+
+enum UpdateCheckError: LocalizedError {
+    case rateLimited
+
+    var errorDescription: String? { "GitHub is limiting update checks from this network. Try again in a little while." }
 }
 
 /// Posts a local notification when a release newer than this build appears on GitHub, checked on

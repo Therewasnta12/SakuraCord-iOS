@@ -73,6 +73,18 @@ fn explain(cause: &str, error: impl std::fmt::Display) -> String {
     format!("{cause}\n\n{error}")
 }
 
+/// What most likely stopped the sign-in. Provisioning registers this device with Apple before the Apple ID is
+/// sent at all, and a connection failure says nothing about the password, so only the rest blames it.
+fn login_cause(error: &str) -> &'static str {
+    if error.contains("anisette") {
+        "Apple didn't accept this device's sign-in data, before your Apple ID was checked. Your password, VPN and pairing file aren't the cause. Try Reset Sign-in Data, or wait a few hours and try again."
+    } else if ["error sending request", "timed out", "dns error", "connection refused", "connection reset"].iter().any(|text| error.contains(text)) {
+        "Couldn't reach Apple. Check your internet connection and try again."
+    } else {
+        "Apple didn't sign you in. Check your Apple ID email and password."
+    }
+}
+
 async fn resign(request: Request, host: Arc<Host>) -> Result<(), String> {
     // isideload's HTTP client is built without a TLS provider and expects ring to be installed.
     #[allow(deprecated)]
@@ -101,13 +113,7 @@ async fn resign(request: Request, host: Arc<Host>) -> Result<(), String> {
     };
     let mut account = AppleAccount::builder(&request.apple_id).anisette_provider(anisette).login(&request.password, two_factor).await.map_err(|error| {
         let error = error.to_string();
-        // Provisioning registers this device with Apple before the Apple ID is sent at all.
-        let cause = if error.contains("anisette") {
-            "Apple didn't accept this device's sign-in data, before your Apple ID was checked. Your password, VPN and pairing file aren't the cause."
-        } else {
-            "Apple didn't sign you in. Check your Apple ID email and password."
-        };
-        explain(cause, error)
+        explain(login_cause(&error), error)
     })?;
     let session = DeveloperSession::from_account(&mut account).await.map_err(report)?;
 
@@ -189,8 +195,12 @@ fn extract(apk: &Path, directory: &Path) -> Result<(), String> {
     std::fs::create_dir_all(directory).map_err(|error| error.to_string())?;
     for name in ["libstoreservicescore.so", "libCoreADI.so"] {
         let mut entry = archive.by_name(&format!("lib/arm64-v8a/{name}")).map_err(|error| format!("{name} is not in the download: {error}"))?;
-        let mut output = std::fs::File::create(directory.join(name)).map_err(|error| error.to_string())?;
+        // Written under another name and moved into place, so a run cut short leaves no truncated library
+        // for the app to mistake for a complete one.
+        let partial = directory.join(format!("{name}.part"));
+        let mut output = std::fs::File::create(&partial).map_err(|error| error.to_string())?;
         std::io::copy(&mut entry, &mut output).map_err(|error| error.to_string())?;
+        std::fs::rename(&partial, directory.join(name)).map_err(|error| error.to_string())?;
     }
     Ok(())
 }
@@ -212,5 +222,17 @@ pub unsafe extern "C" fn sakura_signer_extract_libraries(apk_path: *const c_char
 pub unsafe extern "C" fn sakura_signer_free(message: *mut c_char) {
     if !message.is_null() {
         drop(unsafe { CString::from_raw(message) });
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::login_cause;
+
+    #[test]
+    fn sign_in_failures_blame_the_right_thing() {
+        assert!(login_cause("Failed to get anisette data for login: 401").contains("Reset Sign-in Data"));
+        assert!(login_cause("error sending request for url (https://gsa.apple.com)").contains("internet connection"));
+        assert!(login_cause("Failed to log in to Apple ID: bad credentials").contains("email and password"));
     }
 }
