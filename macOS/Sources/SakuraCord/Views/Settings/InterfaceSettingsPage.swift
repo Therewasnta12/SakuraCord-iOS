@@ -283,11 +283,31 @@ private struct ChatWallpaperSettingsSection: View {
             .disabled(!settings.isEnabled)
             .settingsControlAnchor(.chatWallpaperTint, state: state)
 
+            LabeledContent("Wallpaper blur") {
+                HStack {
+                    Slider(value: binding(\.blur), in: ChatWallpaperSettingsSnapshot.tintRange) {
+                        Text("Wallpaper blur", bundle: #bundle)
+                    }
+                    .labelsHidden()
+                    .tint(SakuraCordAccentColor.color)
+                    Text(settings.blur, format: .percent.precision(.fractionLength(0)))
+                        .monospacedDigit()
+                }
+            }
+            .disabled(!settings.isEnabled)
+            .settingsControlAnchor(.chatWallpaperBlur, state: state)
+
+            Toggle("Same tint and blur for all chats", isOn: binding(\.syncsAppearance))
+                .tint(SakuraCordAccentColor.color)
+                .disabled(!settings.isEnabled)
+                .settingsControlAnchor(.chatWallpaperSyncAppearance, state: state)
+
             LabeledContent("Chat-specific wallpapers") {
                 Button("Reset \(settings.channelWallpapers.count) Chats") {
                     binding(\.channelWallpapers).wrappedValue = [:]
+                    binding(\.channelAppearances).wrappedValue = [:]
                 }
-                .disabled(settings.channelWallpapers.isEmpty)
+                .disabled(settings.channelWallpapers.isEmpty && settings.channelAppearances.isEmpty)
             }
             .disabled(!settings.isEnabled)
             .settingsControlAnchor(.chatWallpaperOverrides, state: state)
