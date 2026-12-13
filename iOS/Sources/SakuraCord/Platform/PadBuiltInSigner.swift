@@ -375,8 +375,9 @@ struct PadBuiltInSignerSection: View {
             password is kept in this device's Keychain and sent only to Apple. The first run downloads Apple's \
             sign-in library from Apple.
 
-            If Apple keeps refusing this device's sign-in data, Reset Sign-in Data makes the next run register this \
-            phone again. Your password, pairing file and downloads are kept.
+            Reset Sign-in Data makes the next run register this phone with Apple again, and keeps your password, \
+            pairing file and downloads. It doesn't help with error -29003: Apple no longer accepts the library the \
+            built-in signer uses for that step, so update with SideStore or AltStore until that changes.
 
             Signing is built on isideload by nab138, idevice by jkcoxson and apple-codesign-quick by Dadoum. \
             The approach follows SideStore and AltStore.

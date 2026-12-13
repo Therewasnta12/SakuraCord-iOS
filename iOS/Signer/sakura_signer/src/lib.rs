@@ -76,7 +76,9 @@ fn explain(cause: &str, error: impl std::fmt::Display) -> String {
 /// What most likely stopped the sign-in. Provisioning registers this device with Apple before the Apple ID is
 /// sent at all, and a connection failure says nothing about the password, so only the rest blames it.
 fn login_cause(error: &str) -> &'static str {
-    if error.contains("anisette") {
+    if error.contains("-29003") {
+        "Apple refused this device's sign-in registration (error -29003, \"possible environment mismatch\"). Apple no longer accepts the library the built-in signer relies on, so retrying or resetting won't help. Install with SideStore or AltStore instead."
+    } else if error.contains("anisette") {
         "Apple didn't accept this device's sign-in data, before your Apple ID was checked. Your password, VPN and pairing file aren't the cause. Try Reset Sign-in Data, or wait a few hours and try again."
     } else if ["error sending request", "timed out", "dns error", "connection refused", "connection reset"].iter().any(|text| error.contains(text)) {
         "Couldn't reach Apple. Check your internet connection and try again."
@@ -232,6 +234,7 @@ mod tests {
     #[test]
     fn sign_in_failures_blame_the_right_thing() {
         assert!(login_cause("Failed to get anisette data for login: 401").contains("Reset Sign-in Data"));
+        assert!(login_cause("Failed to get anisette data for login: HTTP 401 ... <integer>-29003</integer>").contains("SideStore"));
         assert!(login_cause("error sending request for url (https://gsa.apple.com)").contains("internet connection"));
         assert!(login_cause("Failed to log in to Apple ID: bad credentials").contains("email and password"));
     }
