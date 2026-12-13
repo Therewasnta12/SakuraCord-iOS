@@ -205,6 +205,13 @@ FILE_RULES = {
         (re.compile(r'(\n( +))menu[.]addItem\([.]sectionHeader\(title: "Apps"\)\)'),
          lambda m: m.group(1) + 'if UIDevice.current.userInterfaceIdiom != .phone { menu.addItem(.sectionHeader(title: "Apps")) }'),
     ],
+    # A finger can't grab a 12 pt handle, and a call taller than half the screen leaves too little chat to drag it back from.
+    "DirectMessageCallOverlay.swift": [
+        (re.compile(r"static var resizeHandleHeight: CGFloat [{] InterfaceScale[.]metric[(]12[)] [}]"),
+         "static var resizeHandleHeight: CGFloat { UIDevice.current.userInterfaceIdiom == .phone ? 36 : InterfaceScale.metric(12) }"),
+        (re.compile(r"min[(]Self[.]maximumHeight, roomAboveChat[)]"),
+         "min(Self.maximumHeight, roomAboveChat, UIDevice.current.userInterfaceIdiom == .phone ? availableHeight / 2 : .infinity)"),
+    ],
     "SoundboardPickerView.swift": [
         (re.compile(r"        [.]frame[(]width: ChatChromeMetrics[.]emojiPickerWidth, height: InterfaceScale[.]metric[(]420[)][)]\n"),
          "        .frame(maxWidth: UIDevice.current.userInterfaceIdiom == .phone ? .infinity : ChatChromeMetrics.emojiPickerWidth, maxHeight: UIDevice.current.userInterfaceIdiom == .phone ? .infinity : InterfaceScale.metric(420))\n"),
