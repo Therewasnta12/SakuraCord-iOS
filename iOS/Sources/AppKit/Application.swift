@@ -5,8 +5,27 @@ public final class NSApplication: NSObject {
         ViewBridge.install()
         let application = NSApplication()
         application.observeSceneVisibility()
+        application.restoreTypingAfterInterruption()
         return application
     }()
+
+    /// A screenshot's thumbnail briefly deactivates the scene, which can drop the keyboard; typing resumes where it was.
+    private func restoreTypingAfterInterruption() {
+        nonisolated(unsafe) weak var typing: UIResponder?
+        NotificationCenter.default.addObserver(forName: UIApplication.willResignActiveNotification, object: nil, queue: .main) { _ in
+            MainActor.assumeIsolated {
+                typing = UIApplication.shared.connectedScenes.lazy
+                    .compactMap { ($0 as? UIWindowScene)?.keyWindow?.firstResponder }
+                    .first { $0 is UITextInput }
+            }
+        }
+        NotificationCenter.default.addObserver(forName: UIApplication.didBecomeActiveNotification, object: nil, queue: .main) { _ in
+            MainActor.assumeIsolated {
+                if let responder = typing, !responder.isFirstResponder { responder.becomeFirstResponder() }
+                typing = nil
+            }
+        }
+    }
 
     /// AppKit reports window occlusion changes; on iPadOS the scene lifecycle is the equivalent.
     private func observeSceneVisibility() {
