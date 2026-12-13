@@ -303,11 +303,15 @@ private struct ChatWallpaperSettingsSection: View {
                 .settingsControlAnchor(.chatWallpaperSyncAppearance, state: state)
 
             LabeledContent("Chat-specific wallpapers") {
-                Button("Reset \(settings.channelWallpapers.count) Chats") {
-                    binding(\.channelWallpapers).wrappedValue = [:]
-                    binding(\.channelAppearances).wrappedValue = [:]
+                let customizedChats = Set(settings.channelWallpapers.keys).union(settings.channelAppearances.keys)
+                Button("Reset \(customizedChats.count) Chats") {
+                    var value = model.chatWallpaperSettings
+                    value.channelWallpapers = [:]
+                    value.channelAppearances = [:]
+                    model.applyChatWallpaperSettings(value)
                 }
-                .disabled(settings.channelWallpapers.isEmpty && settings.channelAppearances.isEmpty)
+                .disabled(customizedChats.isEmpty)
+                .settingsControlAnchor(.chatWallpaperAppearanceOverrides, state: state)
             }
             .disabled(!settings.isEnabled)
             .settingsControlAnchor(.chatWallpaperOverrides, state: state)

@@ -38,9 +38,9 @@ nonisolated struct ChatWallpaperAppearance: Equatable, Sendable {
     }
 
     init?(storageValue: String) {
-        let parts = storageValue.split(separator: ",").compactMap { Double($0) }
-        guard parts.count == 2 else { return nil }
-        self.init(tint: parts[0], blur: parts[1])
+        let parts = storageValue.split(separator: ",").map { Double($0) }
+        guard parts.count == 2, let tint = parts[0], let blur = parts[1] else { return nil }
+        self.init(tint: tint, blur: blur)
     }
 
     var storageValue: String { "\(tint),\(blur)" }
@@ -222,7 +222,8 @@ extension AppModel {
         applyChatWallpaperSettings(value)
     }
 
-    func setChatWallpaperAppearance(_ appearance: ChatWallpaperAppearance, for channelID: ChannelID) {
+    /// Sets one chat's tint and blur; nil returns the chat to the default appearance.
+    func setChatWallpaperAppearance(_ appearance: ChatWallpaperAppearance?, for channelID: ChannelID) {
         var value = chatWallpaperSettings
         value.channelAppearances[channelID] = appearance
         applyChatWallpaperSettings(value)

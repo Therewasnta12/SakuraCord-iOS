@@ -73,17 +73,24 @@ struct ChatWallpaperAppearancePicker: View {
 
     var body: some View {
         let current = model.chatWallpaperSettings.resolvedAppearance(for: channelID)
+        let hasOverride = model.chatWallpaperSettings.channelAppearances[channelID] != nil
         Picker("Tint", selection: Binding(
             get: { current.tint },
             set: { model.setChatWallpaperAppearance(ChatWallpaperAppearance(tint: $0, blur: current.blur), for: channelID) }
         )) {
             ForEach(ChatWallpaperAppearance.levels, id: \.self) { Text($0, format: .percent) }
         }
-        Picker("Blur", selection: Binding(
-            get: { current.blur },
-            set: { model.setChatWallpaperAppearance(ChatWallpaperAppearance(tint: current.tint, blur: $0), for: channelID) }
-        )) {
-            ForEach(ChatWallpaperAppearance.levels, id: \.self) { Text($0, format: .percent) }
+        // Blur acts on the photo, so the theme's clear background has nothing to soften.
+        if case .photo? = model.chatWallpaperSettings.resolvedWallpaper(for: channelID) {
+            Picker("Blur", selection: Binding(
+                get: { current.blur },
+                set: { model.setChatWallpaperAppearance(ChatWallpaperAppearance(tint: current.tint, blur: $0), for: channelID) }
+            )) {
+                ForEach(ChatWallpaperAppearance.levels, id: \.self) { Text($0, format: .percent) }
+            }
+        }
+        if hasOverride {
+            Button("Use Default Tint and Blur") { model.setChatWallpaperAppearance(nil, for: channelID) }
         }
     }
 }
