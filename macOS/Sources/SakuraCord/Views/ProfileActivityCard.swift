@@ -12,13 +12,15 @@ struct ProfileActivityCard: View {
                 .font(.interface(.caption).weight(.semibold))
                 .foregroundStyle(.secondary)
             HStack(spacing: InterfaceScale.metric(10)) {
-                AsyncImage(url: activity.imageURL) { image in
-                    image.resizable().scaledToFill()
-                } placeholder: {
+                // AsyncImage never retries a failed download and keeps nothing, so art that missed once stayed blank.
+                ZStack {
                     Image(systemName: activity.type == 2 ? "music.note" : "gamecontroller")
                         .foregroundStyle(.secondary)
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
                         .background(.quaternary)
+                    if let url = activity.imageURL {
+                        StaticRemoteImage(url: url, maximumPixelDimension: 256, contentMode: .fill, retriesFailedLoads: true)
+                    }
                 }
                 .frame(width: InterfaceScale.metric(60), height: InterfaceScale.metric(60))
                 .clipShape(.rect(cornerRadius: InterfaceScale.metric(8)))
