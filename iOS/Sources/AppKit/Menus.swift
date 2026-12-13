@@ -196,6 +196,7 @@ private final class MenuPresenter: NSObject, UIContextMenuInteractionDelegate {
     private var replacement: (() -> Void)?
     /// UIKit only animates the close back into a preview that is on screen; without one the menu just vanishes.
     private var dismissalPreviewView: UIView?
+    private var liftedView: UIView?
 
     /// Left to itself, UIKit lifts the whole view the interaction is on. Each call builds a fresh preview:
     /// UIKit reparents the one it lifts, so reusing it for the dismissal makes the row jump back.
@@ -286,7 +287,19 @@ private final class MenuPresenter: NSObject, UIContextMenuInteractionDelegate {
         configuration _: UIContextMenuConfiguration,
         highlightPreviewForItemWithIdentifier _: any NSCopying
     ) -> UITargetedPreview? {
-        targetedPreview
+        let preview = targetedPreview
+        liftedView = preview?.view
+        return preview
+    }
+
+    func contextMenuInteraction(
+        _: UIContextMenuInteraction,
+        willDisplayMenuFor _: UIContextMenuConfiguration,
+        animator: (any UIContextMenuInteractionAnimating)?
+    ) {
+        // A long press grows what the finger is on, which the system's own lift is too slight to show.
+        guard liftsContent, let liftedView else { return }
+        animator?.addAnimations { liftedView.transform = CGAffineTransform(scaleX: 1.06, y: 1.06) }
     }
 
     func contextMenuInteraction(
