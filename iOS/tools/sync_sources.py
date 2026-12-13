@@ -138,6 +138,8 @@ PAD_CONNECTED_LAYOUT = """    // The buttons sit inside the box, so each one's c
     }
 """
 
+PAD_COMPOSER_LEADING_METHOD = '    /// A phone\'s + button is a native menu, which UIKit grows out of the button itself.\n    @ViewBuilder private func padComposerLeading(appearance: ComposerBarAppearance) -> some View {\n        if case .idle = voiceMessage.phase, hasComposerActions, !hasActiveCommand, voiceMessage.canPreview {\n            Menu {\n                if canAddAttachments {\n                    Button("Select from Photos", systemImage: "photo.on.rectangle") { showPhotosPicker = true }\n                    Button("Upload a File", systemImage: "doc.badge.plus") { showFileImporter = true }\n                }\n                if canCreateThread {\n                    Button { model.beginThreadCreation() } label: {\n                        Label { Text("Create Thread") } icon: { SakuraCordSystemSymbol.swiftUIImage(named: SakuraCordSystemSymbol.thread) }\n                    }\n                }\n                if canCreatePoll { Button("Create a Poll", systemImage: "chart.bar.xaxis") { showPollCreator = true } }\n                if !isCreatingThread, activeConversationID != nil {\n                    Button("Schedule Message", systemImage: "clock") { showScheduler = true }\n                }\n                ComposerTranslateDraftRow(model: model, destination: conversation) {}\n            } label: {\n                ComposerActionButton(\n                    icon: Image(systemName: leadingSymbol), help: leadingHelp, iconSize: 19, iconWeight: .regular,\n                    showsHoverBackground: appearance == .legacy, appearance: appearance, action: nil\n                )\n            }\n            .menuIndicator(.hidden)\n            .buttonStyle(.plain)\n        } else {\n            composerLeadingButton(appearance: appearance)\n        }\n    }\n\n'
+
 FILE_RULES = {
     # The list's pointer monitor takes the whole touch so taps reach rows above the
     # composer's hit-test bounds; a finger dragging it scrolls the list instead.
@@ -373,6 +375,11 @@ FILE_RULES = {
          lambda m: m.group(1) + "            UIDevice.current.userInterfaceIdiom == .phone ? ChatChromeMetrics.composerCornerRadius / 2 :\n"),
     ],
     "ComposerView.swift": [
+        # A phone's + button is a native menu, which UIKit grows out of the button; the popover stays for the other states.
+        (re.compile(r"( +)composerLeadingButton[(]appearance: appearance[)]\n( +[.]escapeDismissiblePopover)"),
+         lambda m: m.group(1) + "padComposerLeading(appearance: appearance)\n" + m.group(2)),
+        (re.compile(r"(    private var composerGIFPicker: some View [{])"),
+         lambda m: PAD_COMPOSER_LEADING_METHOD + m.group(1)),
         # A phone's one emoji button opens a panel with GIF and sticker tabs, so those two buttons go.
         (re.compile(r"(    @State private var showEmojiPicker = false\n)"), lambda m: m.group(1) + "    @State private var padMediaTab = PadMediaTab.emoji\n"),
         (re.compile(r"if model[.]supportedCapabilities[.]contains\([.]gifs\), !isCreatingThread [{]\n( *)ComposerIconView\(icon: [.]gif"),
