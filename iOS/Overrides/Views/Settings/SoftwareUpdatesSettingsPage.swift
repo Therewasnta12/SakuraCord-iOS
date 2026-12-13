@@ -285,13 +285,14 @@ struct PadAppIcon: View {
         let icons = Bundle.main.object(forInfoDictionaryKey: "CFBundleIcons") as? [String: Any]
         let primary = icons?["CFBundlePrimaryIcon"] as? [String: Any]
         let names = ((primary?["CFBundleIconFiles"] as? [String])?.reversed() ?? []) + [primary?["CFBundleIconName"] as? String].compactMap(\.self)
-        return names.lazy.compactMap { UIImage(named: $0) }.first
+        // The light rendition: the home screen shows it, while a dark one is dimmer, with a greyer glyph.
+        return names.lazy.compactMap { UIImage(named: $0, in: .main, compatibleWith: UITraitCollection(userInterfaceStyle: .light)) }.first
     }
 
     var body: some View {
         Group {
             if let image = Self.image {
-                Image(uiImage: image).resizable()
+                Image(uiImage: image).resizable().environment(\.colorScheme, .light)
             } else {
                 // The icon's own purple with the logo on it, rather than a generic square.
                 LinearGradient(colors: [Color(.displayP3, red: 0.80, green: 0.68, blue: 1.0), Color(.displayP3, red: 0.66, green: 0.52, blue: 0.96)], startPoint: .top, endPoint: .bottom)
