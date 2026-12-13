@@ -30,6 +30,8 @@ enum PadAccentChoice: String, CaseIterable {
         didSet {
             UserDefaults.standard.set(choice.rawValue, forKey: Self.key)
             AppAccentColorController.shared.apply()
+            // The timeline, member list and other painted surfaces redraw on a theme commit; they cache the accent they last drew with.
+            NotificationCenter.default.post(name: .sakuraCordThemeDidCommit, object: nil)
         }
     }
 }
