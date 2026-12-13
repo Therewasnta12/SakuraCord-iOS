@@ -1343,8 +1343,26 @@ FILE_RULES = {
          lambda m: m.group(1) + """
         /// Where the overlay's alpha is headed, for an overlay this view installs after the first update has run.
         var targetAlpha: CGFloat = 1
+        private var presentationWatch: Timer?
+
+        /// The overlay sits above every other view in the window, presented pickers and sheets included, and a presentation
+        /// raises no event of its own, so it is checked on a timer. Popovers and menus leave the items showing.
+        private func watchPresentations() {
+            guard presentationWatch == nil else { return }
+            presentationWatch = Timer.scheduledTimer(withTimeInterval: 0.2, repeats: true) { [weak self] timer in
+                MainActor.assumeIsolated {
+                    guard let self else { return timer.invalidate() }
+                    guard let window = self.window, let top = window.ak_topViewController, top !== window.rootViewController else {
+                        self.overlay.isHidden = false
+                        return
+                    }
+                    self.overlay.isHidden = top.modalPresentationStyle != .popover
+                }
+            }
+        }
 
         func installOverlay() {
+            watchPresentations()
             guard let content = window?.contentView else {
                 overlay.removeFromSuperview()
                 return
