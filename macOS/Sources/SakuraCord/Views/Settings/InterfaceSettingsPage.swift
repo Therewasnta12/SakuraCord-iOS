@@ -296,6 +296,11 @@ private struct ChatWallpaperSettingsSection: View {
             .disabled(!settings.isEnabled)
             .settingsControlAnchor(.chatWallpaper, state: state)
 
+            Toggle("Same wallpaper for all chats", isOn: binding(\.syncsWallpaper))
+                .tint(SakuraCordAccentColor.color)
+                .disabled(!settings.isEnabled)
+                .settingsControlAnchor(.chatWallpaperSync, state: state)
+
             LabeledContent("Wallpaper tint") {
                 HStack {
                     Slider(value: binding(\.tint), in: ChatWallpaperSettingsSnapshot.tintRange) {

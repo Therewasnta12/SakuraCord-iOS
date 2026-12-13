@@ -126,7 +126,9 @@ struct ChatWallpaperToolbarMenu: View {
 
     var body: some View {
         Menu {
-            ChatWallpaperPicker(model: model, channelID: channelID)
+            if !model.chatWallpaperSettings.syncsWallpaper {
+                ChatWallpaperPicker(model: model, channelID: channelID)
+            }
             if !model.chatWallpaperSettings.syncsAppearance {
                 ChatWallpaperAppearancePicker(model: model, channelID: channelID)
             }
