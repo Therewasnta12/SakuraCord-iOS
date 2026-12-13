@@ -86,9 +86,10 @@ nonisolated struct ChatWallpaperSettingsSnapshot: Equatable, Sendable {
         return value == .plain || value == .photo("") ? nil : value
     }
 
-    /// Sets the one photo; wallpapers set to Photo follow it, and return to the theme when it is removed.
+    /// Sets the one photo, which becomes the default wallpaper; chats set to Photo follow it, and return to the theme when it is removed.
     mutating func setPhoto(_ name: String?) {
         photo = name
+        if let name { wallpaper = .photo(name) }
         func following(_ wallpaper: ChatWallpaper) -> ChatWallpaper {
             guard case .photo = wallpaper else { return wallpaper }
             return name.map(ChatWallpaper.photo) ?? .plain

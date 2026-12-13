@@ -3,6 +3,18 @@ import PhotosUI
 import SakuraCordModels
 import SwiftUI
 
+/// The wallpaper chosen for a conversation, behind its transparent content.
+struct ChatWallpaperLayer: View {
+    let model: AppModel
+    let channelID: ChannelID
+
+    var body: some View {
+        if let wallpaper = model.chatWallpaperSettings.resolvedWallpaper(for: channelID) {
+            ChatWallpaperBackground(wallpaper: wallpaper, appearance: model.chatWallpaperSettings.resolvedAppearance(for: channelID))
+        }
+    }
+}
+
 /// Fills the space behind a conversation's transparent timeline.
 struct ChatWallpaperBackground: View {
     let wallpaper: ChatWallpaper

@@ -43,14 +43,7 @@ struct ChatDetailView: View {
                     ),
                     editRequest: editRequest
                 )
-                .background {
-                    if let wallpaper = model.chatWallpaperSettings.resolvedWallpaper(for: channel.id) {
-                        ChatWallpaperBackground(
-                            wallpaper: wallpaper,
-                            appearance: model.chatWallpaperSettings.resolvedAppearance(for: channel.id)
-                        )
-                    }
-                }
+                .background { ChatWallpaperLayer(model: model, channelID: channel.id) }
                 .overlay(alignment: .bottom) {
                     ConversationFooterHost {
                         ChatDetailFooter(

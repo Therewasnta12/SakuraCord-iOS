@@ -42,6 +42,7 @@ struct ThreadConversationView: View {
                     ),
                     editRequest: editRequest
                 )
+                .background { ChatWallpaperLayer(model: model, channelID: thread.id) }
                 .overlay(alignment: .bottom) {
                     ThreadConversationFooter(
                         model: model,
