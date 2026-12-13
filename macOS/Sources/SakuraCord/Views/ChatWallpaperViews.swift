@@ -75,6 +75,7 @@ struct ChatWallpaperPicker: View {
             ChatWallpaperChoices(photo: model.chatWallpaperSettings.photo)
         }
         .pickerStyle(.inline)
+        Button("Add Wallpaper…", systemImage: "plus") { model.chooseChatWallpaperPhoto(for: channelID) }
     }
 }
 
