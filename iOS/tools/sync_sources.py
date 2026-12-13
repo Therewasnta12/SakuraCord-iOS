@@ -1266,7 +1266,7 @@ FILE_RULES = {
     "WorkspaceTitlebar.swift": [
         (re.compile(r"(    let showsSearch: Bool\n)"), lambda m: m.group(1) + "    var drawerOffset: CGFloat = 0\n    var drawerProgress: CGFloat = 0\n    var coveredByMediaViewer = false\n"),
         (re.compile(r"(        anchor[.]overlay[.]apply[(]groups, showsSearch: showsSearch, environment: context[.]environment[)]\n)"),
-         lambda m: m.group(1) + "        // While the phone's search field is open the items stay hidden: seen through its glass they read as a ghost of the field.\n        // The media viewer hides the bar, but these items float above it, over the viewer's own buttons.\n        let alpha: CGFloat = (UIDevice.current.userInterfaceIdiom == .phone && (PadToolbarSearch.shared.isExpanded || coveredByMediaViewer)) ? 0 : 1 - drawerProgress\n        // The items ride the conversation card as the drawer is dragged, and settle in its spring.\n        let transform = CGAffineTransform(translationX: drawerOffset, y: 0)\n        // Dragging tracks the finger; the drawer's own spring settles the items, and a modal fades them.\n        let isSpringing = context.transaction.animation != nil\n        let isDragging = drawerProgress > 0 && drawerProgress < 1 && !isSpringing\n        if isDragging { anchor.overlay.transform = transform; anchor.overlay.alpha = alpha } else if anchor.overlay.alpha != alpha || anchor.overlay.transform != transform {\n            UIView.animate(withDuration: isSpringing ? 0.35 : (alpha == 0 ? 0.15 : 0.06), delay: 0, usingSpringWithDamping: isSpringing ? 0.85 : 1, initialSpringVelocity: 0, options: [.beginFromCurrentState, .allowUserInteraction]) { anchor.overlay.transform = transform; anchor.overlay.alpha = alpha }\n        }\n        anchor.overlay.isUserInteractionEnabled = drawerProgress == 0 && alpha > 0\n"),
+         lambda m: m.group(1) + "        // While the phone's search field is open the items stay hidden: seen through its glass they read as a ghost of the field.\n        // The media viewer hides the bar, but these items float above it, over the viewer's own buttons.\n        let alpha: CGFloat = (UIDevice.current.userInterfaceIdiom == .phone && (PadToolbarSearch.shared.isExpanded || coveredByMediaViewer)) ? 0 : 1 - drawerProgress\n        anchor.targetAlpha = alpha\n        // The items ride the conversation card as the drawer is dragged, and settle in its spring.\n        let transform = CGAffineTransform(translationX: drawerOffset, y: 0)\n        // Dragging tracks the finger; the drawer's own spring settles the items, and a modal fades them.\n        let isSpringing = context.transaction.animation != nil\n        let isDragging = drawerProgress > 0 && drawerProgress < 1 && !isSpringing\n        if isDragging { anchor.overlay.transform = transform; anchor.overlay.alpha = alpha } else if anchor.overlay.alpha != alpha || anchor.overlay.transform != transform {\n            UIView.animate(withDuration: isSpringing ? 0.35 : (alpha == 0 ? 0.15 : 0.06), delay: 0, usingSpringWithDamping: isSpringing ? 0.85 : 1, initialSpringVelocity: 0, options: [.beginFromCurrentState, .allowUserInteraction]) { anchor.overlay.transform = transform; anchor.overlay.alpha = alpha }\n        }\n        anchor.overlay.isUserInteractionEnabled = drawerProgress == 0 && alpha > 0\n"),
         # Windows place their own columns; one shared geometry would move every window's toolbar.
         (re.compile(r"\n *WorkspaceColumnsGeometry[.]shared[.]observe\(self\)"), ""),
         (re.compile(r"static let shared = WorkspaceColumnsGeometry\(\)\n"),
@@ -1330,6 +1330,9 @@ FILE_RULES = {
          "installOverlay()\n"),
         (re.compile(r"(        let overlay = WorkspaceTitlebarView\(\)\n)"),
          lambda m: m.group(1) + """
+        /// Where the overlay's alpha is headed, for an overlay this view installs after the first update has run.
+        var targetAlpha: CGFloat = 1
+
         func installOverlay() {
             guard let content = window?.contentView else {
                 overlay.removeFromSuperview()
@@ -1337,7 +1340,14 @@ FILE_RULES = {
             }
             // SwiftUI rebuilds this view on unrelated updates; a fresh overlay starts unseen and fades in only when shown,
             // instead of flashing through a hidden one's glass.
-            if overlay.superview == nil { overlay.alpha = 0 }
+            if overlay.superview == nil {
+                overlay.alpha = 0
+                // The first update ran before this view had a window, so nothing else would fade the items in until the next update.
+                DispatchQueue.main.async { [weak self] in
+                    guard let self else { return }
+                    UIView.animate(withDuration: 0.15, delay: 0, options: [.beginFromCurrentState, .allowUserInteraction]) { self.overlay.alpha = self.targetAlpha }
+                }
+            }
             // Over the window the items take the touches; only while a phone's search field is open do they
             // move beneath the navigation bar's controls, so the field's glass draws above them.
             let bar = UIDevice.current.userInterfaceIdiom == .phone && PadToolbarSearch.shared.isExpanded
