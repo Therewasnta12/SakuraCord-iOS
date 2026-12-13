@@ -213,6 +213,20 @@ struct StackedTypingAvatarsSection: View {
     }
 }
 
+struct SpatialAudioSection: View {
+    @AppStorage("dev.sakuracord.audio.spatial-airpods") private var spatializesOnAirPods = false
+
+    var body: some View {
+        Section {
+            Toggle("Spatial Audio on AirPods", isOn: $spatializesOnAirPods)
+        } header: {
+            Text("Audio")
+        } footer: {
+            Text("Spatializes voice messages and app sounds while AirPods are connected. Other headphones and speakers keep plain stereo. Videos already follow the system’s Spatial Audio setting. Applies from the next sound.")
+        }
+    }
+}
+
 /// The phone's Experimental page: features still in beta.
 struct ExperimentalSettingsView: View {
     let state: SettingsViewState
@@ -222,6 +236,7 @@ struct ExperimentalSettingsView: View {
             RustNetworkingSection()
             FocusSyncSection()
             StackedTypingAvatarsSection()
+            SpatialAudioSection()
         }
     }
 }

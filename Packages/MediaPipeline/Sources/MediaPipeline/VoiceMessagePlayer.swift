@@ -45,14 +45,22 @@ public final class VoiceMessagePlayer {
     public var outputLevel: Float { meter.level }
 
     private let meter = VoiceMessageOutputMeter()
-    private let engine = AVAudioEngine()
+    let engine = AVAudioEngine()
     private let playerNode = AVAudioPlayerNode()
     private let timePitch = AVAudioUnitTimePitch()
+    // The environment node spatializes mono only, so the mix is folded down first.
+    let monoMixer = AVAudioMixerNode()
+    let environment = AVAudioEnvironmentNode()
+    /// Nil when the graph is in an unknown state, so the next update rewires it.
+    private var isSpatialized: Bool?
     private var file: AVAudioFile?
     private var usesTimePitch = false
     private var idleTask: Task<Void, Never>?
     private var positionTask: Task<Void, Never>?
     private var configurationObserver: (any NSObjectProtocol)?
+    #if os(iOS)
+    private var routeObserver: (any NSObjectProtocol)?
+    #endif
     /// The last position read from the render clock, for resuming after the
     /// output device stops the engine.
     private var lastRenderedTime: TimeInterval = 0
@@ -87,10 +95,18 @@ public final class VoiceMessagePlayer {
             queue: nil,
             using: Self.configurationChange { [weak self] in self?.outputConfigurationChanged() }
         )
+        #if os(iOS)
+        routeObserver = NotificationCenter.default.addObserver(
+            forName: AVAudioSession.routeChangeNotification, object: nil, queue: .main
+        ) { [weak self] _ in MainActor.assumeIsolated { self?.applySpatialization(AirPodsRoute.isActive) } }
+        #endif
     }
 
     isolated deinit {
         if let configurationObserver { NotificationCenter.default.removeObserver(configurationObserver) }
+        #if os(iOS)
+        if let routeObserver { NotificationCenter.default.removeObserver(routeObserver) }
+        #endif
         idleTask?.cancel()
         positionTask?.cancel()
         engine.mainMixerNode.removeTap(onBus: 0)
@@ -124,6 +140,7 @@ public final class VoiceMessagePlayer {
         idleTask?.cancel()
         idleTask = nil
         if pausedTime >= duration { pausedTime = 0 }
+        applySpatialization(AirPodsRoute.isActive)
         if !engine.isRunning { try engine.start() }
         schedule(from: pausedTime)
         try playerNode.playAudio(at: nil)
@@ -188,6 +205,38 @@ public final class VoiceMessagePlayer {
             try playerNode.playAudio(at: nil)
         } catch {
             interrupt(at: pausedTime)
+        }
+    }
+
+    /// App-rendered binaural placement in front of the listener, only on
+    /// AirPods; every other route keeps the plain stereo mix.
+    func applySpatialization(_ onAirPods: Bool) {
+        guard onAirPods != isSpatialized else { return }
+        if engine.attachedNodes.contains(monoMixer) == false {
+            engine.attach(monoMixer)
+            engine.attach(environment)
+            environment.renderingAlgorithm = .HRTFHQ
+            environment.outputType = .headphones
+            environment.listenerPosition = AVAudio3DPoint(x: 0, y: 0, z: 0)
+            monoMixer.position = AVAudio3DPoint(x: 0, y: 0, z: -1.5)
+        }
+        let mono = AVAudioFormat(standardFormatWithSampleRate: file?.processingFormat.sampleRate ?? 48_000, channels: 1)
+        engine.disconnectNodeOutput(engine.mainMixerNode)
+        engine.disconnectNodeOutput(monoMixer)
+        engine.disconnectNodeOutput(environment)
+        do {
+            if onAirPods {
+                try engine.connectNode(engine.mainMixerNode, to: monoMixer, format: nil)
+                try engine.connectNode(monoMixer, to: environment, format: mono)
+                try engine.connectNode(environment, to: engine.outputNode, format: nil)
+            } else {
+                try engine.connectNode(engine.mainMixerNode, to: engine.outputNode, format: nil)
+            }
+            isSpatialized = onAirPods
+        } catch {
+            // Plain stereo always connects.
+            try? engine.connectNode(engine.mainMixerNode, to: engine.outputNode, format: nil)
+            isSpatialized = nil
         }
     }
 
