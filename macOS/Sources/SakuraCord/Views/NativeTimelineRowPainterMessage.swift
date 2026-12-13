@@ -270,6 +270,7 @@ extension NativeTimelineRowPainter {
                     message: input.row.message,
                     model: input.model,
                     usesGlass: settings.replyStyle == .glass,
+                    glassShadow: settings.replyShadow,
                     foregroundColor: settings.replyStyle == .adaptive
                         ? input.model?.chatWallpaperSettings.replyForeground(for: input.row.message.channelID)
                         : nil
@@ -279,7 +280,8 @@ extension NativeTimelineRowPainter {
                     frame: frame,
                     contentFrame: contentFrame,
                     bubbleConnector: input.layout.bubbleReferenceConnector,
-                    usesGlass: (input.model?.interfaceSettings ?? .defaults).replyStyle == .glass
+                    usesGlass: (input.model?.interfaceSettings ?? .defaults).replyStyle == .glass,
+                    glassShadow: (input.model?.interfaceSettings ?? .defaults).replyShadow
                 )
             }
         }
@@ -967,6 +969,7 @@ extension NativeTimelineRowPainter {
         message: Message,
         model: AppModel?,
         usesGlass: Bool = false,
+        glassShadow: Bool = false,
         foregroundColor: NSColor? = nil
     ) {
         referenceConnector(bubbleConnector, frame: frame, contentFrame: contentFrame)
@@ -982,7 +985,7 @@ extension NativeTimelineRowPainter {
                     height: contentFrame.height
                 )
                 : contentFrame
-            glassBubble(bubble.insetBy(dx: -InterfaceScale.metric(6), dy: -InterfaceScale.metric(1)))
+            glassBubble(bubble.insetBy(dx: -InterfaceScale.metric(6), dy: -InterfaceScale.metric(1)), shadow: glassShadow)
         }
         // A bubble's preview is laid out at its natural width.
         replyPreviewLine(
@@ -999,12 +1002,17 @@ extension NativeTimelineRowPainter {
         )
     }
 
-    private static func glassBubble(_ frame: CGRect) {
+    private static func glassBubble(_ frame: CGRect, shadow: Bool) {
         guard let context = NSGraphicsContext.current?.cgContext else { return }
         let path = CGPath(roundedRect: frame, cornerWidth: frame.height / 2, cornerHeight: frame.height / 2, transform: nil)
         context.saveGState()
         defer { context.restoreGState() }
-        context.setShadow(offset: .zero, blur: InterfaceScale.metric(6), color: NSColor.black.withAlphaComponent(0.2).cgColor)
+        // The optional shadow is darker and wider so the bubble stays apart from a busy wallpaper.
+        context.setShadow(
+            offset: .zero,
+            blur: InterfaceScale.metric(shadow ? 10 : 6),
+            color: NSColor.black.withAlphaComponent(shadow ? 0.5 : 0.2).cgColor
+        )
         context.addPath(path)
         context.setFillColor(NSColor.windowBackgroundColor.withAlphaComponent(0.45).cgColor)
         context.fillPath()
@@ -1136,7 +1144,8 @@ extension NativeTimelineRowPainter {
         frame: CGRect,
         contentFrame: CGRect,
         bubbleConnector: NativeTimelineRowLayout.ReferenceConnector?,
-        usesGlass: Bool = false
+        usesGlass: Bool = false,
+        glassShadow: Bool = false
     ) {
         referenceConnector(bubbleConnector, frame: frame, contentFrame: contentFrame)
         if usesGlass {
@@ -1148,7 +1157,7 @@ extension NativeTimelineRowPainter {
                 width: min(contentFrame.width, textWidth + InterfaceScale.metric(12)),
                 height: NativeTimelineReplyMetrics.lineHeight
             )
-            glassBubble(bubble.insetBy(dx: -InterfaceScale.metric(6), dy: -InterfaceScale.metric(1)))
+            glassBubble(bubble.insetBy(dx: -InterfaceScale.metric(6), dy: -InterfaceScale.metric(1)), shadow: glassShadow)
         }
         text(
             NativeTimelineReplyMetrics.unavailableText,

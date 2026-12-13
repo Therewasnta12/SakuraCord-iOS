@@ -78,6 +78,13 @@ nonisolated extension SettingsCatalog {
             scope: .appWideLocal
         ),
         control(
+            .replyShadow, page: .interface, section: .interfaceMessages,
+            label: "Reply shadow",
+            help: "Adds a soft drop shadow under the reply bubble so it stands out from the wallpaper.",
+            keywords: ["reply", "shadow", "bubble", "depth", "wallpaper", "blend"],
+            scope: .appWideLocal
+        ),
+        control(
             .timestampFormat,
             page: .interface,
             section: .interfaceTime,

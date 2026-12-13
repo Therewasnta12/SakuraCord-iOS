@@ -231,6 +231,11 @@ nonisolated struct SettingsPreferenceRegistry: Sendable {
             defaultValue: .string(InterfaceReplyStyle.glass.rawValue)
         ),
         SettingsPreferenceRegistration(
+            id: .replyShadow, page: .interface,
+            storage: .appWide(key: "settings.interface.replyShadow"),
+            defaultValue: .bool(false)
+        ),
+        SettingsPreferenceRegistration(
             id: .chatWallpaperEnabled, page: .interface,
             storage: .appWide(key: "settings.interface.chatWallpaperEnabled"),
             defaultValue: .bool(false)
