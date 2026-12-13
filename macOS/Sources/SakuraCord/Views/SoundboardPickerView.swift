@@ -381,7 +381,7 @@ private struct SoundboardButton: View {
     let model: AppModel
     @Environment(\.colorScheme) private var colorScheme
     @State private var isHovering = false
-    @GestureState private var isPressed = false
+    @State private var isPressed = false
 
     var body: some View {
         ZStack {
@@ -392,13 +392,10 @@ private struct SoundboardButton: View {
                 .contentShape(Rectangle())
                 .opacity(isHovering ? 0.2 : 1)
             }
-            .buttonStyle(SoundboardStaticButtonStyle())
+            // A zero-distance drag would claim the touch before a scroll view could, so the press comes from the button.
+            .buttonStyle(SoundboardStaticButtonStyle(isPressed: $isPressed))
             .help("Play \(sound.name)")
             .accessibilityLabel("Play \(sound.name)")
-            .simultaneousGesture(
-                DragGesture(minimumDistance: 0)
-                    .updating($isPressed) { _, state, _ in state = true }
-            )
 
             if isHovering {
                 HStack(spacing: 0) {
@@ -613,8 +610,11 @@ private struct SoundboardActionButton: View {
 }
 
 private struct SoundboardStaticButtonStyle: ButtonStyle {
+    var isPressed: Binding<Bool>?
+
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
+            .onChange(of: configuration.isPressed) { _, pressed in isPressed?.wrappedValue = pressed }
     }
 }
 
