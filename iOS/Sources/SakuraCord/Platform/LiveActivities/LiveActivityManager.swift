@@ -29,6 +29,8 @@ final class LiveActivityManager {
     @ObservationIgnored private var failedAssets: Set<String> = []
     /// "Type/key" of each activity that was running after the last pass.
     @ObservationIgnored private var live: Set<String> = []
+    /// Whether the call's activity lists its participants; the island has no other way to hold a menu.
+    @ObservationIgnored private var showsParticipants = false
     /// Activities the user swiped away; not requested again until they stop being wanted.
     @ObservationIgnored private var dismissed: Set<String> = []
 
@@ -78,6 +80,11 @@ final class LiveActivityManager {
         }
     }
 
+    func toggleParticipants() {
+        showsParticipants.toggle()
+        reconcileForTap()
+    }
+
     /// A tap on the island is answered at once; the throttle is for the stream of speaking changes.
     func reconcileForTap() {
         lastUpdates = [:]
@@ -98,6 +105,7 @@ final class LiveActivityManager {
     }
 
     private func apply(_ snapshot: Snapshot, now: Date) async {
+        if snapshot.call == nil { showsParticipants = false }
         ringStarts = ringStarts.filter { id, _ in snapshot.rings.contains { $0.id == id } }
         for ring in snapshot.rings where ringStarts[ring.id] == nil { ringStarts[ring.id] = now }
         let ring = snapshot.rings.first { now < ringStarts[$0.id, default: now] + Self.ringTimeout }
@@ -127,7 +135,9 @@ final class LiveActivityManager {
                 guard let call = snapshot.call else { continue }
                 var participants: [CallParticipant] = []
                 for person in call.participants {
-                    participants.append(CallParticipant(id: person.id, avatarFile: await asset(person.avatarURL, owner: person.id)))
+                    participants.append(CallParticipant(
+                        id: person.id, avatarFile: await asset(person.avatarURL, owner: person.id), name: person.name
+                    ))
                 }
                 ongoing[id] = Wanted(OngoingCallAttributes(
                     callID: id, guildID: call.guildID, channelName: call.channelName,
@@ -135,7 +145,8 @@ final class LiveActivityManager {
                 ), ActivityContent(state: .init(
                     participants: participants, speakingIDs: call.speakingIDs,
                     isMuted: call.isMuted, isDeafened: call.isDeafened,
-                    isCameraOn: call.isCameraOn, isSpeakerOn: call.isSpeakerOn, inputLevel: call.inputLevel
+                    isCameraOn: call.isCameraOn, isSpeakerOn: call.isSpeakerOn, inputLevel: call.inputLevel,
+                    showsParticipants: showsParticipants
                 ), staleDate: now + Self.callStaleAfter, relevanceScore: item.relevanceScore))
             case .event(let id, let guildID, let start, let status, let alsoIDs):
                 guard let event = snapshot.events.first(where: { $0.id.description == id }) else { continue }
@@ -297,6 +308,7 @@ private struct Snapshot: Equatable, Sendable {
     struct Person: Equatable, Sendable {
         var id: String
         var avatarURL: URL?
+        var name: String?
     }
 
     struct Ring: Equatable, Sendable {
@@ -378,7 +390,10 @@ private struct Snapshot: Equatable, Sendable {
         call = Call(
             id: channel.id.description, guildID: channel.guildID?.description, channelName: channel.name,
             startedAt: startedAt,
-            participants: ids.prefix(5).map { Person(id: $0.description, avatarURL: user($0, in: channel)?.avatarURL) },
+            participants: ids.prefix(8).map {
+                let person = user($0, in: channel)
+                return Person(id: $0.description, avatarURL: person?.avatarURL, name: person?.displayName)
+            },
             speakingIDs: speakingIDs, isMuted: model.isVoiceMuted, isDeafened: model.isVoiceDeafened,
             isCameraOn: model.isCameraEnabled, isSpeakerOn: AppModelCallController.isSpeakerOn,
             inputLevel: model.isVoiceMuted ? 0 : model.voiceInputLevel

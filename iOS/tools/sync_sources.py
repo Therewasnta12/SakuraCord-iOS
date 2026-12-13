@@ -547,7 +547,8 @@ FILE_RULES = {
     # A compact window shows one column at a time; the overflow button can hold everything.
     "WorkspaceToolbarItems.swift": [
         (re.compile(r"        Button [{]\n            presenter[.]show\(menu\)\n        [}] label: [{]\n            Label\(\"More\", systemImage: \"chevron[.]right[.]2\"\)\n        [}]\n"),
-         "        PadThreadActionsMenu(menu: menu) { Label(\"More\", systemImage: \"chevron.right.2\") }\n"),
+         # The header redraws constantly in a call, and the native menu closed itself as it opened, so a call keeps the popup.
+         "        Group {\n            if model.activeVoiceChannel != nil {\n                Button { presenter.show(menu) } label: { Label(\"More\", systemImage: \"chevron.right.2\") }\n            } else {\n                PadThreadActionsMenu(menu: menu) { Label(\"More\", systemImage: \"chevron.right.2\") }\n            }\n        }\n"),
         # Touch targets, as Apple recommends for a finger.
         (re.compile(r"[.]frame\(minHeight: 36\)"), ".frame(minHeight: 44)"),
         (re.compile(r"[.]frame\(minWidth: 36\)"), ".frame(minWidth: 44)"),
@@ -1928,7 +1929,16 @@ FILE_RULES = {
         (re.compile(r"[.]padding\([.]horizontal, InterfaceScale[.]metric\(14\)\)\n( +)[.]frame\(height: InterfaceScale[.]metric\(40\)\)"),
          lambda m: ".padding(.horizontal, InterfaceScale.metric(10))\n" + m.group(1) + ".frame(height: InterfaceScale.metric(40))"),
     ],
+    # A tall phone left a 16:9 tile floating in a square frame with empty bands above and below; the tile fills its frame instead,
+    # and one participant gets the whole area.
+    "VoiceVideoGrid.swift": [
+        (re.compile(r"(private struct VoiceParticipantTile: View [{].*?)[.]aspectRatio\(16 / 9, contentMode: [.]fit\)\n", re.S), r"\1"),
+        (re.compile(r"(        guard !spans[.]isEmpty else [{] return VoiceGridLayout\(frames: \[\]\) [}]\n)"),
+         lambda m: m.group(1) + "        if spans == [1] {\n            return VoiceGridLayout(frames: [CGRect(x: padding, y: padding, width: max(1, size.width - padding * 2), height: max(1, size.height - padding * 2))])\n        }\n"),
+    ],
     "MediaViewerActions.swift": [
+        # runModal spins the main run loop, which hangs the app when the picker cannot present over the menu that opened it.
+        (re.compile(r"        let response = panel[.]runModal[(][)]\n"), "        let response = await panel.begin()\n"),
         (re.compile(r"static func openInBrowser\(_ url: URL\) [{].*?\n    [}]\n", re.S),
          "static func openInBrowser(_ url: URL) {\n        NSWorkspace.shared.open(url)\n    }\n"),
     ],

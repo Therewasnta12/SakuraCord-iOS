@@ -23,6 +23,7 @@ struct OngoingCallActivity: Widget {
                     }
                 }
                 AvatarStack(state: context.state, size: 32)
+                if context.state.showsParticipants && !context.isStale { ParticipantList(state: context.state) }
                 // On its own row, so five buttons keep their full width instead of sharing it with the avatars.
                 if !context.isStale { CallControls(state: context.state) }
             }
@@ -50,7 +51,13 @@ struct OngoingCallActivity: Widget {
                     }
                 }
                 DynamicIslandExpandedRegion(.bottom) {
-                    if !context.isStale { CallControls(state: context.state).padding(.top, 4) }
+                    if !context.isStale {
+                        VStack(spacing: 8) {
+                            if context.state.showsParticipants { ParticipantList(state: context.state) }
+                            CallControls(state: context.state)
+                        }
+                        .padding(.top, 4)
+                    }
                 }
             } compactLeading: {
                 // Whoever is talking, or the first person in the call; the ring lights while they speak.
@@ -121,8 +128,26 @@ private struct ParticipantAvatar: View {
     var size: CGFloat
 
     var body: some View {
-        ActivityImage(file: participant.avatarFile, name: participant.id, size: size)
+        ActivityImage(file: participant.avatarFile, name: participant.name ?? participant.id, size: size)
             .overlay { Circle().strokeBorder(.green, lineWidth: isSpeaking ? 2 : 0) }
+    }
+}
+
+/// Everyone in the call, as a member list: picture, name, and a green ring while they speak.
+private struct ParticipantList: View {
+    var state: OngoingCallAttributes.ContentState
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            ForEach(state.participants) { participant in
+                HStack(spacing: 10) {
+                    ParticipantAvatar(participant: participant, isSpeaking: state.speakingIDs.contains(participant.id), size: 28)
+                    Text(participant.name ?? "Unknown").font(.subheadline).lineLimit(1)
+                    Spacer(minLength: 0)
+                }
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 }
 
@@ -151,6 +176,7 @@ private struct CallControls: View {
             control(ToggleDeafenIntent(), "headphones", highlighted: state.isDeafened, label: "Deafen")
             control(ToggleCameraIntent(), state.isCameraOn ? "video.fill" : "video.slash.fill", highlighted: state.isCameraOn, label: "Camera")
             control(ToggleSpeakerIntent(), "speaker.wave.3.fill", highlighted: state.isSpeakerOn, label: "Speaker")
+            control(ToggleParticipantsIntent(), "person.2.fill", highlighted: state.showsParticipants, label: "Participants")
             Button(intent: LeaveCallIntent()) { glyph("phone.down.fill", tint: .red, filled: true) }
                 .buttonStyle(.plain).accessibilityLabel("Hang up")
         }
