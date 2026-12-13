@@ -115,6 +115,14 @@ final class PadBuiltInSigner {
         hasPassword = false
     }
 
+    /// Forgets the device registration Apple was sent, so the next run registers this phone afresh. A rejected
+    /// registration is otherwise sent again every time. The libraries, password and pairing file are kept.
+    func resetSignInData() {
+        guard !isRunning else { return }
+        try? FileManager.default.removeItem(at: directory.appending(path: "state"))
+        failure = nil
+    }
+
     func importPairingFile(from url: URL) {
         let scoped = url.startAccessingSecurityScopedResource()
         defer { if scoped { url.stopAccessingSecurityScopedResource() } }
@@ -314,6 +322,7 @@ struct PadBuiltInSignerSection: View {
     @Bindable private var signer = PadBuiltInSigner.shared
     @State private var password = ""
     @State private var isImporting = false
+    @State private var didReset = false
 
     var body: some View {
         Section {
@@ -337,6 +346,11 @@ struct PadBuiltInSignerSection: View {
                 }
             }
             Button(signer.hasPairingFile ? "Replace Pairing File" : "Import Pairing File") { isImporting = true }
+            Button(didReset ? "Sign-in Data Reset" : "Reset Sign-in Data") {
+                signer.resetSignInData()
+                didReset = true
+            }
+            .disabled(signer.isRunning || didReset)
             if signer.isConfigured {
                 Label("Ready to update and re-sign", systemImage: "checkmark.circle.fill")
                     .foregroundStyle(.green)
@@ -354,6 +368,9 @@ struct PadBuiltInSignerSection: View {
             It needs a pairing file from a computer and a loopback VPN app such as StosVPN switched on. Your \
             password is kept in this device's Keychain and sent only to Apple. The first run downloads Apple's \
             sign-in library from Apple.
+
+            If Apple keeps refusing this device's sign-in data, Reset Sign-in Data makes the next run register this \
+            phone again. Your password, pairing file and downloads are kept.
 
             Signing is built on isideload by nab138, idevice by jkcoxson and apple-codesign-quick by Dadoum. \
             The approach follows SideStore and AltStore.
