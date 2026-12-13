@@ -83,7 +83,7 @@ struct PadMediaZoomGestures: UIViewRepresentable {
             parent?.imageFrame.contains(point) == true
         }
 
-        func gestureRecognizer(_: UIGestureRecognizer, shouldReceive touch: UITouch) -> Bool {
+        func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer, shouldReceive touch: UITouch) -> Bool {
             guard let view, !(touch.view is UIControl) else { return false }
             let point = touch.location(in: view)
             return gestureRecognizer === stagePan ? view.bounds.contains(point) : isOverImage(point)
