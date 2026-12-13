@@ -236,13 +236,17 @@ struct PadDrawerDetailChrome: ViewModifier {
     func body(content: Content) -> some View {
         // Much of the conversation is native views that SwiftUI transitions can't reach, so the
         // whole page slides in from the trailing edge whenever a different destination opens.
-        chrome(content).toolbarBackgroundVisibility(.hidden, for: .navigationBar).scrollEdgeEffectHidden(true, for: .top).keyframeAnimator(initialValue: CGFloat.zero, trigger: Destination(channelID: model.selectedChannelID, requests: model.isMessageRequestsPresented)) { page, x in
+        // Opening a thread or guide page slides in from the trailing edge; backing out of one slides in from the leading edge.
+        let presentation = model.workspacePresentation
+        let isPaneOpen = presentation.primary == .fullWidthThread || presentation.paneSideConversation != nil
+        let start: CGFloat = pageDirection.start(channelID: model.selectedChannelID, isPaneOpen: isPaneOpen)
+        return chrome(content).toolbarBackgroundVisibility(.hidden, for: .navigationBar).scrollEdgeEffectHidden(true, for: .top).keyframeAnimator(initialValue: CGFloat.zero, trigger: Destination(channelID: model.selectedChannelID, requests: model.isMessageRequestsPresented, isPaneOpen: isPaneOpen)) { page, x in
             // No fade: partial opacity makes the glass-heavy page render offscreen every frame.
             page.offset(x: x)
         } keyframes: { _ in
-            MoveKeyframe(80)
+            MoveKeyframe(start)
             // Holds while the new conversation lays out, so its first heavy frame doesn't eat the spring's start.
-            LinearKeyframe(80, duration: 0.05)
+            LinearKeyframe(start, duration: 0.05)
             SpringKeyframe(0, duration: 0.35)
             // The spring is cut off before it settles, which left the page a few points short and the theme showing.
             LinearKeyframe(0, duration: 0.1)
@@ -266,9 +270,28 @@ struct PadDrawerDetailChrome: ViewModifier {
         return { model.closeSideConversation() }
     }
 
+    @State private var pageDirection = PageDirection()
+
+    /// Remembers what the page showed last, so closing a thread or guide page (same channel, pane gone) can slide back
+    /// from the leading edge while every other change still slides in from the trailing one.
+    private final class PageDirection {
+        private var channelID: ChannelID?
+        private var isPaneOpen = false
+        private var isBackward = false
+
+        func start(channelID: ChannelID?, isPaneOpen: Bool) -> CGFloat {
+            if channelID != self.channelID || isPaneOpen { isBackward = false }
+            else if self.isPaneOpen { isBackward = true }
+            self.channelID = channelID
+            self.isPaneOpen = isPaneOpen
+            return isBackward ? -80 : 80
+        }
+    }
+
     private struct Destination: Equatable {
         let channelID: ChannelID?
         let requests: Bool
+        let isPaneOpen: Bool
     }
 
     /// The media viewer covers the conversation below the bar, whose title and buttons would sit over its own.
