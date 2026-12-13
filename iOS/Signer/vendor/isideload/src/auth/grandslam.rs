@@ -174,9 +174,14 @@ impl GrandSlam {
             }
         }
 
+        // Apple explains a refusal in the body, which error_for_status would drop.
+        let status = result.status();
+        if status.is_client_error() || status.is_server_error() {
+            let body = result.text().await.unwrap_or_default();
+            return Err(report!("Received error response from grandslam")
+                .attach(format!("HTTP {status} for {url}: {}", body.chars().take(600).collect::<String>())));
+        }
         let resp = result
-            .error_for_status()
-            .context("Received error response from grandslam")?
             .text()
             .await
             .context("Failed to read grandslam response as text")?;
