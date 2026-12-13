@@ -143,6 +143,16 @@ extension NativeTimelineCanvasView {
                     input.reaction,
                     on: input.message
                 )
+                // A load that bailed or failed leaves empty avatar circles, and the key
+                // would stay marked as loading, so the next refresh could never retry.
+                if !Task.isCancelled,
+                   let current = model.retainedMessage(channelID: input.message.channelID, messageID: input.message.id),
+                   let reaction = current.reactions.first(where: { $0.id == input.reaction.id }),
+                   Set(reaction.reactors.map(\.id)).count < min(reaction.count, 5)
+                {
+                    self.visibleReactionPreviewLoadKeys.remove(key)
+                    self.reactionPreviewLoadTasks[key] = nil
+                }
             }
         }
     }
