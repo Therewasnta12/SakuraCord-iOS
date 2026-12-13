@@ -544,6 +544,8 @@ FILE_RULES = {
     ],
     # A compact window shows one column at a time; the overflow button can hold everything.
     "WorkspaceToolbarItems.swift": [
+        (re.compile(r"        Button [{]\n            presenter[.]show\(menu\)\n        [}] label: [{]\n            Label\(\"More\", systemImage: \"chevron[.]right[.]2\"\)\n        [}]\n"),
+         "        PadThreadActionsMenu(menu: menu) { Label(\"More\", systemImage: \"chevron.right.2\") }\n"),
         # Touch targets, as Apple recommends for a finger.
         (re.compile(r"[.]frame\(minHeight: 36\)"), ".frame(minHeight: 44)"),
         (re.compile(r"[.]frame\(minWidth: 36\)"), ".frame(minWidth: 44)"),
@@ -1784,6 +1786,9 @@ FILE_RULES = {
 """ + m.group(2)),
     ],
     "ThreadToolbarActions.swift": [
+        # A native menu morphs out of its button; the AppKit pop-up menu appears at a point instead.
+        (re.compile(r"(    var body: some View [{]\n)(        Button [{]\n            presenter[.]show\(ThreadActionsMenu[^\n]*\n)"),
+         lambda m: m.group(1) + "        PadThreadActionsMenu(menu: ThreadActionsMenu(model: model, thread: thread, surface: surface)) { Label(\"More\", systemImage: \"ellipsis\") }\n    }\n\n    private var popUpBody: some View {\n" + m.group(2)),
         (re.compile(r"at: NSPoint\(x: 0, y: -4\), in: anchor"),
          "at: UIDevice.current.userInterfaceIdiom == .phone ? NSPoint(x: anchor.bounds.maxX, y: anchor.bounds.maxY + 4) : NSPoint(x: 0, y: -4), in: anchor"),
     ],
