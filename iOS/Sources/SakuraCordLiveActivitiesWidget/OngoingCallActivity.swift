@@ -53,7 +53,7 @@ struct OngoingCallActivity: Widget {
                 DynamicIslandExpandedRegion(.bottom) {
                     if !context.isStale {
                         VStack(spacing: 8) {
-                            if context.state.showsParticipants { ParticipantList(state: context.state) }
+                            if context.state.showsParticipants { ParticipantList(state: context.state, limit: 3) }
                             CallControls(state: context.state)
                         }
                         .padding(.top, 4)
@@ -142,15 +142,20 @@ private struct ParticipantAvatar: View {
 /// Everyone in the call, as a member list: picture, name, and a green ring while they speak.
 private struct ParticipantList: View {
     var state: OngoingCallAttributes.ContentState
+    /// The island is short, so it lists a few and counts the rest.
+    var limit = Int.max
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
-            ForEach(state.participants) { participant in
+            ForEach(state.participants.prefix(limit)) { participant in
                 HStack(spacing: 10) {
                     ParticipantAvatar(participant: participant, isSpeaking: state.speakingIDs.contains(participant.id), size: 28)
                     Text(participant.name ?? "Unknown").font(.subheadline).lineLimit(1)
                     Spacer(minLength: 0)
                 }
+            }
+            if state.participants.count > limit {
+                Text("+\(state.participants.count - limit) more").font(.caption).foregroundStyle(.secondary).padding(.leading, 38)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -182,19 +187,22 @@ private struct CallControls: View {
             control(ToggleDeafenIntent(), "headphones", highlighted: state.isDeafened, label: "Deafen")
             control(ToggleCameraIntent(), state.isCameraOn ? "video.fill" : "video.slash.fill", highlighted: state.isCameraOn, label: "Camera")
             control(ToggleSpeakerIntent(), "speaker.wave.3.fill", highlighted: state.isSpeakerOn, label: "Speaker")
-            control(ToggleParticipantsIntent(), "person.2.fill", highlighted: state.showsParticipants, label: "Participants")
+            control(ToggleParticipantsIntent(), "person.2.fill", highlighted: state.showsParticipants, label: "Participants", count: state.participants.count)
             Button(intent: LeaveCallIntent()) { glyph("phone.down.fill", tint: .red, filled: true) }
                 .buttonStyle(.plain).accessibilityLabel("Hang up")
         }
     }
 
-    private func control(_ intent: some LiveActivityIntent, _ symbol: String, highlighted: Bool, label: LocalizedStringKey) -> some View {
-        Button(intent: intent) { glyph(symbol, tint: highlighted ? .white : .gray, filled: highlighted) }
+    private func control(_ intent: some LiveActivityIntent, _ symbol: String, highlighted: Bool, label: LocalizedStringKey, count: Int? = nil) -> some View {
+        Button(intent: intent) { glyph(symbol, tint: highlighted ? .white : .gray, filled: highlighted, count: count) }
             .buttonStyle(.plain).accessibilityLabel(label)
     }
 
-    private func glyph(_ symbol: String, tint: Color, filled: Bool) -> some View {
-        Image(systemName: symbol)
+    private func glyph(_ symbol: String, tint: Color, filled: Bool, count: Int? = nil) -> some View {
+        HStack(spacing: 4) {
+            Image(systemName: symbol)
+            if let count { Text("\(count)").font(.system(size: 15, weight: .semibold)).monospacedDigit().minimumScaleFactor(0.7).lineLimit(1) }
+        }
             .font(.system(size: 18, weight: .semibold))
             .foregroundStyle(filled && tint != .red ? Color.black : tint)
             .frame(maxWidth: .infinity, minHeight: 44)
