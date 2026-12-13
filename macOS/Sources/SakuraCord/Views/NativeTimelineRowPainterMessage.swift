@@ -261,13 +261,18 @@ extension NativeTimelineRowPainter {
            let contentFrame = input.layout.replyContentFrame
         {
             if let preview = input.row.replyPreview {
+                let settings = input.model?.interfaceSettings ?? .defaults
                 replyContext(
                     preview: preview,
                     frame: frame,
                     contentFrame: contentFrame,
                     bubbleConnector: input.layout.bubbleReferenceConnector,
                     message: input.row.message,
-                    model: input.model
+                    model: input.model,
+                    usesGlass: settings.usesGlassReplyBubble,
+                    foregroundColor: settings.adaptsReplyColors && !settings.usesGlassReplyBubble
+                        ? input.model?.chatWallpaperSettings.replyForeground(for: input.row.message.channelID)
+                        : nil
                 )
             } else {
                 unavailableReplyContext(
@@ -959,9 +964,25 @@ extension NativeTimelineRowPainter {
         contentFrame: CGRect,
         bubbleConnector: NativeTimelineRowLayout.ReferenceConnector?,
         message: Message,
-        model: AppModel?
+        model: AppModel?,
+        usesGlass: Bool = false,
+        foregroundColor: NSColor? = nil
     ) {
         referenceConnector(bubbleConnector, frame: frame, contentFrame: contentFrame)
+        if usesGlass {
+            // The canvas cannot host a live glass view, so this paints the material's look.
+            let bubble = bubbleConnector == nil
+                ? CGRect(
+                    x: contentFrame.minX, y: contentFrame.minY,
+                    width: min(
+                        contentFrame.width,
+                        NativeTimelineReplyMetrics.previewWidth(preview, in: message, source: model) + InterfaceScale.metric(12)
+                    ),
+                    height: contentFrame.height
+                )
+                : contentFrame
+            glassBubble(bubble.insetBy(dx: -InterfaceScale.metric(6), dy: -InterfaceScale.metric(1)))
+        }
         // A bubble's preview is laid out at its natural width.
         replyPreviewLine(
             preview,
@@ -972,8 +993,18 @@ extension NativeTimelineRowPainter {
             trailingInset: bubbleConnector == nil ? 48 : 0,
             reservesSummary: bubbleConnector != nil,
             message: message,
-            model: model
+            model: model,
+            foregroundColor: foregroundColor
         )
+    }
+
+    private static func glassBubble(_ frame: CGRect) {
+        let path = NSBezierPath(roundedRect: frame, xRadius: frame.height / 2, yRadius: frame.height / 2)
+        NSColor.windowBackgroundColor.withAlphaComponent(0.55).setFill()
+        path.fill()
+        NSColor.white.withAlphaComponent(0.35).setStroke()
+        path.lineWidth = 1
+        path.stroke()
     }
 
     private static func referenceConnector(

@@ -1,3 +1,4 @@
+import AppKit
 import Foundation
 import SakuraCordModels
 
@@ -52,6 +53,46 @@ nonisolated struct ChatWallpaperSettingsSnapshot: Equatable, Sendable {
         guard isEnabled else { return nil }
         let value = channelWallpapers[channelID] ?? wallpaper
         return value == .plain ? nil : value
+    }
+}
+
+extension ChatWallpaperSettingsSnapshot {
+    /// Light or dark text that reads on this chat's wallpaper after its tint, or nil without one.
+    @MainActor
+    func replyForeground(for channelID: ChannelID) -> NSColor? {
+        guard case let .photo(name)? = resolvedWallpaper(for: channelID),
+              let luminance = ChatWallpaperLuminance.average(of: name)
+        else { return nil }
+        // The tint blends toward the system background (white in light mode, black in dark).
+        let background = NSColor.windowBackgroundColor.usingColorSpace(.genericGray)?.whiteComponent ?? 0
+        return luminance * (1 - tint) + background * tint > 0.5 ? .black : .white
+    }
+}
+
+@MainActor
+private enum ChatWallpaperLuminance {
+    private static var cache: [String: Double] = [:]
+
+    /// Mean brightness 0...1 of a stored photo, read once per file.
+    static func average(of name: String) -> Double? {
+        if let cached = cache[name] { return cached }
+        guard let image = NSImage(contentsOf: ChatWallpaperStorage.url(for: name)),
+              let cgImage = image.cgImage(forProposedRect: nil, context: nil, hints: nil)
+        else { return nil }
+        var pixel = [UInt8](repeating: 0, count: 4)
+        let drew = pixel.withUnsafeMutableBytes { buffer in
+            guard let context = CGContext(
+                data: buffer.baseAddress, width: 1, height: 1, bitsPerComponent: 8, bytesPerRow: 4,
+                space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+            ) else { return false }
+            context.interpolationQuality = .medium
+            context.draw(cgImage, in: CGRect(x: 0, y: 0, width: 1, height: 1))
+            return true
+        }
+        guard drew else { return nil }
+        let value = (0.2126 * Double(pixel[0]) + 0.7152 * Double(pixel[1]) + 0.0722 * Double(pixel[2])) / 255
+        cache[name] = value
+        return value
     }
 }
 

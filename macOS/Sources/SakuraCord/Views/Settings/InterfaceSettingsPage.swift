@@ -16,6 +16,7 @@ struct InterfaceSettingsPage: View {
                 state: state
             )
             InputBarSettingsSection(value: $appearanceValue, state: state)
+            InterfaceReplySection(value: $value, state: state)
             InterfaceTimeSection(value: $value, state: state)
             ChatWallpaperSettingsSection(model: model, state: state)
         }
@@ -195,6 +196,26 @@ private struct InterfaceMessagesSection: View {
                 .accessibilityLabel(Text(title))
         } label: {
             Text(title)
+        }
+    }
+}
+
+private struct InterfaceReplySection: View {
+    @Binding var value: InterfaceSettingsSnapshot
+    let state: SettingsViewState
+
+    var body: some View {
+        Section {
+            Toggle("Adaptive reply colors", isOn: $value.adaptsReplyColors)
+                .tint(SakuraCordAccentColor.color)
+                .settingsControlAnchor(.adaptiveReplyColors, state: state)
+            Toggle("Glass reply bubble", isOn: $value.usesGlassReplyBubble)
+                .tint(SakuraCordAccentColor.color)
+                .settingsControlAnchor(.glassReplyBubble, state: state)
+        } header: {
+            Text("Replies", bundle: #bundle)
+        } footer: {
+            Text("Make the message you are replying to easier to read over bright wallpapers.", bundle: #bundle)
         }
     }
 }

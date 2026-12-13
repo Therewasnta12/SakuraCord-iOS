@@ -263,6 +263,8 @@ nonisolated extension SettingsControlID {
     static let timestampFormat = Self(rawValue: "interface.timestamp-format")
     static let composerIcons = Self(rawValue: "appearance.composer-icons")
     static let alwaysShowTimestamps = Self(rawValue: "interface.always-show-timestamps")
+    static let adaptiveReplyColors = Self(rawValue: "interface.adaptive-reply-colors")
+    static let glassReplyBubble = Self(rawValue: "interface.glass-reply-bubble")
     static let chatWallpaperEnabled = Self(rawValue: "interface.chat-wallpaper-enabled")
     static let chatWallpaper = Self(rawValue: "interface.chat-wallpaper")
     static let chatWallpaperOverrides = Self(rawValue: "interface.chat-wallpaper-overrides")
