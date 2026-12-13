@@ -936,6 +936,9 @@ FILE_RULES = {
         (re.compile(r"subviews = subviews[.]filter [{] !\([$]0 is ForumBoardAccessibilityProxyView\) [}] [+] ordered"), "for proxy in ordered { addSubview(proxy) }"),
     ],
     "ForumChannelView.swift": [
+        # The post composer is a bare hosting view, so SwiftUI's fileImporter has nothing to present from; the open panel presents from the window.
+        (re.compile(r"addAttachments: [{] showsFileImporter = true [}]"),
+         "addAttachments: {\n                        let panel = NSOpenPanel()\n                        panel.allowsMultipleSelection = true\n                        panel.begin { if $0 == .OK { addAttachments(panel.urls) } }\n                    }"),
         # A phone is too narrow for search, tags, sort and New Post in one row, which squeezed the tags to a sliver.
         (re.compile(r"(    var body: some View [{]\n)(        HStack[(]spacing: InterfaceScale[.]metric[(]10[)][)] [{]\n            // A side chat[\s\S]*?        [.]frame[(]height: InterfaceScale[.]metric[(]50[)][)]\n)(    [}]\n[}]\n\n/// The forum's tags on one line)"),
          lambda m: m.group(1) + "        if UIDevice.current.userInterfaceIdiom == .phone {\n"
@@ -1032,6 +1035,8 @@ FILE_RULES = {
         # A finger can't hover, so the tile's actions stay showing.
         (re.compile(r"@State private var isHovered = false"), "@State private var isHovered = UIDevice.current.userInterfaceIdiom == .phone"),
         (re.compile(r"isHovered = hovering [}]"), "isHovered = hovering || UIDevice.current.userInterfaceIdiom == .phone }"),
+        # Interactive glass lights a circle under the finger, which read as a stray round button inside the square tile.
+        (re.compile(r"[.]regular[.]interactive\(\),\n(\s+in: ConcentricRectangle\(cornerRadius: InterfaceScale[.]metric\(14\))"), lambda m: ".regular,\n" + m.group(1)),
     ],
     "ProfileStylesControls.swift": [
         # The decoration is previewed on the person's own picture, not a blank disc.
