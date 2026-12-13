@@ -1914,6 +1914,8 @@ FILE_RULES = {
     ],
     # iPadOS has no browser to look up; opening a web URL already goes to the default one.
     "MediaViewerActions.swift": [
+        # runModal spins the main run loop, which hangs the app when the picker cannot present over the menu that opened it.
+        (re.compile(r"        let response = panel[.]runModal[(][)]\n"), "        let response = await panel.begin()\n"),
         (re.compile(r"static func openInBrowser\(_ url: URL\) [{].*?\n    [}]\n", re.S),
          "static func openInBrowser(_ url: URL) {\n        NSWorkspace.shared.open(url)\n    }\n"),
     ],
