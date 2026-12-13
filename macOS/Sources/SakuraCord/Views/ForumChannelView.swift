@@ -15,6 +15,7 @@ struct ForumChannelView: View {
         if let channel = model.selectedChannel {
             forumContent(channel: channel)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .background { ChatWallpaperLayer(model: model, channelID: channel.id) }
                 // Posts scroll beneath the header's glass controls and the
                 // window toolbar, as conversation timelines do.
                 .safeAreaBar(edge: .top, spacing: 0) {
