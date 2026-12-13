@@ -22,6 +22,8 @@ final class AppModelCallController: VoiceCallControlling {
         LiveActivityManager.shared.reconcileForTap()
     }
 
+    func toggleParticipants() async { LiveActivityManager.shared.toggleParticipants() }
+
     static var isSpeakerOn: Bool {
         AVAudioSession.sharedInstance().currentRoute.outputs.contains { $0.portType == .builtInSpeaker }
     }

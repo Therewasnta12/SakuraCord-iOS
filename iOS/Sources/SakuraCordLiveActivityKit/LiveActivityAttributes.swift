@@ -6,10 +6,13 @@ import Foundation
 public struct CallParticipant: Codable, Hashable, Sendable, Identifiable {
     public var id: String
     public var avatarFile: String?
+    /// For the participant list, and the initials shown when the picture could not be saved.
+    public var name: String?
 
-    public init(id: String, avatarFile: String?) {
+    public init(id: String, avatarFile: String?, name: String? = nil) {
         self.id = id
         self.avatarFile = avatarFile
+        self.name = name
     }
 }
 
@@ -25,12 +28,16 @@ public struct OngoingCallAttributes: ActivityAttributes, Sendable {
         public var isSpeakerOn: Bool
         /// How loud your microphone is, `0...4`; the waveform in the island is drawn from it.
         public var inputLevel: Int
+        /// Whether the activity lists everyone in the call, which makes it taller.
+        public var showsParticipants: Bool
 
         public init(
             participants: [CallParticipant], speakingIDs: Set<String>,
-            isMuted: Bool, isDeafened: Bool, isCameraOn: Bool, isSpeakerOn: Bool, inputLevel: Int = 0
+            isMuted: Bool, isDeafened: Bool, isCameraOn: Bool, isSpeakerOn: Bool, inputLevel: Int = 0,
+            showsParticipants: Bool = false
         ) {
             self.inputLevel = inputLevel
+            self.showsParticipants = showsParticipants
             self.participants = participants
             self.speakingIDs = speakingIDs
             self.isMuted = isMuted
@@ -49,6 +56,7 @@ public struct OngoingCallAttributes: ActivityAttributes, Sendable {
             isCameraOn = try c.decode(Bool.self, forKey: .isCameraOn)
             isSpeakerOn = try c.decode(Bool.self, forKey: .isSpeakerOn)
             inputLevel = try c.decodeIfPresent(Int.self, forKey: .inputLevel) ?? 0
+            showsParticipants = try c.decodeIfPresent(Bool.self, forKey: .showsParticipants) ?? false
         }
     }
 
