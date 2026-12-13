@@ -478,8 +478,8 @@ FILE_RULES = {
     "DiscordCaptchaPresentation.swift": [
         # A fixed 520-point panel is wider than a phone, and widens the sign-in screen behind it even while hidden.
         (re.compile(r"[.]frame\(width: InterfaceScale[.]metric\(520\), height: InterfaceScale[.]metric\(590\)\)"),
-         # On a phone the panel holds just the checkbox until the picture challenge opens and needs the room.
-         ".frame(maxWidth: InterfaceScale.metric(520)).frame(height: UIDevice.current.userInterfaceIdiom == .phone && !challengeOpened ? InterfaceScale.metric(110) : InterfaceScale.metric(590))\n                .animation(.spring(duration: 0.35), value: challengeOpened)\n                .onReceive(NotificationCenter.default.publisher(for: .init(\"SakuraCordCaptchaOpened\")).receive(on: RunLoop.main)) { _ in challengeOpened = true }"),
+         # On a phone the panel holds just the checkbox until the picture challenge opens and needs a phone-sized 430 points.
+         ".frame(maxWidth: InterfaceScale.metric(520)).frame(height: UIDevice.current.userInterfaceIdiom == .phone ? InterfaceScale.metric(challengeOpened ? 430 : 110) : InterfaceScale.metric(590))\n                .animation(.spring(duration: 0.35), value: challengeOpened)\n                .onReceive(NotificationCenter.default.publisher(for: .init(\"SakuraCordCaptchaOpened\")).receive(on: RunLoop.main)) { _ in challengeOpened = true }"),
         (re.compile(r"(    let interactionRequired: \(\) -> Void\n    let onToken: \(String[?]\) -> Void\n)"),
          lambda m: m.group(1) + "    @State private var challengeOpened = false\n"),
         (re.compile(r"( *)guard event == [.]open else [{] return [}]\n"),
