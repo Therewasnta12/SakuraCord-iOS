@@ -5,12 +5,12 @@ nonisolated struct FeaturesSettingsSnapshot: Equatable, Sendable {
     static let defaults = Self()
 
     var readAllButton = false
-    var showHiddenChannels = true
+    var showHiddenChannels = false
     var channelManagement = true
-    var fakeNitroEmojis = true
-    var fakeNitroStickers = true
-    var fakeNitroSoundboard = true
-    var fakeNitroStreamQuality = true
+    var fakeNitroEmojis = false
+    var fakeNitroStickers = false
+    var fakeNitroSoundboard = false
+    var fakeNitroStreamQuality = false
     var voiceMessageRecording = true
     var messageHoverActions = true
     var scrollToBottomButton = true

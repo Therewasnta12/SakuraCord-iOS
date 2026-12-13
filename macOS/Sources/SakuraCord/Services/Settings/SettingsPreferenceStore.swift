@@ -385,23 +385,23 @@ nonisolated struct SettingsPreferenceRegistry: Sendable {
         ),
         SettingsPreferenceRegistration(
             id: .showHiddenChannels, page: .features,
-            storage: .appWide(key: "settings.features.showHiddenChannels"), defaultValue: .bool(true)
+            storage: .appWide(key: "settings.features.showHiddenChannels"), defaultValue: .bool(false)
         ),
         SettingsPreferenceRegistration(
             id: .fakeNitroEmojis, page: .features,
-            storage: .appWide(key: "settings.features.fakeNitroEmojis"), defaultValue: .bool(true)
+            storage: .appWide(key: "settings.features.fakeNitroEmojis"), defaultValue: .bool(false)
         ),
         SettingsPreferenceRegistration(
             id: .fakeNitroStickers, page: .features,
-            storage: .appWide(key: "settings.features.fakeNitroStickers"), defaultValue: .bool(true)
+            storage: .appWide(key: "settings.features.fakeNitroStickers"), defaultValue: .bool(false)
         ),
         SettingsPreferenceRegistration(
             id: .fakeNitroSoundboard, page: .features,
-            storage: .appWide(key: "settings.features.fakeNitroSoundboard"), defaultValue: .bool(true)
+            storage: .appWide(key: "settings.features.fakeNitroSoundboard"), defaultValue: .bool(false)
         ),
         SettingsPreferenceRegistration(
             id: .fakeNitroStreamQuality, page: .features,
-            storage: .appWide(key: "settings.features.fakeNitroStreamQuality"), defaultValue: .bool(true)
+            storage: .appWide(key: "settings.features.fakeNitroStreamQuality"), defaultValue: .bool(false)
         ),
         SettingsPreferenceRegistration(
             id: .voiceMessageRecording, page: .features,
