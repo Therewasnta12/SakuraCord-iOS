@@ -13,6 +13,8 @@ struct MediaViewer: View {
     let selectionChanged: (String) -> Void
     @State private var interaction: MediaViewerInteractionModel
     @State private var feedbackTask: Task<Void, Never>?
+    /// Which way the next item arrives from; read by the outgoing item's transition.
+    @State private var slideDirection = 1
     @FocusState private var keyboardNavigationIsFocused: Bool
 
     init(
@@ -80,6 +82,11 @@ struct MediaViewer: View {
                             interaction: interaction
                         )
                     )
+                    .id(item.id)
+                    .transition(.asymmetric(
+                        insertion: .move(edge: slideDirection > 0 ? .trailing : .leading),
+                        removal: .move(edge: slideDirection > 0 ? .leading : .trailing)
+                    ).combined(with: .opacity))
 
                     MediaViewerHeader(
                         authorFontID: presentation.authorID.map { cosmeticPolicy.disables(.nameStyle, for: $0) } == true ? nil : presentation.authorFontID,
@@ -225,13 +232,21 @@ struct MediaViewer: View {
     }
 
     private func move(_ delta: Int) {
-        guard interaction.move(delta) else { return }
-        announceSelection()
+        change(direction: delta) { interaction.move(delta) }
     }
 
     private func select(_ index: Int) {
-        guard interaction.select(index) else { return }
-        announceSelection()
+        change(direction: index > interaction.selection ? 1 : -1) { interaction.select(index) }
+    }
+
+    /// The direction lands a render before the change: a removed item keeps
+    /// the transition it last drew with.
+    private func change(direction: Int, _ apply: @escaping () -> Bool) {
+        slideDirection = direction
+        DispatchQueue.main.async {
+            guard withAnimation(.smooth(duration: 0.3), apply) else { return }
+            announceSelection()
+        }
     }
 
     private func announceSelection() {
