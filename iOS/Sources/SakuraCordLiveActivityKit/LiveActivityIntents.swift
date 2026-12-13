@@ -9,6 +9,7 @@ public protocol VoiceCallControlling: AnyObject {
     func toggleDeafen() async
     func toggleCamera() async
     func toggleSpeaker() async
+    func toggleParticipants() async
     func leaveCall() async
     func acceptCall(id: String) async
     func declineCall(id: String) async
@@ -62,6 +63,17 @@ public struct ToggleSpeakerIntent: LiveActivityIntent {
 
     @MainActor public func perform() async throws -> some IntentResult {
         await LiveActivityIntentRouter.controller?.toggleSpeaker()
+        return .result()
+    }
+}
+
+public struct ToggleParticipantsIntent: LiveActivityIntent {
+    public static let title: LocalizedStringResource = "Show Participants"
+    public static let isDiscoverable = false
+    public init() {}
+
+    @MainActor public func perform() async throws -> some IntentResult {
+        await LiveActivityIntentRouter.controller?.toggleParticipants()
         return .result()
     }
 }
