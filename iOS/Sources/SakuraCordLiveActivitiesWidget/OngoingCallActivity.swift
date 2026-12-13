@@ -139,23 +139,26 @@ private struct ParticipantAvatar: View {
     }
 }
 
-/// Everyone in the call, as a member list: picture, name, and a green ring while they speak.
+/// Everyone in the call as chips, two to a row: picture, name, and a green ring while they speak.
 private struct ParticipantList: View {
     var state: OngoingCallAttributes.ContentState
     /// The island is short, so it lists a few and counts the rest.
     var limit = Int.max
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
+        LazyVGrid(columns: [GridItem(.flexible(), spacing: 6), GridItem(.flexible(), spacing: 6)], spacing: 6) {
             ForEach(state.participants.prefix(limit)) { participant in
-                HStack(spacing: 10) {
-                    ParticipantAvatar(participant: participant, isSpeaking: state.speakingIDs.contains(participant.id), size: 28)
-                    Text(participant.name ?? "Unknown").font(.subheadline).lineLimit(1)
+                HStack(spacing: 6) {
+                    ParticipantAvatar(participant: participant, isSpeaking: state.speakingIDs.contains(participant.id), size: 22)
+                    Text(participant.name ?? "Unknown").font(.caption.weight(.medium)).lineLimit(1)
                     Spacer(minLength: 0)
                 }
+                .padding(.vertical, 4)
+                .padding(.horizontal, 6)
+                .background(Color.white.opacity(0.12), in: .capsule)
             }
             if state.participants.count > limit {
-                Text("+\(state.participants.count - limit) more").font(.caption).foregroundStyle(.secondary).padding(.leading, 38)
+                Text("+\(state.participants.count - limit) more").font(.caption).foregroundStyle(.secondary)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
