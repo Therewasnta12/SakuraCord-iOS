@@ -1051,7 +1051,7 @@ private struct ChatRootView: View {
     }
 
     private var sidebarDisplayName: String {
-        guard let guild = selectedGuild else { return "Messages" }
+        guard let guild = selectedGuild else { return model.showsFavorites ? "Favorites" : "Messages" }
         return guild.name.isEmpty ? "Unnamed Server" : guild.name
     }
 

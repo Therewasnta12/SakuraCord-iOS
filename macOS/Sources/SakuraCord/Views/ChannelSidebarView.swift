@@ -141,7 +141,9 @@ struct ChannelSidebarView: View {
 
     var body: some View {
         ZStack(alignment: .bottom) {
-            if guild == nil {
+            if guild == nil, voiceModel.showsFavorites {
+                FavoritesSidebarView(model: voiceModel, bottomContentInset: accountControlHeight)
+            } else if guild == nil {
                 DirectMessageInboxView(
                     model: voiceModel,
                     channels: channels,

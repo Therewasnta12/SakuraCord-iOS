@@ -1504,12 +1504,14 @@ FILE_RULES = {
         # The special rows mark selection by weight and colour alone; the capsule is for channels.
         (re.compile(r"(        [.]mentionBadgeMotion\(count\)\n)"), lambda m: m.group(1) + "        .padSelectedRow(false)\n"),
         (re.compile(r"([}] header: [{]\n\s+Text\(\"Direct Messages\"\))"), lambda m: m.group(1) + ".padSectionHeaderPill()"),
-        (re.compile(r"([}] header: [{]\n\s+Text\(\"Favorites\"\))"), lambda m: m.group(1) + ".padSectionHeaderPill()"),
-        (re.compile(r"(\n( +)[.]pointerStyle\([.]link\)\n +[.]contextMenu [{]\n +Button\(\"Remove from Favorites\")"),
-         lambda m: "\n" + m.group(2) + ".listRowBackground(Color.clear)" + m.group(1)),
         (re.compile(r"(                    [.]tag\(DirectMessageSidebarSelection[.]channel\(channel[.]id\)\)\n                    [.]pointerStyle\([.]link\)\n)"),
          lambda m: m.group(1) + "                    .listRowBackground(Color.clear)\n                    .padSelectedRow(false)\n"),
         (re.compile(r"(        [.]padding\([.]top, ChatChromeMetrics[.]channelListTopPadding\)\n        )[.]clipped\(\)"), lambda m: m.group(1) + ".padSidebarContentClip(Rectangle())"),
+        (re.compile(r"[.]listStyle[(][.]sidebar[)]"), ".padSidebarListStyle()"),
+    ],
+    "FavoritesSidebarView.swift": [
+        (re.compile(r"([}] header: [{]\n\s+Label\(\"Favorites\", systemImage: \"star[.]fill\"\))"), lambda m: m.group(1) + ".padSectionHeaderPill()"),
+        (re.compile(r"(\n( +)[.]pointerStyle\([.]link\)\n)"), lambda m: m.group(1) + m.group(2) + ".listRowBackground(Color.clear)\n"),
         (re.compile(r"[.]listStyle[(][.]sidebar[)]"), ".padSidebarListStyle()"),
     ],
     "SettingsViewState.swift": [

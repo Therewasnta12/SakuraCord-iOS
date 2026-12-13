@@ -13,6 +13,11 @@ extension AppModel {
         }
     }
 
+    func selectFavorites() {
+        selectGuild(nil)
+        showsFavorites = true
+    }
+
     /// Adds or removes a channel in Discord's Favorites. Shown at once; Discord's reply confirms it.
     func toggleFavorite(_ channel: Channel) {
         let previous = favoriteChannels

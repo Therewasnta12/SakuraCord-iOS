@@ -19,6 +19,7 @@ struct ServerRailContainer: View {
             directMessages: model.serverRailPresentation.directMessages,
             home: model.serverRailPresentation.home,
             selectHome: { model.selectGuild(nil) },
+            favorites: model.favoriteChannelRows.isEmpty ? nil : FavoritesRailEntry(isSelected: model.showsFavorites, select: model.selectFavorites),
             selectDirectMessage: { model.navigate(to: $0) },
             selectGuild: model.selectGuild,
             joinServer: { invites.showsJoinDialog = true },
@@ -118,6 +119,7 @@ struct ServerRailView: View {
     let directMessages: [ServerRailDirectMessageEntry]
     let home: ServerRailHomeEntry
     let selectHome: () -> Void
+    var favorites: FavoritesRailEntry?
     let selectDirectMessage: (ChannelID) -> Void
     let selectGuild: (GuildID?) -> Void
     var joinServer: () -> Void = {}
@@ -146,6 +148,10 @@ struct ServerRailView: View {
                     home: home,
                     action: selectHome
                 )
+
+                if let favorites {
+                    FavoritesRailButton(isSelected: favorites.isSelected, action: favorites.select)
+                }
 
                 ForEach(directMessages) { entry in
                     DirectMessageRailButton(entry: entry) {
@@ -780,6 +786,39 @@ struct ServerRailHoverPreferenceKey: PreferenceKey {
 
     static func reduce(value: inout ServerRailHoverItem?, nextValue: () -> ServerRailHoverItem?) {
         value = nextValue() ?? value
+    }
+}
+
+struct FavoritesRailEntry {
+    let isSelected: Bool
+    let select: () -> Void
+}
+
+private struct FavoritesRailButton: View {
+    let isSelected: Bool
+    let action: () -> Void
+    @State private var isHovering = false
+
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: InterfaceScale.metric(4)) {
+                ServerRailSelectionIndicator(isSelected: isSelected, isHovering: isHovering, hasNotification: false)
+                Image(systemName: "star.fill")
+                    .font(.interface(.title2))
+                    .frame(width: InterfaceScale.metric(44), height: InterfaceScale.metric(44))
+                    .background(
+                        isSelected ? SakuraCordAccentColor.color : Color.secondary.opacity(0.16),
+                        in: ConcentricRectangle(cornerRadius: InterfaceScale.metric(13), style: .continuous)
+                    )
+                    .frame(width: InterfaceScale.metric(46), height: InterfaceScale.metric(46))
+            }
+            .frame(width: ChatChromeMetrics.serverRailWidth, height: InterfaceScale.metric(46), alignment: .leading)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(ServerRailButtonStyle())
+        .accessibilityLabel("Favorites")
+        .onServerRailHover { isHovering = $0 }
+        .help("Favorites")
     }
 }
 
