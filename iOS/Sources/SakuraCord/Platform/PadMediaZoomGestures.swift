@@ -1,7 +1,7 @@
 import SwiftUI
 import UIKit
 
-/// Pinch, pan and double-tap for the media viewer. The window owns the recognizers: the
+/// Pinch, pan, double-tap and the swipes between and away from pictures for the media viewer. The window owns the recognizers: the
 /// context-menu view lies over the image and would keep SwiftUI's gestures from seeing a
 /// touch, and only UIKit's pan also takes a trackpad's two-finger scroll.
 struct PadMediaZoomGestures: UIViewRepresentable {
@@ -13,6 +13,9 @@ struct PadMediaZoomGestures: UIViewRepresentable {
     let dragChanged: (CGSize) -> Void
     let dragEnded: (CGSize) -> Void
     let doubleTapped: () -> Void
+    /// A downward swipe on the stage, as the pinch-in magnification it stands for; it ends with the flick's own.
+    let dismissChanged: (CGFloat) -> Void
+    let dismissEnded: (CGFloat) -> Void
 
     func makeCoordinator() -> Coordinator { Coordinator() }
 
@@ -55,12 +58,15 @@ struct PadMediaZoomGestures: UIViewRepresentable {
         private lazy var pan = UIPanGestureRecognizer(target: self, action: #selector(panned(_:)))
         private lazy var doubleTap = UITapGestureRecognizer(target: self, action: #selector(tapped))
         private lazy var singleTap = UITapGestureRecognizer(target: self, action: #selector(singleTapped))
-        private lazy var swipeForward = UISwipeGestureRecognizer(target: self, action: #selector(swiped(_:)))
-        private lazy var swipeBackward = UISwipeGestureRecognizer(target: self, action: #selector(swiped(_:)))
+        /// One finger anywhere on the stage, so a small picture can still be swiped from beside it. A recognizer that
+        /// waits for a fast flick missed ordinary drags, so the distance a drag covers decides instead.
+        private lazy var stagePan = UIPanGestureRecognizer(target: self, action: #selector(stagePanned(_:)))
+        private var isHorizontalStagePan = false
 
         func attach(to window: UIWindow?) {
             guard host !== window else { return }
-            for recognizer in [pinch, pan, doubleTap, singleTap, swipeForward, swipeBackward] {
+            stagePan.maximumNumberOfTouches = 1
+            for recognizer in [pinch, pan, doubleTap, singleTap, stagePan] {
                 host?.removeGestureRecognizer(recognizer)
                 recognizer.delegate = self
                 recognizer.cancelsTouchesInView = false
@@ -70,8 +76,6 @@ struct PadMediaZoomGestures: UIViewRepresentable {
             pan.allowedScrollTypesMask = .continuous
             doubleTap.numberOfTapsRequired = 2
             singleTap.require(toFail: doubleTap)
-            swipeForward.direction = .left
-            swipeBackward.direction = .right
             host = window
         }
 
@@ -81,14 +85,20 @@ struct PadMediaZoomGestures: UIViewRepresentable {
 
         func gestureRecognizer(_: UIGestureRecognizer, shouldReceive touch: UITouch) -> Bool {
             guard let view, !(touch.view is UIControl) else { return false }
-            return isOverImage(touch.location(in: view))
+            let point = touch.location(in: view)
+            return gestureRecognizer === stagePan ? view.bounds.contains(point) : isOverImage(point)
         }
 
         func gestureRecognizerShouldBegin(_ gesture: UIGestureRecognizer) -> Bool {
             guard let view else { return false }
             if gesture === pan, parent?.isZoomed != true { return false }
-            // A zoomed image's drag moves around it rather than to the next one.
-            if gesture is UISwipeGestureRecognizer, parent?.isZoomed == true { return false }
+            if gesture === stagePan {
+                // A zoomed image's drag moves around it rather than to the next one; only a downward drag leaves.
+                guard parent?.isZoomed != true else { return false }
+                let moved = stagePan.translation(in: view)
+                isHorizontalStagePan = abs(moved.x) > abs(moved.y)
+                return isHorizontalStagePan || moved.y > 0
+            }
             return isOverImage(gesture.location(in: view))
         }
 
@@ -130,8 +140,26 @@ struct PadMediaZoomGestures: UIViewRepresentable {
             toggleChrome()
         }
 
-        @objc private func swiped(_ swipe: UISwipeGestureRecognizer) {
-            move(swipe.direction == .left ? 1 : -1)
+        @objc private func stagePanned(_ pan: UIPanGestureRecognizer) {
+            guard let view else { return }
+            let moved = pan.translation(in: view)
+            let velocity = pan.velocity(in: view)
+            // The same scale a downward drag has always stood for: 400pt takes the picture to nothing.
+            func magnification(_ travelled: CGFloat) -> CGFloat { 1 - max(0, travelled) / 400 }
+            switch pan.state {
+            case .changed where !isHorizontalStagePan:
+                parent?.dismissChanged(magnification(moved.y))
+            case .ended:
+                if isHorizontalStagePan {
+                    if abs(moved.x) > 50 || abs(velocity.x) > 500 { move(moved.x < 0 ? 1 : -1) }
+                } else {
+                    let flicked = moved.y + velocity.y * 0.25 > 300
+                    parent?.dismissEnded(flicked ? 0.5 : magnification(moved.y))
+                }
+            case .cancelled, .failed:
+                if !isHorizontalStagePan { parent?.dismissEnded(1) }
+            default: break
+            }
         }
     }
 }
