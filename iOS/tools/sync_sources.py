@@ -1079,6 +1079,8 @@ FILE_RULES = {
         (re.compile(r'"hw[.]model"'), '"hw.machine"'),
     ],
     "MediaViewerContent.swift": [
+        # The window's stage pan handles the swipe down, from beside a small picture too.
+        (re.compile(r"\n *[.]simultaneousGesture\(swipeDownDismissal\)"), ""),
         (re.compile(r"([.]id\(playback\)\n +[.]frame\(width: fittedSize[.]width, height: fittedSize[.]height\)\n)( +)"),
          lambda m: m.group(1) + m.group(2) + ".clipShape(ConcentricRectangle.curve(18))\n" + m.group(2)),
         (re.compile(r"@GestureState private var liveMagnification"), "@State private var liveMagnification"),
@@ -1127,7 +1129,9 @@ FILE_RULES = {
                             scale: interaction.scale, fittedSize: fittedSize, availableSize: availableSize
                         ))
                     },
-                    doubleTapped: interaction.toggleZoom
+                    doubleTapped: interaction.toggleZoom,
+                    dismissChanged: { updatePinchDismissal(magnification: $0) },
+                    dismissEnded: { _ = finishPinchDismissal($0) }
                 )
                 .frame(width: availableSize.width, height: availableSize.height)
                 .allowsHitTesting(false)
