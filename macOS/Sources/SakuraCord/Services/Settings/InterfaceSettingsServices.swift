@@ -12,6 +12,21 @@ nonisolated enum InterfaceTypographyMetrics {
     static let interfaceTextSize: CGFloat = 13
 }
 
+/// How the replied-to message stays readable; exactly one style is always active.
+nonisolated enum InterfaceReplyStyle: String, CaseIterable, Identifiable, Sendable {
+    case glass
+    case adaptive
+
+    var id: String { rawValue }
+
+    var title: LocalizedStringResource {
+        switch self {
+        case .glass: LocalizedStringResource("Glass bubble", bundle: #bundle)
+        case .adaptive: LocalizedStringResource("Adaptive colors", bundle: #bundle)
+        }
+    }
+}
+
 nonisolated enum InterfaceTimestampFormat: String, CaseIterable, Identifiable, Sendable {
     case system
     case twelveHour
@@ -34,6 +49,7 @@ nonisolated struct InterfaceSettingsSnapshot: Equatable, Sendable {
     var timestampFormat: InterfaceTimestampFormat
     var includesTimestampSeconds: Bool
     var alwaysShowsTimestamps = false
+    var replyStyle = InterfaceReplyStyle.glass
 }
 
 nonisolated enum InterfaceTimestampFormatter {
@@ -161,6 +177,7 @@ final class InterfaceSettingsStore {
         value.includesTimestampSeconds = boolValue(.timestampSeconds)
             ?? value.includesTimestampSeconds
         value.alwaysShowsTimestamps = boolValue(.alwaysShowTimestamps) ?? false
+        value.replyStyle = enumValue(.replyStyle) ?? value.replyStyle
         return value
     }
 
@@ -168,6 +185,7 @@ final class InterfaceSettingsStore {
         preferences.set(.string(value.timestampFormat.rawValue), for: .timestampFormat)
         preferences.set(.bool(value.includesTimestampSeconds), for: .timestampSeconds)
         preferences.set(.bool(value.alwaysShowsTimestamps), for: .alwaysShowTimestamps)
+        preferences.set(.string(value.replyStyle.rawValue), for: .replyStyle)
     }
 
     private func boolValue(_ id: SettingsControlID) -> Bool? {

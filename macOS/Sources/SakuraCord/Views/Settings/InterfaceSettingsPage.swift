@@ -16,6 +16,7 @@ struct InterfaceSettingsPage: View {
                 state: state
             )
             InputBarSettingsSection(value: $appearanceValue, state: state)
+            InterfaceReplySection(value: $value, state: state)
             InterfaceTimeSection(value: $value, state: state)
             ChatWallpaperSettingsSection(model: model, state: state)
         }
@@ -195,6 +196,26 @@ private struct InterfaceMessagesSection: View {
                 .accessibilityLabel(Text(title))
         } label: {
             Text(title)
+        }
+    }
+}
+
+private struct InterfaceReplySection: View {
+    @Binding var value: InterfaceSettingsSnapshot
+    let state: SettingsViewState
+
+    var body: some View {
+        Section {
+            Picker("Reply style", selection: $value.replyStyle) {
+                ForEach(InterfaceReplyStyle.allCases) { style in
+                    Text(style.title).tag(style)
+                }
+            }
+            .settingsControlAnchor(.replyStyle, state: state)
+        } header: {
+            Text("Replies", bundle: #bundle)
+        } footer: {
+            Text("Keeps the message you are replying to readable over bright wallpapers. Adaptive colors apply to photo wallpapers.", bundle: #bundle)
         }
     }
 }
