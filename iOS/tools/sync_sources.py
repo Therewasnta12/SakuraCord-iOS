@@ -1439,6 +1439,9 @@ FILE_RULES = {
         (re.compile(r"\n( *)[.]focusable\(\)[.]focusEffectDisabled\(\)[.]accessibilityAddTraits\([.]isModal\)"),
          lambda m: f"\n{m.group(1)}.modifier(PadModalKeyboardAvoidance())"
                    f"\n{m.group(1)}.background {{ WindowModalBackdrop(dismiss: {{ context() }}) }}{m.group(0)}"),
+        # A tall modal (Forward) filled the whole window, running under the header pills and over the composer; it keeps clear of both.
+        (re.compile(r"(height: max\(0, geometry[.]size[.]height - InterfaceScale[.]metric\(48\) - \(title == nil [?] 0 : InterfaceScale[.]metric\(56\)\))\)"),
+         lambda m: m.group(1) + " - (UIDevice.current.userInterfaceIdiom == .phone ? 2 * (PadSafeArea.top + 60) : 0))"),
     ],
     "WindowModalOverlay.swift": [
         (re.compile(r"override func resize\(withOldSuperviewSize"), "func resize(withOldSuperviewSize"),
