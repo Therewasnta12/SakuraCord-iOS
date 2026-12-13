@@ -1545,6 +1545,10 @@ FILE_RULES = {
         (re.compile(r"[.]frame\(width: InterfaceScale[.]metric\(sidebarWidth\)\)"),
          ".frame(width: stacksSidebar ? nil : InterfaceScale.metric(sidebarWidth), height: stacksSidebar ? InterfaceScale.metric(130) : nil)"),
     ],
+    # The keyboard that search focus raises takes most of a phone, leaving the list a few rows beside the note and buttons.
+    "ForwardMessageOverlay.swift": [
+        (re.compile(r"            await Task[.]yield[(][)]\n            focus = [.]search\n"), "            await Task.yield()\n"),
+    ],
     "ForwardDestinationModels.swift": [
         # Fixed widths from the Mac overflow a phone-width screen.
         (re.compile(r"static var width: CGFloat [{] InterfaceScale[.]metric\(480\) [}]"), "static var width: CGFloat { min(InterfaceScale.metric(480), UIScreen.main.bounds.width - 24) }"),
