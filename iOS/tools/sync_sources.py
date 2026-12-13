@@ -668,17 +668,22 @@ FILE_RULES = {
         # A phone's intro waits for Continue rather than handing over to sign-in by itself.
         (re.compile(r"(    private var showsInitialOnboarding: Bool [{]\n        )model[.]hasPendingLaunchWelcome\n"),
          lambda m: m.group(1) + "model.hasPendingLaunchWelcome && UIDevice.current.userInterfaceIdiom == .phone || model.hasPendingLaunchWelcome\n"),
+        # A thread or forum post's title lists the people in it.
+        (re.compile(r"(    var avatarIsMobile = false\n)(\}\n\nstruct ConversationToolbarLabel)"),
+         lambda m: m.group(1) + "    var thread: MessageThreadSummary?\n" + m.group(2)),
+        (re.compile(r"return [.]init\(title: label[.]title, systemImage: SakuraCordSystemSymbol[.]thread\)"),
+         "return .init(title: label.title, systemImage: SakuraCordSystemSymbol.thread, thread: conversation.isThread ? model.openThread : nil)"),
         # Tapping a group chat's title lists its members, as the topic does for a channel.
         (re.compile(r"            if presentation[.]topic != nil [{] isTopicPresented[.]toggle[(][)] [}]\n"),
-         "            if presentation.topic != nil { isTopicPresented.toggle() } else if isGroup { isMembersPresented.toggle() } else if presentation.avatarChannel?.kind == .directMessage, let user = presentation.avatarChannel?.recipients.first { showProfile(user) }\n"),
-        (re.compile(r"[.]allowsHitTesting[(]presentation[.]topic != nil[)]"), ".allowsHitTesting(presentation.topic != nil || presentation.avatarChannel != nil)"),
+         "            if presentation.topic != nil { isTopicPresented.toggle() } else if isGroup || presentation.thread != nil { isMembersPresented.toggle() } else if presentation.avatarChannel?.kind == .directMessage, let user = presentation.avatarChannel?.recipients.first { showProfile(user) }\n"),
+        (re.compile(r"[.]allowsHitTesting[(]presentation[.]topic != nil[)]"), ".allowsHitTesting(presentation.topic != nil || presentation.avatarChannel != nil || presentation.thread != nil)"),
         (re.compile(r"(    @State private var isTopicPresented = false\n)"),
          lambda m: m.group(1) + "    @State private var isMembersPresented = false\n\n    private var isGroup: Bool { presentation.avatarChannel?.kind == .groupDirectMessage }\n"),
         (re.compile(r"(        [.]onChange\(of: presentation[.]title\) [{] isTopicPresented = false [}]\n)"),
          lambda m: m.group(1) + """        .popover(isPresented: $isMembersPresented, attachmentAnchor: .rect(.bounds), arrowEdge: .top) {
             ScrollView {
                 LazyVStack(spacing: 0) {
-                    ForEach(model?.directMessageInspectorSections.flatMap(\\.members) ?? []) { member in
+                    ForEach(presentation.thread.map { model?.threadMembersByID[$0.id] ?? [] } ?? model?.directMessageInspectorSections.flatMap(\\.members) ?? []) { member in
                         MemberRow(member: member, isSelected: false) { showProfile(member.user) }
                     }
                 }
@@ -686,6 +691,7 @@ FILE_RULES = {
             }
             .frame(width: 300)
             .frame(maxHeight: 380)
+            .task { if let thread = presentation.thread { try? await model?.loadThreadMembers(thread) } }
             .presentationCompactAdaptation(.popover)
         }
 """),
