@@ -141,7 +141,7 @@ final class PadBuiltInSigner {
         let scoped = url.startAccessingSecurityScopedResource()
         defer { if scoped { url.stopAccessingSecurityScopedResource() } }
         do {
-            var pairing = try PropertyListSerialization.propertyList(from: Data(contentsOf: url), format: nil) as? [String: Any] ?? [:]
+            var pairing = try PropertyListSerialization.propertyList(from: Data(contentsOf: url), options: [], format: nil) as? [String: Any] ?? [:]
             // Some pairing tools leave out the Wi-Fi address, which the signer's parser requires but a TCP connection never uses.
             pairing["WiFiMACAddress"] = pairing["WiFiMACAddress"] ?? ""
             let keys = ["DeviceCertificate", "HostPrivateKey", "HostCertificate", "RootPrivateKey", "RootCertificate"]
