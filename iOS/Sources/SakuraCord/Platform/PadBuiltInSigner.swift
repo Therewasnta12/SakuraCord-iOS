@@ -64,8 +64,9 @@ final class PadBuiltInSigner {
         didSet { UserDefaults.standard.set(isAutomatic, forKey: Self.automaticKey) }
     }
     /// Apple refuses the registration the signer's own anisette server makes, so this sends that step to a public
-    /// server instead. It sees a random device ID and this device's address, never the Apple ID or password.
-    var usesPublicAnisette = UserDefaults.standard.bool(forKey: publicAnisetteKey) {
+    /// server instead, as SideStore does. It sees a random device ID and this device's address, never the Apple ID
+    /// or password. On unless the reader turned it off.
+    var usesPublicAnisette = UserDefaults.standard.object(forKey: publicAnisetteKey) as? Bool ?? true {
         didSet { UserDefaults.standard.set(usesPublicAnisette, forKey: Self.publicAnisetteKey) }
     }
     var installsUpdatesAutomatically = UserDefaults.standard.bool(forKey: autoUpdateKey) {
@@ -385,8 +386,8 @@ struct PadBuiltInSignerSection: View {
             sign-in library from Apple.
 
             Apple currently refuses the sign-in registration the built-in signer makes on this device (error -29003). \
-            Use Public Anisette Server sends that one step to SideStore's server, which sees a random device ID and \
-            your IP address, never your Apple ID or password.
+            Use Public Anisette Server, on by default as in SideStore, sends that one step to SideStore's server, which \
+            sees a random device ID and your IP address, never your Apple ID or password.
 
             Reset Sign-in Data makes the next run register this phone with Apple again, and keeps your password, \
             pairing file and downloads. It doesn't help with error -29003.
