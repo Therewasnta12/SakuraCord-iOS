@@ -71,15 +71,34 @@ struct ProfileWidgetBoardViewport<Content: View>: View {
 private struct ProfileExpandedColumns: Layout {
     let profileWidth: CGFloat
 
+    /// A phone has no room for the widget board beside the profile, so it stacks beneath it.
+    private func isStacked(_ width: CGFloat) -> Bool { width < profileWidth + InterfaceScale.metric(240) }
+
+    private func heights(_ subviews: Subviews, width: CGFloat) -> [CGFloat] {
+        let stacked = isStacked(width)
+        return subviews.enumerated().map { index, view in
+            view.sizeThatFits(ProposedViewSize(width: index == 0 ? profileWidth : stacked ? width : max(0, width - profileWidth), height: nil)).height
+        }
+    }
+
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
         let width = proposal.width ?? 820
-        let heights = subviews.enumerated().map { index, view in
-            view.sizeThatFits(ProposedViewSize(width: index == 0 ? profileWidth : max(0, width - profileWidth), height: nil)).height
-        }
+        let heights = heights(subviews, width: width)
+        if isStacked(width) { return CGSize(width: width, height: heights.reduce(0, +)) }
         return CGSize(width: width, height: proposal.height ?? min(InterfaceScale.metric(720), heights.max() ?? 0))
     }
 
     func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        if isStacked(bounds.width) {
+            var y = bounds.minY
+            for (index, view) in subviews.enumerated() {
+                let height = heights(subviews, width: bounds.width)[index]
+                view.place(at: CGPoint(x: bounds.minX, y: y), anchor: .topLeading,
+                           proposal: ProposedViewSize(width: index == 0 ? profileWidth : bounds.width, height: height))
+                y += height
+            }
+            return
+        }
         for (index, view) in subviews.enumerated() {
             view.place(at: CGPoint(x: bounds.minX + (index == 0 ? 0 : profileWidth), y: bounds.minY), anchor: .topLeading,
                        proposal: ProposedViewSize(width: index == 0 ? profileWidth : max(0, bounds.width - profileWidth), height: bounds.height))

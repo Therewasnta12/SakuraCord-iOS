@@ -220,7 +220,8 @@ public final class VoiceMessagePlayer {
             environment.listenerPosition = AVAudio3DPoint(x: 0, y: 0, z: 0)
             monoMixer.position = AVAudio3DPoint(x: 0, y: 0, z: -1.5)
         }
-        let mono = AVAudioFormat(standardFormatWithSampleRate: file?.processingFormat.sampleRate ?? 48_000, channels: 1)
+        // The environment node renders at the output's rate; any other input rate comes out as fuzz.
+        let mono = AVAudioFormat(standardFormatWithSampleRate: engine.outputNode.outputFormat(forBus: 0).sampleRate, channels: 1)
         engine.disconnectNodeOutput(engine.mainMixerNode)
         engine.disconnectNodeOutput(monoMixer)
         engine.disconnectNodeOutput(environment)

@@ -129,6 +129,10 @@ final class ProfileEditorState {
                 snapshot: $0, changes: changes, inventory: inventory,
                 avatarUploadURL: avatarPreviewURL, bannerUploadURL: bannerPreviewURL, serverTag: selectedServerTag
             )
+            // An untouched banner the editing snapshot lacks is still the one the profile card shows.
+            if case .unchanged = changes.metadata.banner, result.bannerURL == nil, let user = model.currentUser {
+                result.bannerURL = model.profileCache[ProfileCacheKey(userID: user.id, guildID: $0.scope.guildID)]?.bannerURL
+            }
             result.customStatus = customStatusDraft?.status.displayText
             if let widgetDraft { result.widgets = widgetDraft }
             if let widgetResources { result.widgetResources = widgetResources }
