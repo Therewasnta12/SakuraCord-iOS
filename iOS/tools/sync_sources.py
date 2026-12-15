@@ -141,6 +141,19 @@ PAD_CONNECTED_LAYOUT = """    // The buttons sit inside the box, so each one's c
 PAD_COMPOSER_LEADING_METHOD = '    /// A phone\'s + button is a native menu, which UIKit grows out of the button itself.\n    @ViewBuilder private func padComposerLeading(appearance: ComposerBarAppearance) -> some View {\n        if case .idle = voiceMessage.phase, hasComposerActions, !hasActiveCommand, voiceMessage.canPreview {\n            Menu {\n                if canAddAttachments {\n                    Button("Select from Photos", systemImage: "photo.on.rectangle") { showPhotosPicker = true }\n                    Button("Upload a File", systemImage: "doc.badge.plus") { showFileImporter = true }\n                }\n                if canCreateThread {\n                    Button { model.beginThreadCreation() } label: {\n                        Label { Text("Create Thread") } icon: { SakuraCordSystemSymbol.swiftUIImage(named: SakuraCordSystemSymbol.thread) }\n                    }\n                }\n                if canCreatePoll { Button("Create a Poll", systemImage: "chart.bar.xaxis") { showPollCreator = true } }\n                if !isCreatingThread, activeConversationID != nil {\n                    Button("Schedule Message", systemImage: "clock") { showScheduler = true }\n                }\n                ComposerTranslateDraftRow(model: model, destination: conversation) {}\n            } label: {\n                ComposerActionButton(\n                    icon: Image(systemName: leadingSymbol), help: leadingHelp, iconSize: 19, iconWeight: .regular,\n                    showsHoverBackground: appearance == .legacy, appearance: appearance, action: nil\n                )\n                // Without a preview shape the menu lifts the whole bar glass, which then vanishes behind it.\n                .contentShape(.contextMenuPreview, Circle())\n            }\n            .menuIndicator(.hidden)\n            .buttonStyle(.plain)\n        } else {\n            composerLeadingButton(appearance: appearance)\n        }\n    }\n\n'
 
 FILE_RULES = {
+    # A phone has far less spare storage than a Mac, so the media cache is capped at 1 GB by default
+    # and the picker offers 1 GB; the cache already evicts its oldest files once it reaches the cap.
+    "StorageDownloadsSettingsServices.swift": [
+        (re.compile(r"(    case megabytes512 = 536_870_912\n)"),
+         lambda m: m.group(1) + "    case gigabytes1 = 1_073_741_824\n"),
+        (re.compile(r"localStorageLimit: [.]gigabytes2,"), "localStorageLimit: .gigabytes1,"),
+    ],
+    "SettingsPreferenceStore.swift": [
+        (re.compile(r"defaultValue: [.]integer\(2_147_483_648\)"), "defaultValue: .integer(1_073_741_824)"),
+    ],
+    "SharedMediaDataLoader.swift": [
+        (re.compile(r"defaultRemoteDiskCostLimit: Int64 = 2 [*] 1024"), "defaultRemoteDiskCostLimit: Int64 = 1024"),
+    ],
     # The list's pointer monitor takes the whole touch so taps reach rows above the
     # composer's hit-test bounds; a finger dragging it scrolls the list instead.
     # shortcut: no deceleration after the finger lifts; hand drags to UIScrollView if that matters.
