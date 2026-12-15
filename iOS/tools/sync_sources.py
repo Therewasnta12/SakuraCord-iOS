@@ -1827,10 +1827,10 @@ FILE_RULES = {
          lambda m: m.group(1) + """            if let bannerURL = input.bannerURL {
                 // The image only fills the frame, so a banner of any shape cannot widen its row.
                 Color.primary.opacity(0.04)
-                    .frame(height: 96)
+                    .aspectRatio(16 / 9, contentMode: .fit)
                     .overlay { AsyncImage(url: bannerURL) { $0.resizable().scaledToFill() } placeholder: { Color.clear } }
-                    .clipShape(.rect(cornerRadius: 14))
-                    .listRowInsets(EdgeInsets(top: 6, leading: 12, bottom: 10, trailing: 12))
+                    .clipShape(.rect(cornerRadius: 18))
+                    .listRowInsets(EdgeInsets(top: 4, leading: 10, bottom: 10, trailing: 10))
                     .listRowSeparator(.hidden)
                     .listRowBackground(Color.clear)
                     .selectionDisabled()
