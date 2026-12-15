@@ -152,6 +152,9 @@ FILE_RULES = {
     "AppModelVoice.swift": [
         (re.compile(r"(    private func setVoiceMuteAndDeafen[(]muted: Bool, deafened: Bool, sound: AppSoundEffect[)] async [{]\n)"),
          lambda m: m.group(1) + "        UIImpactFeedbackGenerator(style: .medium).impactOccurred()\n"),
+        # A tap on the island runs this with the app in the background, where the cue would start a second audio engine beside the call's.
+        (re.compile(r"(        if activeVoiceChannel != nil, voiceVideoPreferences[.]playsFeedbackSounds)( [{]\n            soundPlayer[.]play[(]sound[)])"),
+         lambda m: m.group(1) + ", UIApplication.shared.applicationState == .active" + m.group(2)),
     ],
     # The send button lifts a draft out of the composer; a light tap confirms the server accepted it.
     "AppModelOutgoing.swift": [
@@ -221,11 +224,6 @@ FILE_RULES = {
         (re.compile(r"if !sections[.]frequent[.]isEmpty [{]"), "if UIDevice.current.userInterfaceIdiom != .phone, !sections.frequent.isEmpty {"),
         (re.compile(r'(\n( +))menu[.]addItem\([.]sectionHeader\(title: "Apps"\)\)'),
          lambda m: m.group(1) + 'if UIDevice.current.userInterfaceIdiom != .phone { menu.addItem(.sectionHeader(title: "Apps")) }'),
-    ],
-    # A tap on the island runs this with the app in the background, where the cue would start a second audio engine beside the call's.
-    "AppModelVoice.swift": [
-        (re.compile(r"(        if activeVoiceChannel != nil, voiceVideoPreferences[.]playsFeedbackSounds)( [{]\n            soundPlayer[.]play[(]sound[)])"),
-         lambda m: m.group(1) + ", UIApplication.shared.applicationState == .active" + m.group(2)),
     ],
     # A finger can't grab a 12 pt handle, and a call taller than half the screen leaves too little chat to drag it back from.
     "DirectMessageCallOverlay.swift": [
