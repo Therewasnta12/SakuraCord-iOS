@@ -1,5 +1,6 @@
 import AppIntents
 import AppKit
+import AVFoundation
 import DiscordProtocol
 import SakuraCordLiveActivityKit
 import SakuraCordModels
@@ -16,6 +17,8 @@ struct SakuraCordApp: App {
 
     init() {
         _ = NSApplication.shared
+        // The default category silences other apps' music as soon as the app plays any sound or video, such as a sent GIF.
+        try? AVAudioSession.sharedInstance().setCategory(.ambient)
         ComposerPromisedFileStorage.removeAbandonedFilesAtStartup()
         SharedMediaDataLoader.removeAbandonedDownloadsAtStartup()
         MediaViewerPreviewFile.removeAbandonedFilesAtStartup()
