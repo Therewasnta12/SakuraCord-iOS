@@ -1956,16 +1956,23 @@ FILE_RULES = {
             let path = NSBezierPath()
             path.move(to: point(20, rise))
             path.line(to: point(0, rise))
-            path.curve(to: point(-5.5, 0), controlPoint1: point(0, rise * 0.45), controlPoint2: point(-0.6, 2.2))
-            path.curve(to: point(16, 0), controlPoint1: point(-1.5, -0.6), controlPoint2: point(7, 0))
+            path.curve(to: point(-6, 0), controlPoint1: point(0, rise * 0.4), controlPoint2: point(-0.8, 2.4))
+            // The underside slants up into the body's rounded corner, which leaves the cusp Messages' tail has.
+            path.curve(to: point(18, 7.5), controlPoint1: point(1, 1.6), controlPoint2: point(9, 5.2))
             path.close()
             return path
         case .modern:
+            // A thorn hanging below the bubble. Its outer edge leaves the corner arc tangentially, so the join
+            // is an S-curve, and the rest has a fixed size whatever the bubble's.
+            let arcIn = radius * 0.16
+            let arcRise = radius * 0.455
             let path = NSBezierPath()
-            path.move(to: point(26, rise))
-            path.line(to: point(0, rise))
-            path.curve(to: point(-4, -4.5), controlPoint1: point(0, rise * 0.5), controlPoint2: point(-0.4, -1.2))
-            path.curve(to: point(18, 0), controlPoint1: point(-1.5, -5), controlPoint2: point(7, 0))
+            path.move(to: point(22, 8))
+            path.line(to: point(arcIn, arcRise))
+            path.curve(to: point(9.4, 0.3), controlPoint1: point(arcIn + 2.7, arcRise - 4.2), controlPoint2: point(9.4, 4.6))
+            path.curve(to: point(8, -5.8), controlPoint1: point(9.4, -1.7), controlPoint2: point(9, -4))
+            path.curve(to: point(19.5, 0), controlPoint1: point(11, -4.6), controlPoint2: point(15, -0.8))
+            path.line(to: point(26.5, 0))
             path.close()
             return path
         }
