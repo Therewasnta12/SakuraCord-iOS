@@ -697,6 +697,14 @@ FILE_RULES = {
 """ + m.group(1)),
     ],
     "RootView.swift": [
+        # The topic popover's open flag lives outside the toolbar item, which is rebuilt as its content changes,
+        # and the whole padded title is the tap target.
+        (re.compile(r"    @State private var isTopicPresented = false\n"), "    @Bindable private var topicPresentation = PadTopicPresentation.shared\n"),
+        (re.compile(r"if presentation[.]topic != nil [{] isTopicPresented[.]toggle\(\) [}]"), "if presentation.topic != nil { topicPresentation.isPresented.toggle() }"),
+        (re.compile(r"isPresented: \$isTopicPresented,"), "isPresented: $topicPresentation.isPresented,"),
+        (re.compile(r"[.]onChange\(of: presentation[.]title\) [{] isTopicPresented = false [}]"), ".onChange(of: presentation.title) { topicPresentation.isPresented = false }"),
+        (re.compile(r"(            [.]padding\([.]vertical, 5\)\n)(        [}]\n        [.]allowsHitTesting\(presentation[.]topic != nil\))"),
+         lambda m: m.group(1) + "            .contentShape(.rect)\n" + m.group(2)),
         # A phone's quick switcher drops in from the top like Spotlight, rather than appearing at once.
         (re.compile(r"presentation == [.]quickSwitcher [?] [.]instantKeyboardOwned : [.]standard"),
          "presentation == .quickSwitcher ? (UIDevice.current.userInterfaceIdiom == .phone ? WindowModalBehavior(animates: true, capturesEscape: false, retainsHostWhenDismissed: true) : .instantKeyboardOwned) : .standard"),
