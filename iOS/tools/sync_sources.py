@@ -721,6 +721,13 @@ FILE_RULES = {
 """ + m.group(1)),
     ],
     "RootView.swift": [
+        # The toolbar sizes the title's pill from a separately measured copy; centring the name inside it keeps it
+        # centred when that width is a little off, instead of leaving it hugging the leading edge.
+        (re.compile(r"(            VStack\(alignment: )[.]leading(, spacing: 0\) \{\n                Text\(title\))"),
+         lambda m: m.group(1) + ".center" + m.group(2)),
+        # Only the main conversation title fills its pill; side-chat titles sharing the label stay leading-aligned.
+        (re.compile(r"(            [.]padding\([.]horizontal, 8\)\n            [.]padding\([.]vertical, 5\)\n)"),
+         lambda m: "            .frame(maxWidth: .infinity)\n" + m.group(1)),
         # The topic popover's open flag lives outside the toolbar item, which is rebuilt as its content changes,
         # and the whole padded title is the tap target.
         (re.compile(r"    @State private var isTopicPresented = false\n"), "    @Bindable private var topicPresentation = PadTopicPresentation.shared\n"),
