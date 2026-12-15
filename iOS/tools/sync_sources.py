@@ -148,6 +148,19 @@ GLASS_BUBBLE = '''    private static func glassBubble(_ frame: CGRect, shadow: B
 '''
 
 FILE_RULES = {
+    "SettingsCatalog+Interface.swift": [
+        (re.compile(r"        control\(\n            [.]replyShadow, page: [.]interface, section: [.]interfaceMessages,\n.*?\n        \),\n", re.S), ""),
+    ],
+    "InterfaceSettingsServices.swift": [
+        # The glass shadow is a reply style of its own, not a toggle that only works with the glass style.
+        (re.compile(r"    case glass\n    case adaptive\n"), "    case glass\n    case glassShadow\n    case adaptive\n"),
+        (re.compile(r"(        case [.]glass: LocalizedStringResource\(\"Glass bubble\", bundle: #bundle\)\n)"),
+         lambda m: m.group(1) + "        case .glassShadow: LocalizedStringResource(\"Glass bubble with shadow\", bundle: #bundle)\n"),
+        (re.compile(r"    var replyShadow = false\n"), ""),
+        (re.compile(r"        value[.]replyShadow = boolValue\([.]replyShadow\) \?\? false\n"),
+         "        // The shadow used to be a toggle on the glass style.\n        if boolValue(.replyShadow) == true, value.replyStyle == .glass { value.replyStyle = .glassShadow }\n"),
+        (re.compile(r"preferences[.]set\([.]bool\(value[.]replyShadow\), for: [.]replyShadow\)"), "preferences.set(.bool(false), for: .replyShadow)"),
+    ],
     # A phone has far less spare storage than a Mac, so the media cache is capped at 1 GB by default
     # and the picker offers 1 GB; the cache already evicts its oldest files once it reaches the cap.
     "StorageDownloadsSettingsServices.swift": [
@@ -1267,6 +1280,10 @@ FILE_RULES = {
     # A role colour is tinted onto its own chip, so light-mode text needs darkening to read.
     # The forwarded header's greys vanish on the phone's blue outgoing bubble.
     "NativeTimelineRowPainterMessage.swift": [
+        (re.compile(r"usesGlass: settings[.]replyStyle == [.]glass,\n( +)glassShadow: settings[.]replyShadow,"),
+         lambda m: "usesGlass: settings.replyStyle == .glass || settings.replyStyle == .glassShadow,\n" + m.group(1) + "glassShadow: settings.replyStyle == .glassShadow,"),
+        (re.compile(r"usesGlass: \(input[.]model[?][.]interfaceSettings \?\? [.]defaults\)[.]replyStyle == [.]glass,\n( +)glassShadow: \(input[.]model[?][.]interfaceSettings \?\? [.]defaults\)[.]replyShadow"),
+         lambda m: "usesGlass: [.glass, .glassShadow].contains((input.model?.interfaceSettings ?? .defaults).replyStyle),\n" + m.group(1) + "glassShadow: (input.model?.interfaceSettings ?? .defaults).replyStyle == .glassShadow"),
         # The reply line over a wallpaper was grey on grey: its preview takes nearly the full label colour and its
         # author's role colour is lifted toward white.
         (re.compile(r"foregroundColor\?[.]withAlphaComponent\(0[.]72\) \?\? [.]secondaryLabelColor"),
@@ -2361,6 +2378,7 @@ FILE_RULES = {
          lambda m: m.group(1) + "        context.translateBy(x: 0, y: bounds.height)\n        context.scaleBy(x: 1, y: -1)\n"),
     ],
     "InterfaceSettingsPage.swift": [
+        (re.compile(r"            Toggle\(\"Reply shadow\", isOn: \$value[.]replyShadow\)\n[^\n]*\n[^\n]*[.]settingsControlAnchor\([.]replyShadow, state: state\)\n"), ""),
         # Bubble layouts take a shape: SakuraCord's own, the classic iMessage tail, or iOS 26's.
         (re.compile(r"(                [.]settingsControlAnchor\([.]outgoingBubbleColor, state: state\)\n)"),
          lambda m: m.group(1) + "\n            PadBubbleStylePicker()\n"),
