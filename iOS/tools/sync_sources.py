@@ -372,6 +372,9 @@ FILE_RULES = {
          lambda m: m.group(1) + "            .background { Rectangle().fill(.quaternary).overlay { Image(systemName: \"gamecontroller.fill\").foregroundStyle(.tertiary) } }\n"),
     ],
     "ProfileGameView.swift": [
+        # News and similar games answer 404 for a game that has none, which is no failure of the page.
+        (re.compile(r"(        DiscordAPIDiagnosticStore[.]shared[.]recordClientFailure[(]error[)]\n)"),
+         lambda m: "        if section != \"details\", case .transport(status: 404, requestID: _)? = error as? ChatProviderError { return }\n" + m.group(1)),
         # On a phone the action buttons share the header row with the cover and left the title about 64 pt; they sit
         # in the top corner instead, above the title, which keeps the width beside the cover.
         (re.compile(r"            Spacer\(minLength: InterfaceScale[.]metric\(8\)\)\n(            if !navigation[.]isEmpty [{].*?                [.]disabled\(editor[.]isSaving\)\n)        [}]\n        [.]frame\(height: InterfaceScale[.]metric\(114\)\)\n    [}]\n", re.S),

@@ -176,9 +176,11 @@ private struct PadBottomCard<Content: View>: View {
                 // Inset from the screen's edges, so the card's corners follow the display's instead of sitting in them.
                 .padding(.horizontal, 8)
                 .padding(.bottom, 8)
-                .clipShape(shape)
+                // Set inside the clip and glass, which would otherwise resolve their concentric corners against it
+                // (32) instead of the display's, leaving the card's corners short of the screen's.
                 // Everything inside takes its corners from this shape, less its own inset.
                 .containerShape(UnevenRoundedRectangle(topLeadingRadius: top, bottomLeadingRadius: 32, bottomTrailingRadius: 32, topTrailingRadius: top, style: .continuous))
+                .clipShape(shape)
                 .glassEffect(.regular, in: shape)
                 .backgroundPreferenceValue(ProfileFrameAnchorKey.self) { ProfileFrameDecoration(anchor: $0, order: "back") }
                 .overlayPreferenceValue(ProfileFrameAnchorKey.self) { ProfileFrameDecoration(anchor: $0, order: "front") }
