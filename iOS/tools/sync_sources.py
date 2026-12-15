@@ -165,6 +165,9 @@ FILE_RULES = {
     "AppModelVoice.swift": [
         (re.compile(r"(    private func setVoiceMuteAndDeafen[(]muted: Bool, deafened: Bool, sound: AppSoundEffect[)] async [{]\n)"),
          lambda m: m.group(1) + "        UIImpactFeedbackGenerator(style: .medium).impactOccurred()\n"),
+        # A tap on the island runs this with the app in the background, where the cue would start a second audio engine beside the call's.
+        (re.compile(r"(        if activeVoiceChannel != nil, voiceVideoPreferences[.]playsFeedbackSounds)( [{]\n            soundPlayer[.]play[(]sound[)])"),
+         lambda m: m.group(1) + ", UIApplication.shared.applicationState == .active" + m.group(2)),
     ],
     # The send button lifts a draft out of the composer; a light tap confirms the server accepted it.
     "AppModelOutgoing.swift": [
