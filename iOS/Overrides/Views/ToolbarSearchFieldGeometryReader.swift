@@ -73,11 +73,10 @@ struct PadToolbarSafeArea<Content: View>: View {
         _ = PadToolbarSearch.shared.metrics
         // A phone's columns reach the screen's bottom edge as the conversation does, so a side chat's
         // composer rests where the conversation's does rather than a home indicator's height above it.
-        let isPhone = UIDevice.current.userInterfaceIdiom == .phone
         return content
             .safeAreaPadding(.top, UIWindow.ak_toolbarBottomY)
-            .safeAreaPadding(.bottom, isPhone ? PadSafeArea.bottom * 0.3 : 0)
-            .ignoresSafeArea(.container, edges: isPhone ? [.top, .bottom] : .top)
+            .safeAreaPadding(.bottom, PadSafeArea.bottom * 0.3)
+            .ignoresSafeArea(.container, edges: [.top, .bottom])
     }
 }
 

@@ -447,9 +447,7 @@ open class NSPopover: NSObject {
         }
         finishClosing()
         // Phone popovers span the screen, so a second one would stack over the first. One opened from inside another is its child.
-        if UIDevice.current.userInterfaceIdiom == .phone {
-            for other in Self.open where other !== self && !(other.container.map(view.isDescendant(of:)) ?? false) { other.close() }
-        }
+        for other in Self.open where other !== self && !(other.container.map(view.isDescendant(of:)) ?? false) { other.close() }
         guard let host = window.ak_topViewController else { return }
         isShown = true
         hostController = host
@@ -896,7 +894,20 @@ open class AVPlayerView: UIView {
 
     public var player: AVPlayer? {
         get { controller.player }
-        set { controller.player = newValue }
+        set {
+            controller.player = newValue
+            applySpatialAudio()
+        }
+    }
+
+    /// AirPods get spatialized stereo too; any other route, or AirPods with
+    /// spatial audio off, plays plain stereo, which is the system default.
+    @objc private func applySpatialAudio() {
+        // Route changes arrive on an arbitrary thread.
+        guard Thread.isMainThread else { return DispatchQueue.main.async { [weak self] in self?.applySpatialAudio() } }
+        let outputs = AVAudioSession.sharedInstance().currentRoute.outputs
+        let onAirPods = outputs.contains { $0.portName.contains("AirPods") || $0.isSpatialAudioEnabled }
+        controller.player?.currentItem?.allowedAudioSpatializationFormats = onAirPods ? .monoStereoAndMultichannel : .multichannel
     }
 
     public var videoGravity: AVLayerVideoGravity {
@@ -917,6 +928,10 @@ open class AVPlayerView: UIView {
         controller.view.frame = bounds
         controller.view.autoresizingMask = [.flexibleWidth, .flexibleHeight]
         addSubview(controller.view)
+        // Selector observers die with the view, so no removal is needed.
+        NotificationCenter.default.addObserver(
+            self, selector: #selector(applySpatialAudio), name: AVAudioSession.routeChangeNotification, object: nil
+        )
     }
 
     public required init?(coder: NSCoder) { super.init(coder: coder) }

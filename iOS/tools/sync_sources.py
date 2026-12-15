@@ -247,13 +247,13 @@ FILE_RULES = {
     # A finger can't grab a 12 pt handle, and a call taller than half the screen leaves too little chat to drag it back from.
     "DirectMessageCallOverlay.swift": [
         (re.compile(r"static var resizeHandleHeight: CGFloat [{] InterfaceScale[.]metric[(]12[)] [}]"),
-         "static var resizeHandleHeight: CGFloat { UIDevice.current.userInterfaceIdiom == .phone ? 36 : InterfaceScale.metric(12) }"),
+         "static var resizeHandleHeight: CGFloat { 36 }"),
         (re.compile(r"min[(]Self[.]maximumHeight, roomAboveChat[)]"),
-         "min(Self.maximumHeight, roomAboveChat, UIDevice.current.userInterfaceIdiom == .phone ? availableHeight / 2 : .infinity)"),
+         "min(Self.maximumHeight, roomAboveChat, availableHeight / 2)"),
     ],
     "SoundboardPickerView.swift": [
         (re.compile(r"        [.]frame[(]width: ChatChromeMetrics[.]emojiPickerWidth, height: InterfaceScale[.]metric[(]420[)][)]\n"),
-         "        .frame(maxWidth: UIDevice.current.userInterfaceIdiom == .phone ? .infinity : ChatChromeMetrics.emojiPickerWidth, maxHeight: UIDevice.current.userInterfaceIdiom == .phone ? .infinity : InterfaceScale.metric(420))\n"),
+         "        .frame(maxWidth: .infinity, maxHeight: .infinity)\n"),
     ],
     "VoiceControlBar.swift": [
         (re.compile(r"(StableReactionPickerPresenter[(]\n\s+isPresented: )([$]showSoundboard)(,)"),
@@ -264,20 +264,20 @@ FILE_RULES = {
         (re.compile(r"(                controlRow[(]showsTitles: false[)]\n                    [.]fixedSize[(]horizontal: true, vertical: false[)]\n)"),
          lambda m: m.group(1) + "                controlRow(showsTitles: false).padding(.horizontal, InterfaceScale.metric(12))\n"),
         (re.compile(r"(    private func controlRow[(]showsTitles: Bool[)] -> some View [{]\n)        HStack[(]spacing: InterfaceScale[.]metric[(]8[)][)] [{]"),
-         lambda m: m.group(1) + "        (UIDevice.current.userInterfaceIdiom == .phone ? AnyLayout(PadWrapLayout(spacing: InterfaceScale.metric(8))) : AnyLayout(HStackLayout(spacing: InterfaceScale.metric(8)))) {"),
+         lambda m: m.group(1) + "        PadWrapLayout(spacing: InterfaceScale.metric(8)) {"),
         # The tinted glass washes out to grey over bright themes; hanging up stays solid red.
         (re.compile(r"        [.]glassEffect[(]\n            [.]regular[.]tint[(]Color[(]hex: 0xDA373C[)][)][.]interactive[(][)],\n            in: Capsule[(][)]\n        [)]\n        [.]help[(]\"Disconnect\"[)]"),
          lambda m: "        .background(Color(hex: 0xDA373C), in: Capsule())\n        .help(\"Disconnect\")"),
     ],
     "AppModelProfiles.swift": [
         # Member lists open the phone's bottom card too, not the inspector beside the list.
-        (re.compile(r"(    func selectMember[(]_ member: Member[)] [{]\n)"),
-         lambda m: m.group(1) + "        if UIDevice.current.userInterfaceIdiom == .phone {\n            PadLayout.forModel(self).profileRequestID = presentProfile(for: member, in: selectedGuildID, destination: .contextual)\n            return\n        }\n"),
-        (re.compile(r"(    func showInspectorProfile[(]for user: User[)] [{]\n)"),
-         lambda m: m.group(1) + "        if UIDevice.current.userInterfaceIdiom == .phone {\n            PadLayout.forModel(self).profileRequestID = showProfile(for: user)\n            return\n        }\n"),
+        (re.compile(r"(    func selectMember[(]_ member: Member[)] [{]\n).*?(?<=\n)(    [}]\n)", re.S),
+         lambda m: m.group(1) + "        PadLayout.forModel(self).profileRequestID = presentProfile(for: member, in: selectedGuildID, destination: .contextual)\n" + m.group(2)),
+        (re.compile(r"(    func showInspectorProfile[(]for user: User[)] [{]\n).*?(?<=\n)(    [}]\n)", re.S),
+         lambda m: m.group(1) + "        PadLayout.forModel(self).profileRequestID = showProfile(for: user)\n" + m.group(2)),
         # The phone has one profile surface, the bottom card; the floating expanded profile does not suit it.
-        (re.compile(r"(    func expandProfile[(]_ presentation: ProfilePresentationState[)] [{]\n)"),
-         lambda m: m.group(1) + "        if UIDevice.current.userInterfaceIdiom == .phone {\n            PadLayout.forModel(self).profileRequestID = showProfile(for: presentation.member.user)\n            return\n        }\n"),
+        (re.compile(r"(    func expandProfile[(]_ presentation: ProfilePresentationState[)] [{]\n).*?(?<=\n)(    [}]\n)", re.S),
+         lambda m: m.group(1) + "        PadLayout.forModel(self).profileRequestID = showProfile(for: presentation.member.user)\n" + m.group(2)),
     ],
     # A read the channel list started while open is this channel's cold page.
     "AppModelHistory.swift": [
@@ -287,7 +287,7 @@ FILE_RULES = {
     # A phone has no room for a request's name, time and both decisions on one line, so the decisions go beneath.
     "MessageRequestsView.swift": [
         (re.compile(r"        HStack\(spacing: InterfaceScale[.]metric\(12\)\) [{](\n            Button [{] model[.]navigate\(to: channel[.]id\) [}])"),
-         lambda m: "        (UIDevice.current.userInterfaceIdiom == .phone\n            ? AnyLayout(VStackLayout(alignment: .trailing, spacing: InterfaceScale.metric(8)))\n            : AnyLayout(HStackLayout(spacing: InterfaceScale.metric(12)))) {" + m.group(1)),
+         lambda m: "        VStack(alignment: .trailing, spacing: InterfaceScale.metric(8)) {" + m.group(1)),
     ],
     # The canvas repaints new content in place, out of SwiftUI's reach, so a switched list dissolves in itself.
     "NativeMemberListCoordinator.swift": [
@@ -300,12 +300,12 @@ FILE_RULES = {
          "        .onAppear { if UIDevice.current.userInterfaceIdiom != .phone { focusedField = .username } }\n"),
         # A phone shows the person first; their card's Message button opens the chat.
         (re.compile(r"(                guard let row = model[.]friends[.]row\(for: member[.]id\) else [{] return [}]\n)(                if row[.]relationship[.]type == [.]friend [{])"),
-         lambda m: m.group(1) + "                if UIDevice.current.userInterfaceIdiom == .phone, row.relationship.note == nil || model.friends.revealedRequestIDs.contains(row.id) {\n                    return model.padShowProfile(row.user)\n                }\n" + m.group(2)),
+         lambda m: m.group(1) + "                if row.relationship.note == nil || model.friends.revealedRequestIDs.contains(row.id) {\n                    return model.padShowProfile(row.user)\n                }\n" + m.group(2)),
         (re.compile(r"(        [.]frame\(maxWidth: [.]infinity, maxHeight: [.]infinity\)\n)(        [.]onAppear [{] model[.]loadRelationshipsIfNeeded)"),
-         lambda m: m.group(1) + "        .safeAreaInset(edge: .top, spacing: 0) { if UIDevice.current.userInterfaceIdiom == .phone { PadFriendsSectionBar(model: model) } }\n        .overlay(alignment: .bottom) { if UIDevice.current.userInterfaceIdiom == .phone { PadEdgeBlur(edge: .bottom).frame(height: 44).ignoresSafeArea(edges: .bottom) } }\n" + m.group(2)),
+         lambda m: m.group(1) + "        .safeAreaInset(edge: .top, spacing: 0) { PadFriendsSectionBar(model: model) }\n        .overlay(alignment: .bottom) { if UIDevice.current.userInterfaceIdiom == .phone { PadEdgeBlur(edge: .bottom).frame(height: 44).ignoresSafeArea(edges: .bottom) } }\n" + m.group(2)),
         # The list insets itself below the toolbar only, so under the phone's section bar its first rows were hidden.
         (re.compile(r"        [.]ignoresSafeArea\([.]container, edges: [.]top\)\n(        [.]overlay [{]\n            if projection[.]count == 0)"),
-         lambda m: "        .ignoresSafeArea(.container, edges: UIDevice.current.userInterfaceIdiom == .phone ? [] : .top)\n" + m.group(1)),
+         lambda m: "        .ignoresSafeArea(.container, edges: [])\n" + m.group(1)),
     ],
     # Interactive glass lights up the whole field under any tap, so the reply header's X flashed the entire composer.
     "ComposerChromeLayout.swift": [
@@ -364,13 +364,13 @@ FILE_RULES = {
         (re.compile(r"            Spacer\(minLength: InterfaceScale[.]metric\(8\)\)\n(            if !navigation[.]isEmpty [{].*?                [.]disabled\(editor[.]isSaving\)\n)        [}]\n        [.]frame\(height: InterfaceScale[.]metric\(114\)\)\n    [}]\n", re.S),
          lambda m: "            if UIDevice.current.userInterfaceIdiom != .phone {\n                Spacer(minLength: InterfaceScale.metric(8))\n                headerControls\n            }\n        }\n        .frame(height: InterfaceScale.metric(114))\n        .overlay(alignment: .topTrailing) { if UIDevice.current.userInterfaceIdiom == .phone { headerControls } }\n    }\n\n    private var headerControls: some View {\n        HStack(alignment: .top, spacing: InterfaceScale.metric(16)) {\n" + m.group(1) + "        }\n    }\n"),
         (re.compile(r"Spacer\(minLength: InterfaceScale[.]metric\(24\)\)\n( +Text\(game[.]name\))"),
-         lambda m: "Spacer(minLength: UIDevice.current.userInterfaceIdiom == .phone ? 30 : InterfaceScale.metric(24))\n" + m.group(1)),
+         lambda m: "Spacer(minLength: 30)\n" + m.group(1)),
         (re.compile(r"HStack\(alignment: [.]top, spacing: InterfaceScale[.]metric\(24\)\) [{]\n"),
          "(UIDevice.current.userInterfaceIdiom == .phone ? AnyLayout(VStackLayout(alignment: .leading, spacing: InterfaceScale.metric(24))) : AnyLayout(HStackLayout(alignment: .top, spacing: InterfaceScale.metric(24)))) {\n"),
         (re.compile(r"ProfileGameDetails\(metadata: metadata, open: openLink\)[.]frame\(width: InterfaceScale[.]metric\(360\)\)"),
-         "ProfileGameDetails(metadata: metadata, open: openLink).frame(width: UIDevice.current.userInterfaceIdiom == .phone ? nil : InterfaceScale.metric(360)).frame(maxWidth: UIDevice.current.userInterfaceIdiom == .phone ? .infinity : nil)"),
+         "ProfileGameDetails(metadata: metadata, open: openLink).frame(width: nil).frame(maxWidth: .infinity)"),
         (re.compile(r"Text\(game[.]name\)[.]font\([.]interfaceSystem\(size: 32, weight: [.]bold\)\)"),
-         "Text(game.name).font(.interfaceSystem(size: UIDevice.current.userInterfaceIdiom == .phone ? 22 : 32, weight: .bold)).lineLimit(2)"),
+         "Text(game.name).font(.interfaceSystem(size: 22, weight: .bold)).lineLimit(2)"),
         (re.compile(r"[}] label: [{] Label\(\"Add to Profile\", systemImage: \"plus\"\) [}]"),
          "} label: { if UIDevice.current.userInterfaceIdiom == .phone { Image(systemName: \"plus\").accessibilityLabel(\"Add to Profile\") } else { Label(\"Add to Profile\", systemImage: \"plus\") } }"),
     ],
@@ -381,7 +381,7 @@ FILE_RULES = {
         (re.compile(r"[.]windowModal\((isPresented: [$]showsBoard|item: [$]selectedGame)\)"), r".padProfileSheet(\1)"),
         # The sheet takes its height from its content; the Mac's fixed 640 left a phone's card mostly empty.
         (re.compile(r"[.]windowModalSize\(width: InterfaceScale[.]metric\(420\), height: InterfaceScale[.]metric\(640\)\)"),
-         ".windowModalSize(width: InterfaceScale.metric(420), height: UIDevice.current.userInterfaceIdiom == .phone ? nil : InterfaceScale.metric(640))"),
+         ".windowModalSize(width: InterfaceScale.metric(420), height: nil)"),
     ],
     # Grouped form cells are opaque white, hiding the theme the Settings list lets through.
     "SettingsPageComponents.swift": [
@@ -399,7 +399,7 @@ FILE_RULES = {
         (re.compile(r"        return textChannels[.]first[?][.]id [?][?] channels[.]first[?][.]id\n"),
          "        return textChannels.first { $0.categoryID != nil }?.id ?? textChannels.first?.id ?? channels.first?.id\n"),
         (re.compile(r"let keepsFriends = guildID == nil && [(]rememberedDirectMessage == [.]friends \|\| friends[.]isPresented[)]"),
-         "let keepsFriends = guildID == nil && (UIDevice.current.userInterfaceIdiom == .phone || rememberedDirectMessage == .friends || friends.isPresented)"),
+         "let keepsFriends = guildID == nil && true"),
         # With the back-button style a server tile opens that server's channel list rather than a channel;
         # the drawer restores the server's last channel beneath its list.
         (re.compile(r"(        if !keepsFriends), restoredChannelID != nil"),
@@ -421,7 +421,7 @@ FILE_RULES = {
     "SelectionField.swift": [
         # The system popover on a phone is already glass; a backing and a second layer of glass inside it read as an opaque card.
         (re.compile(r"[.]background[(]Color[(]nsColor: [.]windowBackgroundColor[)][.]opacity[(]0[.]78[)], in: ([^\n]*)\)\n( +)[.]glassEffect[(][.]regular, in: "),
-         lambda m: f".background(UIDevice.current.userInterfaceIdiom == .phone ? Color.clear : Color(nsColor: .windowBackgroundColor).opacity(0.78), in: {m.group(1)})\n{m.group(2)}.glassEffect(UIDevice.current.userInterfaceIdiom == .phone ? .identity : .regular, in: "),
+         lambda m: f".background(Color.clear, in: {m.group(1)})\n{m.group(2)}.glassEffect(.identity, in: "),
         (re.compile(r"[.]background [{]\n\s+SelectionFieldDropdown[(].*?\n        [}]\n", re.S),
          """.popover(isPresented: Binding(get: { isExpanded }, set: { if !$0 { close(.dismissed) } })) {
             menu(height: resultHeight)
@@ -435,10 +435,10 @@ FILE_RULES = {
     "GIFPickerView.swift": [
         # On a phone the picker fills its bottom sheet instead of sitting in a fixed-size popover.
         (re.compile(r"[.]frame\(width: ChatChromeMetrics[.]emojiPickerWidth, height: InterfaceScale[.]metric\(420\)\)"),
-         ".frame(maxWidth: UIDevice.current.userInterfaceIdiom == .phone ? .infinity : ChatChromeMetrics.emojiPickerWidth, maxHeight: UIDevice.current.userInterfaceIdiom == .phone ? .infinity : InterfaceScale.metric(420))"),
+         ".frame(maxWidth: .infinity, maxHeight: .infinity)"),
         # A phone's keyboard waits for a tap on the search field rather than covering the GIFs on open.
         (re.compile(r"(await Task[.]yield[(][)]\n *)isFocused = true"),
-         lambda m: m.group(1) + "if UIDevice.current.userInterfaceIdiom != .phone { isFocused = true }"),
+         lambda m: m.group(1).rstrip()),
         # The hairline vanishes against the glass behind it.
         (re.compile(r"\n( +)Divider\(\)\n\n( +if page == [.]landing)"),
          lambda m: f"\n{m.group(1)}Divider().overlay(Color.primary.opacity(0.22))\n\n{m.group(2)}"),
@@ -561,7 +561,7 @@ FILE_RULES = {
         # A fixed 520-point panel is wider than a phone, and widens the sign-in screen behind it even while hidden.
         (re.compile(r"[.]frame\(width: InterfaceScale[.]metric\(520\), height: InterfaceScale[.]metric\(590\)\)"),
          # On a phone the panel holds just the checkbox until the picture challenge opens and needs a phone-sized 430 points.
-         ".frame(maxWidth: InterfaceScale.metric(520)).frame(height: UIDevice.current.userInterfaceIdiom == .phone ? InterfaceScale.metric(challengeOpened ? 430 : 110) : InterfaceScale.metric(590))\n                .animation(.spring(duration: 0.35), value: challengeOpened)\n                .onReceive(NotificationCenter.default.publisher(for: .init(\"SakuraCordCaptchaOpened\")).receive(on: RunLoop.main)) { _ in challengeOpened = true }"),
+         ".frame(maxWidth: InterfaceScale.metric(520)).frame(height: InterfaceScale.metric(challengeOpened ? 430 : 110))\n                .animation(.spring(duration: 0.35), value: challengeOpened)\n                .onReceive(NotificationCenter.default.publisher(for: .init(\"SakuraCordCaptchaOpened\")).receive(on: RunLoop.main)) { _ in challengeOpened = true }"),
         (re.compile(r"(    let interactionRequired: \(\) -> Void\n    let onToken: \(String[?]\) -> Void\n)"),
          lambda m: m.group(1) + "    @State private var challengeOpened = false\n"),
         (re.compile(r"( *)guard event == [.]open else [{] return [}]\n"),
@@ -592,7 +592,7 @@ FILE_RULES = {
     "MyAccountSettingsPage.swift": [
         # A phone's account page ends its identity with sign-out and a full reset.
         (re.compile(r"(                if let details = accountState[.]details [{]\n                    AccountInformationSection)"),
-         lambda m: "                if UIDevice.current.userInterfaceIdiom == .phone { PadAccountDangerSection(model: model) }\n\n" + m.group(1)),
+         lambda m: "                PadAccountDangerSection(model: model)\n\n" + m.group(1)),
     ],
     "SettingsView.swift": [
         # A column's background belongs to its content here; set outside the split view it does nothing.
@@ -760,13 +760,13 @@ FILE_RULES = {
          lambda m: m.group(1) + "            .contentShape(.rect)\n" + m.group(2)),
         # A phone's quick switcher drops in from the top like Spotlight, rather than appearing at once.
         (re.compile(r"presentation == [.]quickSwitcher [?] [.]instantKeyboardOwned : [.]standard"),
-         "presentation == .quickSwitcher ? (UIDevice.current.userInterfaceIdiom == .phone ? WindowModalBehavior(animates: true, capturesEscape: false, retainsHostWhenDismissed: true) : .instantKeyboardOwned) : .standard"),
+         "presentation == .quickSwitcher ? WindowModalBehavior(animates: true, capturesEscape: false, retainsHostWhenDismissed: true) : .standard"),
         # Credential restoring shows the sign-in backdrop first, so it is dark like the sign-in that may follow.
         (re.compile(r"(                SakuraCordSignInBackdrop\(\)\n                    [.]ignoresSafeArea\(\)\n)"),
          lambda m: m.group(1) + "                    .preferredColorScheme(.dark)\n"),
         # A phone's intro waits for Continue rather than handing over to sign-in by itself.
         (re.compile(r"(    private var showsInitialOnboarding: Bool [{]\n        )model[.]hasPendingLaunchWelcome\n"),
-         lambda m: m.group(1) + "model.hasPendingLaunchWelcome && UIDevice.current.userInterfaceIdiom == .phone || model.hasPendingLaunchWelcome\n"),
+         lambda m: m.group(1) + "model.hasPendingLaunchWelcome\n"),
         # A thread or forum post's title lists the people in it.
         (re.compile(r"(    var avatarIsMobile = false\n)(\}\n\nstruct ConversationToolbarLabel)"),
          lambda m: m.group(1) + "    var thread: MessageThreadSummary?\n" + m.group(2)),
@@ -807,8 +807,8 @@ FILE_RULES = {
     }
 """),
         # The phone's toolbar pill is a touch target and the main place the conversation is named, so it reads larger.
-        (re.compile(r"        self[.]textSize = textSize\n"), "        self.textSize = UIDevice.current.userInterfaceIdiom == .phone ? textSize + 3 : textSize\n"),
-        (re.compile(r"(                DirectMessageAvatar\(\n                    channel: avatarChannel,\n                    size: )24,"), lambda m: m.group(1) + "UIDevice.current.userInterfaceIdiom == .phone ? 32 : 24,"),
+        (re.compile(r"        self[.]textSize = textSize\n"), "        self.textSize = textSize + 3\n"),
+        (re.compile(r"(                DirectMessageAvatar\(\n                    channel: avatarChannel,\n                    size: )24,"), lambda m: m.group(1) + "32,"),
         (re.compile(r"(    private func padCollapseSidebar\(\) [{]\n)"), lambda m: m.group(1) + "        PadLayout.forModel(model).drawerIsOpen = false\n"),
         # The upload progress panel floats over the workspace, so it is Liquid Glass rather than a shadowed material.
         (re.compile(r"[.]background\([.]regularMaterial, in: RoundedRectangle\(cornerRadius: InterfaceScale[.]metric\(16\)\)\)\n\s+[.]shadow\(radius: InterfaceScale[.]metric\(18\)\)"),
@@ -850,7 +850,7 @@ FILE_RULES = {
          lambda m: m.group(1) + "if let subtitle, UIDevice.current.userInterfaceIdiom != .phone {"),
         (re.compile(r"(                    size: UIDevice[.]current[.]userInterfaceIdiom == [.]phone [?] )32( : 24,)"), lambda m: m.group(1) + "28" + m.group(2)),
         (re.compile(r"(            [)]\n            [.]padding\([.]horizontal, )8(\)\n            [.]padding\([.]vertical, 5\)\n        [}]\n        [.]allowsHitTesting\(presentation[.]topic)"),
-         lambda m: m.group(1) + "UIDevice.current.userInterfaceIdiom == .phone ? 2 : 8" + m.group(2)),
+         lambda m: m.group(1) + "2" + m.group(2)),
         # The split view's own view is opaque unless told otherwise; told only through its columns, it now and then came up white over the theme.
         (re.compile(r"(\n( +)[.]containerBackground\([.]clear, for: [.]navigation\)\n +[.]navigationTitle\(\"\"\))"),
          lambda m: m.group(1) + f"\n{m.group(2)}.containerBackground(.clear, for: .navigationSplitView)"),
@@ -945,7 +945,7 @@ FILE_RULES = {
          lambda m: m.group(1) + 'Text(UIDevice.current.userInterfaceIdiom == .phone ? "Browse" : "Browse Channels")'),
         # A phone sidebar has no column edge, so a hairline separates the server rail from the channels.
         (re.compile(r"(                ServerRailContainer\(model: model, sidebarWidth: sidebarWidth\)\n                [.]zIndex\(200\)\n)"),
-         lambda m: m.group(1) + "                if UIDevice.current.userInterfaceIdiom == .phone { Rectangle().fill(.separator).frame(width: 1).ignoresSafeArea() }\n"),
+         lambda m: m.group(1) + "                Rectangle().fill(.separator).frame(width: 1).ignoresSafeArea()\n"),
         (re.compile(r"(            [.]navigationTitle\(sidebarDisplayName\)\n)"),
          lambda m: m.group(1) + """            .padSidebarTitle(sidebarDisplayName) {
                 // The phone's conversation toolbar has no room for Inbox; Messages is where it belongs.
@@ -1069,7 +1069,7 @@ FILE_RULES = {
         (re.compile(r"frame\(minWidth: InterfaceScale[.]metric\(480\), minHeight: InterfaceScale[.]metric\(300\)\)"), "frame(minWidth: min(InterfaceScale.metric(480), UIScreen.main.bounds.width - 24), minHeight: InterfaceScale.metric(300))"),
         # At a phone's width the full search field leaves the tag strip a sliver.
         (re.compile(r"[.]frame\(minWidth: InterfaceScale[.]metric\(100\), maxWidth: InterfaceScale[.]metric\(220\)\)"),
-         ".frame(minWidth: InterfaceScale.metric(100), maxWidth: InterfaceScale.metric(UIDevice.current.userInterfaceIdiom == .phone ? 150 : 220))"),
+         ".frame(minWidth: InterfaceScale.metric(100), maxWidth: InterfaceScale.metric(150))"),
         (re.compile(r"geometry[.]containerSize"), "geometry.container__KEEPSize"),
         # Tags scroll beneath the Sort and New Post glass, so their edge fade sits under those buttons instead of in the gap before them.
         (re.compile(r"(    @Binding var searchText: String\n    @Binding var presentsComposer: Bool\n)"), lambda m: m.group(1) + "    @State private var controlsWidth: CGFloat = 0\n"),
@@ -1077,7 +1077,7 @@ FILE_RULES = {
          lambda m: f"""{m.group(1)}ZStack(alignment: .trailing) {{
 {m.group(1)}    ForumTagStrip(model: model, channel: channel)
 {m.group(1)}        .id(channel.id)
-{m.group(1)}        .safeAreaPadding(.trailing, UIDevice.current.userInterfaceIdiom == .phone ? controlsWidth : 0)
+{m.group(1)}        .safeAreaPadding(.trailing, controlsWidth)
 {m.group(1)}    HStack(spacing: InterfaceScale.metric(10)) {{
 {m.group(1)}        ForumSortMenu(model: model)
 {m.group(1)}        {m.group(2)}
@@ -1103,9 +1103,9 @@ FILE_RULES = {
     # A bitmap context's origin is at the bottom, and UIKit draws text for one at the top.
     "MediaViewer.swift": [
         # The Mac leaves room for the window's buttons and the previous/next arrows; a phone has neither.
-        (re.compile(r"horizontalInset: 66,"), "horizontalInset: UIDevice.current.userInterfaceIdiom == .phone ? 0 : 66,"),
+        (re.compile(r"horizontalInset: 66,"), "horizontalInset: 0,"),
         (re.compile(r"(MediaViewerHeader\((?:.|\n)*?\n +[.]frame\(maxWidth: [.]infinity, maxHeight: [.]infinity, alignment: [.]topLeading\)\n +)[.]padding\([.]leading, InterfaceScale[.]metric\(72\)\)"),
-         lambda m: m.group(1) + ".padding(.leading, UIDevice.current.userInterfaceIdiom == .phone ? 16 : InterfaceScale.metric(72))\n                    .padding(.trailing, UIDevice.current.userInterfaceIdiom == .phone ? 170 : 0)"),
+         lambda m: m.group(1) + ".padding(.leading, 16)\n                    .padding(.trailing, 170)"),
         # The overlay ignores the safe area, so its top chrome would sit under the status bar and Dynamic Island.
         (re.compile(r"(\.padding\(\n\s+\.top,\n\s+MediaViewerTopChromeMetrics\.outerPadding)"), lambda m: m.group(1) + " + PadSafeArea.top"),
         (re.compile(r"topInset: MediaViewerTopChromeMetrics\.mediaTopInset"), "topInset: MediaViewerTopChromeMetrics.mediaTopInset + PadSafeArea.top"),
@@ -1136,13 +1136,13 @@ FILE_RULES = {
     ],
     "ComposerAttachmentTray.swift": [
         # A finger can't hover, so the tile's actions stay showing.
-        (re.compile(r"@State private var isHovered = false"), "@State private var isHovered = UIDevice.current.userInterfaceIdiom == .phone"),
-        (re.compile(r"isHovered = hovering [}]"), "isHovered = hovering || UIDevice.current.userInterfaceIdiom == .phone }"),
+        (re.compile(r"@State private var isHovered = false"), "@State private var isHovered = true"),
+        (re.compile(r"isHovered = hovering [}]"), "isHovered = true }"),
     ],
     "ForumAttachmentViews.swift": [
         # A finger can't hover, so the tile's actions stay showing.
-        (re.compile(r"@State private var isHovered = false"), "@State private var isHovered = UIDevice.current.userInterfaceIdiom == .phone"),
-        (re.compile(r"isHovered = hovering [}]"), "isHovered = hovering || UIDevice.current.userInterfaceIdiom == .phone }"),
+        (re.compile(r"@State private var isHovered = false"), "@State private var isHovered = true"),
+        (re.compile(r"isHovered = hovering [}]"), "isHovered = true }"),
         # Interactive glass lights a circle under the finger, which read as a stray round button inside the square tile.
         (re.compile(r"[.]regular[.]interactive\(\),\n(\s+in: ConcentricRectangle\(cornerRadius: InterfaceScale[.]metric\(14\))"), lambda m: ".regular,\n" + m.group(1)),
     ],
@@ -1153,12 +1153,12 @@ FILE_RULES = {
     ],
     "ProfileEditorSaveBar.swift": [
         (re.compile(r"view[.]saveButton[.]bezelColor = SakuraCordAccentColor[.]nsColor"),
-         "view.saveButton.bezelColor = UIDevice.current.userInterfaceIdiom == .phone ? NSColor(PadAccent.vivid) : SakuraCordAccentColor.nsColor"),
+         "view.saveButton.bezelColor = NSColor(PadAccent.vivid)"),
         # The full sentence is cut to a few letters beside two buttons on a phone, in text too small to read.
         (re.compile(r"(\"Careful — you have unsaved changes!\")"),
          lambda m: "UIDevice.current.userInterfaceIdiom == .phone ? \"Unsaved changes\" : " + m.group(1)),
         (re.compile(r"message[.]font = [.]interfaceSystemFont\(ofSize: NSFont[.]smallSystemFontSize\)"),
-         "message.font = .interfaceSystemFont(ofSize: UIDevice.current.userInterfaceIdiom == .phone ? 15 : NSFont.smallSystemFontSize)"),
+         "message.font = .interfaceSystemFont(ofSize: 15)"),
     ],
     # Diagnostics and issue reports name the device and system the app actually runs on.
     "DiagnosticsSettingsPage.swift": [
@@ -1291,7 +1291,7 @@ FILE_RULES = {
         (re.compile(r"[}] else if attachment[.]mediaKind == [.]video [{]"), "} else if attachment.mediaKind == .video, UIDevice.current.userInterfaceIdiom != .phone {"),
         # An anchored popover is clipped by a phone's screen edges; the shared profile card replaces it.
         (re.compile(r"( *)(let requestID = model[.]showProfile[(]for: user, sourceMessage: sourceMessage[)]\n)"),
-         lambda m: m.group(1) + "if UIDevice.current.userInterfaceIdiom == .phone { model.padShowProfile(user, sourceMessage: sourceMessage); return }\n" + m.group(0)),
+         lambda m: m.group(1) + "model.padShowProfile(user, sourceMessage: sourceMessage); return\n" + m.group(0)),
         # A touch would leave a row's action capsule hovered over its text; a phone reaches those actions by long press.
         (re.compile(r"!suppressesHoverPresentation && !WorkspaceLayoutMotion[.]isMoving"),
          "!suppressesHoverPresentation && !WorkspaceLayoutMotion.isMoving && UIDevice.current.userInterfaceIdiom != .phone"),
@@ -1432,7 +1432,7 @@ FILE_RULES = {
 """),
         # A phone's conversation always begins at the screen's leading edge; a frame measured mid-layout left its items squeezed together.
         (re.compile(r"\n( +)span = conversation\n"),
-         lambda m: f"\n{m.group(1)}span = UIDevice.current.userInterfaceIdiom == .phone\n{m.group(1)}    ? convert(CGPoint(x: bounds.minX, y: 0), to: nil).x ... max(conversation.upperBound, convert(CGPoint(x: bounds.minX, y: 0), to: nil).x)\n{m.group(1)}    : conversation\n"),
+         lambda m: f"\n{m.group(1)}span = convert(CGPoint(x: bounds.minX, y: 0), to: nil).x ... max(conversation.upperBound, convert(CGPoint(x: bounds.minX, y: 0), to: nil).x)\n"),
         # A side chat can open while the drawer still holds the card aside, and the card settling moves no column to report again;
         # side columns are placed against the conversation, which carried the same offset, so their items keep to the screen.
         (re.compile(r"\n(        )for id in order [{]\n( +)guard let views = groups\[id\] else [{] continue [}]\n"),
@@ -1441,17 +1441,17 @@ FILE_RULES = {
         # A phone DM's call buttons and "»" need the room the title's reserve would take; the title truncates instead.
         # A phone centres the conversation's title on the screen, as far as the controls either side allow.
         (re.compile(r"(        let titleWidth = fills [?] filled [*] \(1 - widening\) [+] natural [*] widening : natural\n        setFrame\(of: views[.]title[.]container, CGRect\(\n            x: )inset,"),
-         lambda m: m.group(1) + "UIDevice.current.userInterfaceIdiom == .phone && !fills\n                ? min(max(inset, (views.title.container.superview?.convert(CGPoint(x: UIScreen.main.bounds.midX, y: 0), from: nil).x ?? 0) - titleWidth / 2), width - actionsWidth - inset * 2 - titleWidth)\n                : inset,"),
+         lambda m: m.group(1) + "!fills\n                ? min(max(inset, (views.title.container.superview?.convert(CGPoint(x: UIScreen.main.bounds.midX, y: 0), from: nil).x ?? 0) - titleWidth / 2), width - actionsWidth - inset * 2 - titleWidth)\n                : inset,"),
         # A phone's pane is always full width: its title fills the room beside the actions, not the width it first had sliding in.
         (re.compile(r"let filled = isFullWidth [?] min\(available, views[.]paneTitleWidth [?][?] available\) : available\n"),
-         "let filled = isFullWidth && UIDevice.current.userInterfaceIdiom != .phone ? min(available, views.paneTitleWidth ?? available) : available\n"),
+         "let filled = available\n"),
         (re.compile(r"let titleWidth = fills [?] filled [*] \(1 - widening\) [+] natural [*] widening : natural\n"),
          "let titleWidth = fills && UIDevice.current.userInterfaceIdiom != .phone ? filled * (1 - widening) + natural * widening : natural\n"),
         (re.compile(r"let actionsLimit = max\(0, width - inset [*] 3 - InterfaceScale[.]metric\(96\)\)"),
-         "let actionsLimit = max(0, width - inset * 3 - InterfaceScale.metric(UIDevice.current.userInterfaceIdiom == .phone ? 60 : 96))"),
+         "let actionsLimit = max(0, width - inset * 3 - InterfaceScale.metric(60))"),
         # A phone's pane reaches the screen's edge, where its actions keep the same inset as the search field.
         (re.compile(r"(            if !endsAtSearch [{] visibleMaxX = maxX [}] else [{] maxX = min\(maxX, bounds[.]maxX\) [}]\n)"),
-         lambda m: m.group(1) + "            if UIDevice.current.userInterfaceIdiom == .phone, id != WorkspaceTitlebar.conversationID { maxX -= 8 }\n"),
+         lambda m: m.group(1) + "            if id != WorkspaceTitlebar.conversationID { maxX -= 8 }\n"),
         # A phone's pane covers the conversation entirely; its own title must not show through the pane's glass.
         (re.compile(r"let alpha = leavingPaneAlphas\[id\] \?\? 1\n"),
          "let coveredByPane = UIDevice.current.userInterfaceIdiom == .phone && id == WorkspaceTitlebar.conversationID\n                && geometry.columns.contains { $0.id.hasPrefix(\"side-\") && !$0.isDeparting && $0.reveal > 0.5 }\n            let alpha = leavingPaneAlphas[id] ?? (coveredByPane ? 0 : 1)\n"),
@@ -1489,7 +1489,7 @@ FILE_RULES = {
             }
             // Over the window the items take the touches; only while a phone's search field is open do they
             // move beneath the navigation bar's controls, so the field's glass draws above them.
-            let bar = UIDevice.current.userInterfaceIdiom == .phone && PadToolbarSearch.shared.isExpanded
+            let bar = PadToolbarSearch.shared.isExpanded
                 ? sequence(first: self as UIResponder, next: \\.next).lazy.compactMap { $0 as? UINavigationController }.first : nil
             let host: UIView = bar?.view ?? window ?? content // not the root controller's view: subviews there detach it, which breaks pickers
             if let bar {
@@ -1516,7 +1516,7 @@ FILE_RULES = {
         (re.compile(r"\n *// The toolbar re-hosts its search field, in fresh glass, whenever.*?for name in \[NSToolbar[^\n]*[{].*?\n        [}]\n", re.S), "\n"),
         (re.compile(r"    @objc private func toolbarItemsDidChange\(.*?\n    [}]\n", re.S), ""),
         (re.compile(r"private var measuredLeadingControlsMaxX: CGFloat [{].*?\n    [}]\n", re.S),
-         "private var measuredLeadingControlsMaxX: CGFloat { UIDevice.current.userInterfaceIdiom == .phone ? 68 : 120 }\n"),
+         "private var measuredLeadingControlsMaxX: CGFloat { 68 }\n"),
         (re.compile(r"private var searchItemView: NSView[?] [{].*?\n    [}]\n", re.S), "private var searchItemView: NSView? { nil }\n"),
         (re.compile(r"private var searchFieldMinX: CGFloat[?] [{].*?\n    [}]\n", re.S),
          """private var searchFieldMinX: CGFloat? {
@@ -1540,12 +1540,12 @@ FILE_RULES = {
         (re.compile(r"(func accentNSColor\(\) -> NSColor [{]\n)"),
          lambda m: m.group(1) + "        if let accent = PadAccentStore.shared.choice.uiColor { return accent }\n"),
         (re.compile(r"(            let source = SakuraCordThemeRGB\(\n                hue: accentColor[.]hue,\n                saturation: accentColor[.]saturation,\n                brightness: 0[.]82\n            \)\n)            return NSColor\(theme[.]readableForeground\(source, for: themeAppearance\)\)"),
-         lambda m: m.group(1) + "            return UIDevice.current.userInterfaceIdiom == .phone ? NSColor(source) : NSColor(theme.readableForeground(source, for: themeAppearance))"),
+         lambda m: m.group(1) + "            return NSColor(source)"),
     ],
     # Glass drawn as a background view joins the panel's glass container and covers the panel's content.
     "WindowModalPanel.swift": [
         (re.compile(r"return background\(Color\(nsColor: [.]windowBackgroundColor\), in: shape\)"),
-         "return background(UIDevice.current.userInterfaceIdiom == .phone ? Color.clear : Color(nsColor: .windowBackgroundColor), in: shape)\n            .glassEffect(UIDevice.current.userInterfaceIdiom == .phone ? .regular : .identity, in: shape)"),
+         "return background(Color.clear, in: shape)\n            .glassEffect(.regular, in: shape)"),
         # Moves the surface and its glass together; offsetting only a modal's content left its glass behind (#172).
         # The backdrop goes behind the padding so it still dims, and dismisses, behind the keyboard.
         (re.compile(r"\n *WindowModalBackdrop\(dismiss: [{] context\(\) [}]\)\n"), "\n"),
@@ -1554,7 +1554,7 @@ FILE_RULES = {
                    f"\n{m.group(1)}.background {{ WindowModalBackdrop(dismiss: {{ context() }}) }}{m.group(0)}"),
         # A tall modal (Forward) filled the whole window, running under the header pills and over the composer; it keeps clear of both.
         (re.compile(r"(height: max\(0, geometry[.]size[.]height - InterfaceScale[.]metric\(48\) - \(title == nil [?] 0 : InterfaceScale[.]metric\(56\)\))\)"),
-         lambda m: m.group(1) + " - (UIDevice.current.userInterfaceIdiom == .phone ? 2 * (PadSafeArea.top + 60) : 0))"),
+         lambda m: m.group(1) + " - (2 * (PadSafeArea.top + 60)))"),
     ],
     "WindowModalOverlay.swift": [
         (re.compile(r"override func resize\(withOldSuperviewSize"), "func resize(withOldSuperviewSize"),
@@ -1700,7 +1700,7 @@ FILE_RULES = {
     "AccountSwitcherView.swift": [
         # On a phone the card takes the sheet's width and sits under the close button, instead of floating in a sea of padding.
         (re.compile(r"[.]padding[(][.]horizontal, InterfaceScale[.]metric\(34\)\)\n( +)[.]padding[(][.]vertical, InterfaceScale[.]metric\(72\)\)\n +[.]frame[(]maxWidth: [.]infinity, minHeight: geometry[.]size[.]height[)]"),
-         lambda m: ".padding(.horizontal, UIDevice.current.userInterfaceIdiom == .phone ? 12 : InterfaceScale.metric(34))\n" + m.group(1) + ".padding(.vertical, UIDevice.current.userInterfaceIdiom == .phone ? 72 : InterfaceScale.metric(72))\n" + m.group(1) + ".frame(maxWidth: .infinity, minHeight: geometry.size.height, alignment: UIDevice.current.userInterfaceIdiom == .phone ? .top : .center)"),
+         lambda m: ".padding(.horizontal, 12)\n" + m.group(1) + ".padding(.vertical, 72)\n" + m.group(1) + ".frame(maxWidth: .infinity, minHeight: geometry.size.height, alignment: .top)"),
         # The current account has no button, and its reserved width left the name no room on a phone.
         (re.compile(r"(            [}] else if isActive [{]\n)                Color[.]clear\n                    [.]frame\(width: InterfaceScale[.]metric\(78\), height: 1\)\n                    [.]accessibilityHidden\(true\)\n"), lambda m: m.group(1) + "                EmptyView()\n"),
         # Fixed widths from the Mac overflow a phone-width screen.
@@ -1740,7 +1740,7 @@ FILE_RULES = {
     "SkeletonShimmer.swift": [
         # Every placeholder shape masks its own sweeping layer; on a phone those offscreen passes over the glass stutter.
         (re.compile(r"content[.]environment\(\\[.]skeletonShimmerEnabled, !reduceMotion\)"),
-         r"content.environment(\\.skeletonShimmerEnabled, !reduceMotion && UIDevice.current.userInterfaceIdiom != .phone)"),
+         r"content.environment(\\.skeletonShimmerEnabled, false)"),
     ],
     "ExpandedProfileView.swift": [
         # A phone's profile card already shows the profile; expanding it opens the widget board it can't fit beside it.
@@ -1782,7 +1782,7 @@ FILE_RULES = {
     "ThreadBrowserPopoverView.swift": [
         # On a phone it fills its sheet; a fixed height taller than the sheet pushes the search header off the top.
         (re.compile(r"frame\(width: InterfaceScale[.]metric\(440\), height: InterfaceScale[.]metric\(560\)\)"),
-         "frame(width: UIDevice.current.userInterfaceIdiom == .phone ? nil : InterfaceScale.metric(440), height: UIDevice.current.userInterfaceIdiom == .phone ? nil : InterfaceScale.metric(560))"),
+         "frame(width: nil, height: nil)"),
         # A touch keyboard covers half the list, so search waits for a tap instead of opening it.
         (re.compile(r"(        [.]task [{]\n            await Task[.]yield\(\)\n            )isSearchFocused = true"),
          lambda m: m.group(1) + "isSearchFocused = UIDevice.current.userInterfaceIdiom != .phone"),
@@ -1796,7 +1796,7 @@ FILE_RULES = {
     "StickerPickerView.swift": [
         # On a phone the picker fills its bottom sheet instead of sitting in a fixed-size popover.
         (re.compile(r"[.]frame\(width: ChatChromeMetrics[.]emojiPickerWidth, height: InterfaceScale[.]metric\(420\)\)"),
-         ".frame(maxWidth: UIDevice.current.userInterfaceIdiom == .phone ? .infinity : ChatChromeMetrics.emojiPickerWidth, maxHeight: UIDevice.current.userInterfaceIdiom == .phone ? .infinity : InterfaceScale.metric(420))"),
+         ".frame(maxWidth: .infinity, maxHeight: .infinity)"),
         (re.compile(r"static let columns = 3"),
          "static var columns: Int { max(2, min(3, Int((ChatChromeMetrics.emojiPickerWidth - 70) / 148))) }"),
     ],
@@ -1837,7 +1837,7 @@ FILE_RULES = {
         # A phone's glass category pills already set the page rows apart, so the divider only draws a stray line.
         (re.compile(r"(            if )(input[.]hasGuide \|\| input[.]hasCustomization \{\n                Divider\(\))"), lambda m: m.group(1) + "UIDevice.current.userInterfaceIdiom != .phone, " + m.group(2)),
         # Page rows and their divider take the sidebar's themed background, as the channel rows do, instead of the list's white.
-        (re.compile(r"(        [.]tag\(GuildSidebarSelection[.]page\(page\)\)\n)"), lambda m: m.group(1) + "        .padding(.horizontal, UIDevice.current.userInterfaceIdiom == .phone ? 16 : 0)\n        .listRowBackground(Color.clear)\n"),
+        (re.compile(r"(        [.]tag\(GuildSidebarSelection[.]page\(page\)\)\n)"), lambda m: m.group(1) + "        .padding(.horizontal, 16)\n        .listRowBackground(Color.clear)\n"),
         (re.compile(r"(                    [.]listRowInsets\(EdgeInsets\(\)\)\n)(                    [.]selectionDisabled\(\)\n)"), lambda m: m.group(1) + "                    .listRowBackground(Color.clear)\n" + m.group(2)),
         # The list reports no change for the row already selected, so picking the channel a server switch restored closes the drawer here.
         (re.compile(r"(        [.]mentionBadgeMotion\(channel[.]mentionCount\)\n)"), lambda m: m.group(1) + "        .padSelectedRow(isSelected)\n"
@@ -1847,7 +1847,7 @@ FILE_RULES = {
         (re.compile(r"[.]stableMemberProfilePopover\(isPresented: [$]isYouPopoverPresented\)"), ".padProfileSheet(isPresented: $isYouPopoverPresented)"),
         # The phone sidebar fills the screen, so the macOS content card's outline only draws a stray frame.
         (re.compile(r"(            [.]stroke\()Color\(nsColor: [.]separatorColor\)(, lineWidth: separatorLineWidth\))"),
-         lambda m: m.group(1) + "UIDevice.current.userInterfaceIdiom == .phone ? Color.clear : Color(nsColor: .separatorColor)" + m.group(2)),
+         lambda m: m.group(1) + "Color.clear" + m.group(2)),
         # The first category under the server's page rows isn't a list Section, so it takes the same pill itself.
         (re.compile(r"(            [}] else if followsPageDestinations [{]\n                categoryHeader\n                    [.]font\([.]interface\([.]subheadline\)[.]weight\([.]semibold\)\))"),
          lambda m: m.group(1) + "\n                    .padSectionHeaderPill()"),
@@ -1861,7 +1861,7 @@ FILE_RULES = {
         (re.compile(r"(    @State private var accountControlHeight: CGFloat = 0\n)"),
          lambda m: m.group(1) + "    @State private var hasChosenDirectMessage = UIDevice.current.userInterfaceIdiom != .phone\n"),
         (re.compile(r"(                    selection: directMessageSelection,\n                    bottomContentInset: accountControlHeight\n                [)]\n)"),
-         lambda m: m.group(1) + "                .onAppear { if UIDevice.current.userInterfaceIdiom == .phone { hasChosenDirectMessage = false } }\n"),
+         lambda m: m.group(1) + "                .onAppear { hasChosenDirectMessage = false }\n"),
         (re.compile(r"(    private var directMessageSelection: Binding<DirectMessageSidebarSelection[?]> [{]\n        Binding[(]\n            get: [{]\n)"),
          lambda m: m.group(1) + "                guard hasChosenDirectMessage else { return nil }\n"),
         (re.compile(r"(            set: [{] newSelection in\n)(                switch newSelection [{]\n                case [.]friends:)"),
@@ -1872,14 +1872,14 @@ FILE_RULES = {
     "ChatDetailView.swift": [
         # Secondary grey all but vanishes over a phone's bright wallpaper gradient, with no panel behind it.
         (re.compile(r"(Text\(typingState[.]presentation\(in: channelID\) [?][?] \" \"\)\n +[.]font\([.]interface\([.]caption\)\)\n +)[.]foregroundStyle\([.]secondary\)"),
-         lambda m: m.group(1) + ".fontWeight(UIDevice.current.userInterfaceIdiom == .phone ? .medium : nil)\n            .foregroundStyle(UIDevice.current.userInterfaceIdiom == .phone ? AnyShapeStyle(.primary.opacity(0.75)) : AnyShapeStyle(.secondary))"),
+         lambda m: m.group(1) + ".fontWeight(.medium)\n            .foregroundStyle(AnyShapeStyle(.primary.opacity(0.75)))"),
         # A phone's bar is too narrow for the notice and two buttons, so the buttons wrapped.
         (re.compile(r"(MessageRequestActions\(model: model, channel: channel\)\n *[.]controlSize\([.]small\))"), lambda m: m.group(1) + "\n                        .lineLimit(1)\n                        .fixedSize()"),
         # Short conversations sit on the footer, so their last line needs room above the bar.
-        (re.compile(r"(measuredFooterHeight: floatingFooterHeight\n *\))"), lambda m: m.group(1) + " + (UIDevice.current.userInterfaceIdiom == .phone ? 12 : 0)"),
-        (re.compile(r'"Accept this request to reply[.]"'), 'UIDevice.current.userInterfaceIdiom == .phone ? "Accept to reply." : "Accept this request to reply."'),
+        (re.compile(r"(measuredFooterHeight: floatingFooterHeight\n *\))"), lambda m: m.group(1) + " + 12"),
+        (re.compile(r'"Accept this request to reply[.]"'), '"Accept to reply."'),
         (re.compile(r"(            [}] else [{]\n                composerSlot\n            [}]\n        [}])(\n    [}]\n\n    private var composerSlot)"),
-         lambda m: m.group(1) + "\n        .padding(.bottom, clearsHomeIndicator ? PadSafeArea.bottom * 0.1 : 0)\n        .modifier(PadKeyboardGap())" + m.group(2)),
+         lambda m: m.group(1) + "\n        .padding(.bottom, clearsHomeIndicator ? PadSafeArea.bottom * 0.1 : 0)" + m.group(2)),
         (re.compile(r"(private struct ChatDetailFooter: View [{]\n)"),
          lambda m: m.group(1) + "    @Environment(\\.padFooterClearsHomeIndicator) private var clearsHomeIndicator\n"),
     ],
@@ -1887,7 +1887,7 @@ FILE_RULES = {
     "SideConversationPane.swift": [
         # The divider parts the pane from the conversation beside it; a phone's pane covers it and drew a line down the screen's edge.
         (re.compile(r"(\n( +)Divider\(\)\n +[.]ignoresSafeArea\([.]container, edges: [.]top\))"),
-         lambda m: m.group(1) + f"\n{m.group(2)}    .opacity(UIDevice.current.userInterfaceIdiom == .phone ? 0 : 1)"),
+         lambda m: m.group(1) + f"\n{m.group(2)}    .opacity(0)"),
         (re.compile(r"(            case [.]voiceChat, [.]channelPreview:\n                ChatDetailView\(model: model\))\n"),
          lambda m: m.group(1) + "\n                    .environment(\\.padFooterClearsHomeIndicator, false)\n"),
     ],
@@ -1922,24 +1922,24 @@ FILE_RULES = {
 """ + m.group(1)),
         # A one-character message gets a round bubble on a phone, as in Messages, rather than one wider than it is tall.
         (re.compile(r"let minimumWidth: CGFloat = InterfaceScale[.]metric[(]28[)]"),
-         "let minimumWidth: CGFloat = UIDevice.current.userInterfaceIdiom == .phone ? oneLineHeight - horizontalPadding * 2 : InterfaceScale.metric(28)"),
+         "let minimumWidth: CGFloat = oneLineHeight - horizontalPadding * 2"),
         (re.compile(r"return region[.]isOutgoing [?] [.]sakuraCordAccentColor : incomingFillColor"),
-         "return region.isOutgoing ? (UIDevice.current.userInterfaceIdiom == .phone ? NSColor(srgbRed: 0x58 / 255.0, green: 0x65 / 255.0, blue: 0xF2 / 255.0, alpha: 1) : .sakuraCordAccentColor) : incomingFillColor"),
+         "return region.isOutgoing ? NSColor(srgbRed: 0x58 / 255.0, green: 0x65 / 255.0, blue: 0xF2 / 255.0, alpha: 1) : incomingFillColor"),
         # Chrome lined up with the bubbles follows the phone's narrower gap in NativeTimelineMessageLayout.
         (re.compile(r"(            columnGap: )(MessageRowLayoutMetrics[.]columnGap[(]\n *timestampGutterWidth: NativeTimelineCompactTimestampMetrics[.]width[(]settings: settings[)]\n *[)])"),
          lambda m: m.group(1) + "UIDevice.current.userInterfaceIdiom == .phone ? MessageRowLayoutMetrics.avatarColumnGap : " + m.group(2)),
         # And the phone's narrower bubble avatar column, as in NativeTimelineMessageLayout.
         (re.compile(r"avatarWidth: MessageRowLayoutMetrics[.]avatarDiameter,"),
-         "avatarWidth: UIDevice.current.userInterfaceIdiom == .phone ? avatarDiameter : MessageRowLayoutMetrics.avatarDiameter,"),
+         "avatarWidth: avatarDiameter,"),
     ],
     # A phone shows no hover timestamps in the gutter, so a bubble keeps the avatar's own gap rather than the gutter's width.
     "NativeTimelineMessageLayout.swift": [
         (re.compile(r"let columnGap = MessageRowLayoutMetrics[.]columnGap[(]timestampGutterWidth: metrics[.]timestampGutterWidth[)]"),
-         "let columnGap = usesBubbles && UIDevice.current.userInterfaceIdiom == .phone ? MessageRowLayoutMetrics.avatarColumnGap : MessageRowLayoutMetrics.columnGap(timestampGutterWidth: metrics.timestampGutterWidth)"),
+         "let columnGap = usesBubbles && MessageRowLayoutMetrics.avatarColumnGap"),
         # A phone's bubble avatar is smaller than the list's, so its column shrinks to fit it and the avatar
         # keeps the same margin from the screen's edge that an outgoing bubble keeps on the other side.
         (re.compile(r"private var avatarWidth: CGFloat [{] MessageRowLayoutMetrics[.]avatarDiameter [}]"),
-         "private var avatarWidth: CGFloat { usesBubbles && UIDevice.current.userInterfaceIdiom == .phone ? NativeTimelineBubbleLayout.avatarDiameter : MessageRowLayoutMetrics.avatarDiameter }"),
+         "private var avatarWidth: CGFloat { usesBubbles && NativeTimelineBubbleLayout.avatarDiameter }"),
     ],
     "ChatWorkspaceView.swift": [
         # Columns fill the screen to the home indicator, which each column's content then clears itself.
@@ -1947,13 +1947,13 @@ FILE_RULES = {
          lambda m: ".ignoresSafeArea(.container, edges: [.top, .bottom])\n" + m.group(1)),
         # The divider parts side-by-side columns; a phone's column covers the conversation and drew a line down the screen's edge.
         (re.compile(r"(\n( +)Divider\(\)\n +[.]ignoresSafeArea\([.]container, edges: [.]top\))"),
-         lambda m: m.group(1) + f"\n{m.group(2)}    .opacity(UIDevice.current.userInterfaceIdiom == .phone ? 0 : 1)"),
+         lambda m: m.group(1) + f"\n{m.group(2)}    .opacity(0)"),
         # A phone's member list and search results cover the conversation, so they take the screen's width.
         (re.compile(r"[.]frame\(width: ChatChromeMetrics[.]memberListWidth\)"),
-         ".frame(minWidth: UIDevice.current.userInterfaceIdiom == .phone ? 0 : ChatChromeMetrics.memberListWidth, maxWidth: UIDevice.current.userInterfaceIdiom == .phone ? .infinity : ChatChromeMetrics.memberListWidth)"),
+         ".frame(minWidth: 0, maxWidth: .infinity)"),
         # A phone's column covers the conversation with the theme itself, not a flat tint of it.
         (re.compile(r"content: AnyView\(columnContent\(column\)\)"),
-         "content: AnyView(columnContent(column).background { if UIDevice.current.userInterfaceIdiom == .phone { SakuraCordThemeBackground().ignoresSafeArea() } })"),
+         "content: AnyView(columnContent(column).background { SakuraCordThemeBackground().ignoresSafeArea() })"),
     ],
     # A touch menu ends at the point it is given; from a toolbar button's leading corner it hung off to the button's left.
     # A phone's typing bubble carries the typist's picture beside it, where an incoming bubble's avatar sits,
@@ -1984,7 +1984,7 @@ FILE_RULES = {
         (re.compile(r"(    var body: some View [{]\n)(        Button [{]\n            presenter[.]show\(ThreadActionsMenu[^\n]*\n)"),
          lambda m: m.group(1) + "        PadThreadActionsMenu(menu: ThreadActionsMenu(model: model, thread: thread, surface: surface)) { Label(\"More\", systemImage: \"ellipsis\") }\n    }\n\n    private var popUpBody: some View {\n" + m.group(2)),
         (re.compile(r"at: NSPoint\(x: 0, y: -4\), in: anchor"),
-         "at: UIDevice.current.userInterfaceIdiom == .phone ? NSPoint(x: anchor.bounds.maxX, y: anchor.bounds.maxY + 4) : NSPoint(x: 0, y: -4), in: anchor"),
+         "at: NSPoint(x: anchor.bounds.maxX, y: anchor.bounds.maxY + 4), in: anchor"),
     ],
     # A phone's timeline runs on under the composer to the screen's edge, rather than ending in a hard line above it.
     "MessageTimelineView.swift": [
@@ -2063,7 +2063,7 @@ FILE_RULES = {
         # iPadOS draws the hard edge as a visible box over the window's corner, and a phone's soft edge
         # fades the topmost server icons out entirely while their badges stay drawn.
         (re.compile(r"[.]scrollEdgeEffectStyle\([.]hard, for: [.]top\)"),
-         ".scrollEdgeEffectHidden(UIDevice.current.userInterfaceIdiom != .phone, for: .top)\n        .mask {\n            VStack(spacing: 0) {\n                if UIDevice.current.userInterfaceIdiom == .phone {\n                    LinearGradient(colors: [.clear, .black], startPoint: .top, endPoint: .bottom).frame(height: PadSafeArea.top)\n                }\n                Rectangle()\n            }\n            .ignoresSafeArea(.container, edges: UIDevice.current.userInterfaceIdiom == .phone ? .all : .bottom)\n        }\n        // A scroll view clips at its own bounds, so on a phone it reaches up under the status bar,\n        // starting its icons below it; a soft edge and a fade take icons and their badges out beneath the clock.\n        // The drawer lays the rail out below the status bar, leaving it no inset to ignore there.\n        .contentMargins(.top, UIDevice.current.userInterfaceIdiom == .phone ? PadSafeArea.top : 0, for: .scrollContent)\n        .padding(.top, UIDevice.current.userInterfaceIdiom == .phone ? -PadSafeArea.top : 0)"),
+         ".scrollEdgeEffectHidden(UIDevice.current.userInterfaceIdiom != .phone, for: .top)\n        .mask {\n            VStack(spacing: 0) {\n                if UIDevice.current.userInterfaceIdiom == .phone {\n                    LinearGradient(colors: [.clear, .black], startPoint: .top, endPoint: .bottom).frame(height: PadSafeArea.top)\n                }\n                Rectangle()\n            }\n            .ignoresSafeArea(.container, edges: .all)\n        }\n        // A scroll view clips at its own bounds, so on a phone it reaches up under the status bar,\n        // starting its icons below it; a soft edge and a fade take icons and their badges out beneath the clock.\n        // The drawer lays the rail out below the status bar, leaving it no inset to ignore there.\n        .contentMargins(.top, PadSafeArea.top, for: .scrollContent)\n        .padding(.top, -PadSafeArea.top)"),
         (re.compile(r"[.]onScrollPhaseChange [{] _, phase in\n\s+if drag[.]isScrolling"), lambda m: ".scrollDisabled(drag.draggedID != nil)\n        " + m.group(0)),
         # The rail runs under the home indicator and the display's rounded corner, so its last tile (Add Server) was cut off by them.
         (re.compile(r"(            [.]padding[(][.]bottom, InterfaceScale[.]metric[(]12[)])([)]\n            [.]animation[(]reduceMotion [?] nil : ServerRailAnimations[.]folderExpansion)"),
@@ -2235,7 +2235,7 @@ FILE_RULES = {
          ".glassEffect(.regular.tint(firstColor.opacity(0.14)), in: .rect(cornerRadius: SakuraCordAuthenticationMetrics.cardRadius))\n            .containerShape(.rect(cornerRadius: SakuraCordAuthenticationMetrics.cardRadius))\n"),
         # A phone-width card cannot spare the macOS inset on each side.
         (re.compile(r"static var cardInset: CGFloat [{] InterfaceScale[.]metric\(36\) [}]"),
-         "static var cardInset: CGFloat { InterfaceScale.metric(UIDevice.current.userInterfaceIdiom == .phone ? 20 : 36) }"),
+         "static var cardInset: CGFloat { InterfaceScale.metric(20) }"),
         (re.compile(r"Rectangle\(\)\s*[.]fill\([.]white\)\s*[.]colorEffect\(ShaderLibrary[.]bundle\([.]module\)[.]sakuraAuthenticationLoading\(.*?\)\)\n", re.S),
          """MetalShaderSurface(
                             function: "sakuraAuthenticationLoading",
@@ -2247,7 +2247,7 @@ FILE_RULES = {
     ],
     "SakuraCordWelcomePetalAtlas.swift": [
         # Sized for a wide window; on a phone the wordmark can fill most of the width.
-        (re.compile(r"min\(fontSize, width [*] 0[.]112\)"), "min(fontSize, width * (UIDevice.current.userInterfaceIdiom == .phone ? 0.18 : 0.112))"),
+        (re.compile(r"min\(fontSize, width [*] 0[.]112\)"), "min(fontSize, width * 0.18)"),
     ],
     "GradientThemeEditor.swift": [
         # The ring and both dials sit in one row, which at macOS sizes is wider than a phone. A phone's width
@@ -2271,12 +2271,12 @@ FILE_RULES = {
         (re.compile(r"[.]background\([.]regularMaterial, in: (Circle|Capsule)\(\)\)"), lambda m: f".glassEffect(.regular, in: {m.group(1)}())"),
         # A phone's profile card spans the screen, its theme reaching the card's edges and following its corners.
         (re.compile(r"(    private var width: CGFloat [{]\n        )Self[.]preferredWidth"),
-         lambda m: m.group(1) + "UIDevice.current.userInterfaceIdiom == .phone && layout == .popover ? UIScreen.main.bounds.width : Self.preferredWidth"),
+         lambda m: m.group(1) + "layout == .popover ? UIScreen.main.bounds.width : Self.preferredWidth"),
         # Its theme reaches the screen's bottom edge, so it clears the home indicator itself.
         (re.compile(r"(            [.]frame\(minHeight: layout == [.]popover [?] InterfaceScale[.]metric\(236\) : 0, alignment: [.]top\)\n            [.]padding\([.]bottom, bottomPadding)\)"),
-         lambda m: m.group(1).replace("bottomPadding", "(UIDevice.current.userInterfaceIdiom == .phone && layout == .popover ? max(bottomPadding, PadSafeArea.bottom) : bottomPadding)") + ")"),
+         lambda m: m.group(1).replace("bottomPadding", "(layout == .popover ? max(bottomPadding, PadSafeArea.bottom) : bottomPadding)") + ")"),
         (re.compile(r"(        guard layout == [.]expanded else [{] return )ConcentricRectangle\(cornerRadius: innerCornerRadius\)( [}])"),
-         lambda m: m.group(1) + "UIDevice.current.userInterfaceIdiom == .phone && layout == .popover ? ConcentricRectangle(corners: .concentric(minimum: .fixed(innerCornerRadius)), isUniform: false) : ConcentricRectangle(cornerRadius: innerCornerRadius)" + m.group(2)),
+         lambda m: m.group(1) + "layout == .popover ? ConcentricRectangle(corners: .concentric(minimum: .fixed(innerCornerRadius)), isUniform: false) : ConcentricRectangle(cornerRadius: innerCornerRadius)" + m.group(2)),
         # The phone's profile card is the popover layout, which never drew the profile frame (only the Mac's expanded profile and editor do).
         (re.compile(r"(        [.]clipShape\(profileShape\)\n)(        [.]overlay\(alignment: [.]trailing\) [{]\n            if layout == [.]expanded)"),
          lambda m: m.group(1)
@@ -2293,12 +2293,12 @@ FILE_RULES = {
         (re.compile(r"if editor != nil [{]\n( +)profileScrollContent\(width: width - surfaceInset \* 2\)"),
          lambda m: "if editor != nil && UIDevice.current.userInterfaceIdiom != .phone {\n" + m.group(1) + "profileScrollContent(width: width - surfaceInset * 2)"),
         (re.compile(r"profileContent[.]frame\(width: width, height: contentHeight [+] surfaceInset \* 2, alignment: [.]top\)"),
-         "profileContent.frame(width: UIDevice.current.userInterfaceIdiom == .phone ? nil : width, height: contentHeight + surfaceInset * 2, alignment: .top)"),
+         "profileContent.frame(height: contentHeight + surfaceInset * 2, alignment: .top)"),
     ],
     # A phone stacks the tiles under their label, where a leading-pinned pair left the card's right side empty.
     "MessageAppearancePicker.swift": [
         (re.compile(r"(        [.]fixedSize\(\)\n)(    [}]\n[}]\n\nprivate struct MessageAppearanceCard)"),
-         lambda m: m.group(1) + "        .frame(maxWidth: UIDevice.current.userInterfaceIdiom == .phone ? .infinity : nil)\n" + m.group(2)),
+         lambda m: m.group(1) + "        .frame(maxWidth: .infinity)\n" + m.group(2)),
     ],
     "ComposerCharacterCounter.swift": [
         (re.compile(r"[.]background\([.]regularMaterial, in: Capsule\(\)\)"), ".glassEffect(.regular, in: Capsule())"),
@@ -2350,7 +2350,7 @@ FILE_RULES = {
          ".frame(width: geometry.size.width, height: geometry.size.height + geometry.safeAreaInsets.top + geometry.safeAreaInsets.bottom)\n"),
         # Every phone launch shows the intro's Continue; the theme step follows only until it has been set up.
         (re.compile(r"            case [.]welcome:\n                self[.]onboardingStep = [.]theme\n"),
-         "            case .welcome:\n                // The phone's welcome goes straight in; theme setup lives in Settings.\n                if UIDevice.current.userInterfaceIdiom == .phone { onOnboardingCompleted() }\n                self.onboardingStep = UIDevice.current.userInterfaceIdiom == .phone ? nil : .theme\n"),
+         "            case .welcome:\n                // The phone's welcome goes straight in; theme setup lives in Settings.\n                onOnboardingCompleted()\n                self.onboardingStep = nil\n"),
         # Signing in is always SakuraCord pink, whatever theme a signed-in session chose.
         (re.compile(r"SakuraCordThemeStore[.]shared[.]activeTheme"), "SakuraCordGradientTheme.defaultTheme"),
         # The offline preview bar floats over the bottom of the scroll view; the card scrolls clear of it.
@@ -2410,7 +2410,7 @@ FILE_RULES = {
          "onResultActivated: { hasChosen = true; onSearchResultActivated() }"),
         # Popping back leaves the old row selected, which would swallow a second tap on it.
         (re.compile(r"            [.]listStyle[(][.]sidebar[)]\n"),
-         "            .onAppear { if UIDevice.current.userInterfaceIdiom == .phone { hasChosen = false } }\n            .padSettingsSidebarChrome()\n"),
+         "            .onAppear { hasChosen = false }\n            .padSettingsSidebarChrome()\n"),
         (re.compile(r"(    @State private var selection: SettingsPageID = [.]myAccount\n)"),
          lambda m: m.group(1) + "    @State private var hasChosen = UIDevice.current.userInterfaceIdiom != .phone\n"),
     ],
@@ -2440,24 +2440,24 @@ FILE_RULES = {
     "PickerSearchHeader.swift": [
         # A phone's search field is a glass capsule, as in the keyboard's own controls.
         (re.compile(r"(        [.]contentShape[(]Rectangle[(][)][)]\n)"),
-         lambda m: "        .glassEffect(.clear, in: .capsule)\n        .padding(.horizontal, UIDevice.current.userInterfaceIdiom == .phone ? 12 : 0)\n" + m.group(1)),
+         lambda m: "        .glassEffect(.clear, in: .capsule)\n        .padding(.horizontal, 12)\n" + m.group(1)),
     ],
     "EmojiPickerView.swift": [
         # On a phone the picker fills its bottom sheet instead of sitting in a fixed-size popover.
         (re.compile(r"[.]frame\(width: ChatChromeMetrics[.]emojiPickerWidth, height: InterfaceScale[.]metric\(420\)\)"),
-         ".frame(maxWidth: UIDevice.current.userInterfaceIdiom == .phone ? .infinity : ChatChromeMetrics.emojiPickerWidth, maxHeight: UIDevice.current.userInterfaceIdiom == .phone ? .infinity : InterfaceScale.metric(420))"),
+         ".frame(maxWidth: .infinity, maxHeight: .infinity)"),
         # Nine cells of this size overflow a phone-width picker, so the grid takes as many as fit.
         (re.compile(r"static let columns = 9"),
          "static var columns: Int { min(9, Int((ChatChromeMetrics.emojiPickerWidth - 72) / 46)) }"),
         # A phone's keyboard waits for a tap on the search field rather than covering the emoji on open.
         (re.compile(r"(\n {20})searchIsFocused = true(\n {20}await Task[.]yield\(\)\n {20}await model[.]loadDiscordEmojiSettings)"),
-         lambda m: m.group(1) + "if UIDevice.current.userInterfaceIdiom != .phone { searchIsFocused = true }" + m.group(2)),
+         lambda m: m.group(2)),
         (re.compile(r"(proxy[.]scrollTo\(EmojiDocumentRow[.]headerID\(for: firstSection\), anchor: [.]top\)\n {20}[}]\n {20}await Task[.]yield\(\)\n {20})searchIsFocused = true"),
-         lambda m: m.group(1) + "if UIDevice.current.userInterfaceIdiom != .phone { searchIsFocused = true }"),
+         lambda m: m.group(1).rstrip()),
         (re.compile(r"(            return\n        [}]\n        guard !didAutofocus)( else [{] return [}]\n        requestFirstResponderWhenReady)"),
          lambda m: m.group(1) + ", UIDevice.current.userInterfaceIdiom != .phone" + m.group(2)),
         (re.compile(r"(        [.]task [{]\n            await Task[.]yield\(\)\n            )isFocused = true"),
-         lambda m: m.group(1) + "if UIDevice.current.userInterfaceIdiom != .phone { isFocused = true }"),
+         lambda m: m.group(1).rstrip()),
         (re.compile(r"(focusRequestIsScheduled = true\s*)Task [{] @MainActor \[weak self\] in"), lambda m: f"{m.group(1)}Task<Void, Never> {{ @MainActor [weak self] in"),
     ],
     "GIFPickerNativeGrid.swift": [

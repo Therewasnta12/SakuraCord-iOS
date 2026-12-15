@@ -23,16 +23,10 @@ enum PadNavigationStyle: String, CaseIterable, Identifiable {
         }
     }
 
-    /// The style in effect: only a phone has the choice.
-    static func effective(_ stored: PadNavigationStyle) -> PadNavigationStyle {
-        UIDevice.current.userInterfaceIdiom == .phone ? stored : .stack
-    }
-
     /// The back-button style pushes whichever channel is selected, so a server's tile opens its
     /// channel list; the drawer keeps the list in front and the last channel ready beneath it.
     static var opensServersOnList: Bool {
-        UIDevice.current.userInterfaceIdiom == .phone
-            && UserDefaults.standard.string(forKey: storageKey).flatMap(Self.init(rawValue:)) ?? .drawer == .stack
+        UserDefaults.standard.string(forKey: storageKey).flatMap(Self.init(rawValue:)) ?? .drawer == .stack
     }
 }
 
@@ -41,17 +35,15 @@ struct PadAppearanceSections: View {
     @AppStorage(PadNavigationStyle.storageKey) private var style = PadNavigationStyle.drawer
 
     var body: some View {
-        if UIDevice.current.userInterfaceIdiom == .phone {
-            Section {
-                Picker("Navigation Style", selection: $style) {
-                    ForEach(PadNavigationStyle.allCases) { Text($0.title).tag($0) }
-                }
-                .pickerStyle(.menu)
-            } header: {
-                Text("Navigation")
-            } footer: {
-                Text("With the drawer, swipe right or tap \(Image(systemName: "line.3.horizontal")) to show your servers and channels.")
+        Section {
+            Picker("Navigation Style", selection: $style) {
+                ForEach(PadNavigationStyle.allCases) { Text($0.title).tag($0) }
             }
+            .pickerStyle(.menu)
+        } header: {
+            Text("Navigation")
+        } footer: {
+            Text("With the drawer, swipe right or tap \(Image(systemName: "line.3.horizontal")) to show your servers and channels.")
         }
     }
 }
@@ -71,7 +63,7 @@ struct PadDrawerHost<Sidebar: View>: ViewModifier {
     private static var peekWidth: CGFloat { 56 }
 
     func body(content: Content) -> some View {
-        let usesDrawer = PadNavigationStyle.effective(style) == .drawer
+        let usesDrawer = style == .drawer
         Group {
             if usesDrawer {
                 drawer(content)
@@ -304,7 +296,7 @@ struct PadDrawerDetailChrome: ViewModifier {
 
     @ViewBuilder private func chrome(_ content: Content) -> some View {
         // The member list and search results cover a phone's conversation, so they take the leading item to close.
-        if UIDevice.current.userInterfaceIdiom == .phone, let close = closePane {
+        if let close = closePane {
             content
                 .navigationBarBackButtonHidden()
                 .toolbarVisibility(barVisibility, for: .navigationBar)
@@ -313,7 +305,7 @@ struct PadDrawerDetailChrome: ViewModifier {
                         Button("Back", systemImage: "chevron.left", action: close)
                     }
                 }
-        } else if PadNavigationStyle.effective(style) == .drawer {
+        } else if style == .drawer {
             // Some bar items float in a layer of their own that the sliding conversation leaves behind.
             content
                 .navigationBarBackButtonHidden()
@@ -335,7 +327,7 @@ struct PadDrawerDetailChrome: ViewModifier {
                 }
         } else {
             content
-                .toolbarVisibility(UIDevice.current.userInterfaceIdiom == .phone ? barVisibility : .automatic, for: .navigationBar)
+                .toolbarVisibility(barVisibility, for: .navigationBar)
         }
     }
 }
