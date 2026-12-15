@@ -141,6 +141,16 @@ PAD_CONNECTED_LAYOUT = """    // The buttons sit inside the box, so each one's c
 PAD_COMPOSER_LEADING_METHOD = '    /// A phone\'s + button is a native menu, which UIKit grows out of the button itself.\n    @ViewBuilder private func padComposerLeading(appearance: ComposerBarAppearance) -> some View {\n        if case .idle = voiceMessage.phase, hasComposerActions, !hasActiveCommand, voiceMessage.canPreview {\n            Menu {\n                if canAddAttachments {\n                    Button("Select from Photos", systemImage: "photo.on.rectangle") { showPhotosPicker = true }\n                    Button("Upload a File", systemImage: "doc.badge.plus") { showFileImporter = true }\n                }\n                if canCreateThread {\n                    Button { model.beginThreadCreation() } label: {\n                        Label { Text("Create Thread") } icon: { SakuraCordSystemSymbol.swiftUIImage(named: SakuraCordSystemSymbol.thread) }\n                    }\n                }\n                if canCreatePoll { Button("Create a Poll", systemImage: "chart.bar.xaxis") { showPollCreator = true } }\n                if !isCreatingThread, activeConversationID != nil {\n                    Button("Schedule Message", systemImage: "clock") { showScheduler = true }\n                }\n                ComposerTranslateDraftRow(model: model, destination: conversation) {}\n            } label: {\n                ComposerActionButton(\n                    icon: Image(systemName: leadingSymbol), help: leadingHelp, iconSize: 19, iconWeight: .regular,\n                    showsHoverBackground: appearance == .legacy, appearance: appearance, action: nil\n                )\n                // Without a preview shape the menu lifts the whole bar glass, which then vanishes behind it.\n                .contentShape(.contextMenuPreview, Circle())\n            }\n            .menuIndicator(.hidden)\n            .buttonStyle(.plain)\n        } else {\n            composerLeadingButton(appearance: appearance)\n        }\n    }\n\n'
 
 FILE_RULES = {
+    # A phone has no clicks or sounds to confirm a press, so muting and deafening tap the Taptic Engine.
+    "AppModelVoice.swift": [
+        (re.compile(r"(    private func setVoiceMuteAndDeafen[(]muted: Bool, deafened: Bool, sound: AppSoundEffect[)] async [{]\n)"),
+         lambda m: m.group(1) + "        UIImpactFeedbackGenerator(style: .medium).impactOccurred()\n"),
+    ],
+    # The send button lifts a draft out of the composer; a light tap confirms the server accepted it.
+    "AppModelOutgoing.swift": [
+        (re.compile(r"(        await submitComposerMessage[(]attachments: attachments[)][.]serverConfirmation[(][)])\n"),
+         lambda m: "        let confirmed = " + m.group(1).strip().replace("await ", "await ", 1) + "\n        if confirmed { UIImpactFeedbackGenerator(style: .light).impactOccurred() }\n        return confirmed\n"),
+    ],
     # The list's pointer monitor takes the whole touch so taps reach rows above the
     # composer's hit-test bounds; a finger dragging it scrolls the list instead.
     # shortcut: no deceleration after the finger lifts; hand drags to UIScrollView if that matters.
