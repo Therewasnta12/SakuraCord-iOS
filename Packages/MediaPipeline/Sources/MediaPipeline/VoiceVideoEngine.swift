@@ -73,9 +73,15 @@ public final class VoiceVideoEngine: NSObject, AVCaptureVideoDataOutputSampleBuf
     ) throws {
         self.encodedFrameHandler = encodedFrameHandler
         self.previewFrameHandler = previewFrameHandler
+        #if os(iOS)
+        // Upright portrait frames, so the encoder takes them as tall as the sensor's are wide.
+        let (encodedWidth, encodedHeight) = (Self.height, Self.width)
+        #else
+        let (encodedWidth, encodedHeight) = (Self.width, Self.height)
+        #endif
         encoder = try H264VideoEncoder(
-            width: Self.width,
-            height: Self.height,
+            width: encodedWidth,
+            height: encodedHeight,
             framerate: Self.framerate,
             bitrate: Self.bitrate,
             output: encodedFrameHandler
@@ -127,6 +133,12 @@ public final class VoiceVideoEngine: NSObject, AVCaptureVideoDataOutputSampleBuf
                     connection.automaticallyAdjustsVideoMirroring = false
                     connection.isVideoMirrored = camera.position == .front
                 }
+#if os(iOS)
+                // A phone's sensor is landscape; without this every frame arrives turned 90 degrees.
+                if let connection = output.connection(with: .video), connection.isVideoRotationAngleSupported(90) {
+                    connection.videoRotationAngle = 90
+                }
+#endif
                 captureSession.commitConfiguration()
             } catch {
                 captureSession.commitConfiguration()

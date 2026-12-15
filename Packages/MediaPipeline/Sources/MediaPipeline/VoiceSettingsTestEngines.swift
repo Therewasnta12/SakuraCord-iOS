@@ -110,6 +110,12 @@ public final class CameraPreviewEngine: NSObject,
                 throw VoiceVideoError.cameraUnavailable
             }
             captureSession.addOutput(output)
+#if os(iOS)
+            // A phone's sensor is landscape; without this every frame arrives turned 90 degrees.
+            if let connection = output.connection(with: .video), connection.isVideoRotationAngleSupported(90) {
+                connection.videoRotationAngle = 90
+            }
+#endif
         }
         captureQueue.async { [captureSession] in
             if !captureSession.isRunning {
