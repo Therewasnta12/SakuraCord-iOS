@@ -728,7 +728,6 @@ FILE_RULES = {
         # Only the main conversation title fills its pill; side-chat titles sharing the label stay leading-aligned.
         (re.compile(r"(            [.]padding\([.]horizontal, 8\)\n            [.]padding\([.]vertical, 5\)\n)"),
          lambda m: "            .frame(maxWidth: .infinity)\n" + m.group(1)),
-=======
         # The topic popover's open flag lives outside the toolbar item, which is rebuilt as its content changes,
         # and the whole padded title is the tap target.
         (re.compile(r"    @State private var isTopicPresented = false\n"), "    @Bindable private var topicPresentation = PadTopicPresentation.shared\n"),
