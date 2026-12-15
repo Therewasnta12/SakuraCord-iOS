@@ -1400,6 +1400,17 @@ FILE_RULES = {
     # macOS hangs these from the window's titlebar; iPadOS has none to reach, so the
     # same items sit over the window's top edge, on the toolbar's row.
     "WorkspaceTitlebar.swift": [
+        # The actions' ViewThatFits measures as its widest row even when the narrow one shows, so the title reserved
+        # room for buttons that were not there and sat against the leading controls instead of the screen's centre.
+        # The title now reserves what the shown row actually takes.
+        (re.compile(r"(nonisolated private final class IslandMeasurement: @unchecked Sendable [{]\n    var size = CGSize[.]zero\n)"),
+         lambda m: m.group(1) + "    var usedWidth: CGFloat = 0\n"),
+        (re.compile(r"(        var size: CGSize [{] measurement[.]size [}]\n)"),
+         lambda m: m.group(1) + "        var usedWidth: CGFloat { measurement.usedWidth }\n"),
+        (re.compile(r"        let ideal = content[.]sizeThatFits\([.]unspecified\)\n        guard ideal != measurement[.]size else [{] return [}]\n        measurement[.]size = ideal\n"),
+         "        let ideal = content.sizeThatFits(.unspecified)\n        let used = content.sizeThatFits(proposal).width\n        guard ideal != measurement.size || used != measurement.usedWidth else { return }\n        measurement.size = ideal\n        measurement.usedWidth = used\n"),
+        (re.compile(r"min\(views[.]actions[.]size[.]width, actionsLimit\) [*] \(1 - widening\)"),
+         "min(views.actions.usedWidth > 0 ? views.actions.usedWidth : views.actions.size.width, actionsLimit) * (1 - widening)"),
         (re.compile(r"(    let showsSearch: Bool\n)"), lambda m: m.group(1) + "    var drawerOffset: CGFloat = 0\n    var drawerProgress: CGFloat = 0\n    var coveredByMediaViewer = false\n"),
         (re.compile(r"(        anchor[.]overlay[.]apply[(]groups, showsSearch: showsSearch, environment: context[.]environment[)]\n)"),
          lambda m: m.group(1) + "        // While the phone's search field is open the items stay hidden: seen through its glass they read as a ghost of the field.\n        // The media viewer hides the bar, but these items float above it, over the viewer's own buttons.\n        let alpha: CGFloat = (UIDevice.current.userInterfaceIdiom == .phone && (PadToolbarSearch.shared.isExpanded || coveredByMediaViewer)) ? 0 : 1 - drawerProgress\n        anchor.targetAlpha = alpha\n        // The items ride the conversation card as the drawer is dragged, and settle in its spring.\n        let transform = CGAffineTransform(translationX: drawerOffset, y: 0)\n        // Dragging tracks the finger; the drawer's own spring settles the items, and a modal fades them.\n        let isSpringing = context.transaction.animation != nil\n        let isDragging = drawerProgress > 0 && drawerProgress < 1 && !isSpringing\n        if isDragging { anchor.overlay.transform = transform; anchor.overlay.alpha = alpha } else if anchor.overlay.alpha != alpha || anchor.overlay.transform != transform {\n            UIView.animate(withDuration: isSpringing ? 0.35 : (alpha == 0 ? 0.15 : 0.06), delay: 0, usingSpringWithDamping: isSpringing ? 0.85 : 1, initialSpringVelocity: 0, options: [.beginFromCurrentState, .allowUserInteraction]) { anchor.overlay.transform = transform; anchor.overlay.alpha = alpha }\n        }\n        anchor.overlay.isUserInteractionEnabled = drawerProgress == 0 && alpha > 0\n"),
