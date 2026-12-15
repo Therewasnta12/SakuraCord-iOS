@@ -62,6 +62,7 @@ public final class CameraPreviewEngine: NSObject,
     )
     private let imageContext = CIContext(options: [.cacheIntermediates: false])
     private var lastPreviewTime = CFAbsoluteTimeGetCurrent()
+    private var orientationTracker: CameraOrientationTracker?
 
     override public init() {
         let stream = AsyncStream<VoiceVideoFrame>.makeStream(
@@ -110,12 +111,9 @@ public final class CameraPreviewEngine: NSObject,
                 throw VoiceVideoError.cameraUnavailable
             }
             captureSession.addOutput(output)
-#if os(iOS)
-            // A phone's sensor is landscape; without this every frame arrives turned 90 degrees.
-            if let connection = output.connection(with: .video), connection.isVideoRotationAngleSupported(90) {
-                connection.videoRotationAngle = 90
+            if let connection = output.connection(with: .video) {
+                orientationTracker = CameraOrientationTracker(camera: camera, connection: connection, queue: captureQueue)
             }
-#endif
         }
         captureQueue.async { [captureSession] in
             if !captureSession.isRunning {
@@ -126,6 +124,7 @@ public final class CameraPreviewEngine: NSObject,
 
     public func stop() {
         captureQueue.sync { [captureSession] in
+            orientationTracker = nil
             if captureSession.isRunning {
                 captureSession.stopRunning()
             }
