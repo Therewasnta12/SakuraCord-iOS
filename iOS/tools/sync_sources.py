@@ -280,7 +280,7 @@ FILE_RULES = {
         (re.compile(r"(                guard let row = model[.]friends[.]row\(for: member[.]id\) else [{] return [}]\n)(                if row[.]relationship[.]type == [.]friend [{])"),
          lambda m: m.group(1) + "                if UIDevice.current.userInterfaceIdiom == .phone, row.relationship.note == nil || model.friends.revealedRequestIDs.contains(row.id) {\n                    return model.padShowProfile(row.user)\n                }\n" + m.group(2)),
         (re.compile(r"(        [.]frame\(maxWidth: [.]infinity, maxHeight: [.]infinity\)\n)(        [.]onAppear [{] model[.]loadRelationshipsIfNeeded)"),
-         lambda m: m.group(1) + "        .safeAreaInset(edge: .top, spacing: 0) { if UIDevice.current.userInterfaceIdiom == .phone { PadFriendsSectionBar(model: model) } }\n" + m.group(2)),
+         lambda m: m.group(1) + "        .safeAreaInset(edge: .top, spacing: 0) { if UIDevice.current.userInterfaceIdiom == .phone { PadFriendsSectionBar(model: model) } }\n        .overlay(alignment: .bottom) { if UIDevice.current.userInterfaceIdiom == .phone { PadEdgeBlur(edge: .bottom).frame(height: 44).ignoresSafeArea(edges: .bottom) } }\n" + m.group(2)),
         # The list insets itself below the toolbar only, so under the phone's section bar its first rows were hidden.
         (re.compile(r"        [.]ignoresSafeArea\([.]container, edges: [.]top\)\n(        [.]overlay [{]\n            if projection[.]count == 0)"),
          lambda m: "        .ignoresSafeArea(.container, edges: UIDevice.current.userInterfaceIdiom == .phone ? [] : .top)\n" + m.group(1)),
