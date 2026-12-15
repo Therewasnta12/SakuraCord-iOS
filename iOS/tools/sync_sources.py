@@ -148,6 +148,19 @@ GLASS_BUBBLE = '''    private static func glassBubble(_ frame: CGRect, shadow: B
 '''
 
 FILE_RULES = {
+    # A phone has far less spare storage than a Mac, so the media cache is capped at 1 GB by default
+    # and the picker offers 1 GB; the cache already evicts its oldest files once it reaches the cap.
+    "StorageDownloadsSettingsServices.swift": [
+        (re.compile(r"(    case megabytes512 = 536_870_912\n)"),
+         lambda m: m.group(1) + "    case gigabytes1 = 1_073_741_824\n"),
+        (re.compile(r"localStorageLimit: [.]gigabytes2,"), "localStorageLimit: .gigabytes1,"),
+    ],
+    "SettingsPreferenceStore.swift": [
+        (re.compile(r"defaultValue: [.]integer\(2_147_483_648\)"), "defaultValue: .integer(1_073_741_824)"),
+    ],
+    "SharedMediaDataLoader.swift": [
+        (re.compile(r"defaultRemoteDiskCostLimit: Int64 = 2 [*] 1024"), "defaultRemoteDiskCostLimit: Int64 = 1024"),
+    ],
     # A phone has no clicks or sounds to confirm a press, so muting and deafening tap the Taptic Engine.
     "AppModelVoice.swift": [
         (re.compile(r"(    private func setVoiceMuteAndDeafen[(]muted: Bool, deafened: Bool, sound: AppSoundEffect[)] async [{]\n)"),
