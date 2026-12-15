@@ -759,6 +759,9 @@ FILE_RULES = {
 """ + m.group(1)),
     ],
     "RootView.swift": [
+        # Typed closures keep this title-measuring chain inside the type checker's time limit on a loaded build machine.
+        (re.compile(r"[.]onGeometryChange\(for: CGFloat[.]self\) [{] proxy in\n( +)proxy[.]size[.]width\n( +)[}] action: [{] width in\n"),
+         lambda m: ".onGeometryChange(for: CGFloat.self) { (proxy: GeometryProxy) -> CGFloat in\n" + m.group(1) + "proxy.size.width\n" + m.group(2) + "} action: { (width: CGFloat) in\n"),
         # The toolbar sizes the title's pill from a separately measured copy; centring the name inside it keeps it
         # centred when that width is a little off, instead of leaving it hugging the leading edge.
         (re.compile(r"(            VStack\(alignment: )[.]leading(, spacing: 0\) \{\n                Text\(title\))"),
@@ -1992,11 +1995,11 @@ FILE_RULES = {
     # A phone shows no hover timestamps in the gutter, so a bubble keeps the avatar's own gap rather than the gutter's width.
     "NativeTimelineMessageLayout.swift": [
         (re.compile(r"let columnGap = MessageRowLayoutMetrics[.]columnGap[(]timestampGutterWidth: metrics[.]timestampGutterWidth[)]"),
-         "let columnGap = usesBubbles && MessageRowLayoutMetrics.avatarColumnGap"),
+         "let columnGap = usesBubbles ? MessageRowLayoutMetrics.avatarColumnGap : MessageRowLayoutMetrics.columnGap(timestampGutterWidth: metrics.timestampGutterWidth)"),
         # A phone's bubble avatar is smaller than the list's, so its column shrinks to fit it and the avatar
         # keeps the same margin from the screen's edge that an outgoing bubble keeps on the other side.
         (re.compile(r"private var avatarWidth: CGFloat [{] MessageRowLayoutMetrics[.]avatarDiameter [}]"),
-         "private var avatarWidth: CGFloat { usesBubbles && NativeTimelineBubbleLayout.avatarDiameter }"),
+         "private var avatarWidth: CGFloat { usesBubbles ? NativeTimelineBubbleLayout.avatarDiameter : MessageRowLayoutMetrics.avatarDiameter }"),
     ],
     "ChatWorkspaceView.swift": [
         # Columns fill the screen to the home indicator, which each column's content then clears itself.
