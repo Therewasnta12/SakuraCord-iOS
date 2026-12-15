@@ -1905,6 +1905,10 @@ FILE_RULES = {
     # A touch can come to rest at the loaded edge without a gesture starting there,
     # which is the only intent macOS looks for, and newer pages then never load.
     "NativeMessageTimelineCoordinatorScrolling.swift": [
+        # A resize that lands while a SwiftUI update is applying (the keyboard's, as the first typed character
+        # updates the composer) was recorded and dropped, so the list was never pinned to the new bottom.
+        (re.compile(r"            lastViewportSize = viewportSize\n            guard !isApplyingUpdate else [{] return true [}]\n"),
+         lambda m: "            guard !isApplyingUpdate else {\n                Task { @MainActor [weak self] in _ = self?.reconcileViewportGeometryIfNeeded() }\n                return true\n            }\n            lastViewportSize = viewportSize\n"),
         # The canvas spans the whole document, so scrolling never jumps a window that repaints
         # every row at once; NSViewportBackingView draws only the tiles that come into reach.
         (re.compile(r"static let overscan: CGFloat = 320"), "static let overscan: CGFloat = 1_000_000"),
