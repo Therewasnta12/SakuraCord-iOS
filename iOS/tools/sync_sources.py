@@ -1275,6 +1275,12 @@ FILE_RULES = {
          lambda m: "usesGlass: settings.replyStyle == .glass || settings.replyStyle == .glassShadow,\n" + m.group(1) + "glassShadow: settings.replyStyle == .glassShadow,"),
         (re.compile(r"usesGlass: \(input[.]model[?][.]interfaceSettings \?\? [.]defaults\)[.]replyStyle == [.]glass,\n( +)glassShadow: \(input[.]model[?][.]interfaceSettings \?\? [.]defaults\)[.]replyShadow"),
          lambda m: "usesGlass: [.glass, .glassShadow].contains((input.model?.interfaceSettings ?? .defaults).replyStyle),\n" + m.group(1) + "glassShadow: (input.model?.interfaceSettings ?? .defaults).replyStyle == .glassShadow"),
+        # The reply line over a wallpaper was grey on grey: its preview takes nearly the full label colour and its
+        # author's role colour is lifted toward white.
+        (re.compile(r"foregroundColor\?[.]withAlphaComponent\(0[.]72\) \?\? [.]secondaryLabelColor"),
+         "foregroundColor?.withAlphaComponent(0.72) ?? NSColor.labelColor.withAlphaComponent(0.92)"),
+        (re.compile(r"[?] roleColor \?\? [.]labelColor : [.]labelColor\)"),
+         "? (roleColor?.blended(withFraction: 0.4, of: .white) ?? .labelColor) : .labelColor)"),
         # Timestamps and day separators sit straight on the wallpaper, where secondary grey all but vanishes;
         # the label colour follows light and dark appearance, and the wallpaper's own tint keeps it legible.
         (re.compile(r"(input[.]layout[.]timestampText[?][.]draw[(]in: frame, color: )[.]secondaryLabelColor"),
@@ -1417,6 +1423,17 @@ FILE_RULES = {
     # macOS hangs these from the window's titlebar; iPadOS has none to reach, so the
     # same items sit over the window's top edge, on the toolbar's row.
     "WorkspaceTitlebar.swift": [
+        # The actions' ViewThatFits measures as its widest row even when the narrow one shows, so the title reserved
+        # room for buttons that were not there and sat against the leading controls instead of the screen's centre.
+        # The title now reserves what the shown row actually takes.
+        (re.compile(r"(nonisolated private final class IslandMeasurement: @unchecked Sendable [{]\n    var size = CGSize[.]zero\n)"),
+         lambda m: m.group(1) + "    var usedWidth: CGFloat = 0\n"),
+        (re.compile(r"(        var size: CGSize [{] measurement[.]size [}]\n)"),
+         lambda m: m.group(1) + "        var usedWidth: CGFloat { measurement.usedWidth }\n"),
+        (re.compile(r"        let ideal = content[.]sizeThatFits\([.]unspecified\)\n        guard ideal != measurement[.]size else [{] return [}]\n        measurement[.]size = ideal\n"),
+         "        let ideal = content.sizeThatFits(.unspecified)\n        let used = content.sizeThatFits(proposal).width\n        guard ideal != measurement.size || used != measurement.usedWidth else { return }\n        measurement.size = ideal\n        measurement.usedWidth = used\n"),
+        (re.compile(r"min\(views[.]actions[.]size[.]width, actionsLimit\) [*] \(1 - widening\)"),
+         "min(views.actions.usedWidth > 0 ? views.actions.usedWidth : views.actions.size.width, actionsLimit) * (1 - widening)"),
         (re.compile(r"(    let showsSearch: Bool\n)"), lambda m: m.group(1) + "    var drawerOffset: CGFloat = 0\n    var drawerProgress: CGFloat = 0\n    var coveredByMediaViewer = false\n"),
         (re.compile(r"(        anchor[.]overlay[.]apply[(]groups, showsSearch: showsSearch, environment: context[.]environment[)]\n)"),
          lambda m: m.group(1) + "        // While the phone's search field is open the items stay hidden: seen through its glass they read as a ghost of the field.\n        // The media viewer hides the bar, but these items float above it, over the viewer's own buttons.\n        let alpha: CGFloat = (UIDevice.current.userInterfaceIdiom == .phone && (PadToolbarSearch.shared.isExpanded || coveredByMediaViewer)) ? 0 : 1 - drawerProgress\n        anchor.targetAlpha = alpha\n        // The items ride the conversation card as the drawer is dragged, and settle in its spring.\n        let transform = CGAffineTransform(translationX: drawerOffset, y: 0)\n        // Dragging tracks the finger; the drawer's own spring settles the items, and a modal fades them.\n        let isSpringing = context.transaction.animation != nil\n        let isDragging = drawerProgress > 0 && drawerProgress < 1 && !isSpringing\n        if isDragging { anchor.overlay.transform = transform; anchor.overlay.alpha = alpha } else if anchor.overlay.alpha != alpha || anchor.overlay.transform != transform {\n            UIView.animate(withDuration: isSpringing ? 0.35 : (alpha == 0 ? 0.15 : 0.06), delay: 0, usingSpringWithDamping: isSpringing ? 0.85 : 1, initialSpringVelocity: 0, options: [.beginFromCurrentState, .allowUserInteraction]) { anchor.overlay.transform = transform; anchor.overlay.alpha = alpha }\n        }\n        anchor.overlay.isUserInteractionEnabled = drawerProgress == 0 && alpha > 0\n"),
@@ -1825,11 +1842,12 @@ FILE_RULES = {
          lambda m: m.group(1) + "                            bannerURL: guild?.bannerURL,\n" + m.group(2)),
         (re.compile(r"(        List[(]selection: [$]selection[)] [{]\n)"),
          lambda m: m.group(1) + """            if let bannerURL = input.bannerURL {
-                AsyncImage(url: bannerURL) { $0.resizable().scaledToFill() } placeholder: { Color.primary.opacity(0.04) }
-                    .frame(maxWidth: .infinity)
-                    .frame(height: 120)
-                    .clipShape(.rect(cornerRadius: 16))
-                    .listRowInsets(EdgeInsets(top: 0, leading: 16, bottom: 8, trailing: 16))
+                // The image only fills the frame, so a banner of any shape cannot widen its row.
+                Color.primary.opacity(0.04)
+                    .aspectRatio(16 / 9, contentMode: .fit)
+                    .overlay { AsyncImage(url: bannerURL) { $0.resizable().scaledToFill() } placeholder: { Color.clear } }
+                    .clipShape(.rect(cornerRadius: 18))
+                    .listRowInsets(EdgeInsets(top: 4, leading: 10, bottom: 10, trailing: 10))
                     .listRowSeparator(.hidden)
                     .listRowBackground(Color.clear)
                     .selectionDisabled()
@@ -1915,24 +1933,27 @@ FILE_RULES = {
          "static var cornerRadius: CGFloat { InterfaceScale.metric(PadBubbleStyle.current.cornerRadius) }"),
         (re.compile(r"(        // Start where the straight outer edge meets the bottom corner[.]\n)"),
          lambda m: """        // Each tail replaces the body's rounded bottom corner, so it covers that whole corner.
-        let rise = min(22, frame.height / InterfaceScale.metric(1))
+        let height = frame.height / InterfaceScale.metric(1)
+        let radius = min(PadBubbleStyle.current.cornerRadius, height / 2)
+        // Starts on the straight outer edge, so a short or very round bubble does not poke out of its corner.
+        let rise = min(height - radius, max(22, radius))
         switch PadBubbleStyle.current {
         case .sakuraCord:
             break
         case .classic:
             let path = NSBezierPath()
-            path.move(to: point(18, rise))
+            path.move(to: point(20, rise))
             path.line(to: point(0, rise))
-            path.curve(to: point(-7, 0), controlPoint1: point(0, rise * 0.4), controlPoint2: point(-1.5, 1.5))
-            path.curve(to: point(18, 0), controlPoint1: point(-3.5, 1.6), controlPoint2: point(6, 0.4))
+            path.curve(to: point(-5.5, 0), controlPoint1: point(0, rise * 0.45), controlPoint2: point(-0.6, 2.2))
+            path.curve(to: point(16, 0), controlPoint1: point(-1.5, -0.6), controlPoint2: point(7, 0))
             path.close()
             return path
         case .modern:
             let path = NSBezierPath()
             path.move(to: point(26, rise))
-            path.line(to: point(0.5, rise))
-            path.curve(to: point(-3, -5), controlPoint1: point(0, rise * 0.4), controlPoint2: point(-0.5, -1))
-            path.curve(to: point(16, 0), controlPoint1: point(-1, -5.5), controlPoint2: point(6, -0.5))
+            path.line(to: point(0, rise))
+            path.curve(to: point(-4, -4.5), controlPoint1: point(0, rise * 0.5), controlPoint2: point(-0.4, -1.2))
+            path.curve(to: point(18, 0), controlPoint1: point(-1.5, -5), controlPoint2: point(7, 0))
             path.close()
             return path
         }
