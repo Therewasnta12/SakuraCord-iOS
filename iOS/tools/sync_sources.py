@@ -1258,6 +1258,12 @@ FILE_RULES = {
     # A role colour is tinted onto its own chip, so light-mode text needs darkening to read.
     # The forwarded header's greys vanish on the phone's blue outgoing bubble.
     "NativeTimelineRowPainterMessage.swift": [
+        # The reply line over a wallpaper was grey on grey: its preview takes nearly the full label colour and its
+        # author's role colour is lifted toward white.
+        (re.compile(r"foregroundColor\?[.]withAlphaComponent\(0[.]72\) \?\? [.]secondaryLabelColor"),
+         "foregroundColor?.withAlphaComponent(0.72) ?? NSColor.labelColor.withAlphaComponent(0.92)"),
+        (re.compile(r"[?] roleColor \?\? [.]labelColor : [.]labelColor\)"),
+         "? (roleColor?.blended(withFraction: 0.4, of: .white) ?? .labelColor) : .labelColor)"),
         # Timestamps and day separators sit straight on the wallpaper, where secondary grey all but vanishes;
         # the label colour follows light and dark appearance, and the wallpaper's own tint keeps it legible.
         (re.compile(r"(input[.]layout[.]timestampText[?][.]draw[(]in: frame, color: )[.]secondaryLabelColor"),
