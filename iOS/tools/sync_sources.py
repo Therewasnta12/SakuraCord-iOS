@@ -307,7 +307,18 @@ FILE_RULES = {
     ],
     # The page is laid out for a 1180 pt window: a main column beside a 360 pt details column, and a header of
     # large title and labelled buttons. On a phone the columns stack and the header shrinks to fit.
+    # A cover that has not loaded left a hole in the grid.
+    "ProfileGameWidgetCard.swift": [
+        (re.compile(r"(        ProfileWidgetImageView\(url: game\?[.]coverURL, animates: animates, contentMode: [.]fill\)\n)"),
+         lambda m: m.group(1) + "            .background { Rectangle().fill(.quaternary).overlay { Image(systemName: \"gamecontroller.fill\").foregroundStyle(.tertiary) } }\n"),
+    ],
     "ProfileGameView.swift": [
+        # On a phone the action buttons share the header row with the cover and left the title about 64 pt; they sit
+        # in the top corner instead, above the title, which keeps the width beside the cover.
+        (re.compile(r"            Spacer\(minLength: InterfaceScale[.]metric\(8\)\)\n(            if !navigation[.]isEmpty [{].*?                [.]disabled\(editor[.]isSaving\)\n)        [}]\n        [.]frame\(height: InterfaceScale[.]metric\(114\)\)\n    [}]\n", re.S),
+         lambda m: "            if UIDevice.current.userInterfaceIdiom != .phone {\n                Spacer(minLength: InterfaceScale.metric(8))\n                headerControls\n            }\n        }\n        .frame(height: InterfaceScale.metric(114))\n        .overlay(alignment: .topTrailing) { if UIDevice.current.userInterfaceIdiom == .phone { headerControls } }\n    }\n\n    private var headerControls: some View {\n        HStack(alignment: .top, spacing: InterfaceScale.metric(16)) {\n" + m.group(1) + "        }\n    }\n"),
+        (re.compile(r"Spacer\(minLength: InterfaceScale[.]metric\(24\)\)\n( +Text\(game[.]name\))"),
+         lambda m: "Spacer(minLength: UIDevice.current.userInterfaceIdiom == .phone ? 30 : InterfaceScale.metric(24))\n" + m.group(1)),
         (re.compile(r"HStack\(alignment: [.]top, spacing: InterfaceScale[.]metric\(24\)\) [{]\n"),
          "(UIDevice.current.userInterfaceIdiom == .phone ? AnyLayout(VStackLayout(alignment: .leading, spacing: InterfaceScale.metric(24))) : AnyLayout(HStackLayout(alignment: .top, spacing: InterfaceScale.metric(24)))) {\n"),
         (re.compile(r"ProfileGameDetails\(metadata: metadata, open: openLink\)[.]frame\(width: InterfaceScale[.]metric\(360\)\)"),
