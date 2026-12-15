@@ -8,7 +8,7 @@ enum PadReactionSheet {
     private static weak var controller: UIViewController?
 
     static func present(_ content: some View, from view: UIView) -> Bool {
-        guard UIDevice.current.userInterfaceIdiom == .phone, let host = view.window?.ak_topViewController else { return false }
+        guard let host = view.window?.ak_topViewController else { return false }
         // The grabber sits in the sheet's top edge; the search field starts below it.
         let sheet = UIHostingController(rootView: content.padding(.top, 16))
         sheet.view.backgroundColor = .clear

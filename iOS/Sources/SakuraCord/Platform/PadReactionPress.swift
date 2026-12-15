@@ -12,7 +12,7 @@ final class PadReactionPress {
 
     /// Takes a phone's press on a reaction; anything else acts at once, as a click does.
     func begin(_ hit: NativeTimelineCanvasView.ReactionPointerHit, in canvas: NativeTimelineCanvasView) -> Bool {
-        guard UIDevice.current.userInterfaceIdiom == .phone, case .reaction = hit.target else { return false }
+        guard case .reaction = hit.target else { return false }
         pending = hit
         awaitsLift = false
         hold?.cancel()

@@ -24,39 +24,27 @@ extension EnvironmentValues {
 extension View {
     /// The sidebar list style's concentric selection shape is cut off by the phone's full-width sidebar,
     /// and the list's own top margin repeats the space the navigation bar already leaves.
-    @ViewBuilder func padSidebarListStyle() -> some View {
-        if UIDevice.current.userInterfaceIdiom == .phone {
-            // A plain list pins its headers, and a pinned glass pill is cut in half at the cell edge
-            // while the next header pushes it out; grouped headers scroll with their rows.
-            // The list runs under the navigation bar so rows blur beneath its glass title instead of ending at the bar's edge.
-            listStyle(.grouped)
-                .listRowSeparator(.hidden)
-                .listSectionSeparator(.hidden)
-                .environment(\.defaultMinListRowHeight, 36)
-                .contentMargins(.top, PadSafeArea.top + 60, for: .scrollContent)
-        } else {
-            listStyle(.sidebar)
-        }
+    func padSidebarListStyle() -> some View {
+        // A plain list pins its headers, and a pinned glass pill is cut in half at the cell edge
+        // while the next header pushes it out; grouped headers scroll with their rows.
+        // The list runs under the navigation bar so rows blur beneath its glass title instead of ending at the bar's edge.
+        listStyle(.grouped)
+            .listRowSeparator(.hidden)
+            .listSectionSeparator(.hidden)
+            .environment(\.defaultMinListRowHeight, 36)
+            .contentMargins(.top, PadSafeArea.top + 60, for: .scrollContent)
     }
 
     /// The macOS sidebar card's mask would cut the channel list off at the navigation bar, where
     /// a phone lets it scroll beneath the bar's soft edge and glass title.
-    @ViewBuilder func padSidebarContentClip<S: Shape>(_ shape: S) -> some View {
-        if UIDevice.current.userInterfaceIdiom == .phone {
-            self
-        } else {
-            clipShape(shape)
-        }
-    }
+    func padSidebarContentClip<S: Shape>(_ shape: S) -> some View { self }
 
     /// On a phone the channel list reaches under the navigation bar, whose glass title floats over it.
-    @ViewBuilder func padSidebarUnderBar() -> some View {
-        if UIDevice.current.userInterfaceIdiom == .phone { ignoresSafeArea(.container, edges: .top) } else { self }
-    }
+    func padSidebarUnderBar() -> some View { ignoresSafeArea(.container, edges: .top) }
 
     /// A phone list has no sidebar selection fill, so the open row is marked with a tinted glass capsule.
     @ViewBuilder func padSelectedRow(_ isSelected: Bool) -> some View {
-        if UIDevice.current.userInterfaceIdiom == .phone, isSelected {
+        if isSelected {
             padding(.horizontal, 12)
                 .padding(.vertical, 11)
                 .glassEffect(.regular, in: Capsule())
@@ -64,76 +52,58 @@ extension View {
                 .padding(.vertical, -5)
                 .listRowSeparator(.hidden)
                 .listRowInsets(EdgeInsets(top: 4, leading: 16, bottom: 4, trailing: 16))
-        } else if UIDevice.current.userInterfaceIdiom == .phone {
-            listRowSeparator(.hidden).listRowInsets(EdgeInsets(top: 4, leading: 16, bottom: 4, trailing: 16))
         } else {
-            self
+            listRowSeparator(.hidden).listRowInsets(EdgeInsets(top: 4, leading: 16, bottom: 4, trailing: 16))
         }
     }
 
     /// On a phone the server name is a free-floating glass layer over the list, with no navigation bar behind it.
     @ViewBuilder func padSidebarTitle(_ title: String, @ViewBuilder leading: () -> some View = { EmptyView() }, @ViewBuilder trailing: () -> some View = { EmptyView() }) -> some View {
-        if UIDevice.current.userInterfaceIdiom == .phone {
-            toolbarVisibility(.hidden, for: .navigationBar)
-                .overlay(alignment: .top) {
-                    HStack(spacing: 8) {
-                        leading()
-                        Text(title)
-                            .font(.title3.weight(.semibold))
-                            .lineLimit(1)
-                            .padding(.horizontal, 20)
-                            .frame(height: 44)
-                            .glassEffect(.regular.interactive(), in: Capsule())
-                            // Text alone takes no touches, so a drag on the title scrolled the list beneath it.
-                            .contentShape(Capsule())
-                            .gesture(DragGesture(minimumDistance: 0))
-                        trailing()
-                    }
-                    // Centred over the channel list, not the server rail beside it.
-                    .padding(.leading, ChatChromeMetrics.serverRailWidth)
-                    .padding(.top, 4)
+        toolbarVisibility(.hidden, for: .navigationBar)
+            .overlay(alignment: .top) {
+                HStack(spacing: 8) {
+                    leading()
+                    Text(title)
+                        .font(.title3.weight(.semibold))
+                        .lineLimit(1)
+                        .padding(.horizontal, 20)
+                        .frame(height: 44)
+                        .glassEffect(.regular.interactive(), in: Capsule())
+                        // Text alone takes no touches, so a drag on the title scrolled the list beneath it.
+                        .contentShape(Capsule())
+                        .gesture(DragGesture(minimumDistance: 0))
+                    trailing()
                 }
-        } else {
-            self
-        }
+                // Centred over the channel list, not the server rail beside it.
+                .padding(.leading, ChatChromeMetrics.serverRailWidth)
+                .padding(.top, 4)
+            }
     }
 
     /// A phone opens a profile as a full sheet rather than an anchored preview card.
     @ViewBuilder func padProfileSheet<Content: View>(isPresented: Binding<Bool>, @ViewBuilder content: @escaping () -> Content) -> some View {
-        if UIDevice.current.userInterfaceIdiom == .phone {
-            fullScreenCover(isPresented: isPresented) { PadBottomCard(isPresented: isPresented, content: content) }
-        } else {
-            stableMemberProfilePopover(isPresented: isPresented, content: content)
-        }
+        fullScreenCover(isPresented: isPresented) { PadBottomCard(isPresented: isPresented, content: content) }
     }
 
     @ViewBuilder func padProfileSheet<Item: Identifiable, Content: View>(item: Binding<Item?>, @ViewBuilder content: @escaping (Item) -> Content) -> some View {
-        if UIDevice.current.userInterfaceIdiom == .phone {
-            fullScreenCover(item: item) { value in
-                PadBottomCard(isPresented: Binding(get: { item.wrappedValue != nil }, set: { if !$0 { item.wrappedValue = nil } })) { content(value) }
-            }
-        } else {
-            windowModal(item: item, content: content)
+        fullScreenCover(item: item) { value in
+            PadBottomCard(isPresented: Binding(get: { item.wrappedValue != nil }, set: { if !$0 { item.wrappedValue = nil } })) { content(value) }
         }
     }
 
     /// A phone's Settings rows sit on translucent cards, so the theme shows through them.
     @ViewBuilder func padSettingsRow() -> some View {
-        if UIDevice.current.userInterfaceIdiom == .phone { listRowBackground(Rectangle().fill(.ultraThinMaterial)) } else { self }
+        listRowBackground(Rectangle().fill(.ultraThinMaterial))
     }
 
     /// On a phone a section header is a glass pill rather than a full-width band.
     @ViewBuilder func padSectionHeaderPill() -> some View {
-        if UIDevice.current.userInterfaceIdiom == .phone {
-            padding(.horizontal, 12)
-                .padding(.vertical, 6)
-                .foregroundStyle(.primary)
-                .glassEffect(.regular, in: Capsule())
-                .padding(.horizontal, 16)
-                .listRowBackground(Color.clear)
-        } else {
-            self
-        }
+        padding(.horizontal, 12)
+            .padding(.vertical, 6)
+            .foregroundStyle(.primary)
+            .glassEffect(.regular, in: Capsule())
+            .padding(.horizontal, 16)
+            .listRowBackground(Color.clear)
     }
 
     /// On a phone the page list is the root of the Settings sheet, so it takes the
@@ -223,41 +193,24 @@ private struct PadSettingsSidebarChrome: ViewModifier {
     @Environment(\.dismiss) private var dismiss
 
     func body(content: Content) -> some View {
-        if UIDevice.current.userInterfaceIdiom == .phone {
-            content
-                .listStyle(.insetGrouped)
-                .scrollContentBackground(.hidden)
-                .scrollEdgeEffectStyle(.soft, for: .top)
-                .navigationTitle("Settings")
-                .toolbar {
-                    ToolbarItem(placement: .topBarTrailing) { Button(role: .close) { dismiss() } }
-                }
-        } else {
-            content.listStyle(.sidebar)
-        }
+        content
+            .listStyle(.insetGrouped)
+            .scrollContentBackground(.hidden)
+            .scrollEdgeEffectStyle(.soft, for: .top)
+            .navigationTitle("Settings")
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) { Button(role: .close) { dismiss() } }
+            }
     }
 }
 
 /// The soundboard's popover has no room on a phone, so there it opens as a sheet instead.
 func padPopoverBinding(_ binding: Binding<Bool>) -> Binding<Bool> {
-    UIDevice.current.userInterfaceIdiom == .phone ? .constant(false) : binding
+    .constant(false)
 }
 
 func padSheetBinding(_ binding: Binding<Bool>) -> Binding<Bool> {
-    UIDevice.current.userInterfaceIdiom == .phone ? binding : .constant(false)
-}
-
-/// The keyboard's safe area already clears the home indicator, so a footer above it closes the gap that leaves.
-/// A phone's conversation ignores the bottom container edge, so there the keyboard leaves no gap to close.
-struct PadKeyboardGap: ViewModifier {
-    @State private var isKeyboardUp = false
-
-    func body(content: Content) -> some View {
-        content
-            .padding(.bottom, isKeyboardUp && UIDevice.current.userInterfaceIdiom != .phone ? -PadSafeArea.bottom : 0)
-            .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillShowNotification)) { _ in isKeyboardUp = true }
-            .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillHideNotification)) { _ in isKeyboardUp = false }
-    }
+    binding
 }
 
 /// Window modals are centred in a frame-placed host that never sees the keyboard's safe area,
@@ -272,8 +225,7 @@ struct PadModalKeyboardAvoidance: ViewModifier {
             .padding(.bottom, max(0, keyboardHeight - PadSafeArea.bottom))
             .scrollDismissesKeyboard(.interactively)
             .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillChangeFrameNotification)) { note in
-                guard UIDevice.current.userInterfaceIdiom == .phone,
-                      let frame = note.userInfo?[UIResponder.keyboardFrameEndUserInfoKey] as? CGRect else { return }
+                guard let frame = note.userInfo?[UIResponder.keyboardFrameEndUserInfoKey] as? CGRect else { return }
                 withAnimation(.easeOut(duration: 0.25)) {
                     keyboardHeight = max(0, UIScreen.main.bounds.height - frame.minY)
                 }

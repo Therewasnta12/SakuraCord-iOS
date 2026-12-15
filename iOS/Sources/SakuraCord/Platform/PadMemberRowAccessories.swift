@@ -6,7 +6,7 @@ import UIKit
 /// only. A phone has no hover, so every visible row keeps its own.
 extension NativeMemberListCanvasView {
     func installPadRowAccessories(in range: Range<Int>) {
-        guard UIDevice.current.userInterfaceIdiom == .phone, let rowAccessory else { return }
+        guard let rowAccessory else { return }
         var spare: [NSHostingView<AnyView>] = []
         let visible = Set(range.map { items[$0].id })
         for (id, accessory) in padRowAccessories where !visible.contains(id) {

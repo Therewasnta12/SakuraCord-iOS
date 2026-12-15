@@ -271,9 +271,6 @@ private struct PadWindowProbe: UIViewRepresentable {
 
         override func didMoveToWindow() {
             super.didMoveToWindow()
-            if UIDevice.current.userInterfaceIdiom != .phone {
-                window?.rootViewController?.traitOverrides.horizontalSizeClass = .regular
-            }
             let window = window
             Task { @MainActor [weak self] in self?.changed?(window) }
         }

@@ -77,24 +77,15 @@ final class PadLayout {
     }
 }
 
-/// In a narrow window, opening a conversation closes the sidebar; changing servers
-/// leaves it open to choose a channel.
+/// In a narrow window, a conversation opened beside the member list closes the list.
 struct PadConversationFollower: ViewModifier {
     let model: AppModel
-    let opened: () -> Void
-    @State private var guildID: GuildID?
 
     func body(content: Content) -> some View {
         content
-            .onAppear { guildID = model.selectedGuildID }
             .task(id: model.selectedChannelID) {
                 try? await Task.sleep(for: .milliseconds(250))
                 PadLayout.forModel(model).closeMemberListIfNarrow(model: model)
-            }
-            .onChange(of: model.selectedChannelID) { _, channelID in
-                let sameGuild = guildID == model.selectedGuildID
-                guildID = model.selectedGuildID
-                if sameGuild, channelID != nil, UIDevice.current.userInterfaceIdiom != .phone { opened() }
             }
     }
 }

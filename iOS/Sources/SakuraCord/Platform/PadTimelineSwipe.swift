@@ -63,13 +63,8 @@ final class PadTimelineSwipe: NSObject, UIGestureRecognizerDelegate {
         if velocity.x < 0 {
             return canvas.actions?.reply == nil ? nil : (.reply, message)
         }
-        // On iPhone a rightward drag goes back to the channel list, so it can't also edit.
-        // The rest are the same conditions as the Edit Message menu item.
-        guard UIDevice.current.userInterfaceIdiom != .phone, let model = canvas.model, message.author.id == model.currentUser?.id, !message.hasPoll,
-              !message.flags.contains(.voiceMessage),
-              model.guildTimeoutUntil(in: message.channelID, guildID: message.guildID) == nil
-        else { return nil }
-        return (.edit, message)
+        // A rightward drag goes back to the channel list, so it can't also edit.
+        return nil
     }
 
     func gestureRecognizer(_: UIGestureRecognizer, shouldReceive touch: UITouch) -> Bool {
