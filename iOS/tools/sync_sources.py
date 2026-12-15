@@ -685,6 +685,12 @@ FILE_RULES = {
 """ + m.group(1)),
     ],
     "RootView.swift": [
+        # The toolbar sizes the title's pill from a separately measured copy; centring the name inside it keeps it
+        # centred when that width is a little off, instead of leaving it hugging the leading edge.
+        (re.compile(r"(            VStack\(alignment: )[.]leading(, spacing: 0\) \{\n                Text\(title\))"),
+         lambda m: m.group(1) + ".center" + m.group(2)),
+        (re.compile(r"(        [.]padding[(][.]horizontal, 6[)]\n)"),
+         lambda m: m.group(1) + "        .frame(maxWidth: .infinity)\n"),
         # A phone's quick switcher drops in from the top like Spotlight, rather than appearing at once.
         (re.compile(r"presentation == [.]quickSwitcher [?] [.]instantKeyboardOwned : [.]standard"),
          "presentation == .quickSwitcher ? (UIDevice.current.userInterfaceIdiom == .phone ? WindowModalBehavior(animates: true, capturesEscape: false, retainsHostWhenDismissed: true) : .instantKeyboardOwned) : .standard"),
