@@ -1749,6 +1749,24 @@ FILE_RULES = {
          "static var columns: Int { max(2, min(3, Int((ChatChromeMetrics.emojiPickerWidth - 70) / 148))) }"),
     ],
     "ChannelSidebarView.swift": [
+        # A server's banner tops its channel list, as in Discord's own phone app.
+        (re.compile(r"(    let guildID: GuildID[?]\n)(    var customizationTitle: String = )"),
+         lambda m: m.group(1) + "    let bannerURL: URL?\n" + m.group(2)),
+        (re.compile(r"(                            guildID: guild[?][.]id,\n)(                            customizationTitle: )"),
+         lambda m: m.group(1) + "                            bannerURL: guild?.bannerURL,\n" + m.group(2)),
+        (re.compile(r"(        List[(]selection: [$]selection[)] [{]\n)"),
+         lambda m: m.group(1) + """            if let bannerURL = input.bannerURL {
+                AsyncImage(url: bannerURL) { $0.resizable().scaledToFill() } placeholder: { Color.primary.opacity(0.04) }
+                    .frame(maxWidth: .infinity)
+                    .frame(height: 120)
+                    .clipShape(.rect(cornerRadius: 16))
+                    .listRowInsets(EdgeInsets(top: 0, leading: 16, bottom: 8, trailing: 16))
+                    .listRowSeparator(.hidden)
+                    .listRowBackground(Color.clear)
+                    .selectionDisabled()
+                    .accessibilityHidden(true)
+            }
+"""),
         # A phone's category pill spans the sidebar, so its chevron sits at the trailing edge instead of leaving the pill empty.
         (re.compile(r"(                            Text\(name\)\n)(                            Image\(systemName: isExpanded \? \"chevron[.]down\" : \"chevron[.]right\"\)\n.*?\n.*?\n)                            Spacer\(minLength: 0\)\n"),
          lambda m: m.group(1) + "                            Spacer(minLength: 0)\n" + m.group(2)),
