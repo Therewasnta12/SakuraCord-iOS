@@ -15,6 +15,7 @@ open class NSScrollView: UIScrollView, UIScrollViewDelegate, @unchecked Sendable
     public var hasVerticalScroller = false { didSet { showsVerticalScrollIndicator = hasVerticalScroller } }
     public var hasHorizontalScroller = false { didSet { showsHorizontalScrollIndicator = hasHorizontalScroller } }
     public var autohidesScrollers = true
+    private var isLiveScrolling = false
     public var drawsBackground = false
     public var borderType: NSBorderType = .noBorder
     public var scrollerStyle: NSScrollerStyle = .overlay
@@ -101,18 +102,33 @@ open class NSScrollView: UIScrollView, UIScrollViewDelegate, @unchecked Sendable
         NotificationCenter.default.post(name: NSView.boundsDidChangeNotification, object: self)
         if isTracking || isDecelerating {
             NotificationCenter.default.post(name: Self.didLiveScrollNotification, object: self)
+        } else if isLiveScrolling {
+            // Code that moves the offset cancels a fling without UIKit saying so, which would hold
+            // the scroll work gate shut and stall every animated image (banners, frames, covers).
+            endLiveScroll()
         }
     }
 
     open func scrollViewWillBeginDragging(_: UIScrollView) {
+        isLiveScrolling = true
         NotificationCenter.default.post(name: Self.willStartLiveScrollNotification, object: self)
     }
 
     open func scrollViewDidEndDragging(_: UIScrollView, willDecelerate decelerate: Bool) {
-        if !decelerate { NotificationCenter.default.post(name: Self.didEndLiveScrollNotification, object: self) }
+        if !decelerate { endLiveScroll() }
     }
 
     open func scrollViewDidEndDecelerating(_: UIScrollView) {
+        endLiveScroll()
+    }
+
+    open func scrollViewDidEndScrollingAnimation(_: UIScrollView) {
+        endLiveScroll()
+    }
+
+    private func endLiveScroll() {
+        guard isLiveScrolling else { return }
+        isLiveScrolling = false
         NotificationCenter.default.post(name: Self.didEndLiveScrollNotification, object: self)
     }
 }
