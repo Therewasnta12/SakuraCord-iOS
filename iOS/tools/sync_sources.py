@@ -1995,6 +1995,9 @@ FILE_RULES = {
         (re.compile(r"[.]scrollEdgeEffectStyle\([.]hard, for: [.]top\)"),
          ".scrollEdgeEffectHidden(UIDevice.current.userInterfaceIdiom != .phone, for: .top)\n        .mask {\n            VStack(spacing: 0) {\n                if UIDevice.current.userInterfaceIdiom == .phone {\n                    LinearGradient(colors: [.clear, .black], startPoint: .top, endPoint: .bottom).frame(height: PadSafeArea.top)\n                }\n                Rectangle()\n            }\n            .ignoresSafeArea(.container, edges: UIDevice.current.userInterfaceIdiom == .phone ? .all : .bottom)\n        }\n        // A scroll view clips at its own bounds, so on a phone it reaches up under the status bar,\n        // starting its icons below it; a soft edge and a fade take icons and their badges out beneath the clock.\n        // The drawer lays the rail out below the status bar, leaving it no inset to ignore there.\n        .contentMargins(.top, UIDevice.current.userInterfaceIdiom == .phone ? PadSafeArea.top : 0, for: .scrollContent)\n        .padding(.top, UIDevice.current.userInterfaceIdiom == .phone ? -PadSafeArea.top : 0)"),
         (re.compile(r"[.]onScrollPhaseChange [{] _, phase in\n\s+if drag[.]isScrolling"), lambda m: ".scrollDisabled(drag.draggedID != nil)\n        " + m.group(0)),
+        # The rail runs under the home indicator and the display's rounded corner, so its last tile (Add Server) was cut off by them.
+        (re.compile(r"(            [.]padding[(][.]bottom, InterfaceScale[.]metric[(]12[)])([)]\n            [.]animation[(]reduceMotion [?] nil : ServerRailAnimations[.]folderExpansion)"),
+         lambda m: m.group(1) + " + PadSafeArea.bottom" + m.group(2)),
     ],
     # UIKit draws text for a top-left origin, which this bitmap context doesn't have.
     "DiscordComponentControls.swift": [
