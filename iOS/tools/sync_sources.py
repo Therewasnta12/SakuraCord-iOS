@@ -1604,8 +1604,27 @@ FILE_RULES = {
         (re.compile(r"frame\(width: InterfaceScale[.]metric\(540\)\)"), "frame(width: min(InterfaceScale.metric(540), UIScreen.main.bounds.width - 24))"),
     ],
     "VoiceAudioSettingsSection.swift": [
-        # Fixed widths from the Mac overflow a phone-width screen.
-        (re.compile(r"frame\(width: InterfaceScale[.]metric\(520\), height: InterfaceScale[.]metric\(16\)\)"), "frame(width: min(InterfaceScale.metric(520), UIScreen.main.bounds.width - 24), height: InterfaceScale.metric(16))"),
+        # Fixed widths from the Mac overflow a phone-width screen; the meter takes the row's width and the test button sits under it.
+        (re.compile(r"frame\(width: InterfaceScale[.]metric\(520\), height: InterfaceScale[.]metric\(16\)\)"), "frame(maxWidth: .infinity).frame(height: InterfaceScale.metric(16))"),
+        (re.compile(r"        HStack\(spacing: InterfaceScale[.]metric\(12\)\) [{]\n            VoiceMicrophoneLevelMeter\(tests: tests\)\n            Spacer\(minLength: InterfaceScale[.]metric\(12\)\)\n"),
+         "        VStack(alignment: .leading, spacing: InterfaceScale.metric(12)) {\n            VoiceMicrophoneLevelMeter(tests: tests)\n"),
+        # LabeledContent stacks the slider and its percentage unevenly on a phone; the title and value share a line above the slider.
+        (re.compile(r"        LabeledContent [{]\n            Slider\(value: [$]volume, in: 0 [.][.][.] 2\) [{]\n                Text\(title, bundle: #bundle\)\n            [}]\n            [.]labelsHidden\(\)\n            [.]tint\(SakuraCordAccentColor[.]color\)\n            Text\(volume, format: [.]percent[.]precision\([.]fractionLength\(0\)\)\)\n                [.]monospacedDigit\(\)\n                [.]foregroundStyle\([.]secondary\)\n                [.]frame\(width: InterfaceScale[.]metric\(46\), alignment: [.]trailing\)\n        [}] label: [{]\n            Text\(title, bundle: #bundle\)\n        [}]\n"),
+         """        VStack(alignment: .leading, spacing: 4) {
+            HStack {
+                Text(title, bundle: #bundle)
+                Spacer()
+                Text(volume, format: .percent.precision(.fractionLength(0)))
+                    .monospacedDigit()
+                    .foregroundStyle(.secondary)
+            }
+            Slider(value: $volume, in: 0 ... 2) {
+                Text(title, bundle: #bundle)
+            }
+            .labelsHidden()
+            .tint(SakuraCordAccentColor.color)
+        }
+"""),
     ],
     "ProfileNameStylePicker.swift": [
         # Fixed widths from the Mac overflow a phone-width screen.
