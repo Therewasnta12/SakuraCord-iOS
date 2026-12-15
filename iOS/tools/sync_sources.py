@@ -1973,6 +1973,12 @@ FILE_RULES = {
         (re.compile(r"    override func mouseDown\(with event: NSEvent\) [{].*?\n    [}]\n\n    override func rightMouseDown\(with event: NSEvent\) [{] mouseDown\(with: event\) [}]\n", re.S), ""),
     ],
     "ComposerTextView.swift": [
+        # The SwiftUI selection can lag a move behind the caret; applying it while the draft is unchanged and focused
+        # snapped the caret back to the previous line. It still applies after an edit made elsewhere (mention, emoji, translation).
+        (re.compile(r"(        if )(ComposerEmojiAttributedText[.]serialize[(]textView[.]attributedString[(][)][)] != text\n)"),
+         lambda m: "        let isEditingInPlace = textView.isFirstResponder && ComposerEmojiAttributedText.serialize(textView.attributedString()) == text\n" + m.group(1) + m.group(2)),
+        (re.compile(r"(            if textView[.]selectedRange[(][)] != displayed) [{]\n"),
+         lambda m: m.group(1) + ", !isEditingInPlace {\n"),
         # A draft restored into the view never passes through textDidChange, so its height would stay at one line.
         (re.compile(r"( *)textView[.]textStorage[?][.]setAttributedString\(replacement\)\n"),
          lambda m: m.group(0) + f"{m.group(1)}textView.invalidateIntrinsicContentSize()\n{m.group(1)}textView.enclosingScrollView?.invalidateIntrinsicContentSize()\n"),
