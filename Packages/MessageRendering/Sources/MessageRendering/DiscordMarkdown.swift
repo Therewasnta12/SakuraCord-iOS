@@ -894,6 +894,8 @@ public enum DiscordMarkdown {
                         range: source.index(after: contentStart) ..< source.endIndex
                     )
                     : nil
+            } else if delimiter.marker == "_" {
+                singleUnderscoreClose(in: source, from: contentStart)
             } else {
                 source.range(of: delimiter.marker, range: contentStart ..< source.endIndex)
             }
@@ -916,6 +918,21 @@ public enum DiscordMarkdown {
                 }
             }
             return (runs, closingRange.upperBound)
+        }
+        return nil
+    }
+
+    /// Discord ends `_italic_` only at a word boundary, so `snake_case_name` stays literal.
+    private static func singleUnderscoreClose(in source: Substring, from start: String.Index) -> Range<String.Index>? {
+        var cursor = start
+        while let found = source[cursor...].firstIndex(of: "_") {
+            let next = source.index(after: found)
+            if next < source.endIndex, source[next] == "_" {
+                cursor = source.index(after: next)
+                continue
+            }
+            if next < source.endIndex, source[next].isLetter || source[next].isNumber { return nil }
+            return found ..< next
         }
         return nil
     }

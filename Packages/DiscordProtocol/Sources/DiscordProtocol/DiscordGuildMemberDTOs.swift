@@ -1,10 +1,18 @@
 import Foundation
 import SakuraCordModels
 
+extension Guild {
+    /// A server's banner as the channel list shows it; animated ones carry an `a_` hash prefix.
+    static func makeBannerURL(guildID: GuildID, hash: String) -> URL? {
+        URL(string: "https://cdn.discordapp.com/banners/\(guildID)/\(hash).webp?size=480&animated=\(hash.hasPrefix("a_") ? "true" : "false")")
+    }
+}
+
 struct GuildDTO: Decodable {
     var id: String
     var name: String
     var icon: String?
+    var banner: String?
     var homeHeader: String?
     var owner: Bool?
     var permissions: String?
@@ -14,7 +22,7 @@ struct GuildDTO: Decodable {
     var defaultMessageNotifications: Int?
 
     enum CodingKeys: String, CodingKey {
-        case id, name, icon, owner, permissions, features, profile
+        case id, name, icon, banner, owner, permissions, features, profile
         case homeHeader = "home_header"
         case rulesChannelID = "rules_channel_id"
         case defaultMessageNotifications = "default_message_notifications"
@@ -39,6 +47,7 @@ struct GuildDTO: Decodable {
             rulesChannelID: rulesChannelID.flatMap(ChannelID.init),
             features: features ?? [],
             guideHeaderURL: homeHeader.flatMap { URL(string: "https://cdn.discordapp.com/home-headers/\(id)/\($0).png?size=2048") },
+            bannerURL: banner.flatMap { Guild.makeBannerURL(guildID: id, hash: $0) },
             profileTag: profile?.domain(guildID: id),
             defaultMessageNotifications:
                 defaultMessageNotifications.flatMap(MessageNotificationLevel.init(rawValue:))
