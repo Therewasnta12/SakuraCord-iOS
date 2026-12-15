@@ -1898,24 +1898,27 @@ FILE_RULES = {
          "static var cornerRadius: CGFloat { InterfaceScale.metric(PadBubbleStyle.current.cornerRadius) }"),
         (re.compile(r"(        // Start where the straight outer edge meets the bottom corner[.]\n)"),
          lambda m: """        // Each tail replaces the body's rounded bottom corner, so it covers that whole corner.
-        let rise = min(22, frame.height / InterfaceScale.metric(1))
+        let height = frame.height / InterfaceScale.metric(1)
+        let radius = min(PadBubbleStyle.current.cornerRadius, height / 2)
+        // Starts on the straight outer edge, so a short or very round bubble does not poke out of its corner.
+        let rise = min(height - radius, max(22, radius))
         switch PadBubbleStyle.current {
         case .sakuraCord:
             break
         case .classic:
             let path = NSBezierPath()
-            path.move(to: point(18, rise))
+            path.move(to: point(20, rise))
             path.line(to: point(0, rise))
-            path.curve(to: point(-7, 0), controlPoint1: point(0, rise * 0.4), controlPoint2: point(-1.5, 1.5))
-            path.curve(to: point(18, 0), controlPoint1: point(-3.5, 1.6), controlPoint2: point(6, 0.4))
+            path.curve(to: point(-5.5, 0), controlPoint1: point(0, rise * 0.45), controlPoint2: point(-0.6, 2.2))
+            path.curve(to: point(16, 0), controlPoint1: point(-1.5, -0.6), controlPoint2: point(7, 0))
             path.close()
             return path
         case .modern:
             let path = NSBezierPath()
             path.move(to: point(26, rise))
-            path.line(to: point(0.5, rise))
-            path.curve(to: point(-3, -5), controlPoint1: point(0, rise * 0.4), controlPoint2: point(-0.5, -1))
-            path.curve(to: point(16, 0), controlPoint1: point(-1, -5.5), controlPoint2: point(6, -0.5))
+            path.line(to: point(0, rise))
+            path.curve(to: point(-4, -4.5), controlPoint1: point(0, rise * 0.5), controlPoint2: point(-0.4, -1.2))
+            path.curve(to: point(18, 0), controlPoint1: point(-1.5, -5), controlPoint2: point(7, 0))
             path.close()
             return path
         }
