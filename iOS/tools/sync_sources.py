@@ -140,6 +140,61 @@ PAD_CONNECTED_LAYOUT = """    // The buttons sit inside the box, so each one's c
 
 PAD_COMPOSER_LEADING_METHOD = '    /// A phone\'s + button is a native menu, which UIKit grows out of the button itself.\n    @ViewBuilder private func padComposerLeading(appearance: ComposerBarAppearance) -> some View {\n        if case .idle = voiceMessage.phase, hasComposerActions, !hasActiveCommand, voiceMessage.canPreview {\n            Menu {\n                if canAddAttachments {\n                    Button("Select from Photos", systemImage: "photo.on.rectangle") { showPhotosPicker = true }\n                    Button("Upload a File", systemImage: "doc.badge.plus") { showFileImporter = true }\n                }\n                if canCreateThread {\n                    Button { model.beginThreadCreation() } label: {\n                        Label { Text("Create Thread") } icon: { SakuraCordSystemSymbol.swiftUIImage(named: SakuraCordSystemSymbol.thread) }\n                    }\n                }\n                if canCreatePoll { Button("Create a Poll", systemImage: "chart.bar.xaxis") { showPollCreator = true } }\n                if !isCreatingThread, activeConversationID != nil {\n                    Button("Schedule Message", systemImage: "clock") { showScheduler = true }\n                }\n                ComposerTranslateDraftRow(model: model, destination: conversation) {}\n            } label: {\n                ComposerActionButton(\n                    icon: Image(systemName: leadingSymbol), help: leadingHelp, iconSize: 19, iconWeight: .regular,\n                    showsHoverBackground: appearance == .legacy, appearance: appearance, action: nil\n                )\n                // Without a preview shape the menu lifts the whole bar glass, which then vanishes behind it.\n                .contentShape(.contextMenuPreview, Circle())\n            }\n            .menuIndicator(.hidden)\n            .buttonStyle(.plain)\n        } else {\n            composerLeadingButton(appearance: appearance)\n        }\n    }\n\n'
 
+GLASS_BUBBLE = '''    private static func glassBubble(_ frame: CGRect, shadow: Bool) {
+        guard let context = NSGraphicsContext.current?.cgContext else { return }
+        let path = CGPath(roundedRect: frame, cornerWidth: frame.height / 2, cornerHeight: frame.height / 2, transform: nil)
+        let space = CGColorSpaceCreateDeviceRGB()
+        context.saveGState()
+        defer { context.restoreGState() }
+        // The shadow falls softly downward, as the system's glass casts it; the optional one is wider and darker.
+        context.setShadow(
+            offset: CGSize(width: 0, height: InterfaceScale.metric(-2)),
+            blur: InterfaceScale.metric(shadow ? 12 : 8),
+            color: NSColor.black.withAlphaComponent(shadow ? 0.4 : 0.16).cgColor
+        )
+        context.addPath(path)
+        context.setFillColor(NSColor.windowBackgroundColor.withAlphaComponent(0.3).cgColor)
+        context.fillPath()
+        context.setShadow(offset: .zero, blur: 0, color: nil)
+        context.addPath(path)
+        context.setFillColor(NSColor.sakuraCordAccentColor.withAlphaComponent(0.1).cgColor)
+        context.fillPath()
+        context.saveGState()
+        context.addPath(path)
+        context.clip()
+        // Light pools near the leading edge and fades into the face, in place of a hard top-to-bottom gradient.
+        let bloomCenter = CGPoint(x: frame.minX + frame.width * 0.22, y: frame.minY + frame.height * 0.2)
+        if let bloom = CGGradient(
+            colorsSpace: space,
+            colors: [NSColor.white.withAlphaComponent(0.22).cgColor, NSColor.white.withAlphaComponent(0).cgColor] as CFArray,
+            locations: [0, 1]
+        ) {
+            context.drawRadialGradient(bloom, startCenter: bloomCenter, startRadius: 0, endCenter: bloomCenter, endRadius: frame.width * 0.55, options: [])
+        }
+        // A slightly darkened inner edge gives the glass its thickness.
+        context.addPath(path)
+        context.setStrokeColor(NSColor.black.withAlphaComponent(0.1).cgColor)
+        context.setLineWidth(InterfaceScale.metric(4))
+        context.strokePath()
+        context.restoreGState()
+        // The rim catches light at two opposite corners and fades between them, as a lens edge does.
+        context.saveGState()
+        context.addPath(path)
+        context.setLineWidth(InterfaceScale.metric(1.25))
+        context.replacePathWithStrokedPath()
+        context.clip()
+        if let rim = CGGradient(
+            colorsSpace: space,
+            colors: [0.9, 0.12, 0.12, 0.6].map { NSColor.white.withAlphaComponent($0).cgColor } as CFArray,
+            locations: [0, 0.35, 0.65, 1]
+        ) {
+            context.drawLinearGradient(rim, start: CGPoint(x: frame.minX, y: frame.minY), end: CGPoint(x: frame.maxX, y: frame.maxY), options: [])
+        }
+        context.restoreGState()
+    }
+
+'''
+
 FILE_RULES = {
     # The list's pointer monitor takes the whole touch so taps reach rows above the
     # composer's hit-test bounds; a finger dragging it scrolls the list instead.
@@ -1185,6 +1240,10 @@ FILE_RULES = {
     # A role colour is tinted onto its own chip, so light-mode text needs darkening to read.
     # The forwarded header's greys vanish on the phone's blue outgoing bubble.
     "NativeTimelineRowPainterMessage.swift": [
+        # The glass reply bubble is a Core Graphics paint of the material (a canvas can't host live glass); this one
+        # follows Liquid Glass: a soft shadow, a pooled highlight, a thick inner edge and a rim that catches light.
+        (re.compile(r"    private static func glassBubble[(]_ frame: CGRect, shadow: Bool[)] [{]\n.*?\n    [}]\n\n(    private static func referenceConnector)", re.S),
+         lambda m: GLASS_BUBBLE + m.group(1)),
         (re.compile(r"NSColor[.]tertiaryLabelColor[.]withAlphaComponent\(0[.]72\)[.]setFill\(\)"),
          "(input.layout.bubbleRegion?.isOutgoing == true ? NSColor.white.withAlphaComponent(0.7) : NSColor.tertiaryLabelColor.withAlphaComponent(0.72)).setFill()"),
         (re.compile(r'(                "↗ Forwarded",\n                in: headerFrame,\n                font: italicFont,\n                color: )[.]secondaryLabelColor'),
@@ -1749,6 +1808,33 @@ FILE_RULES = {
     ],
     # iMessage's own scheme: a phone's sent bubbles are blue whatever the theme's accent is, and received ones gray.
     "NativeTimelineBubbleLayout.swift": [
+        # The bubble style (SakuraCord, classic, iOS 26) sets the corner radius and the tail's shape.
+        (re.compile(r"static var cornerRadius: CGFloat [{] InterfaceScale[.]metric[(]18[)] [}]"),
+         "static var cornerRadius: CGFloat { InterfaceScale.metric(PadBubbleStyle.current.cornerRadius) }"),
+        (re.compile(r"(        // Start where the straight outer edge meets the bottom corner[.]\n)"),
+         lambda m: """        // Each tail replaces the body's rounded bottom corner, so it covers that whole corner.
+        let rise = min(22, frame.height / InterfaceScale.metric(1))
+        switch PadBubbleStyle.current {
+        case .sakuraCord:
+            break
+        case .classic:
+            let path = NSBezierPath()
+            path.move(to: point(18, rise))
+            path.line(to: point(0, rise))
+            path.curve(to: point(-7, 0), controlPoint1: point(0, rise * 0.4), controlPoint2: point(-1.5, 1.5))
+            path.curve(to: point(18, 0), controlPoint1: point(-3.5, 1.6), controlPoint2: point(6, 0.4))
+            path.close()
+            return path
+        case .modern:
+            let path = NSBezierPath()
+            path.move(to: point(26, rise))
+            path.line(to: point(0.5, rise))
+            path.curve(to: point(-3, -5), controlPoint1: point(0, rise * 0.4), controlPoint2: point(-0.5, -1))
+            path.curve(to: point(16, 0), controlPoint1: point(-1, -5.5), controlPoint2: point(6, -0.5))
+            path.close()
+            return path
+        }
+""" + m.group(1)),
         # A one-character message gets a round bubble on a phone, as in Messages, rather than one wider than it is tall.
         (re.compile(r"let minimumWidth: CGFloat = InterfaceScale[.]metric[(]28[)]"),
          "let minimumWidth: CGFloat = UIDevice.current.userInterfaceIdiom == .phone ? oneLineHeight - horizontalPadding * 2 : InterfaceScale.metric(28)"),
@@ -2140,6 +2226,9 @@ FILE_RULES = {
          lambda m: m.group(1) + "        context.translateBy(x: 0, y: bounds.height)\n        context.scaleBy(x: 1, y: -1)\n"),
     ],
     "InterfaceSettingsPage.swift": [
+        # Bubble layouts take a shape: SakuraCord's own, the classic iMessage tail, or iOS 26's.
+        (re.compile(r"(                [.]settingsControlAnchor\([.]outgoingBubbleColor, state: state\)\n)"),
+         lambda m: m.group(1) + "\n            PadBubbleStylePicker()\n"),
         (re.compile(r"(        SettingsPageForm\(page: [.]interface, state: state\) [{]\n)"), lambda m: m.group(1) + "            PadAppearanceSections()\n"),
     ],
     "DiscordLoginView.swift": [
