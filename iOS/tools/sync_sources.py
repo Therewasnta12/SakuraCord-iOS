@@ -141,56 +141,8 @@ PAD_CONNECTED_LAYOUT = """    // The buttons sit inside the box, so each one's c
 PAD_COMPOSER_LEADING_METHOD = '    /// A phone\'s + button is a native menu, which UIKit grows out of the button itself.\n    @ViewBuilder private func padComposerLeading(appearance: ComposerBarAppearance) -> some View {\n        if case .idle = voiceMessage.phase, hasComposerActions, !hasActiveCommand, voiceMessage.canPreview {\n            Menu {\n                if canAddAttachments {\n                    Button("Select from Photos", systemImage: "photo.on.rectangle") { showPhotosPicker = true }\n                    Button("Upload a File", systemImage: "doc.badge.plus") { showFileImporter = true }\n                }\n                if canCreateThread {\n                    Button { model.beginThreadCreation() } label: {\n                        Label { Text("Create Thread") } icon: { SakuraCordSystemSymbol.swiftUIImage(named: SakuraCordSystemSymbol.thread) }\n                    }\n                }\n                if canCreatePoll { Button("Create a Poll", systemImage: "chart.bar.xaxis") { showPollCreator = true } }\n                if !isCreatingThread, activeConversationID != nil {\n                    Button("Schedule Message", systemImage: "clock") { showScheduler = true }\n                }\n                ComposerTranslateDraftRow(model: model, destination: conversation) {}\n            } label: {\n                ComposerActionButton(\n                    icon: Image(systemName: leadingSymbol), help: leadingHelp, iconSize: 19, iconWeight: .regular,\n                    showsHoverBackground: appearance == .legacy, appearance: appearance, action: nil\n                )\n                // Without a preview shape the menu lifts the whole bar glass, which then vanishes behind it.\n                .contentShape(.contextMenuPreview, Circle())\n            }\n            .menuIndicator(.hidden)\n            .buttonStyle(.plain)\n        } else {\n            composerLeadingButton(appearance: appearance)\n        }\n    }\n\n'
 
 GLASS_BUBBLE = '''    private static func glassBubble(_ frame: CGRect, shadow: Bool) {
-        guard let context = NSGraphicsContext.current?.cgContext else { return }
-        let path = CGPath(roundedRect: frame, cornerWidth: frame.height / 2, cornerHeight: frame.height / 2, transform: nil)
-        let space = CGColorSpaceCreateDeviceRGB()
-        context.saveGState()
-        defer { context.restoreGState() }
-        // The shadow falls softly downward, as the system's glass casts it; the optional one is wider and darker.
-        context.setShadow(
-            offset: CGSize(width: 0, height: InterfaceScale.metric(-2)),
-            blur: InterfaceScale.metric(shadow ? 12 : 8),
-            color: NSColor.black.withAlphaComponent(shadow ? 0.4 : 0.16).cgColor
-        )
-        context.addPath(path)
-        context.setFillColor(NSColor.windowBackgroundColor.withAlphaComponent(0.3).cgColor)
-        context.fillPath()
-        context.setShadow(offset: .zero, blur: 0, color: nil)
-        context.addPath(path)
-        context.setFillColor(NSColor.sakuraCordAccentColor.withAlphaComponent(0.1).cgColor)
-        context.fillPath()
-        context.saveGState()
-        context.addPath(path)
-        context.clip()
-        // Light pools near the leading edge and fades into the face, in place of a hard top-to-bottom gradient.
-        let bloomCenter = CGPoint(x: frame.minX + frame.width * 0.22, y: frame.minY + frame.height * 0.2)
-        if let bloom = CGGradient(
-            colorsSpace: space,
-            colors: [NSColor.white.withAlphaComponent(0.22).cgColor, NSColor.white.withAlphaComponent(0).cgColor] as CFArray,
-            locations: [0, 1]
-        ) {
-            context.drawRadialGradient(bloom, startCenter: bloomCenter, startRadius: 0, endCenter: bloomCenter, endRadius: frame.width * 0.55, options: [])
-        }
-        // A slightly darkened inner edge gives the glass its thickness.
-        context.addPath(path)
-        context.setStrokeColor(NSColor.black.withAlphaComponent(0.1).cgColor)
-        context.setLineWidth(InterfaceScale.metric(4))
-        context.strokePath()
-        context.restoreGState()
-        // The rim catches light at two opposite corners and fades between them, as a lens edge does.
-        context.saveGState()
-        context.addPath(path)
-        context.setLineWidth(InterfaceScale.metric(1.25))
-        context.replacePathWithStrokedPath()
-        context.clip()
-        if let rim = CGGradient(
-            colorsSpace: space,
-            colors: [0.9, 0.12, 0.12, 0.6].map { NSColor.white.withAlphaComponent($0).cgColor } as CFArray,
-            locations: [0, 0.35, 0.65, 1]
-        ) {
-            context.drawLinearGradient(rim, start: CGPoint(x: frame.minX, y: frame.minY), end: CGPoint(x: frame.maxX, y: frame.maxY), options: [])
-        }
-        context.restoreGState()
+        // A canvas cannot host live glass, so the timeline puts a real glass view under this frame instead.
+        PadReplyGlass.record(frame, shadow: shadow)
     }
 
 '''
@@ -1240,8 +1192,7 @@ FILE_RULES = {
     # A role colour is tinted onto its own chip, so light-mode text needs darkening to read.
     # The forwarded header's greys vanish on the phone's blue outgoing bubble.
     "NativeTimelineRowPainterMessage.swift": [
-        # The glass reply bubble is a Core Graphics paint of the material (a canvas can't host live glass); this one
-        # follows Liquid Glass: a soft shadow, a pooled highlight, a thick inner edge and a rim that catches light.
+        # The glass reply bubble is real Liquid Glass: the canvas only reports where it sits (see PadReplyGlass).
         (re.compile(r"    private static func glassBubble[(]_ frame: CGRect, shadow: Bool[)] [{]\n.*?\n    [}]\n\n(    private static func referenceConnector)", re.S),
          lambda m: GLASS_BUBBLE + m.group(1)),
         (re.compile(r"NSColor[.]tertiaryLabelColor[.]withAlphaComponent\(0[.]72\)[.]setFill\(\)"),
@@ -1286,6 +1237,14 @@ FILE_RULES = {
                    f"{m.group(1)}scaler.center = CGPoint(x: bounds.midX, y: bounds.midY)\n{m.group(1)}scaler.transform = CGAffineTransform(scaleX: scale, y: scale)\n"),
     ],
     "NativeTimelineCanvasDrawing.swift": [
+        # Real glass under a reply bubble: each row reports where its bubbles sit as it is rasterised,
+        # and the canvas reconciles the glass views after every paint.
+        (re.compile(r'(        AppPerformanceSignposts[.]measureSync\("TimelineRowRaster"\) [{]\n)'),
+         lambda m: m.group(1) + "            PadReplyGlass.begin()\n"),
+        (re.compile(r"(        flippedGraphics[.]flushGraphics\(\)\n)"),
+         lambda m: "        PadReplyGlass.commit(item.identifier)\n" + m.group(1)),
+        (re.compile(r"(            drawTimeline\(in: dirtyRect\)\n        [}]\n)"),
+         lambda m: m.group(1) + "        scheduleReplyGlass()\n"),
         # A phone's layer past the GPU texture limit renders blank or in torn slices while scrolling, so the
         # timeline paints through a viewport-sized surface, as the member list does.
         (re.compile(r"    override func draw\(_ dirtyRect: NSRect\) [{]\n        AppPerformanceSignposts[.]measureSync\(\"TimelineCanvasDraw\"\)"),
