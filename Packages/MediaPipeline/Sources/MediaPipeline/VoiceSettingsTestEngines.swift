@@ -62,6 +62,7 @@ public final class CameraPreviewEngine: NSObject,
     )
     private let imageContext = CIContext(options: [.cacheIntermediates: false])
     private var lastPreviewTime = CFAbsoluteTimeGetCurrent()
+    private var orientationTracker: CameraOrientationTracker?
 
     override public init() {
         let stream = AsyncStream<VoiceVideoFrame>.makeStream(
@@ -110,6 +111,9 @@ public final class CameraPreviewEngine: NSObject,
                 throw VoiceVideoError.cameraUnavailable
             }
             captureSession.addOutput(output)
+            if let connection = output.connection(with: .video) {
+                orientationTracker = CameraOrientationTracker(camera: camera, connection: connection, queue: captureQueue)
+            }
         }
         captureQueue.async { [captureSession] in
             if !captureSession.isRunning {
@@ -120,6 +124,7 @@ public final class CameraPreviewEngine: NSObject,
 
     public func stop() {
         captureQueue.sync { [captureSession] in
+            orientationTracker = nil
             if captureSession.isRunning {
                 captureSession.stopRunning()
             }

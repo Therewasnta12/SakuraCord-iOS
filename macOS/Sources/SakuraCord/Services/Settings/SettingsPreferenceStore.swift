@@ -416,6 +416,10 @@ nonisolated struct SettingsPreferenceRegistry: Sendable {
             storage: .appWide(key: "settings.features.scrollToBottomButton"), defaultValue: .bool(true)
         ),
         SettingsPreferenceRegistration(
+            id: .timelineGPUDrawing, page: .experiments,
+            storage: .appWide(key: "settings.experiments.timelineGPUDrawing"), defaultValue: .bool(false)
+        ),
+        SettingsPreferenceRegistration(
             id: .attachmentCompactionPrompt, page: .features,
             storage: .appWide(key: "settings.attachments.attachmentCompactionPrompt"), defaultValue: .string(AttachmentHandlingPolicy.ask.rawValue)
         ),
