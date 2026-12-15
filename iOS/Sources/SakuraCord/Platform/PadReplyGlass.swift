@@ -34,22 +34,40 @@ enum PadReplyGlass {
 
     @MainActor private final class Pool {
         var views: [UIVisualEffectView] = []
+        var shown: [Placement] = []
     }
 
     /// Shows one glass view per placement (in the canvas's coordinates), kept under `canvas` in its scroll view.
     @MainActor static func show(_ placements: [Placement], in scrollView: UIScrollView, below canvas: UIView) {
         let pool = pools.object(forKey: canvas) ?? Pool()
         pools.setObject(pool, forKey: canvas)
+        // The views scroll with the content, so an unchanged set needs no work; every glass view costs a live
+        // backdrop render per frame, and touching them while scrolling is what made it stutter.
+        guard placements != pool.shown else { return }
+        pool.shown = placements
         while pool.views.count < placements.count { pool.views.append(makeView()) }
-        for (index, view) in pool.views.enumerated() {
-            guard index < placements.count else {
-                view.isHidden = true
-                continue
+        // A reply keeps the view it already has, so rows entering or leaving do not hand every view a new frame.
+        var spare: [UIVisualEffectView] = []
+        var claimed = [Int: UIVisualEffectView]()
+        for view in pool.views {
+            if !view.isHidden, view.superview === scrollView,
+               let index = placements.indices.first(where: { claimed[$0] == nil && placements[$0].frame == view.frame }) {
+                claimed[index] = view
+            } else {
+                spare.append(view)
             }
-            let placement = placements[index]
+        }
+        for index in placements.indices where claimed[index] == nil { claimed[index] = spare.popLast() }
+        for view in spare { view.isHidden = true }
+        for (index, placement) in placements.enumerated() {
+            guard let view = claimed[index] else { continue }
             if view.superview !== scrollView { scrollView.insertSubview(view, belowSubview: canvas) }
             view.isHidden = false
-            if view.frame != placement.frame { view.frame = placement.frame }
+            if view.frame != placement.frame {
+                view.frame = placement.frame
+                // Without a path the shadow is rendered offscreen from the glass's alpha, on every frame.
+                view.layer.shadowPath = UIBezierPath(roundedRect: view.bounds, cornerRadius: view.bounds.height / 2).cgPath
+            }
             view.layer.shadowOpacity = placement.shadow ? 0.4 : 0
         }
     }
