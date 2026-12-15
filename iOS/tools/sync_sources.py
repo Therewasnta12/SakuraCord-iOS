@@ -2074,6 +2074,10 @@ FILE_RULES = {
          lambda m: "if UIDevice.current.userInterfaceIdiom != .phone { Spacer(minLength: InterfaceScale.metric(16)) }" + m.group(1)),
     ],
     "MemberProfilePopover.swift": [
+        # The banner image is a UIKit layer that trails the sliding card by a frame, so the gradient under it
+        # flashed several colours at its edges; with an image, one flat accent tone sits behind it instead.
+        (re.compile(r"(                if )(usesSolidAccent)(, let accentHex [{]\n                    Color[(]hex: accentHex[)])"),
+         lambda m: m.group(1) + "(usesSolidAccent || url != nil)" + m.group(3)),
         # The card is already the whole profile on a phone; the corner button only reopened it behind the sheet.
         (re.compile(r"(    private var profileExpansionButton: some View [{]\n        if openProfile != nil)"), lambda m: m.group(1) + ", UIDevice.current.userInterfaceIdiom != .phone"),
         # Controls floating over the banner are Liquid Glass.
