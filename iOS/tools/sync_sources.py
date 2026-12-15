@@ -486,6 +486,7 @@ FILE_RULES = {
         (re.compile(r"(    override func updateTrackingAreas\(\) [{])"), lambda m: """    private lazy var viewportBacking: NSViewportBackingView = {
         let backing = NSViewportBackingView(frame: .zero)
         backing.drawContent = { [weak self] rect in self?.drawCanvas(rect) }
+        backing.drawsAsynchronously = SettingsPreferenceStore.shared.value(for: .timelineGPUDrawing) == .bool(true)
         return backing
     }()
 
@@ -1260,7 +1261,7 @@ FILE_RULES = {
          lambda m: m.group(1) + "            let padSwipeContext = NSGraphicsContext.current?.cgContext\n            padSwipeContext?.saveGState()\n            padSwipeContext?.translateBy(x: padSwipe.offset(forRow: index), y: 0)\n            defer { padSwipeContext?.restoreGState() }\n"),
     ],
     "NativeTimelineCanvasView.swift": [
-        (re.compile(r"(    var actions: NativeTimelineRowActions[?]\n)"), lambda m: m.group(1) + "    let padSwipe = PadTimelineSwipe()\n    let padGIFStar = PadGIFFavoriteStar()\n    let padReactionPress = PadReactionPress()\n    lazy var viewportBacking: NSViewportBackingView = {\n        let backing = NSViewportBackingView(frame: .zero)\n        backing.drawContent = { [weak self] rect in self?.drawTimelineCanvas(rect) }\n        return backing\n    }()\n"),
+        (re.compile(r"(    var actions: NativeTimelineRowActions[?]\n)"), lambda m: m.group(1) + "    let padSwipe = PadTimelineSwipe()\n    let padGIFStar = PadGIFFavoriteStar()\n    let padReactionPress = PadReactionPress()\n    lazy var viewportBacking: NSViewportBackingView = {\n        let backing = NSViewportBackingView(frame: .zero)\n        backing.drawContent = { [weak self] rect in self?.drawTimelineCanvas(rect) }\n        backing.drawsAsynchronously = SettingsPreferenceStore.shared.value(for: .timelineGPUDrawing) == .bool(true)\n        return backing\n    }()\n"),
         (re.compile(r"(( *)super[.]init\(frame: frameRect\)\n)"), lambda m: m.group(1) + m.group(2) + "padSwipe.attach(to: self)\n" + m.group(2) + "padGIFStar.attach(to: self)\n"),
         (re.compile(r"mediaViewerHost[.]translatesAutoresizingMaskIntoConstraints = false"), "mediaViewerHost.translatesAutoresizingMaskIntoConstraints = true"),
         (re.compile(r"\n *pressureConfiguration = NSPressureConfiguration\([^\n]*"), ""),

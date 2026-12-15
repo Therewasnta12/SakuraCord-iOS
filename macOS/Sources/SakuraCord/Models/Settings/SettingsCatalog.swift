@@ -16,6 +16,7 @@ nonisolated enum SettingsPageID: String, CaseIterable, Codable, Identifiable, Se
     case diagnostics
     case softwareUpdates
     case extensions
+    case experiments
     case importExport
     case about
 
@@ -196,6 +197,7 @@ nonisolated extension SettingsSectionID {
     static let featuresVoiceMessages = Self(rawValue: "features-voice-messages")
     static let featuresTimeline = Self(rawValue: "features-timeline")
     static let softwareUpdates = Self(rawValue: "software-updates")
+    static let experimentsRendering = Self(rawValue: "experiments-rendering")
     static let notificationDelivery = Self(rawValue: "notification-delivery")
     static let notificationEvents = Self(rawValue: "notification-events")
     static let notificationLocalData = Self(rawValue: "notification-local-data")
@@ -303,6 +305,7 @@ nonisolated extension SettingsControlID {
     static let attachmentExternalUploadPrompt = Self(rawValue: "attachments.external-upload-prompt")
     static let attachmentExternalProvider = Self(rawValue: "attachments.external-provider")
     static let attachmentCompactionQuality = Self(rawValue: "attachments.compaction-quality")
+    static let timelineGPUDrawing = Self(rawValue: "experiments.timeline-gpu-drawing")
     static let updateReleaseTrack = Self(rawValue: "software-updates.release-track")
     static let updateAutomaticChecks = Self(rawValue: "software-updates.automatic-checks")
     static let updateAutomaticDownloads = Self(rawValue: "software-updates.automatic-downloads")
@@ -430,6 +433,7 @@ nonisolated extension SettingsCatalog {
         diagnosticsPage,
         softwareUpdatesPage,
         extensionsPage,
+        experimentsPage,
         importExportPage,
         aboutPage,
     ]
@@ -441,6 +445,7 @@ nonisolated extension SettingsCatalog {
         + transferControls
         + generalControls
         + featuresControls
+        + experimentsControls
         + appearanceControls
         + interfaceControls
         + softwareUpdatesControls
