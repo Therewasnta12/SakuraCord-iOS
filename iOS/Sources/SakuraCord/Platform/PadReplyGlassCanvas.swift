@@ -20,7 +20,7 @@ extension NativeTimelineCanvasView {
     func reconcileReplyGlass() {
         guard let scrollView = enclosingScrollView else { return }
         var wanted: [PadReplyGlass.Placement] = []
-        let margin = visibleRect.height / 2
+        let margin = visibleRect.height / 4
         if !items.isEmpty, var index = rowIndex(at: max(0, visibleRect.minY - margin)) {
             while items.indices.contains(index), displayedRowOrigin(at: index) < visibleRect.maxY + margin {
                 let origin = displayedRowOrigin(at: index)
