@@ -57,6 +57,9 @@ enum PadReplyGlass {
     @MainActor private static func makeView() -> UIVisualEffectView {
         let effect = UIGlassEffect()
         effect.isInteractive = false
+        // Plain glass over a busy wallpaper is as light as the reply's grey text; the tint gives it the contrast the
+        // painted bubble's window-colour fill had.
+        effect.tintColor = UIColor { $0.userInterfaceStyle == .dark ? UIColor.black.withAlphaComponent(0.5) : UIColor.white.withAlphaComponent(0.45) }
         let view = UIVisualEffectView(effect: effect)
         view.cornerConfiguration = .capsule()
         view.isUserInteractionEnabled = false
