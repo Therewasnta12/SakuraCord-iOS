@@ -847,6 +847,8 @@ final class PointerRouter: NSObject, UIGestureRecognizerDelegate {
 /// screens in the frame that has to show the first one.
 public final class NSViewportBackingView: UIView {
     public var drawContent: ((CGRect) -> Void)?
+    /// Lets Core Animation run the recorded drawing commands off the main thread. Read when a tile is created.
+    public var drawsAsynchronously = false
     private weak var owner: UIView?
     private var scrollObserver: (any NSObjectProtocol)?
     private var tiles: [Int: Tile] = [:]
@@ -985,6 +987,7 @@ public final class NSViewportBackingView: UIView {
             isOpaque = false
             backgroundColor = .clear
             contentMode = .redraw
+            layer.drawsAsynchronously = backing.drawsAsynchronously
             isUserInteractionEnabled = false
             backing.addSubview(self)
         }

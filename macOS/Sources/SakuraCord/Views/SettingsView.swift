@@ -291,6 +291,8 @@ private struct SettingsDetailRouter: View {
             )
         case .extensions:
             ExtensionsSettingsPage(state: state)
+        case .experiments:
+            ExperimentsSettingsPage(state: state)
         case .importExport:
             ImportExportSettingsPage(model: model, updateController: updateController, state: state, launchAtLogin: launchAtLogin)
         case .about:
