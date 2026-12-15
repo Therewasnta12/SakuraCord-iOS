@@ -1970,6 +1970,9 @@ FILE_RULES = {
          # A concentric shape gives the interactive glass a circular highlight inside the tile; a plain
          # rounded rectangle, like the Add Server tile's, keeps it to the tile's own edge.
          lambda m: ".glassEffect(home.isSelected ? .regular.tint(PadAccent.vivid.opacity(0.5)).interactive() : .regular.interactive(), in: .rect(cornerRadius: InterfaceScale.metric(13), style: .continuous))"),
+        # The Favorites tile is a control like the home tile, so it gets the same interactive Liquid Glass.
+        (re.compile(r"[.]background\(\n\s+isSelected [?] SakuraCordAccentColor[.]color : Color[.]secondary[.]opacity\(0[.]16\),\n\s+in: ConcentricRectangle\(cornerRadius: InterfaceScale[.]metric\(13\), style: [.]continuous\)\n\s+[)]"),
+         lambda m: ".glassEffect(isSelected ? .regular.tint(PadAccent.vivid.opacity(0.5)).interactive() : .regular.interactive(), in: .rect(cornerRadius: InterfaceScale.metric(13), style: .continuous))"),
         # iPadOS draws the hard edge as a visible box over the window's corner, and a phone's soft edge
         # fades the topmost server icons out entirely while their badges stay drawn.
         (re.compile(r"[.]scrollEdgeEffectStyle\([.]hard, for: [.]top\)"),
