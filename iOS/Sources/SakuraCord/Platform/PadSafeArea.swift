@@ -141,7 +141,7 @@ extension View {
     func padSettingsSidebarChrome() -> some View { modifier(PadSettingsSidebarChrome()) }
 }
 
-/// A glass card rising from the screen's bottom edge, edge to edge, as tall as its content.
+/// A glass card rising from the screen's bottom edge, inset a little, as tall as its content.
 private struct PadBottomCard<Content: View>: View {
     @Binding var isPresented: Bool
     @ViewBuilder let content: () -> Content
@@ -173,6 +173,9 @@ private struct PadBottomCard<Content: View>: View {
                 // The drag gesture reports only after ~10pt of travel, by which time the scroll view may have
                 // reached the top; the touch-down phase is the last moment the offset still says where it began.
                 .onScrollPhaseChange { _, phase in if phase == .tracking { dragBeganAtTop = isScrolledToTop } }
+                // Inset from the screen's edges, so the card's corners follow the display's instead of sitting in them.
+                .padding(.horizontal, 8)
+                .padding(.bottom, 8)
                 .clipShape(shape)
                 // Everything inside takes its corners from this shape, less its own inset.
                 .containerShape(UnevenRoundedRectangle(topLeadingRadius: top, bottomLeadingRadius: 32, bottomTrailingRadius: 32, topTrailingRadius: top, style: .continuous))

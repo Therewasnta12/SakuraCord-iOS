@@ -5,6 +5,7 @@ public struct Guild: Identifiable, Codable, Hashable, Sendable {
     public var name: String
     public var iconURL: URL?
     public var guideHeaderURL: URL?
+    public var bannerURL: URL?
     public var accentHex: UInt32
     public var unreadCount: Int
     public var mentionCount: Int
@@ -25,6 +26,7 @@ public struct Guild: Identifiable, Codable, Hashable, Sendable {
         currentUserPermissions: UInt64? = nil, rulesChannelID: ChannelID? = nil,
         features: Set<String> = [],
         guideHeaderURL: URL? = nil,
+        bannerURL: URL? = nil,
         profileTag: PrimaryGuildIdentity? = nil,
         defaultMessageNotifications: MessageNotificationLevel = .onlyMentions,
         isUnavailable: Bool = false,
@@ -35,6 +37,7 @@ public struct Guild: Identifiable, Codable, Hashable, Sendable {
         self.name = name
         self.iconURL = iconURL
         self.guideHeaderURL = guideHeaderURL
+        self.bannerURL = bannerURL
         self.accentHex = accentHex
         self.unreadCount = unreadCount
         self.mentionCount = mentionCount
@@ -53,7 +56,7 @@ public struct Guild: Identifiable, Codable, Hashable, Sendable {
     private enum CodingKeys: String, CodingKey {
         case id, name, iconURL, accentHex, unreadCount, mentionCount, isOwnedByCurrentUser, ownerID
         case currentUserPermissions, rulesChannelID, features, profileTag, defaultMessageNotifications
-        case isUnavailable, joinedAt, isAgeRestricted, guideHeaderURL
+        case isUnavailable, joinedAt, isAgeRestricted, guideHeaderURL, bannerURL
     }
 
     public init(from decoder: any Decoder) throws {
@@ -62,6 +65,7 @@ public struct Guild: Identifiable, Codable, Hashable, Sendable {
         name = try values.decode(String.self, forKey: .name)
         iconURL = try values.decodeIfPresent(URL.self, forKey: .iconURL)
         guideHeaderURL = try values.decodeIfPresent(URL.self, forKey: .guideHeaderURL)
+        bannerURL = try values.decodeIfPresent(URL.self, forKey: .bannerURL)
         accentHex = try values.decodeIfPresent(UInt32.self, forKey: .accentHex) ?? 0x5865F2
         unreadCount = try values.decodeIfPresent(Int.self, forKey: .unreadCount) ?? 0
         mentionCount = try values.decodeIfPresent(Int.self, forKey: .mentionCount) ?? 0

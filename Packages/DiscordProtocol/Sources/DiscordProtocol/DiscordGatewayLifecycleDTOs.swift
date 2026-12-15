@@ -27,6 +27,7 @@ struct DiscordTimestampDTO: Decodable {
 struct GatewayGuildPropertiesDTO: Decodable {
     var name: String?
     var icon: String?
+    var banner: String?
     var homeHeader: String?
     var owner: Bool?
     var ownerID: String?
@@ -38,11 +39,12 @@ struct GatewayGuildPropertiesDTO: Decodable {
     var profile: GuildProfileTagDTO?
     var containsProfile: Bool
     var containsIcon: Bool
+    var containsBanner: Bool
     var containsHomeHeader: Bool
     var containsRulesChannelID: Bool
 
     enum CodingKeys: String, CodingKey {
-        case name, icon, owner, permissions, features, profile
+        case name, icon, banner, owner, permissions, features, profile
         case homeHeader = "home_header"
         case ownerID = "owner_id"
         case rulesChannelID = "rules_channel_id"
@@ -55,6 +57,7 @@ struct GatewayGuildPropertiesDTO: Decodable {
         nsfwLevel = try? values.decode(Int.self, forKey: .nsfwLevel)
         name = try? values.decode(String.self, forKey: .name)
         icon = try? values.decode(String.self, forKey: .icon)
+        banner = try? values.decode(String.self, forKey: .banner)
         homeHeader = try? values.decode(String.self, forKey: .homeHeader)
         owner = try? values.decode(Bool.self, forKey: .owner)
         ownerID = try? values.decode(String.self, forKey: .ownerID)
@@ -69,6 +72,7 @@ struct GatewayGuildPropertiesDTO: Decodable {
         profile = try values.decodeIfPresent(GuildProfileTagDTO.self, forKey: .profile)
         containsProfile = values.contains(.profile)
         containsIcon = values.contains(.icon)
+        containsBanner = values.contains(.banner)
         containsHomeHeader = values.contains(.homeHeader)
         containsRulesChannelID = values.contains(.rulesChannelID)
     }
@@ -78,6 +82,7 @@ struct GatewayGuildPatchDTO: Decodable {
     var id: String
     var name: String?
     var icon: String?
+    var banner: String?
     var homeHeader: String?
     var owner: Bool?
     var ownerID: String?
@@ -93,11 +98,12 @@ struct GatewayGuildPatchDTO: Decodable {
     var joinedAt: String?
     var containsProfile: Bool
     var containsIcon: Bool
+    var containsBanner: Bool
     var containsHomeHeader: Bool
     var containsRulesChannelID: Bool
 
     enum CodingKeys: String, CodingKey {
-        case id, name, icon, owner, permissions, unavailable, properties, features, profile
+        case id, name, icon, banner, owner, permissions, unavailable, properties, features, profile
         case homeHeader = "home_header"
         case ownerID = "owner_id"
         case rulesChannelID = "rules_channel_id"
@@ -146,6 +152,13 @@ struct GatewayGuildPatchDTO: Decodable {
             icon = nested?.icon
             containsIcon = nested?.containsIcon ?? false
         }
+        if values.contains(.banner) {
+            banner = try? values.decode(String.self, forKey: .banner)
+            containsBanner = true
+        } else {
+            banner = nested?.banner
+            containsBanner = nested?.containsBanner ?? false
+        }
         if values.contains(.rulesChannelID) {
             rulesChannelID = try? values.decode(String.self, forKey: .rulesChannelID)
             containsRulesChannelID = true
@@ -170,6 +183,9 @@ struct GatewayGuildPatchDTO: Decodable {
         } else {
             resolvedIconURL = existing?.iconURL
         }
+        let resolvedBannerURL = containsBanner
+            ? banner.flatMap { Guild.makeBannerURL(guildID: guildID, hash: $0) }
+            : existing?.bannerURL
         return Guild(
             id: guildID,
             name: resolvedName,
@@ -188,6 +204,7 @@ struct GatewayGuildPatchDTO: Decodable {
                 : existing?.rulesChannelID,
             features: features ?? existing?.features ?? [],
             guideHeaderURL: containsHomeHeader ? homeHeader.flatMap { URL(string: "https://cdn.discordapp.com/home-headers/\(guildID)/\($0).png?size=2048") } : existing?.guideHeaderURL,
+            bannerURL: resolvedBannerURL,
             profileTag: containsProfile ? profile?.domain(guildID: guildID) : existing?.profileTag,
             defaultMessageNotifications:
                 defaultMessageNotifications.flatMap(MessageNotificationLevel.init(rawValue:))
