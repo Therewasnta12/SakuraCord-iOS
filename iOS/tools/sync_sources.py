@@ -1808,11 +1808,12 @@ FILE_RULES = {
          lambda m: m.group(1) + "                            bannerURL: guild?.bannerURL,\n" + m.group(2)),
         (re.compile(r"(        List[(]selection: [$]selection[)] [{]\n)"),
          lambda m: m.group(1) + """            if let bannerURL = input.bannerURL {
-                AsyncImage(url: bannerURL) { $0.resizable().scaledToFill() } placeholder: { Color.primary.opacity(0.04) }
-                    .frame(maxWidth: .infinity)
-                    .frame(height: 120)
-                    .clipShape(.rect(cornerRadius: 16))
-                    .listRowInsets(EdgeInsets(top: 0, leading: 16, bottom: 8, trailing: 16))
+                // The image only fills the frame, so a banner of any shape cannot widen its row.
+                Color.primary.opacity(0.04)
+                    .frame(height: 96)
+                    .overlay { AsyncImage(url: bannerURL) { $0.resizable().scaledToFill() } placeholder: { Color.clear } }
+                    .clipShape(.rect(cornerRadius: 14))
+                    .listRowInsets(EdgeInsets(top: 6, leading: 12, bottom: 10, trailing: 12))
                     .listRowSeparator(.hidden)
                     .listRowBackground(Color.clear)
                     .selectionDisabled()
