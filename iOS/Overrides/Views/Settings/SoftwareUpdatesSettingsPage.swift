@@ -1,3 +1,4 @@
+import ObjectiveC
 import SwiftUI
 
 /// Software Update in the style of the system's own page: the newest release with its notes, the choice to
@@ -293,15 +294,30 @@ private struct PadChangelogPage: View {
 struct PadAppIcon: View {
     let size: CGFloat
 
-    // The icon the system hands over by name is a 120 px stand-in with no eye holes, so the glyph is drawn on the icon's purple instead.
+    // The icon the bundle hands over by name is a 120 px stand-in with no eye holes, so the icon service's own rendering
+    // is asked for. Should it ever stop answering, the glyph is drawn on the icon's purple instead.
     var body: some View {
-        LinearGradient(colors: [Color(.displayP3, red: 0.80, green: 0.68, blue: 1.0), Color(.displayP3, red: 0.66, green: 0.52, blue: 0.96)], startPoint: .top, endPoint: .bottom)
-            .overlay {
-                Image(uiImage: UIImage(named: "SakuraCordAboutLogo", in: .module, compatibleWith: nil) ?? UIImage())
-                    .resizable().scaledToFit().padding(size * 0.12)
+        Group {
+            if let icon = Self.systemIcon {
+                Image(uiImage: icon).resizable()
+            } else {
+                LinearGradient(colors: [Color(.displayP3, red: 0.80, green: 0.68, blue: 1.0), Color(.displayP3, red: 0.66, green: 0.52, blue: 0.96)], startPoint: .top, endPoint: .bottom)
+                    .overlay {
+                        Image(uiImage: UIImage(named: "SakuraCordAboutLogo", in: .module, compatibleWith: nil) ?? UIImage())
+                            .resizable().scaledToFit().padding(size * 0.12)
+                    }
             }
-            .frame(width: size, height: size)
-            .clipShape(.rect(cornerRadius: size * 0.225, style: .continuous))
-            .accessibilityHidden(true)
+        }
+        .frame(width: size, height: size)
+        .clipShape(.rect(cornerRadius: size * 0.225, style: .continuous))
+        .accessibilityHidden(true)
     }
+
+    /// Format 10 is the iPhone Home Screen icon (60 pt), asked for at 3x.
+    private static let systemIcon: UIImage? = {
+        let selector = NSSelectorFromString("_applicationIconImageForBundleIdentifier:format:scale:")
+        guard let id = Bundle.main.bundleIdentifier, let method = class_getClassMethod(UIImage.self, selector) else { return nil }
+        typealias Fetch = @convention(c) (AnyObject, Selector, NSString, Int32, CGFloat) -> UIImage?
+        return unsafeBitCast(method_getImplementation(method), to: Fetch.self)(UIImage.self, selector, id as NSString, 10, 3)
+    }()
 }

@@ -61,7 +61,10 @@ public final class VoiceVideoEngine: NSObject, AVCaptureVideoDataOutputSampleBuf
 
     private let captureSession = AVCaptureSession()
     private let captureQueue = DispatchQueue(label: "app.sakuracord.video.capture", qos: .userInteractive)
-    private let encoder: H264VideoEncoder
+    /// Only touched on the capture queue. Rebuilt when the frames change shape, as a turned phone's do.
+    private var encoder: H264VideoEncoder
+    private var encoderSize = (width: VoiceVideoEngine.width, height: VoiceVideoEngine.height)
+    private var orientationTracker: CameraOrientationTracker?
     private let imageContext = CIContext(options: [.cacheIntermediates: false])
     private let encodedFrameHandler: @Sendable (EncodedVideoFrame) -> Void
     private let previewFrameHandler: @Sendable (VoiceVideoFrame) -> Void
@@ -127,6 +130,9 @@ public final class VoiceVideoEngine: NSObject, AVCaptureVideoDataOutputSampleBuf
                     connection.automaticallyAdjustsVideoMirroring = false
                     connection.isVideoMirrored = camera.position == .front
                 }
+                if let connection = output.connection(with: .video) {
+                    orientationTracker = CameraOrientationTracker(camera: camera, connection: connection, queue: captureQueue)
+                }
                 captureSession.commitConfiguration()
             } catch {
                 captureSession.commitConfiguration()
@@ -137,14 +143,15 @@ public final class VoiceVideoEngine: NSObject, AVCaptureVideoDataOutputSampleBuf
     }
 
     public func stop() {
-        captureQueue.sync { [captureSession, encoder] in
+        captureQueue.sync { [captureSession] in
             captureSession.stopRunning()
+            orientationTracker = nil
             encoder.finish()
         }
     }
 
     public func requestKeyframe() {
-        captureQueue.async { [encoder] in encoder.requestKeyframe() }
+        captureQueue.async { [self] in encoder.requestKeyframe() }
     }
 
     public func captureOutput(
@@ -153,6 +160,7 @@ public final class VoiceVideoEngine: NSObject, AVCaptureVideoDataOutputSampleBuf
         from connection: AVCaptureConnection
     ) {
         guard let pixelBuffer = CMSampleBufferGetImageBuffer(sampleBuffer) else { return }
+        fitEncoder(to: pixelBuffer)
         encoder.encode(pixelBuffer: pixelBuffer, presentationTime: CMSampleBufferGetPresentationTimeStamp(sampleBuffer))
 
         let now = CFAbsoluteTimeGetCurrent()
@@ -161,6 +169,22 @@ public final class VoiceVideoEngine: NSObject, AVCaptureVideoDataOutputSampleBuf
         let image = CIImage(cvPixelBuffer: pixelBuffer)
         guard let cgImage = imageContext.createCGImage(image, from: image.extent) else { return }
         previewFrameHandler(VoiceVideoFrame(image: cgImage))
+    }
+}
+
+extension VoiceVideoEngine {
+    /// A rotated frame is the other way round (720x1280 for 1280x720); the encoder's size has to match it.
+    fileprivate func fitEncoder(to pixelBuffer: CVPixelBuffer) {
+        let size = (width: CVPixelBufferGetWidth(pixelBuffer), height: CVPixelBufferGetHeight(pixelBuffer))
+        guard size != encoderSize,
+              let next = try? H264VideoEncoder(
+                  width: size.width, height: size.height,
+                  framerate: Self.framerate, bitrate: Self.bitrate, output: encodedFrameHandler
+              )
+        else { return }
+        encoder.finish()
+        encoder = next
+        encoderSize = size
     }
 }
 

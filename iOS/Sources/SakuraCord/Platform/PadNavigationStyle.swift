@@ -11,6 +11,9 @@ enum PadNavigationStyle: String, CaseIterable, Identifiable {
 
     static let storageKey = "pad.navigationStyle"
 
+    /// Eases in and out: a spring peaks in acceleration on its first frame, which threw the card across in about 100 ms.
+    static let drawerAnimation = Animation.easeInOut(duration: 0.4)
+
     var id: Self { self }
 
     var title: LocalizedStringKey {
@@ -90,7 +93,7 @@ struct PadDrawerHost<Sidebar: View>: ViewModifier {
             if !dragging, dragOffset != 0 { setOpen(PadLayout.forModel(model).drawerIsOpen) }
         }
         .onChange(of: PadLayout.forModel(model).drawerIsOpen, initial: true) { _, isOpen in
-            withAnimation(.spring(duration: 0.35, bounce: 0.12)) { syncToolbar(open: isOpen) }
+            withAnimation(PadNavigationStyle.drawerAnimation) { syncToolbar(open: isOpen) }
             prefetchTask?.cancel()
             guard isOpen else { return }
             endEditing()
@@ -192,7 +195,7 @@ struct PadDrawerHost<Sidebar: View>: ViewModifier {
     }
 
     private func setOpen(_ isOpen: Bool) {
-        withAnimation(.spring(duration: 0.35, bounce: 0.12)) {
+        withAnimation(PadNavigationStyle.drawerAnimation) {
             PadLayout.forModel(model).drawerIsOpen = isOpen
             dragOffset = 0
             syncToolbar(open: isOpen)
@@ -318,7 +321,7 @@ struct PadDrawerDetailChrome: ViewModifier {
                 .toolbar {
                     ToolbarItem(placement: .topBarLeading) {
                         Button("Servers and Channels", systemImage: "line.3.horizontal") {
-                            withAnimation(.spring(duration: 0.35, bounce: 0.12)) {
+                            withAnimation(PadNavigationStyle.drawerAnimation) {
                                 PadLayout.forModel(model).drawerIsOpen = true
                             }
                         }
