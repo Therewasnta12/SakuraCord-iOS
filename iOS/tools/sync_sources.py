@@ -148,6 +148,16 @@ GLASS_BUBBLE = '''    private static func glassBubble(_ frame: CGRect, shadow: B
 '''
 
 FILE_RULES = {
+    # A phone has no clicks or sounds to confirm a press, so muting and deafening tap the Taptic Engine.
+    "AppModelVoice.swift": [
+        (re.compile(r"(    private func setVoiceMuteAndDeafen[(]muted: Bool, deafened: Bool, sound: AppSoundEffect[)] async [{]\n)"),
+         lambda m: m.group(1) + "        UIImpactFeedbackGenerator(style: .medium).impactOccurred()\n"),
+    ],
+    # The send button lifts a draft out of the composer; a light tap confirms the server accepted it.
+    "AppModelOutgoing.swift": [
+        (re.compile(r"(        await submitComposerMessage[(]attachments: attachments[)][.]serverConfirmation[(][)])\n"),
+         lambda m: "        let confirmed = " + m.group(1).strip().replace("await ", "await ", 1) + "\n        if confirmed { UIImpactFeedbackGenerator(style: .light).impactOccurred() }\n        return confirmed\n"),
+    ],
     # The list's pointer monitor takes the whole touch so taps reach rows above the
     # composer's hit-test bounds; a finger dragging it scrolls the list instead.
     # shortcut: no deceleration after the finger lifts; hand drags to UIScrollView if that matters.
