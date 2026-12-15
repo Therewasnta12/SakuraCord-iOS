@@ -140,6 +140,13 @@ PAD_CONNECTED_LAYOUT = """    // The buttons sit inside the box, so each one's c
 
 PAD_COMPOSER_LEADING_METHOD = '    /// A phone\'s + button is a native menu, which UIKit grows out of the button itself.\n    @ViewBuilder private func padComposerLeading(appearance: ComposerBarAppearance) -> some View {\n        if case .idle = voiceMessage.phase, hasComposerActions, !hasActiveCommand, voiceMessage.canPreview {\n            Menu {\n                if canAddAttachments {\n                    Button("Select from Photos", systemImage: "photo.on.rectangle") { showPhotosPicker = true }\n                    Button("Upload a File", systemImage: "doc.badge.plus") { showFileImporter = true }\n                }\n                if canCreateThread {\n                    Button { model.beginThreadCreation() } label: {\n                        Label { Text("Create Thread") } icon: { SakuraCordSystemSymbol.swiftUIImage(named: SakuraCordSystemSymbol.thread) }\n                    }\n                }\n                if canCreatePoll { Button("Create a Poll", systemImage: "chart.bar.xaxis") { showPollCreator = true } }\n                if !isCreatingThread, activeConversationID != nil {\n                    Button("Schedule Message", systemImage: "clock") { showScheduler = true }\n                }\n                ComposerTranslateDraftRow(model: model, destination: conversation) {}\n            } label: {\n                ComposerActionButton(\n                    icon: Image(systemName: leadingSymbol), help: leadingHelp, iconSize: 19, iconWeight: .regular,\n                    showsHoverBackground: appearance == .legacy, appearance: appearance, action: nil\n                )\n                // Without a preview shape the menu lifts the whole bar glass, which then vanishes behind it.\n                .contentShape(.contextMenuPreview, Circle())\n            }\n            .menuIndicator(.hidden)\n            .buttonStyle(.plain)\n        } else {\n            composerLeadingButton(appearance: appearance)\n        }\n    }\n\n'
 
+GLASS_BUBBLE = '''    private static func glassBubble(_ frame: CGRect, shadow: Bool) {
+        // A canvas cannot host live glass, so the timeline puts a real glass view under this frame instead.
+        PadReplyGlass.record(frame, shadow: shadow)
+    }
+
+'''
+
 FILE_RULES = {
     # The list's pointer monitor takes the whole touch so taps reach rows above the
     # composer's hit-test bounds; a finger dragging it scrolls the list instead.
@@ -1205,6 +1212,9 @@ FILE_RULES = {
     # A role colour is tinted onto its own chip, so light-mode text needs darkening to read.
     # The forwarded header's greys vanish on the phone's blue outgoing bubble.
     "NativeTimelineRowPainterMessage.swift": [
+        # The glass reply bubble is real Liquid Glass: the canvas only reports where it sits (see PadReplyGlass).
+        (re.compile(r"    private static func glassBubble[(]_ frame: CGRect, shadow: Bool[)] [{]\n.*?\n    [}]\n\n(    private static func referenceConnector)", re.S),
+         lambda m: GLASS_BUBBLE + m.group(1)),
         (re.compile(r"NSColor[.]tertiaryLabelColor[.]withAlphaComponent\(0[.]72\)[.]setFill\(\)"),
          "(input.layout.bubbleRegion?.isOutgoing == true ? NSColor.white.withAlphaComponent(0.7) : NSColor.tertiaryLabelColor.withAlphaComponent(0.72)).setFill()"),
         (re.compile(r'(                "↗ Forwarded",\n                in: headerFrame,\n                font: italicFont,\n                color: )[.]secondaryLabelColor'),
@@ -1247,6 +1257,14 @@ FILE_RULES = {
                    f"{m.group(1)}scaler.center = CGPoint(x: bounds.midX, y: bounds.midY)\n{m.group(1)}scaler.transform = CGAffineTransform(scaleX: scale, y: scale)\n"),
     ],
     "NativeTimelineCanvasDrawing.swift": [
+        # Real glass under a reply bubble: each row reports where its bubbles sit as it is rasterised,
+        # and the canvas reconciles the glass views after every paint.
+        (re.compile(r'(        AppPerformanceSignposts[.]measureSync\("TimelineRowRaster"\) [{]\n)'),
+         lambda m: m.group(1) + "            PadReplyGlass.begin()\n"),
+        (re.compile(r"(        flippedGraphics[.]flushGraphics\(\)\n)"),
+         lambda m: "        PadReplyGlass.commit(item.identifier)\n" + m.group(1)),
+        (re.compile(r"(            drawTimeline\(in: dirtyRect\)\n        [}]\n)"),
+         lambda m: m.group(1) + "        scheduleReplyGlass()\n"),
         # A phone's layer past the GPU texture limit renders blank or in torn slices while scrolling, so the
         # timeline paints through a viewport-sized surface, as the member list does.
         (re.compile(r"    override func draw\(_ dirtyRect: NSRect\) [{]\n        AppPerformanceSignposts[.]measureSync\(\"TimelineCanvasDraw\"\)"),
@@ -1769,6 +1787,33 @@ FILE_RULES = {
     ],
     # iMessage's own scheme: a phone's sent bubbles are blue whatever the theme's accent is, and received ones gray.
     "NativeTimelineBubbleLayout.swift": [
+        # The bubble style (SakuraCord, classic, iOS 26) sets the corner radius and the tail's shape.
+        (re.compile(r"static var cornerRadius: CGFloat [{] InterfaceScale[.]metric[(]18[)] [}]"),
+         "static var cornerRadius: CGFloat { InterfaceScale.metric(PadBubbleStyle.current.cornerRadius) }"),
+        (re.compile(r"(        // Start where the straight outer edge meets the bottom corner[.]\n)"),
+         lambda m: """        // Each tail replaces the body's rounded bottom corner, so it covers that whole corner.
+        let rise = min(22, frame.height / InterfaceScale.metric(1))
+        switch PadBubbleStyle.current {
+        case .sakuraCord:
+            break
+        case .classic:
+            let path = NSBezierPath()
+            path.move(to: point(18, rise))
+            path.line(to: point(0, rise))
+            path.curve(to: point(-7, 0), controlPoint1: point(0, rise * 0.4), controlPoint2: point(-1.5, 1.5))
+            path.curve(to: point(18, 0), controlPoint1: point(-3.5, 1.6), controlPoint2: point(6, 0.4))
+            path.close()
+            return path
+        case .modern:
+            let path = NSBezierPath()
+            path.move(to: point(26, rise))
+            path.line(to: point(0.5, rise))
+            path.curve(to: point(-3, -5), controlPoint1: point(0, rise * 0.4), controlPoint2: point(-0.5, -1))
+            path.curve(to: point(16, 0), controlPoint1: point(-1, -5.5), controlPoint2: point(6, -0.5))
+            path.close()
+            return path
+        }
+""" + m.group(1)),
         # A one-character message gets a round bubble on a phone, as in Messages, rather than one wider than it is tall.
         (re.compile(r"let minimumWidth: CGFloat = InterfaceScale[.]metric[(]28[)]"),
          "let minimumWidth: CGFloat = UIDevice.current.userInterfaceIdiom == .phone ? oneLineHeight - horizontalPadding * 2 : InterfaceScale.metric(28)"),
@@ -2164,6 +2209,9 @@ FILE_RULES = {
          lambda m: m.group(1) + "        context.translateBy(x: 0, y: bounds.height)\n        context.scaleBy(x: 1, y: -1)\n"),
     ],
     "InterfaceSettingsPage.swift": [
+        # Bubble layouts take a shape: SakuraCord's own, the classic iMessage tail, or iOS 26's.
+        (re.compile(r"(                [.]settingsControlAnchor\([.]outgoingBubbleColor, state: state\)\n)"),
+         lambda m: m.group(1) + "\n            PadBubbleStylePicker()\n"),
         (re.compile(r"(        SettingsPageForm\(page: [.]interface, state: state\) [{]\n)"), lambda m: m.group(1) + "            PadAppearanceSections()\n"),
     ],
     "DiscordLoginView.swift": [
