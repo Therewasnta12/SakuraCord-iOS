@@ -705,6 +705,7 @@ struct GatewayReadyGuildsDTO: Decodable {
         var id: String
         var name: String?
         var icon: String?
+        var banner: String?
         var homeHeader: String?
         var owner: Bool?
         var ownerID: String?
@@ -723,7 +724,7 @@ struct GatewayReadyGuildsDTO: Decodable {
         var activityInstances: [GatewayActivityInstanceDTO]
 
         enum CodingKeys: String, CodingKey {
-            case id, name, icon, owner, permissions, properties, features, profile
+            case id, name, icon, banner, owner, permissions, properties, features, profile
             case joinedAt = "joined_at"
             case nsfwLevel = "nsfw_level"
             case homeHeader = "home_header"
@@ -747,6 +748,7 @@ struct GatewayReadyGuildsDTO: Decodable {
             id = try container.decode(String.self, forKey: .id)
             name = (try? container.decode(String.self, forKey: .name)) ?? nested?.name
             icon = (try? container.decode(String.self, forKey: .icon)) ?? nested?.icon
+            banner = (try? container.decode(String.self, forKey: .banner)) ?? nested?.banner
             homeHeader = (try? container.decode(String.self, forKey: .homeHeader)) ?? nested?.homeHeader
             owner = (try? container.decode(Bool.self, forKey: .owner)) ?? nested?.owner
             ownerID = (try? container.decode(String.self, forKey: .ownerID))
@@ -823,6 +825,7 @@ struct GatewayReadyGuildsDTO: Decodable {
                 rulesChannelID: rulesChannelID.flatMap(ChannelID.init),
                 features: features,
                 guideHeaderURL: homeHeader.flatMap { URL(string: "https://cdn.discordapp.com/home-headers/\(id)/\($0).png?size=2048") },
+                bannerURL: banner.flatMap { Guild.makeBannerURL(guildID: id, hash: $0) },
                 profileTag: profile?.domain(guildID: id),
                 defaultMessageNotifications:
                     defaultMessageNotifications.flatMap(
