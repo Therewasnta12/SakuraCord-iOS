@@ -1249,6 +1249,14 @@ FILE_RULES = {
     # A role colour is tinted onto its own chip, so light-mode text needs darkening to read.
     # The forwarded header's greys vanish on the phone's blue outgoing bubble.
     "NativeTimelineRowPainterMessage.swift": [
+        # Timestamps and day separators sit straight on the wallpaper, where secondary grey all but vanishes;
+        # the label colour follows light and dark appearance, and the wallpaper's own tint keeps it legible.
+        (re.compile(r"(input[.]layout[.]timestampText[?][.]draw[(]in: frame, color: )[.]secondaryLabelColor"),
+         lambda m: m.group(1) + "NSColor.labelColor.withAlphaComponent(0.78)"),
+        (re.compile(r"(color: )[.]tertiaryLabelColor(,\n +alignment: [.]center,\n +lineBreakMode: [.]byClipping\n +[)]\n +[}]\n +if let pinnedAt)"),
+         lambda m: m.group(1) + "NSColor.labelColor.withAlphaComponent(0.7)" + m.group(2)),
+        (re.compile(r"color: isUnread [?] MentionRed[.]nsColor : [.]secondaryLabelColor"),
+         "color: isUnread ? MentionRed.nsColor : NSColor.labelColor.withAlphaComponent(0.78)"),
         # The glass reply bubble is real Liquid Glass: the canvas only reports where it sits (see PadReplyGlass).
         (re.compile(r"    private static func glassBubble[(]_ frame: CGRect, shadow: Bool[)] [{]\n.*?\n    [}]\n\n(    private static func referenceConnector)", re.S),
          lambda m: GLASS_BUBBLE + m.group(1)),
