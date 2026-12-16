@@ -862,7 +862,7 @@ FILE_RULES = {
         (re.compile(r"[.]interfaceScaleRoot\(\)(\n( *)[.]onGeometryChange\(for: CGFloat[.]self\) [{] proxy in\n *proxy[.]frame\(in: [.]global\)[.]minX)"),
          lambda m: ".interfaceScaleRoot()\n" + m.group(2) + ".frame(width: padWindowIsNarrow && columnVisibility != .detailOnly ? padWindowWidth : nil, alignment: .leading)\n" + m.group(2) + ".frame(maxWidth: .infinity, alignment: .leading)\n" + m.group(2) + ".onGeometryChange(for: CGFloat.self) { $0.size.width } action: { PadLayout.forModel(model).detailWidthChanged($0, model: model) }" + m.group(1)),
         (re.compile(r"[.]environment\(\\[.]composerDropInteraction, composerDropInteraction\)"),
-         lambda m: ".modifier(PadConversationFollower(model: model, opened: padCollapseSidebar))\n        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { padWindowWidthChanged($0) }\n        " + m.group(0)),
+         lambda m: ".modifier(PadConversationFollower(model: model))\n        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { padWindowWidthChanged($0) }\n        " + m.group(0)),
         (re.compile(r"\s*[.]frame\(\s*minWidth: InterfaceScale[.]windowLength\(860, axis: [.]horizontal\),\s*minHeight: InterfaceScale[.]windowLength\(600, axis: [.]vertical\)\s*\)"), ""),
         (re.compile(r"(                MemberInspectorToolbarButton\(model: model\)\n            [}]\n)(        [}]\n        [.]titlebarButtons\(\))"),
          lambda m: m.group(1) + "            ConversationOverflowToolbarMenu(\n                model: model,\n                pinsChannelID: pinsChannelID,\n                offersThreads: offersThreads,\n                presentsPanels: presentsPanels,\n                gathersEverything: true,\n                privateChannel: selectedPrivateChannel\n            )\n" + m.group(2)),
@@ -967,7 +967,7 @@ FILE_RULES = {
          lambda m: m.group(1) + "    @State private var padCompactColumn: NavigationSplitViewColumn = .sidebar\n" + m.group(2)),
         (re.compile(r"(            [.]containerBackground\([.]clear, for: [.]navigation\)\n            [.]navigationTitle\(\"\"\)\n)"),
          lambda m: m.group(1) + "            .modifier(PadDrawerDetailChrome(model: model))\n"),
-        (re.compile(r"(        [.]modifier\(PadConversationFollower\(model: model, opened: padCollapseSidebar\)\))"),
+        (re.compile(r"(        [.]modifier\(PadConversationFollower\(model: model\)\))"),
          lambda m: "        .modifier(PadDrawerHost(model: model, compactColumn: $padCompactColumn) { padSidebar })\n" + m.group(1)),
         # The workspace titlebar sits in the window, so it fades out as the drawer slides the conversation away.
         # It stays mounted, since rebuilding it on every close made the title pills appear late.
