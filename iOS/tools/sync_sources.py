@@ -1971,10 +1971,13 @@ FILE_RULES = {
         case .sakuraCord:
             break
         case .classic:
+            // With no straight outer edge to start on, the tail leaves the corner's arc.
+            let start = height - 2 * radius < 4 ? radius * 0.6 : rise
+            let onArc = start >= radius ? 0 : radius - (radius * radius - (radius - start) * (radius - start)).squareRoot()
             let path = NSBezierPath()
-            path.move(to: point(20, rise))
-            path.line(to: point(0, rise))
-            path.curve(to: point(-6, 0), controlPoint1: point(0, rise * 0.4), controlPoint2: point(-0.8, 2.4))
+            path.move(to: point(20, start))
+            path.line(to: point(onArc, start))
+            path.curve(to: point(-6, 0), controlPoint1: point(onArc / 2, start * 0.4), controlPoint2: point(-0.8, 2.4))
             // The underside slants up into the body's rounded corner, which leaves the cusp Messages' tail has.
             path.curve(to: point(18, 7.5), controlPoint1: point(1, 1.6), controlPoint2: point(9, 5.2))
             path.close()
@@ -1997,7 +2000,7 @@ FILE_RULES = {
 """ + m.group(1)),
         # A one-character message gets a round bubble on a phone, as in Messages, rather than one wider than it is tall.
         (re.compile(r"let minimumWidth: CGFloat = InterfaceScale[.]metric[(]28[)]"),
-         "let minimumWidth: CGFloat = oneLineHeight - horizontalPadding * 2"),
+         "let minimumWidth: CGFloat = PadBubbleStyle.current.minimumBubbleWidth(lineHeight: oneLineHeight) - horizontalPadding * 2"),
         (re.compile(r"return region[.]isOutgoing [?] [.]sakuraCordAccentColor : incomingFillColor"),
          "return region.isOutgoing ? NSColor(srgbRed: 0x58 / 255.0, green: 0x65 / 255.0, blue: 0xF2 / 255.0, alpha: 1) : incomingFillColor"),
         # Chrome lined up with the bubbles follows the phone's narrower gap in NativeTimelineMessageLayout.
