@@ -1651,7 +1651,12 @@ FILE_RULES = {
          'help: "Update SakuraCord, re-sign it before it expires, and read release notes.",\n'
          '        keywords: ["update", "release", "version", "changelog", "release notes", "sign", "re-sign", "signer", "Apple ID", "pairing file", "SideStore", "AltStore", "expire"]'),
     ],
+    "SettingsCatalog+Experiments.swift": [
+        # The phone's Experimental page holds the toggle, so search opens it there and the Mac's Experiments page is not listed.
+        (re.compile(r"page: [.]experiments, section"), "page: .experimental, section"),
+    ],
     "SettingsCatalog.swift": [
+        (re.compile(r"\n        experimentsPage,\n"), "\n"),
         # Update and Sign sits under General, above Appearance (the interface page), rather than near the end.
         (re.compile(r"\n        softwareUpdatesPage,\n"), "\n"),
         (re.compile(r"(\n        generalPage,\n)"), lambda m: m.group(1) + "        softwareUpdatesPage,\n"),
