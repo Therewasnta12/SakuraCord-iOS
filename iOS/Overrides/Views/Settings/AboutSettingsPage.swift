@@ -227,6 +227,22 @@ struct SpatialAudioSection: View {
     }
 }
 
+struct MetalTimelineSection: View {
+    let state: SettingsViewState
+    @AppStorage("settings.experiments.timelineGPUDrawing") private var drawsOnGPU = false
+
+    var body: some View {
+        Section {
+            Toggle("Metal-accelerated timeline drawing", isOn: $drawsOnGPU)
+                .settingsControlAnchor(.timelineGPUDrawing, state: state)
+        } header: {
+            Text("Rendering")
+        } footer: {
+            Text("Hardware acceleration: hands message timeline drawing to the GPU instead of the main thread. Reopen a chat to apply.")
+        }
+    }
+}
+
 /// The phone's Experimental page: features still in beta.
 struct ExperimentalSettingsView: View {
     let state: SettingsViewState
@@ -237,6 +253,7 @@ struct ExperimentalSettingsView: View {
             FocusSyncSection()
             StackedTypingAvatarsSection()
             SpatialAudioSection()
+            MetalTimelineSection(state: state)
         }
     }
 }
