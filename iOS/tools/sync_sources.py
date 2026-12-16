@@ -759,6 +759,12 @@ FILE_RULES = {
 """ + m.group(1)),
     ],
     "RootView.swift": [
+        # One chain this long is more than the type checker will solve in its time limit, and it gives up on
+        # whichever closure it reaches first; the presentation modifiers form the second property.
+        (re.compile(r"@ViewBuilder private var workspace: some View [{]\n"),
+         "@ViewBuilder private var workspaceContent: some View {\n"),
+        (re.compile(r"(        [}]\n)(        [.]modifier\(ExpandedProfilePresentationModifier\(model: model\)\)\n)"),
+         lambda m: m.group(1) + "    }\n\n    @ViewBuilder private var workspace: some View {\n        workspaceContent\n" + m.group(2)),
         # Typed closures keep this title-measuring chain inside the type checker's time limit on a loaded build machine.
         (re.compile(r"[.]onGeometryChange\(for: CGFloat[.]self\) [{] proxy in\n( +)proxy[.]size[.]width\n( +)[}] action: [{] width in\n"),
          lambda m: ".onGeometryChange(for: CGFloat.self) { (proxy: GeometryProxy) -> CGFloat in\n" + m.group(1) + "proxy.size.width\n" + m.group(2) + "} action: { (width: CGFloat) in\n"),
