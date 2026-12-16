@@ -43,6 +43,7 @@ final class PadBuiltInSigner {
     private static let automaticKey = "dev.sakuracord.signer.automatic"
     private static let autoUpdateKey = "dev.sakuracord.signer.auto-update"
     private static let publicAnisetteKey = "dev.sakuracord.signer.public-anisette"
+    private static let certificateNameKey = "dev.sakuracord.signer.certificate-name"
     private static let attemptKey = "dev.sakuracord.signer.last-automatic-attempt"
     private static let keychainService = "dev.sakuracord.signer"
     /// Apple Music for Android carries the only copy of Apple's anisette library that can be run outside Apple's own systems.
@@ -74,6 +75,8 @@ final class PadBuiltInSigner {
     }
     private(set) var hasPassword = false
     private(set) var hasPairingFile = false
+    /// The subject of the imported .p12 certificate; nil signs with a certificate requested from Apple.
+    private(set) var certificateName = UserDefaults.standard.string(forKey: certificateNameKey)
     private(set) var isRunning = false
     private(set) var purpose = Purpose.update
     private(set) var target: PadRelease?
@@ -88,6 +91,7 @@ final class PadBuiltInSigner {
 
     private let directory = URL.applicationSupportDirectory.appending(path: "Signer")
     private var pairingFile: URL { directory.appending(path: "pairing.plist") }
+    private var identityDirectory: URL { directory.appending(path: "identity") }
     private var libraries: URL { directory.appending(path: "lib") }
 
     var isConfigured: Bool { !appleID.isEmpty && hasPassword && hasPairingFile }
@@ -127,6 +131,52 @@ final class PadBuiltInSigner {
     func forgetPassword() {
         SecItemDelete(passwordQuery as CFDictionary)
         hasPassword = false
+    }
+
+    /// Reads the certificate and RSA key out of a .p12 for the signer to use in place of one requested from Apple.
+    /// Security.framework reads every encryption the format has used, which is why the signer isn't handed the file.
+    func importCertificate(from url: URL, password: String) {
+        let scoped = url.startAccessingSecurityScopedResource()
+        defer { if scoped { url.stopAccessingSecurityScopedResource() } }
+        do {
+            var items: CFArray?
+            let options = [kSecImportExportPassphrase: password, kSecImportToMemoryOnly: true] as CFDictionary
+            let status = SecPKCS12Import(try Data(contentsOf: url) as CFData, options, &items)
+            guard status == errSecSuccess else {
+                failure = status == errSecAuthFailed
+                    ? "That password doesn't open the certificate."
+                    : "That isn't a .p12 certificate (\(SecCopyErrorMessageString(status, nil) as String? ?? "error \(status)"))."
+                return
+            }
+            guard let value = (items as? [[String: Any]])?.first?[kSecImportItemIdentity as String] else {
+                failure = "The .p12 has no certificate with a private key."
+                return
+            }
+            let identity = unsafeDowncast(value as AnyObject, to: SecIdentity.self)
+            var certificate: SecCertificate?
+            var key: SecKey?
+            guard SecIdentityCopyCertificate(identity, &certificate) == errSecSuccess, let certificate,
+                  SecIdentityCopyPrivateKey(identity, &key) == errSecSuccess, let key,
+                  let keyData = SecKeyCopyExternalRepresentation(key, nil) as Data?
+            else {
+                failure = "The certificate's private key can't be read. Export the .p12 again with its key."
+                return
+            }
+            try FileManager.default.createDirectory(at: identityDirectory, withIntermediateDirectories: true)
+            try (SecCertificateCopyData(certificate) as Data).write(to: identityDirectory.appending(path: "certificate.der"))
+            try keyData.write(to: identityDirectory.appending(path: "key.der"))
+            certificateName = SecCertificateCopySubjectSummary(certificate) as String? ?? "Certificate"
+            UserDefaults.standard.set(certificateName, forKey: Self.certificateNameKey)
+            failure = nil
+        } catch {
+            failure = "Couldn't import the certificate: \(error.localizedDescription)"
+        }
+    }
+
+    func removeCertificate() {
+        try? FileManager.default.removeItem(at: identityDirectory)
+        UserDefaults.standard.removeObject(forKey: Self.certificateNameKey)
+        certificateName = nil
     }
 
     /// Forgets the device registration Apple was sent, so the next run registers this phone afresh. A rejected
@@ -229,7 +279,8 @@ final class PadBuiltInSigner {
             let request = SignerRequest(
                 appleID: appleID, password: password, ipaPath: ipa.path, pairingFile: pairingFile.path,
                 libraryDir: libraries.path, stateDir: directory.appending(path: "state").path,
-                deviceAddress: Self.deviceAddress, anisetteURL: usesPublicAnisette ? Self.publicAnisetteURL : nil
+                deviceAddress: Self.deviceAddress, anisetteURL: usesPublicAnisette ? Self.publicAnisetteURL : nil,
+                identityDir: certificateName == nil ? nil : identityDirectory.path
             )
             try await Signer.run(request) { [self] event in handle(event) }
             finished = purpose
@@ -365,6 +416,9 @@ struct PadBuiltInSignerSection: View {
     @Bindable private var signer = PadBuiltInSigner.shared
     @State private var password = ""
     @State private var isImporting = false
+    @State private var isImportingCertificate = false
+    @State private var certificateURL: URL?
+    @State private var certificatePassword = ""
     @State private var didReset = false
 
     var body: some View {
@@ -389,6 +443,18 @@ struct PadBuiltInSignerSection: View {
                 }
             }
             Button(signer.hasPairingFile ? "Replace Pairing File" : "Import Pairing File") { isImporting = true }
+                .fileImporter(isPresented: $isImporting, allowedContentTypes: [.propertyList, .xml, .data]) { result in
+                    if case let .success(url) = result { signer.importPairingFile(from: url) }
+                }
+            if let name = signer.certificateName {
+                LabeledContent("Certificate", value: name)
+                Button("Remove Certificate", role: .destructive) { signer.removeCertificate() }
+            } else {
+                Button("Import Certificate (.p12)") { isImportingCertificate = true }
+                    .fileImporter(isPresented: $isImportingCertificate, allowedContentTypes: [.pkcs12, .data]) { result in
+                        if case let .success(url) = result { certificateURL = url }
+                    }
+            }
             Toggle("Use Public Anisette Server", isOn: $signer.usesPublicAnisette)
             Button(didReset ? "Sign-in Data Reset" : "Reset Sign-in Data") {
                 signer.resetSignInData()
@@ -417,6 +483,10 @@ struct PadBuiltInSignerSection: View {
             Use Public Anisette Server, on by default as in SideStore, sends that one step to SideStore's server, which \
             sees a random device ID and your IP address, never your Apple ID or password.
 
+            Import Certificate signs with your own iOS Development certificate from a .p12 (exported with its \
+            private key, from a certificate on the same Apple ID) instead of asking Apple for one. The key stays \
+            on this device.
+
             Reset Sign-in Data makes the next run register this phone with Apple again, and keeps your password, \
             pairing file and downloads. It doesn't help with error -29003.
 
@@ -424,8 +494,15 @@ struct PadBuiltInSignerSection: View {
             The approach follows SideStore and AltStore.
             """)
         }
-        .fileImporter(isPresented: $isImporting, allowedContentTypes: [.propertyList, .xml, .data]) { result in
-            if case let .success(url) = result { signer.importPairingFile(from: url) }
+        .alert("Certificate Password", isPresented: Binding(get: { certificateURL != nil }, set: { if !$0 { certificateURL = nil } })) {
+            SecureField("Password", text: $certificatePassword)
+            Button("Import") {
+                if let certificateURL { signer.importCertificate(from: certificateURL, password: certificatePassword) }
+                certificatePassword = ""
+            }
+            Button("Cancel", role: .cancel) { certificatePassword = "" }
+        } message: {
+            Text("The password the .p12 was exported with. Leave it empty if it has none.")
         }
     }
 }

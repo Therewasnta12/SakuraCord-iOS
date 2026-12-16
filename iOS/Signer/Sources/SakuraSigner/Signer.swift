@@ -15,10 +15,12 @@ public struct SignerRequest: Encodable, Sendable {
     public var deviceAddress: String
     /// A public anisette v3 server to use instead of the signer's own; nil keeps everything on this device.
     public var anisetteURL: String?
+    /// Holds `certificate.der` and `key.der` (PKCS#1) to sign with instead of a certificate requested from Apple.
+    public var identityDir: String?
 
     public init(
         appleID: String, password: String, ipaPath: String, pairingFile: String,
-        libraryDir: String, stateDir: String, deviceAddress: String, anisetteURL: String? = nil
+        libraryDir: String, stateDir: String, deviceAddress: String, anisetteURL: String? = nil, identityDir: String? = nil
     ) {
         self.appleID = appleID
         self.password = password
@@ -28,11 +30,13 @@ public struct SignerRequest: Encodable, Sendable {
         self.stateDir = stateDir
         self.deviceAddress = deviceAddress
         self.anisetteURL = anisetteURL
+        self.identityDir = identityDir
     }
 
     private enum CodingKeys: String, CodingKey {
         case appleID = "apple_id", password, ipaPath = "ipa_path", pairingFile = "pairing_file"
         case libraryDir = "library_dir", stateDir = "state_dir", deviceAddress = "device_address", anisetteURL = "anisette_url"
+        case identityDir = "identity_dir"
     }
 }
 
