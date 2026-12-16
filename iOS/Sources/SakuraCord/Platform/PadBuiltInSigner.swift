@@ -140,7 +140,9 @@ final class PadBuiltInSigner {
     /// The signer's parser requires a Wi-Fi address (which a TCP connection never uses), and reads the escrow bag only
     /// as data and the UDID only as text; other pairing tools leave the first out or write the others as something else.
     private static func normalized(_ pairing: [String: Any]) -> [String: Any] {
-        var pairing = pairing
+        // Like SideStore, keep only the pairing keys, so anything else a tool wrote can't trip the parser.
+        let known: Set = ["DeviceCertificate", "HostPrivateKey", "HostCertificate", "RootPrivateKey", "RootCertificate", "SystemBUID", "HostID", "EscrowBag", "WiFiMACAddress", "UDID"]
+        var pairing = pairing.filter { known.contains($0.key) }
         if !(pairing["WiFiMACAddress"] is String) { pairing["WiFiMACAddress"] = "" }
         if !(pairing["EscrowBag"] is Data) { pairing["EscrowBag"] = nil }
         if !(pairing["UDID"] is String) { pairing["UDID"] = nil }
