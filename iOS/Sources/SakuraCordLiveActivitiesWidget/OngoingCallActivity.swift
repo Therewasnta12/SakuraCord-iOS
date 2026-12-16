@@ -90,6 +90,7 @@ private struct CallTimer: View {
 
     var body: some View {
         Text(startedAt, style: .timer)
+            .contentTransition(.numericText(countsDown: false))
             .monospacedDigit()
             .lineLimit(1)
             .minimumScaleFactor(0.6)
@@ -105,8 +106,10 @@ private struct CallWaveform: View {
     private static let shape: [CGFloat] = [0.5, 0.8, 1, 0.7, 0.45]
 
     var body: some View {
+        Group {
         if state.isMuted {
             Image(systemName: "mic.slash.fill").foregroundStyle(.red).accessibilityLabel("Muted")
+                .transition(.scale.combined(with: .opacity))
         } else {
             HStack(spacing: 2) {
                 ForEach(Self.shape.indices, id: \.self) { index in
@@ -118,7 +121,10 @@ private struct CallWaveform: View {
             .frame(height: 18)
             .animation(.easeOut(duration: 0.2), value: state.inputLevel)
             .accessibilityLabel("In call")
+            .transition(.opacity)
         }
+        }
+        .animation(.snappy(duration: 0.25), value: state.isMuted)
     }
 }
 
@@ -135,7 +141,8 @@ private struct ParticipantAvatar: View {
                 .frame(width: size, height: size)
                 .background(.quaternary, in: .circle)
         }
-            .overlay { Circle().strokeBorder(.green, lineWidth: isSpeaking ? 2 : 0) }
+            .overlay { Circle().strokeBorder(.green, lineWidth: 2).opacity(isSpeaking ? 1 : 0) }
+            .animation(.easeOut(duration: 0.25), value: isSpeaking)
     }
 }
 
@@ -156,12 +163,14 @@ private struct ParticipantList: View {
                 .padding(.vertical, 4)
                 .padding(.horizontal, 6)
                 .background(Color.white.opacity(0.12), in: .capsule)
+                .transition(.scale(scale: 0.85).combined(with: .opacity))
             }
             if state.participants.count > limit {
                 Text("+\(state.participants.count - limit) more").font(.caption).foregroundStyle(.secondary)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
+        .animation(.snappy(duration: 0.3), value: state.participants.map(\.id))
     }
 }
 
@@ -175,8 +184,10 @@ private struct AvatarStack: View {
         HStack(spacing: -size * 0.3) {
             ForEach(state.participants.prefix(limit)) { participant in
                 ParticipantAvatar(participant: participant, isSpeaking: state.speakingIDs.contains(participant.id), size: size)
+                    .transition(.scale.combined(with: .opacity))
             }
         }
+        .animation(.snappy(duration: 0.3), value: state.participants.map(\.id))
     }
 }
 
@@ -203,12 +214,15 @@ private struct CallControls: View {
 
     private func glyph(_ symbol: String, tint: Color, filled: Bool, count: Int? = nil) -> some View {
         HStack(spacing: 4) {
-            Image(systemName: symbol)
-            if let count { Text("\(count)").font(.system(size: 15, weight: .semibold)).monospacedDigit().minimumScaleFactor(0.7).lineLimit(1) }
+            Image(systemName: symbol).contentTransition(.symbolEffect(.replace))
+            if let count { Text("\(count)").contentTransition(.numericText()).font(.system(size: 15, weight: .semibold)).monospacedDigit().minimumScaleFactor(0.7).lineLimit(1) }
         }
             .font(.system(size: 18, weight: .semibold))
             .foregroundStyle(filled && tint != .red ? Color.black : tint)
             .frame(maxWidth: .infinity, minHeight: 44)
             .background(filled ? (tint == .red ? Color.red.opacity(0.3) : tint) : Color.white.opacity(0.14), in: .capsule)
+            .animation(.easeOut(duration: 0.2), value: filled)
+            .animation(.easeOut(duration: 0.2), value: symbol)
+            .animation(.easeOut(duration: 0.2), value: count)
     }
 }
