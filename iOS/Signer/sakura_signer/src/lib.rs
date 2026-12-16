@@ -14,6 +14,7 @@ use isideload::auth::apple_account::{AppleAccount, TwoFactorCallbackParams, TwoF
 use isideload::dev::certificates::DevelopmentCertificate;
 use isideload::dev::developer_session::DeveloperSession;
 use isideload::sideload::builder::MaxCertsBehavior;
+use isideload::sideload::cert_identity::CertificateIdentity;
 use isideload::sideload::{SideloaderBuilder, TeamSelection};
 use isideload::util::callbacks::ExtensionsBehaviorCallbackBox;
 use isideload::util::fs_storage::FsStorage;
@@ -65,6 +66,9 @@ struct Request {
     /// A public anisette v3 server to use instead of the loopback one, which Apple currently refuses.
     #[serde(default)]
     anisette_url: Option<String>,
+    /// Holds `certificate.der` and `key.der` (PKCS#1) read from the user's .p12, to sign with instead of a requested certificate.
+    #[serde(default)]
+    identity_dir: Option<PathBuf>,
 }
 
 fn report(error: impl std::fmt::Display) -> String {
@@ -140,6 +144,16 @@ async fn resign(request: Request, host: Arc<Host>) -> Result<(), String> {
         let reply = certificate_host.send(json!({ "type": "certificates", "certificates": listed }));
         std::future::ready(Ok(reply.filter(|serial| !serial.is_empty()).map(|serial| vec![serial])))
     };
+    let storage = FsStorage::new(request.state_dir.clone());
+    let identity = match &request.identity_dir {
+        Some(directory) => {
+            let read = |name: &str| std::fs::read(directory.join(name)).map_err(|error| format!("Can't read the imported certificate ({name}): {error}"));
+            Some((read("certificate.der")?, read("key.der")?))
+        }
+        None => None,
+    };
+    CertificateIdentity::use_imported(&request.apple_id, &storage, identity.as_ref().map(|(certificate, key)| (certificate.as_slice(), key.as_slice())))
+        .map_err(|error| explain("The imported certificate can't be used. Import the .p12 again.", error))?;
     let mut sideloader = SideloaderBuilder::<_, ExtensionsBehaviorCallbackBox>::new(session, request.apple_id.clone())
         .team_selection(TeamSelection::First)
         .max_certs_behavior(MaxCertsBehavior::Prompt(choose_certificate))
