@@ -255,7 +255,11 @@ FILE_RULES = {
     # A screen-tall layer hangs from the timeline's top and runs on beneath the keyboard; its size no longer changes with it either.
     "ChatWallpaperViews.swift": [
         (re.compile(r"(\n        [.]ignoresSafeArea\(\)\n)(        [.]accessibilityHidden\(true\)\n    [}]\n[}]\n\n/// Decoded wallpapers)"),
-         lambda m: m.group(1) + "        .frame(height: UIScreen.main.bounds.height)\n        .frame(maxHeight: .infinity, alignment: .top)\n" + m.group(2)),
+         lambda m: m.group(1) + "        .frame(height: UIScreen.main.bounds.height)\n" + m.group(2)),
+        # A background is centred on its view, so a layer taller than a short chat spilled up over a call above it.
+        # The layer is the chat's own size, with the screen-tall wallpaper pinned to its top and hanging below.
+        (re.compile(r"(    var body: some View [{]\n)(        if let wallpaper = model[.]chatWallpaperSettings[.]resolvedWallpaper[(]for: channelID[)] [{]\n.*?\n        [}]\n)(    [}]\n[}]\n\n/// Fills the space)", re.S),
+         lambda m: m.group(1) + "        Color.clear.overlay(alignment: .top) {\n" + m.group(2) + "        }\n" + m.group(3)),
     ],
     # A finger can't grab a 12 pt handle, and a call taller than half the screen leaves too little chat to drag it back from.
     "DirectMessageCallOverlay.swift": [
