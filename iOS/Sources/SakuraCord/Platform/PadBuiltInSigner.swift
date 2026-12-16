@@ -137,13 +137,32 @@ final class PadBuiltInSigner {
         failure = nil
     }
 
+    /// The signer's parser requires a Wi-Fi address (which a TCP connection never uses), and reads the escrow bag only
+    /// as data and the UDID only as text; other pairing tools leave the first out or write the others as something else.
+    private static func normalized(_ pairing: [String: Any]) -> [String: Any] {
+        // Like SideStore, keep only the pairing keys, so anything else a tool wrote can't trip the parser.
+        let known: Set = ["DeviceCertificate", "HostPrivateKey", "HostCertificate", "RootPrivateKey", "RootCertificate", "SystemBUID", "HostID", "EscrowBag", "WiFiMACAddress", "UDID"]
+        var pairing = pairing.filter { known.contains($0.key) }
+        if !(pairing["WiFiMACAddress"] is String) { pairing["WiFiMACAddress"] = "" }
+        if !(pairing["EscrowBag"] is Data) { pairing["EscrowBag"] = nil }
+        if !(pairing["UDID"] is String) { pairing["UDID"] = nil }
+        return pairing
+    }
+
+    /// A file imported before the importer did this would still be refused by the signer.
+    private func repairPairingFile() throws {
+        guard let stored = try PropertyListSerialization.propertyList(from: Data(contentsOf: pairingFile), options: 0, format: nil) as? [String: Any] else { return }
+        let fixed = Self.normalized(stored)
+        guard NSDictionary(dictionary: fixed) != NSDictionary(dictionary: stored) else { return }
+        try PropertyListSerialization.data(fromPropertyList: fixed, format: .xml, options: 0).write(to: pairingFile)
+    }
+
     func importPairingFile(from url: URL) {
         let scoped = url.startAccessingSecurityScopedResource()
         defer { if scoped { url.stopAccessingSecurityScopedResource() } }
         do {
             var pairing = try PropertyListSerialization.propertyList(from: Data(contentsOf: url), options: 0, format: nil) as? [String: Any] ?? [:]
-            // Some pairing tools leave out the Wi-Fi address, which the signer's parser requires but a TCP connection never uses.
-            pairing["WiFiMACAddress"] = pairing["WiFiMACAddress"] ?? ""
+            pairing = Self.normalized(pairing)
             let keys = ["DeviceCertificate", "HostPrivateKey", "HostCertificate", "RootPrivateKey", "RootCertificate"]
             let missing = keys.filter { !(pairing[$0] is Data) } + ["SystemBUID", "HostID"].filter { !(pairing[$0] is String) }
             guard missing.isEmpty else {
@@ -206,6 +225,7 @@ final class PadBuiltInSigner {
             defer { try? FileManager.default.removeItem(at: ipa) }
             step = .signIn
             status = "Signing in to Apple"
+            try repairPairingFile()
             let request = SignerRequest(
                 appleID: appleID, password: password, ipaPath: ipa.path, pairingFile: pairingFile.path,
                 libraryDir: libraries.path, stateDir: directory.appending(path: "state").path,
