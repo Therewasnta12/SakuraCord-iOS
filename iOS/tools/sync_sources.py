@@ -961,7 +961,7 @@ FILE_RULES = {
 """ + m.group(1)),
         # The drawer navigation style lays the workspace over a second copy of the sidebar,
         # so the sidebar is shared, and a drawer workspace starts on its conversation.
-        (re.compile(r"(    @ViewBuilder private var workspace: some View [{]\n        @Bindable var model = model\n        NavigationSplitView\(columnVisibility: [$]columnVisibility)\) [{]\n(            HStack\(spacing: 0\) [{]\n                ServerRailContainer.*?            [.]toolbarTitleDisplayMode\([.]inline\)\n)", re.S),
+        (re.compile(r"(    @ViewBuilder private var workspaceContent: some View [{]\n        @Bindable var model = model\n        NavigationSplitView\(columnVisibility: [$]columnVisibility)\) [{]\n(            HStack\(spacing: 0\) [{]\n                ServerRailContainer.*?            [.]toolbarTitleDisplayMode\([.]inline\)\n)", re.S),
          lambda m: "    private var padSidebar: some View {\n" + m.group(2) + "    }\n\n" + m.group(1) + ", preferredCompactColumn: $padCompactColumn) {\n            padSidebar\n"),
         (re.compile(r"(    @State private var columnVisibility: NavigationSplitViewVisibility = [.]all\n)(    @State private var padWindowIsNarrow)"),
          lambda m: m.group(1) + "    @State private var padCompactColumn: NavigationSplitViewColumn = .sidebar\n" + m.group(2)),
