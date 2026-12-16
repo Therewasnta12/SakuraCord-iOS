@@ -8,7 +8,7 @@ struct OngoingCallActivity: Widget {
     var body: some WidgetConfiguration {
         ActivityConfiguration(for: OngoingCallAttributes.self) { context in
             VStack(alignment: .leading, spacing: 10) {
-                HStack {
+                HStack(spacing: 12) {
                     VStack(alignment: .leading, spacing: 2) {
                         if let guildName = context.attributes.guildName {
                             Text(guildName).font(.caption).foregroundStyle(.secondary).lineLimit(1)
@@ -19,7 +19,7 @@ struct OngoingCallActivity: Widget {
                     if context.isStale {
                         Text("Call ended").font(.subheadline).foregroundStyle(.secondary)
                     } else {
-                        CallTimer(startedAt: context.attributes.startedAt).font(.title3).foregroundStyle(.green)
+                        CallTimer(startedAt: context.attributes.startedAt).font(.subheadline.weight(.semibold)).foregroundStyle(.green).layoutPriority(1)
                     }
                 }
                 AvatarStack(state: context.state, size: 32)
