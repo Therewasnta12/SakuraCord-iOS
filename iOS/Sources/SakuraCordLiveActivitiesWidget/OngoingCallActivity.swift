@@ -27,7 +27,10 @@ struct OngoingCallActivity: Widget {
                 // On its own row, so five buttons keep their full width instead of sharing it with the avatars.
                 if !context.isStale { CallControls(state: context.state) }
             }
-            .padding()
+            .padding(.horizontal)
+            .padding(.top)
+            // The buttons are the last row; without extra room they sit against the card's rounded bottom edge.
+            .padding(.bottom, 22)
             .sakuraActivityStyle()
         } dynamicIsland: { context in
             DynamicIsland {
@@ -56,7 +59,7 @@ struct OngoingCallActivity: Widget {
                             if context.state.showsParticipants { ParticipantList(state: context.state, limit: 3) }
                             CallControls(state: context.state)
                         }
-                        .padding(.top, 4)
+                        .padding(.vertical, 8)
                     }
                 }
             } compactLeading: {
@@ -134,13 +137,7 @@ private struct ParticipantAvatar: View {
     var size: CGFloat
 
     var body: some View {
-        ActivityImage(file: participant.avatarFile, size: size) {
-            Image(systemName: "person.fill")
-                .font(.system(size: size * 0.5))
-                .foregroundStyle(.secondary)
-                .frame(width: size, height: size)
-                .background(.quaternary, in: .circle)
-        }
+        ActivityImage(file: participant.avatarFile, name: participant.name ?? "?", size: size)
             .overlay { Circle().strokeBorder(.green, lineWidth: 2).opacity(isSpeaking ? 1 : 0) }
             .animation(.easeOut(duration: 0.25), value: isSpeaking)
     }
