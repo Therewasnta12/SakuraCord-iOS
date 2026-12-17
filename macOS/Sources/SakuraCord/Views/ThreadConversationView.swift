@@ -715,6 +715,7 @@ private struct ThreadMessageTimelineView: View {
     private func handleUserScrollEnded(_ state: TimelineScrollState) {
         historyPaging.gestureEnded(state)
         isNearBottom = state.isNearBottom
+        if state.isNearBottom { handleUserScrollTowardNewest() }
         handleScrollState(state)
     }
 

@@ -371,6 +371,9 @@ struct MessageTimelineView: View {
     private func handleUserScrollEnded(_ value: TimelineScrollState) {
         historyPaging.gestureEnded(value)
         scrollPolicy.userScrollEnded(isNearBottom: value.isNearBottom)
+        // A drag that settles at the newest edge may never have moved toward
+        // newer messages, such as an overscroll when already at the bottom.
+        if value.isNearBottom { handleUserScrollTowardNewest() }
         loadHistoryIfNeeded(for: value)
     }
 }
