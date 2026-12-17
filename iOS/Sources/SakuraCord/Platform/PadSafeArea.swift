@@ -24,7 +24,8 @@ extension EnvironmentValues {
 extension View {
     /// The sidebar list style's concentric selection shape is cut off by the phone's full-width sidebar,
     /// and the list's own top margin repeats the space the navigation bar already leaves.
-    func padSidebarListStyle() -> some View {
+    /// A server's banner starts at the screen's top edge, so the list's own top margin would only push it down.
+    func padSidebarListStyle(hasBanner: Bool = false) -> some View {
         // A plain list pins its headers, and a pinned glass pill is cut in half at the cell edge
         // while the next header pushes it out; grouped headers scroll with their rows.
         // The list runs under the navigation bar so rows blur beneath its glass title instead of ending at the bar's edge.
@@ -32,7 +33,7 @@ extension View {
             .listRowSeparator(.hidden)
             .listSectionSeparator(.hidden)
             .environment(\.defaultMinListRowHeight, 36)
-            .contentMargins(.top, PadSafeArea.top + 60, for: .scrollContent)
+            .contentMargins(.top, hasBanner ? 0 : PadSafeArea.top + 60, for: .scrollContent)
     }
 
     /// The macOS sidebar card's mask would cut the channel list off at the navigation bar, where
