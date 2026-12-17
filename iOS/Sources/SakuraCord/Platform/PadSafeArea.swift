@@ -121,6 +121,7 @@ private struct PadBottomCard<Content: View>: View {
     @State private var dragBeganAtTop: Bool?
     /// The width a profile frame's art is cut for, once the card has one.
     @State private var frameArtWidth: CGFloat?
+    @Environment(\.colorScheme) private var colorScheme
 
     var body: some View {
         // A frame's art has its own corners baked in, so with one every corner takes them and the card clears the
@@ -129,6 +130,7 @@ private struct PadBottomCard<Content: View>: View {
         let surface = MemberProfilePopover<EmptyView>.surfaceCornerRadius
         let top = frameArtWidth.map { surface * (UIScreen.main.bounds.width - inset * 2) / max(1, $0) } ?? surface
         let bottom: ConcentricRectangle.Corner = frameArtWidth == nil ? .concentric(minimum: 32) : .fixed(top)
+        let theme = SakuraCordThemeStore.shared.activeTheme.colors(for: colorScheme)
         let shape = ConcentricRectangle(topLeadingCorner: .fixed(top), topTrailingCorner: .fixed(top), bottomLeadingCorner: bottom, bottomTrailingCorner: bottom)
         ZStack(alignment: .bottom) {
             // Clear, but still catching taps, so a tap beside the card closes it.
@@ -156,8 +158,18 @@ private struct PadBottomCard<Content: View>: View {
                 // (32) instead of the display's, leaving the card's corners short of the screen's.
                 // Everything inside takes its corners from this shape, less its own inset.
                 .containerShape(UnevenRoundedRectangle(topLeadingRadius: top, bottomLeadingRadius: frameArtWidth == nil ? 32 : top, bottomTrailingRadius: frameArtWidth == nil ? 32 : top, topTrailingRadius: top, style: .continuous))
+                // The card takes the user's theme: a faint wash of its colours under the glass, tinted by the first.
+                .background(LinearGradient(colors: theme.map { $0.opacity(0.2) }, startPoint: .topLeading, endPoint: .bottomTrailing))
                 .clipShape(shape)
-                .glassEffect(.regular, in: shape)
+                .glassEffect(.regular.tint(theme[0].opacity(0.16)), in: shape)
+                // A frame's art is its own edge; without one, a fine rim catches the theme's light.
+                .overlay {
+                    if frameArtWidth == nil {
+                        shape.stroke(LinearGradient(colors: [theme[0].opacity(0.5), .white.opacity(0.06), theme[theme.count - 1].opacity(0.3)], startPoint: .topLeading, endPoint: .bottomTrailing), lineWidth: 1)
+                            .allowsHitTesting(false)
+                    }
+                }
+                .shadow(color: .black.opacity(colorScheme == .dark ? 0.4 : 0.16), radius: 26, y: 10)
                 .backgroundPreferenceValue(ProfileFrameAnchorKey.self) { ProfileFrameDecoration(anchor: $0, order: "back") }
                 .overlayPreferenceValue(ProfileFrameAnchorKey.self) { anchor in
                     ProfileFrameDecoration(anchor: anchor, order: "front")
