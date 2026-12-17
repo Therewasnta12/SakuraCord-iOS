@@ -93,7 +93,7 @@ struct DeafenInCallIntent: AppIntent {
     }
 }
 
-struct LeaveCallIntent: AppIntent {
+struct LeaveVoiceCallIntent: AppIntent {
     static let title: LocalizedStringResource = "Leave Call"
     static let description = IntentDescription("Leaves the voice channel or call you are in.")
 
