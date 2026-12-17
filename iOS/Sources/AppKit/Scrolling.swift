@@ -12,8 +12,9 @@ open class NSScrollView: UIScrollView, UIScrollViewDelegate, @unchecked Sendable
 
     public enum Elasticity: Sendable { case automatic, none, allowed }
 
-    public var hasVerticalScroller = false { didSet { showsVerticalScrollIndicator = hasVerticalScroller } }
-    public var hasHorizontalScroller = false { didSet { showsHorizontalScrollIndicator = hasHorizontalScroller } }
+    /// Kept for the shared code that sets them; a phone's scroll views show no scroll bar.
+    public var hasVerticalScroller = false
+    public var hasHorizontalScroller = false
     public var autohidesScrollers = true
     private var isLiveScrolling = false
     public var drawsBackground = false
@@ -52,6 +53,8 @@ open class NSScrollView: UIScrollView, UIScrollViewDelegate, @unchecked Sendable
     override public init(frame: CGRect) {
         super.init(frame: frame)
         contentInsetAdjustmentBehavior = .never
+        showsVerticalScrollIndicator = false
+        showsHorizontalScrollIndicator = false
         // The hard edge reads as a sudden block of blur under the toolbar.
         topEdgeEffect.style = .soft
         delegate = self

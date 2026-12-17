@@ -121,6 +121,8 @@ open class NSTextView: UITextView, UITextViewDelegate {
 
     public override init(frame: CGRect, textContainer: NSTextContainer?) {
         super.init(frame: frame, textContainer: textContainer)
+        showsVerticalScrollIndicator = false
+        showsHorizontalScrollIndicator = false
         backgroundColor = .clear
         textContainer?.lineFragmentPadding = 5
         textContainerInset = .zero

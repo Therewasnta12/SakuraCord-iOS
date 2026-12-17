@@ -2604,6 +2604,10 @@ for _name, _rules in SEND_TRANSITION_DEBUG_RULES.items():
     FILE_RULES.setdefault(_name, []).extend(_rules)
 
 
+# A phone shows no scroll bar, including where the Mac asks for one.
+RULES.append((re.compile(r"[.]scrollIndicators\([^\n]*[.]visible[^\n]*\)"), ".scrollIndicators(.hidden)"))
+
+
 def transform(text: str, name: str = "") -> str:
     text = REMOVED_IMPORTS.sub("", text.replace("\r\n", "\n"))
     for pattern, replacement in FILE_RULES.get(name, []):
