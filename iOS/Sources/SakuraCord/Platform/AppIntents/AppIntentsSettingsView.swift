@@ -2,7 +2,7 @@ import SwiftUI
 
 /// What Siri, Spotlight and Shortcuts may do with the account, each switched on or off in Settings.
 enum AppIntentsCapability: String, CaseIterable, Identifiable {
-    case spotlight, readMessages, sendMessages, calls, joinServers, friendRequests, addEvents
+    case spotlight, readMessages, markRead, sendMessages, calls, status, joinServers, friendRequests, addEvents
 
     static let confirmsSendKey = "dev.sakuracord.app-intents.confirm-send"
     // Unset keys read as on, matching the toggles' defaults.
@@ -21,8 +21,10 @@ enum AppIntentsCapability: String, CaseIterable, Identifiable {
         switch self {
         case .spotlight: String(localized: "Show in Spotlight")
         case .readMessages: String(localized: "Read Messages")
+        case .markRead: String(localized: "Mark as Read")
         case .sendMessages: String(localized: "Send Messages")
         case .calls: String(localized: "Join and Start Calls")
+        case .status: String(localized: "Change Status")
         case .joinServers: String(localized: "Join Servers")
         case .friendRequests: String(localized: "Send Friend Requests")
         case .addEvents: String(localized: "Add Events")
@@ -32,9 +34,11 @@ enum AppIntentsCapability: String, CaseIterable, Identifiable {
     var detail: String {
         switch self {
         case .spotlight: String(localized: "List your DMs, channels and friends in Spotlight, and let Siri find them by name.")
-        case .readMessages: String(localized: "Find the latest message or file someone sent you in a DM or channel.")
+        case .readMessages: String(localized: "Find the latest message or file someone sent you, and see which conversations are unread.")
+        case .markRead: String(localized: "Clear a DM or channel’s unread badge.")
         case .sendMessages: String(localized: "Send a message, with a file if you like, to a DM or channel.")
-        case .calls: String(localized: "Join a voice channel, or join or start a call in a DM.")
+        case .calls: String(localized: "Join, start or leave a call, and mute or deafen yourself in it.")
+        case .status: String(localized: "Switch between Online, Idle, Do Not Disturb and Invisible.")
         case .joinServers: String(localized: "Join a server from an invite code or link.")
         case .friendRequests: String(localized: "Send a friend request to a username.")
         case .addEvents: String(localized: "Add a date from your messages to Calendar or Reminders.")
