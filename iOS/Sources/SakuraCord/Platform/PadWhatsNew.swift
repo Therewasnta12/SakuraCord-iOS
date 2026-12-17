@@ -62,153 +62,57 @@ enum PadWhatsNew {
 
 struct PadWhatsNewView: View {
     @Environment(\.dismiss) private var dismiss
-    @Environment(\.colorScheme) private var colorScheme
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var shown = false
-    @State private var drifts = false
 
     var body: some View {
-        let colors = SakuraCordThemeStore.shared.activeTheme.colors(for: colorScheme)
-        let accent = PadAccent.vivid
-        let brand = colors.count > 1 ? colors : [accent, accent.opacity(0.7)]
         ScrollView {
-            VStack(spacing: 30) {
-                header(accent: accent, brand: brand)
-                GlassEffectContainer(spacing: 12) {
-                    VStack(spacing: 12) {
-                        ForEach(Array(PadWhatsNew.highlights.enumerated()), id: \.element.id) { index, highlight in
-                            row(highlight, tone: brand[index % brand.count], brand: brand)
-                                .reveal(shown, step: index + 1, reduceMotion: reduceMotion)
-                                .scrollTransition(.interactive, axis: .vertical) { content, phase in
-                                    content
-                                        .opacity(phase.isIdentity ? 1 : 0.4)
-                                        .scaleEffect(phase.isIdentity ? 1 : 0.94)
-                                        .blur(radius: phase.isIdentity ? 0 : 3)
-                                }
+            VStack(alignment: .leading, spacing: 28) {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("What’s New")
+                        .font(.largeTitle.bold())
+                    if !PadWhatsNew.version.isEmpty {
+                        Text(PadWhatsNew.version)
+                            .font(.subheadline)
+                            .foregroundStyle(.secondary)
+                    }
+                }
+                .accessibilityAddTraits(.isHeader)
+                VStack(alignment: .leading, spacing: 24) {
+                    ForEach(PadWhatsNew.highlights) { highlight in
+                        HStack(alignment: .top, spacing: 16) {
+                            Image(systemName: highlight.symbol)
+                                .font(.title2)
+                                .foregroundStyle(PadAccent.vivid)
+                                .frame(width: 34)
+                                .accessibilityHidden(true)
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(highlight.title).font(.headline)
+                                Text(highlight.detail)
+                                    .font(.subheadline)
+                                    .foregroundStyle(.secondary)
+                                    .fixedSize(horizontal: false, vertical: true)
+                            }
                         }
+                        .accessibilityElement(children: .combine)
                     }
                 }
             }
-            .padding(.horizontal, 20)
-            .padding(.top, 48)
-            .padding(.bottom, 28)
+            .padding(.horizontal, 28)
+            .padding(.top, 40)
+            .padding(.bottom, 24)
         }
         .scrollIndicators(.hidden)
         .safeAreaInset(edge: .bottom) {
             Button { dismiss() } label: {
-                Text("Continue")
-                    .font(.headline)
-                    .frame(maxWidth: .infinity)
-                    .padding(.vertical, 8)
+                Text("Continue").font(.headline).frame(maxWidth: .infinity).padding(.vertical, 6)
             }
-            .buttonStyle(.glassProminent)
+            .buttonStyle(.borderedProminent)
             .buttonBorderShape(.capsule)
             .controlSize(.large)
-            .tint(accent)
+            .tint(PadAccent.vivid)
             .padding(.horizontal, 28)
-            .padding(.top, 10)
-            .padding(.bottom, 8)
-            .reveal(shown, step: PadWhatsNew.highlights.count + 2, reduceMotion: reduceMotion)
+            .padding(.vertical, 12)
+            .background(.bar)
         }
-        .background { glow(brand) }
-        .presentationBackground(.background)
         .presentationDragIndicator(.visible)
-        .sensoryFeedback(.success, trigger: shown)
-        .onAppear {
-            shown = true
-            drifts = true
-        }
-    }
-
-    /// Soft pools of the theme's own colours behind the content.
-    private func glow(_ brand: [Color]) -> some View {
-        ZStack {
-            Circle().fill(brand[0].opacity(colorScheme == .dark ? 0.34 : 0.30))
-                .frame(width: 420).blur(radius: 90).offset(x: drifts && !reduceMotion ? -90 : -150, y: drifts && !reduceMotion ? -250 : -320)
-            Circle().fill(brand[brand.count - 1].opacity(colorScheme == .dark ? 0.26 : 0.22))
-                .frame(width: 380).blur(radius: 100).offset(x: drifts && !reduceMotion ? 110 : 170, y: drifts && !reduceMotion ? 260 : 200)
-        }
-        .animation(.easeInOut(duration: 9).repeatForever(autoreverses: true), value: drifts)
-        .ignoresSafeArea()
-        .accessibilityHidden(true)
-    }
-
-    private func header(accent: Color, brand: [Color]) -> some View {
-        VStack(spacing: 18) {
-            Image(systemName: "sparkles")
-                .font(.system(size: 40, weight: .semibold))
-                .foregroundStyle(LinearGradient(colors: brand, startPoint: .topLeading, endPoint: .bottomTrailing))
-                .symbolEffect(.bounce, options: .nonRepeating, value: shown)
-                .symbolEffect(.breathe, isActive: !reduceMotion)
-                .frame(width: 92, height: 92)
-                .glassEffect(.regular.tint(accent.opacity(0.16)), in: .circle)
-                .overlay {
-                    Circle().strokeBorder(
-                        AngularGradient(colors: brand + [brand[0]], center: .center),
-                        lineWidth: 1.5
-                    )
-                    .opacity(0.55)
-                }
-                .accessibilityHidden(true)
-                .reveal(shown, step: 0, reduceMotion: reduceMotion)
-            VStack(spacing: 6) {
-                Text("What’s New")
-                    .font(.system(.largeTitle, design: .rounded, weight: .bold))
-                    .foregroundStyle(LinearGradient(colors: brand, startPoint: .leading, endPoint: .trailing))
-                if !PadWhatsNew.version.isEmpty {
-                    Text("SakuraCord \(PadWhatsNew.version)")
-                        .font(.subheadline.weight(.medium))
-                        .foregroundStyle(.secondary)
-                }
-            }
-            .reveal(shown, step: 1, reduceMotion: reduceMotion)
-        }
-        .accessibilityElement(children: .combine)
-        .accessibilityAddTraits(.isHeader)
-    }
-
-    /// Each card is glass dyed with one of the theme's colours, taken in turn.
-    private func row(_ highlight: PadWhatsNew.Highlight, tone: Color, brand: [Color]) -> some View {
-        let shape = RoundedRectangle(cornerRadius: 26, style: .continuous)
-        return HStack(alignment: .center, spacing: 16) {
-            Image(systemName: highlight.symbol)
-                .font(.title3.weight(.semibold))
-                .foregroundStyle(.white)
-                .frame(width: 50, height: 50)
-                .background(
-                    LinearGradient(colors: [tone, tone.opacity(0.72)], startPoint: .topLeading, endPoint: .bottomTrailing),
-                    in: .rect(cornerRadius: 16, style: .continuous)
-                )
-                .overlay { RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(.white.opacity(0.35), lineWidth: 1) }
-                .shadow(color: tone.opacity(0.4), radius: 8, y: 4)
-                .accessibilityHidden(true)
-            VStack(alignment: .leading, spacing: 4) {
-                Text(highlight.title).font(.headline)
-                Text(highlight.detail)
-                    .font(.subheadline)
-                    .foregroundStyle(.primary.opacity(0.68))
-                    .lineSpacing(2)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-            Spacer(minLength: 0)
-        }
-        .padding(.vertical, 16)
-        .padding(.horizontal, 18)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(LinearGradient(colors: [tone.opacity(0.22), tone.opacity(0.06)], startPoint: .topLeading, endPoint: .bottomTrailing), in: shape)
-        .glassEffect(.regular.tint(tone.opacity(0.28)), in: shape)
-        .overlay { shape.strokeBorder(LinearGradient(colors: [tone.opacity(0.55), .white.opacity(0.08)], startPoint: .topLeading, endPoint: .bottomTrailing), lineWidth: 1) }
-        .accessibilityElement(children: .combine)
-    }
-}
-
-private extension View {
-    /// Fades, un-blurs and floats in a beat after the item before it.
-    func reveal(_ shown: Bool, step: Int, reduceMotion: Bool) -> some View {
-        opacity(shown ? 1 : 0)
-            .blur(radius: shown || reduceMotion ? 0 : 8)
-            .scaleEffect(shown || reduceMotion ? 1 : 0.97)
-            .offset(y: shown || reduceMotion ? 0 : 24)
-            .animation(.smooth(duration: 0.85, extraBounce: 0.06).delay(reduceMotion ? 0 : 0.09 * Double(step)), value: shown)
     }
 }
