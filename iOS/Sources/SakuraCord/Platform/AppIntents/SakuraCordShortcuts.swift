@@ -34,6 +34,27 @@ struct SakuraCordShortcuts: AppShortcutsProvider {
             systemImageName: "paperplane"
         )
         AppShortcut(
+            intent: UnreadConversationsIntent(),
+            phrases: [
+                "What’s unread on \(.applicationName)",
+                "Do I have unread messages on \(.applicationName)",
+            ],
+            shortTitle: "Unread",
+            systemImageName: "envelope.badge"
+        )
+        AppShortcut(
+            intent: SetStatusIntent(),
+            phrases: ["Set my \(.applicationName) status to \(\.$status)"],
+            shortTitle: "Set Status",
+            systemImageName: "circle.lefthalf.filled"
+        )
+        AppShortcut(
+            intent: MuteInCallIntent(),
+            phrases: ["Mute me in my \(.applicationName) call"],
+            shortTitle: "Mute in Call",
+            systemImageName: "mic.slash"
+        )
+        AppShortcut(
             intent: AddMessageEventIntent(),
             phrases: ["Add the event from \(\.$conversation) with \(.applicationName)"],
             shortTitle: "Add Event",

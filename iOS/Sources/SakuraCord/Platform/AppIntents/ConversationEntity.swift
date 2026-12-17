@@ -93,7 +93,7 @@ extension AppModel {
         return conversations + friends
     }
 
-    private static func intentID(for channel: Channel) -> String {
+    static func intentID(for channel: Channel) -> String {
         guard channel.kind == .directMessage, channel.recipients.count == 1, let user = channel.recipients.first else {
             return channel.id.description
         }
