@@ -1872,12 +1872,16 @@ FILE_RULES = {
          lambda m: m.group(1) + "                            bannerURL: guild?.bannerURL,\n" + m.group(2)),
         (re.compile(r"(        List[(]selection: [$]selection[)] [{]\n)"),
          lambda m: m.group(1) + """            if let bannerURL = input.bannerURL {
-                // The image only fills the frame, so a banner of any shape cannot widen its row.
-                Color.primary.opacity(0.04)
+                // Runs up under the bar to the screen's top edge and fades into the list; the image only fills
+                // the frame, so a banner of any shape cannot widen its row.
+                Color.clear
                     .aspectRatio(16 / 9, contentMode: .fit)
-                    .overlay { AsyncImage(url: bannerURL) { $0.resizable().scaledToFill() } placeholder: { Color.clear } }
-                    .clipShape(.rect(cornerRadius: 18))
-                    .listRowInsets(EdgeInsets(top: 4, leading: 10, bottom: 10, trailing: 10))
+                    .padding(.top, PadSafeArea.top)
+                    .frame(maxWidth: .infinity)
+                    .background(alignment: .top) { AsyncImage(url: bannerURL) { $0.resizable().scaledToFill() } placeholder: { Color.primary.opacity(0.04) } }
+                    .clipped()
+                    .mask(LinearGradient(stops: [.init(color: .black, location: 0), .init(color: .black, location: 0.7), .init(color: .clear, location: 1)], startPoint: .top, endPoint: .bottom))
+                    .listRowInsets(EdgeInsets())
                     .listRowSeparator(.hidden)
                     .listRowBackground(Color.clear)
                     .selectionDisabled()
@@ -1921,7 +1925,7 @@ FILE_RULES = {
         # A phone's plain list paints opaque rows over the theme; macOS's sidebar rows are clear.
         (re.compile(r"(                    [)] [?][?] false\n                [)])\n(            [}]\n\n        [}]\n        [.]listStyle\([.]sidebar\))"),
          lambda m: m.group(1) + "\n                .listRowBackground(Color.clear)\n" + m.group(2)),
-        (re.compile(r"[.]listStyle[(][.]sidebar[)]"), ".padSidebarListStyle()"),
+        (re.compile(r"[.]listStyle[(][.]sidebar[)]"), ".padSidebarListStyle(hasBanner: input.bannerURL != nil)"),
         # The Direct Messages list would open its remembered conversation as it appears on a phone, so it shows none selected until one is tapped.
         (re.compile(r"(    @State private var accountControlHeight: CGFloat = 0\n)"),
          lambda m: m.group(1) + "    @State private var hasChosenDirectMessage = UIDevice.current.userInterfaceIdiom != .phone\n"),
