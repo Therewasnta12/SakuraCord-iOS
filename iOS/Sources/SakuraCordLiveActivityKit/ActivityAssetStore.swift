@@ -14,7 +14,10 @@ public enum ActivityAssetStore {
     public static func store(_ remote: URL?, as file: String) async -> String? {
         guard let remote else { return nil }
         if FileManager.default.fileExists(atPath: url(for: file).path()) { return file }
-        guard let (data, _) = try? await URLSession.shared.data(from: remote),
+        // An activity shows a still picture, and an animated WebP (any Nitro avatar) may not decode to a thumbnail.
+        var request = URLComponents(url: remote, resolvingAgainstBaseURL: false)
+        request?.queryItems = request?.queryItems?.map { $0.name == "animated" ? URLQueryItem(name: "animated", value: "false") : $0 }
+        guard let (data, _) = try? await URLSession.shared.data(from: request?.url ?? remote),
               let source = CGImageSourceCreateWithData(data as CFData, nil),
               let image = CGImageSourceCreateThumbnailAtIndex(source, 0, [
                   kCGImageSourceCreateThumbnailFromImageAlways: true,
