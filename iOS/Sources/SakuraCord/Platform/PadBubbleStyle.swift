@@ -22,6 +22,15 @@ enum PadBubbleStyle: String, CaseIterable, Identifiable {
 
     var cornerRadius: CGFloat { self == .modern ? 26 : 18 }
 
+    /// The narrowest bubble: one line tall, which Messages draws round, but with a flat bottom long enough for the
+    /// tail, which reaches 26.5 points in from the edge. A rounder bubble leaves part of the tail hanging free.
+    func minimumBubbleWidth(lineHeight: CGFloat) -> CGFloat {
+        guard self != .sakuraCord else { return lineHeight }
+        let unit = InterfaceScale.metric(1)
+        let height = lineHeight / unit
+        return max(height + 12, min(cornerRadius, height / 2) + 26.5) * unit
+    }
+
     static func apply(_ style: Self) {
         guard style != current else { return }
         current = style
