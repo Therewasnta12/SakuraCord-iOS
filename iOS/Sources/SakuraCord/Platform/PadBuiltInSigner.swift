@@ -275,7 +275,8 @@ final class PadBuiltInSigner {
             defer { try? FileManager.default.removeItem(at: ipa) }
             step = .signIn
             status = "Signing in to Apple"
-            try repairPairingFile()
+            // Only tidies the file; if it can't be read, the signer explains what is wrong with it.
+            try? repairPairingFile()
             let request = SignerRequest(
                 appleID: appleID, password: password, ipaPath: ipa.path, pairingFile: pairingFile.path,
                 libraryDir: libraries.path, stateDir: directory.appending(path: "state").path,
