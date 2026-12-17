@@ -160,6 +160,7 @@ private struct PadWindowRoot: View {
     @State private var model: AppModel?
     @State private var window: UIWindow?
     @State private var isShowingSettings = false
+    @State private var showsWhatsNew = false
     /// A Live Activity link, kept until the session has started so a cold launch still lands on it.
     @State private var pendingLink: URL?
 
@@ -173,6 +174,7 @@ private struct PadWindowRoot: View {
         .onChange(of: window) { _, window in window?.tintColor = UIColor(PadAccent.vivid) }
         .background { PadWindowProbe { window = $0 } }
         .onAppear {
+            PadWhatsNew.registerLaunch()
             if model == nil { model = PadWindowModels.claim(primary: primary) }
         }
     }
@@ -190,6 +192,13 @@ private struct PadWindowRoot: View {
                     SettingsView(model: model, updateController: appDelegate.updateController)
                         .windowModalInputScope()
                         .presentationSizing(.page)
+                }
+                .sheet(isPresented: $showsWhatsNew, onDismiss: PadWhatsNew.markSeen) {
+                    PadWhatsNewView()
+                }
+                // Only someone already signed in has an update to catch up on.
+                .onChange(of: model.currentUser != nil, initial: true) { _, signedIn in
+                    if signedIn, model === primary, PadWhatsNew.isDue { showsWhatsNew = true }
                 }
                 .onReceive(NotificationCenter.default.publisher(for: NSOpenSettingsAction.notification)) { _ in
                     if window == nil || window === NSApp.keyWindow { isShowingSettings = true }
