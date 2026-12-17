@@ -60,59 +60,40 @@ enum PadWhatsNew {
     static func markSeen() { UserDefaults.standard.set(version, forKey: seenKey) }
 }
 
+/// Sized to its content: it is shown in the floating card the profile uses, which scrolls if it must.
 struct PadWhatsNewView: View {
-    @Environment(\.dismiss) private var dismiss
+    @Binding var isPresented: Bool
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 28) {
-                VStack(alignment: .leading, spacing: 4) {
-                    Text("What’s New")
-                        .font(.largeTitle.bold())
-                    if !PadWhatsNew.version.isEmpty {
-                        Text(PadWhatsNew.version)
-                            .font(.subheadline)
-                            .foregroundStyle(.secondary)
-                    }
-                }
-                .accessibilityAddTraits(.isHeader)
-                VStack(alignment: .leading, spacing: 24) {
-                    ForEach(PadWhatsNew.highlights) { highlight in
-                        HStack(alignment: .top, spacing: 16) {
-                            Image(systemName: highlight.symbol)
-                                .font(.title2)
-                                .foregroundStyle(PadAccent.vivid)
-                                .frame(width: 34)
-                                .accessibilityHidden(true)
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text(highlight.title).font(.headline)
-                                Text(highlight.detail)
-                                    .font(.subheadline)
-                                    .foregroundStyle(.secondary)
-                                    .fixedSize(horizontal: false, vertical: true)
-                            }
-                        }
-                        .accessibilityElement(children: .combine)
-                    }
+        VStack(alignment: .leading, spacing: 22) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text("What’s New").font(.title.bold())
+                if !PadWhatsNew.version.isEmpty {
+                    Text(PadWhatsNew.version).font(.subheadline).foregroundStyle(.secondary)
                 }
             }
-            .padding(.horizontal, 28)
-            .padding(.top, 40)
-            .padding(.bottom, 24)
-        }
-        .scrollIndicators(.hidden)
-        .safeAreaInset(edge: .bottom) {
-            Button { dismiss() } label: {
+            .accessibilityAddTraits(.isHeader)
+            ForEach(PadWhatsNew.highlights) { highlight in
+                HStack(alignment: .firstTextBaseline, spacing: 14) {
+                    Image(systemName: highlight.symbol)
+                        .foregroundStyle(PadAccent.vivid)
+                        .frame(width: 28)
+                        .accessibilityHidden(true)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(highlight.title).font(.subheadline.weight(.semibold))
+                        Text(highlight.detail).font(.footnote).foregroundStyle(.secondary)
+                    }
+                }
+                .accessibilityElement(children: .combine)
+            }
+            Button { isPresented = false } label: {
                 Text("Continue").font(.headline).frame(maxWidth: .infinity).padding(.vertical, 6)
             }
             .buttonStyle(.borderedProminent)
             .buttonBorderShape(.capsule)
-            .controlSize(.large)
             .tint(PadAccent.vivid)
-            .padding(.horizontal, 28)
-            .padding(.vertical, 12)
-            .background(.bar)
         }
-        .presentationDragIndicator(.visible)
+        .padding(24)
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 }

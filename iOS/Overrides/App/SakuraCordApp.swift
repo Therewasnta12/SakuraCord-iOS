@@ -194,8 +194,11 @@ private struct PadWindowRoot: View {
                         .windowModalInputScope()
                         .presentationSizing(.page)
                 }
-                .sheet(isPresented: $showsWhatsNew, onDismiss: PadWhatsNew.markSeen) {
-                    PadWhatsNewView()
+                .padProfileSheet(isPresented: $showsWhatsNew) {
+                    PadWhatsNewView(isPresented: $showsWhatsNew)
+                }
+                .onChange(of: showsWhatsNew) { _, shown in
+                    if !shown { PadWhatsNew.markSeen() }
                 }
                 // Only someone already signed in has an update to catch up on.
                 .onChange(of: model.currentUser != nil, initial: true) { _, signedIn in
