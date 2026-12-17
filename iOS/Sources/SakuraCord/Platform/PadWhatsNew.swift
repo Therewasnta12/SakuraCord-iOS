@@ -76,7 +76,7 @@ struct PadWhatsNewView: View {
                 GlassEffectContainer(spacing: 12) {
                     VStack(spacing: 12) {
                         ForEach(Array(PadWhatsNew.highlights.enumerated()), id: \.element.id) { index, highlight in
-                            row(highlight, accent: accent, brand: brand)
+                            row(highlight, tone: brand[index % brand.count], brand: brand)
                                 .reveal(shown, step: index + 1, reduceMotion: reduceMotion)
                         }
                     }
@@ -155,30 +155,37 @@ struct PadWhatsNewView: View {
         .accessibilityAddTraits(.isHeader)
     }
 
-    private func row(_ highlight: PadWhatsNew.Highlight, accent: Color, brand: [Color]) -> some View {
-        HStack(alignment: .center, spacing: 16) {
+    /// Each card is glass dyed with one of the theme's colours, taken in turn.
+    private func row(_ highlight: PadWhatsNew.Highlight, tone: Color, brand: [Color]) -> some View {
+        let shape = RoundedRectangle(cornerRadius: 26, style: .continuous)
+        return HStack(alignment: .center, spacing: 16) {
             Image(systemName: highlight.symbol)
                 .font(.title3.weight(.semibold))
                 .foregroundStyle(.white)
-                .frame(width: 48, height: 48)
+                .frame(width: 50, height: 50)
                 .background(
-                    LinearGradient(colors: [accent, brand[brand.count - 1]], startPoint: .topLeading, endPoint: .bottomTrailing),
-                    in: .rect(cornerRadius: 14, style: .continuous)
+                    LinearGradient(colors: [tone, tone.opacity(0.72)], startPoint: .topLeading, endPoint: .bottomTrailing),
+                    in: .rect(cornerRadius: 16, style: .continuous)
                 )
-                .shadow(color: accent.opacity(0.35), radius: 8, y: 4)
+                .overlay { RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(.white.opacity(0.35), lineWidth: 1) }
+                .shadow(color: tone.opacity(0.4), radius: 8, y: 4)
                 .accessibilityHidden(true)
-            VStack(alignment: .leading, spacing: 3) {
+            VStack(alignment: .leading, spacing: 4) {
                 Text(highlight.title).font(.headline)
                 Text(highlight.detail)
                     .font(.subheadline)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(.primary.opacity(0.68))
+                    .lineSpacing(2)
                     .fixedSize(horizontal: false, vertical: true)
             }
             Spacer(minLength: 0)
         }
-        .padding(16)
+        .padding(.vertical, 16)
+        .padding(.horizontal, 18)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .glassEffect(.regular, in: .rect(cornerRadius: 24, style: .continuous))
+        .background(LinearGradient(colors: [tone.opacity(0.22), tone.opacity(0.06)], startPoint: .topLeading, endPoint: .bottomTrailing), in: shape)
+        .glassEffect(.regular.tint(tone.opacity(0.28)), in: shape)
+        .overlay { shape.strokeBorder(LinearGradient(colors: [tone.opacity(0.55), .white.opacity(0.08)], startPoint: .topLeading, endPoint: .bottomTrailing), lineWidth: 1) }
         .accessibilityElement(children: .combine)
     }
 }
