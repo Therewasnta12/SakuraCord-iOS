@@ -65,6 +65,7 @@ struct PadWhatsNewView: View {
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var shown = false
+    @State private var drifts = false
 
     var body: some View {
         let colors = SakuraCordThemeStore.shared.activeTheme.colors(for: colorScheme)
@@ -78,6 +79,12 @@ struct PadWhatsNewView: View {
                         ForEach(Array(PadWhatsNew.highlights.enumerated()), id: \.element.id) { index, highlight in
                             row(highlight, tone: brand[index % brand.count], brand: brand)
                                 .reveal(shown, step: index + 1, reduceMotion: reduceMotion)
+                                .scrollTransition(.interactive, axis: .vertical) { content, phase in
+                                    content
+                                        .opacity(phase.isIdentity ? 1 : 0.4)
+                                        .scaleEffect(phase.isIdentity ? 1 : 0.94)
+                                        .blur(radius: phase.isIdentity ? 0 : 3)
+                                }
                         }
                     }
                 }
@@ -107,17 +114,21 @@ struct PadWhatsNewView: View {
         .presentationBackground(.background)
         .presentationDragIndicator(.visible)
         .sensoryFeedback(.success, trigger: shown)
-        .onAppear { shown = true }
+        .onAppear {
+            shown = true
+            drifts = true
+        }
     }
 
     /// Soft pools of the theme's own colours behind the content.
     private func glow(_ brand: [Color]) -> some View {
         ZStack {
             Circle().fill(brand[0].opacity(colorScheme == .dark ? 0.34 : 0.30))
-                .frame(width: 420).blur(radius: 90).offset(x: -140, y: -300)
+                .frame(width: 420).blur(radius: 90).offset(x: drifts && !reduceMotion ? -90 : -150, y: drifts && !reduceMotion ? -250 : -320)
             Circle().fill(brand[brand.count - 1].opacity(colorScheme == .dark ? 0.26 : 0.22))
-                .frame(width: 380).blur(radius: 100).offset(x: 160, y: 220)
+                .frame(width: 380).blur(radius: 100).offset(x: drifts && !reduceMotion ? 110 : 170, y: drifts && !reduceMotion ? 260 : 200)
         }
+        .animation(.easeInOut(duration: 9).repeatForever(autoreverses: true), value: drifts)
         .ignoresSafeArea()
         .accessibilityHidden(true)
     }
@@ -128,6 +139,7 @@ struct PadWhatsNewView: View {
                 .font(.system(size: 40, weight: .semibold))
                 .foregroundStyle(LinearGradient(colors: brand, startPoint: .topLeading, endPoint: .bottomTrailing))
                 .symbolEffect(.bounce, options: .nonRepeating, value: shown)
+                .symbolEffect(.breathe, isActive: !reduceMotion)
                 .frame(width: 92, height: 92)
                 .glassEffect(.regular.tint(accent.opacity(0.16)), in: .circle)
                 .overlay {
@@ -191,10 +203,12 @@ struct PadWhatsNewView: View {
 }
 
 private extension View {
-    /// Fades and floats in a beat after the item before it.
+    /// Fades, un-blurs and floats in a beat after the item before it.
     func reveal(_ shown: Bool, step: Int, reduceMotion: Bool) -> some View {
         opacity(shown ? 1 : 0)
-            .offset(y: shown || reduceMotion ? 0 : 20)
-            .animation(.spring(duration: 0.6, bounce: 0.18).delay(reduceMotion ? 0 : 0.08 * Double(step)), value: shown)
+            .blur(radius: shown || reduceMotion ? 0 : 8)
+            .scaleEffect(shown || reduceMotion ? 1 : 0.97)
+            .offset(y: shown || reduceMotion ? 0 : 24)
+            .animation(.smooth(duration: 0.85, extraBounce: 0.06).delay(reduceMotion ? 0 : 0.09 * Double(step)), value: shown)
     }
 }
