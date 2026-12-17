@@ -53,6 +53,9 @@ struct SoftwareUpdatesSettingsPage: View {
                         Label(message, systemImage: "exclamationmark.triangle.fill")
                             .foregroundStyle(.red)
                             .textSelection(.enabled)
+                        if signer.failure != nil, let target = signer.target {
+                            Button("Try Again") { start(target, purpose: signer.purpose) }
+                        }
                     }
                 } footer: {
                     Text(signer.isConfigured

@@ -286,7 +286,7 @@ final class PadBuiltInSigner {
             try await Signer.run(request) { [self] event in handle(event) }
             finished = purpose
         } catch {
-            failure = error.localizedDescription
+            failure = PadSignerFailure.message(for: error, during: step)
         }
     }
 
@@ -317,7 +317,12 @@ final class PadBuiltInSigner {
             fraction = nil
             detail = nil
         }
-        let (file, response) = try await URLSession.shared.download(from: source, delegate: capture)
+        let (file, response): (URL, URLResponse)
+        do {
+            (file, response) = try await URLSession.shared.download(from: source, delegate: capture)
+        } catch where PadSignerFailure.isTransient(error) {
+            (file, response) = try await URLSession.shared.download(from: source, delegate: capture)
+        }
         guard (response as? HTTPURLResponse)?.statusCode == 200 else { throw URLError(.badServerResponse) }
         try? FileManager.default.removeItem(at: destination)
         try FileManager.default.moveItem(at: file, to: destination)

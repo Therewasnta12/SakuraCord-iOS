@@ -68,14 +68,23 @@ struct PadRelease: Decodable {
         let decoder = JSONDecoder()
         decoder.keyDecodingStrategy = .convertFromSnakeCase
         decoder.dateDecodingStrategy = .iso8601
-        return try decoder.decode(type, from: data)
+        do {
+            return try decoder.decode(type, from: data)
+        } catch is DecodingError {
+            throw UpdateCheckError.unreadable
+        }
     }
 }
 
 enum UpdateCheckError: LocalizedError {
-    case rateLimited
+    case rateLimited, unreadable
 
-    var errorDescription: String? { "GitHub is limiting update checks from this network. Try again in a little while." }
+    var errorDescription: String? {
+        switch self {
+        case .rateLimited: "GitHub is limiting update checks from this network. Try again in a little while."
+        case .unreadable: "GitHub's answer wasn't in the expected form. Try again in a few minutes."
+        }
+    }
 }
 
 /// Posts a local notification when a release newer than this build appears on GitHub, checked on
