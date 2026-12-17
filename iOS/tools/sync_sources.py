@@ -1595,6 +1595,9 @@ FILE_RULES = {
     ],
     # The accent drives icons and tints, and the darkened text variant reads as near-black on a phone's light theme.
     "ThemeServices.swift": [
+        # The background keeps the size it has without the keyboard, so the gradient stays put while the keyboard rises.
+        (re.compile(r"(struct SakuraCordThemeBackground: View [{].*?    var body: some View [{]\n)(        if themeStore[.]usesSystemSurface [{].*?\n        [}]\n)(    [}]\n)", re.S),
+         lambda m: m.group(1) + "        Group {\n" + m.group(2) + "        }\n        .ignoresSafeArea(.keyboard)\n" + m.group(3)),
         # A chosen accent tints controls without touching the theme's gradient.
         (re.compile(r"(func accentNSColor\(\) -> NSColor [{]\n)"),
          lambda m: m.group(1) + "        if let accent = PadAccentStore.shared.choice.uiColor { return accent }\n"),
