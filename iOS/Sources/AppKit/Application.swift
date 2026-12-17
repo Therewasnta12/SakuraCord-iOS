@@ -43,6 +43,8 @@ public final class NSApplication: NSObject {
         }
     }
 
+    private var windowVisibility: [ObjectIdentifier: Bool] = [:]
+
     /// AppKit reports window occlusion changes; on iPadOS the scene lifecycle is the equivalent.
     private func observeSceneVisibility() {
         let names = [
@@ -50,11 +52,15 @@ public final class NSApplication: NSObject {
             UIScene.didEnterBackgroundNotification, UIScene.willEnterForegroundNotification
         ]
         for name in names {
-            NotificationCenter.default.addObserver(forName: name, object: nil, queue: .main) { note in
+            NotificationCenter.default.addObserver(forName: name, object: nil, queue: .main) { [weak self] note in
                 nonisolated(unsafe) let object = note.object
                 MainActor.assumeIsolated {
-                    guard let scene = object as? UIWindowScene else { return }
+                    guard let self, let scene = object as? UIWindowScene else { return }
                     for window in scene.windows {
+                        // AppKit posts this on a change only. Resuming sends two of these scene
+                        // notifications, and each one restarted every observer's media and timers.
+                        let visible = window.occlusionState.contains(.visible)
+                        guard self.windowVisibility.updateValue(visible, forKey: ObjectIdentifier(window)) != visible else { continue }
                         NotificationCenter.default.post(name: UIWindow.didChangeOcclusionStateNotification, object: window)
                     }
                 }
