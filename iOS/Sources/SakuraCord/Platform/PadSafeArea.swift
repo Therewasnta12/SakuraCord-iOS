@@ -129,8 +129,7 @@ private struct PadBottomCard<Content: View>: View {
         let inset: CGFloat = frameArtWidth == nil ? 8 : 16
         let surface = MemberProfilePopover<EmptyView>.surfaceCornerRadius
         let top = frameArtWidth.map { surface * (UIScreen.main.bounds.width - inset * 2) / max(1, $0) } ?? surface
-        let bottom: ConcentricRectangle.Corner = frameArtWidth == nil ? .concentric(minimum: 32) : .fixed(top)
-        let shape = ConcentricRectangle(topLeadingCorner: .fixed(top), topTrailingCorner: .fixed(top), bottomLeadingCorner: bottom, bottomTrailingCorner: bottom)
+        let shape = ConcentricRectangle(topLeadingCorner: .fixed(top), topTrailingCorner: .fixed(top), bottomLeadingCorner: frameArtWidth == nil ? .concentric(minimum: 32) : .fixed(top), bottomTrailingCorner: frameArtWidth == nil ? .concentric(minimum: 32) : .fixed(top))
         ZStack(alignment: .bottom) {
             // Clear, but still catching taps, so a tap beside the card closes it.
             Color.clear.contentShape(.rect).ignoresSafeArea().onTapGesture { isPresented = false }
