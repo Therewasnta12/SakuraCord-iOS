@@ -10,6 +10,8 @@ struct SoftwareUpdatesSettingsPage: View {
     @Bindable private var signer = PadBuiltInSigner.shared
     @Environment(\.openURL) private var openURL
     @State private var release: PadRelease?
+    @State private var releases: [PadRelease] = []
+    @State private var chosenTag: String?
     @State private var failure: String?
     @State private var isChecking = false
     private let installedTag = PadRelease.installedTag
@@ -62,6 +64,8 @@ struct SoftwareUpdatesSettingsPage: View {
                         ? "Updates are signed with your Apple ID and installed over this copy. Keep your loopback VPN switched on."
                         : "Updates install through SideStore or AltStore. Set up the built-in signer to install them here.")
                 }
+
+                if !releases.isEmpty { versionNotes }
 
                 Section {
                     // The title and enabled state stay put: swapping them for a check that ends in under a second reads as a flicker.
@@ -138,6 +142,31 @@ struct SoftwareUpdatesSettingsPage: View {
         }
     }
 
+    /// The installed version, and any other release's changes from a menu.
+    private var shownTag: String { chosenTag ?? installedTag ?? releases.first?.tagName ?? "" }
+
+    private var versionNotes: some View {
+        Section {
+            LabeledContent("Installed", value: installedTag ?? "Development build")
+            Picker("Version", selection: Binding(get: { shownTag }, set: { chosenTag = $0 })) {
+                ForEach(releases, id: \.tagName) { Text($0.tagName == installedTag ? "\($0.title) (Installed)" : $0.title).tag($0.tagName) }
+            }
+            .pickerStyle(.menu)
+            if let shown = releases.first(where: { $0.tagName == shownTag }) {
+                let changes = shown.changes
+                if !changes.isEmpty {
+                    ForEach(changes, id: \.self) { Label($0, systemImage: "sparkle").font(.interface(.subheadline)) }
+                } else if let notes = shown.displayNotes {
+                    Text(notes).font(.interface(.subheadline))
+                } else {
+                    Text("This release has no notes.").foregroundStyle(.secondary)
+                }
+            }
+        } header: {
+            Text("Release Notes")
+        }
+    }
+
     private func details(of release: PadRelease) -> String {
         [
             release.publishedAt?.formatted(date: .abbreviated, time: .omitted),
@@ -163,7 +192,8 @@ struct SoftwareUpdatesSettingsPage: View {
         // Holds the spinner long enough to read, since the check itself can finish in a blink.
         async let minimumSpinner: Void? = try? await Task.sleep(for: .milliseconds(700))
         do {
-            release = try await PadRelease.newest()
+            releases = try await PadRelease.recent()
+            release = releases.first
             failure = release == nil ? "No releases have been published yet." : nil
         } catch {
             failure = "Couldn't check for updates: \(error.localizedDescription)"
