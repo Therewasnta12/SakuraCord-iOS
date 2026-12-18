@@ -153,14 +153,7 @@ struct SoftwareUpdatesSettingsPage: View {
             }
             .pickerStyle(.menu)
             if let shown = releases.first(where: { $0.tagName == shownTag }) {
-                let changes = shown.changes
-                if !changes.isEmpty {
-                    ForEach(changes, id: \.self) { Label($0, systemImage: "sparkle").font(.interface(.subheadline)) }
-                } else if let notes = shown.displayNotes {
-                    Text(notes).font(.interface(.subheadline))
-                } else {
-                    Text("This release has no notes.").foregroundStyle(.secondary)
-                }
+                PadChangelogView(release: shown)
             }
         } header: {
             Text("Release Notes")
