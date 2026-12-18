@@ -3,6 +3,9 @@ import UIKit
 
 /// The conversation columns reach the screen's bottom edge, so their footer clears the home indicator itself.
 enum PadSafeArea {
+    /// How far the floating profile card sits in from the screen's edges; a profile frame's art needs more room.
+    static func cardInset(framed: Bool) -> CGFloat { framed ? 16 : 8 }
+
     static var bottom: CGFloat {
         UIApplication.shared.connectedScenes
             .compactMap { ($0 as? UIWindowScene)?.keyWindow }
@@ -126,7 +129,7 @@ private struct PadBottomCard<Content: View>: View {
     var body: some View {
         // A frame's art has its own corners baked in, so with one every corner takes them and the card clears the
         // display's corners by sitting further in. Without, lower corners follow the display's and upper ones the profile surface.
-        let inset: CGFloat = frameArtWidth == nil ? 8 : 16
+        let inset = PadSafeArea.cardInset(framed: frameArtWidth != nil)
         let surface = MemberProfilePopover<EmptyView>.surfaceCornerRadius
         let top = frameArtWidth.map { surface * (UIScreen.main.bounds.width - inset * 2) / max(1, $0) } ?? surface
         let shape = ConcentricRectangle(topLeadingCorner: .fixed(top), topTrailingCorner: .fixed(top), bottomLeadingCorner: frameArtWidth == nil ? .concentric(minimum: 32) : .fixed(top), bottomTrailingCorner: frameArtWidth == nil ? .concentric(minimum: 32) : .fixed(top))
