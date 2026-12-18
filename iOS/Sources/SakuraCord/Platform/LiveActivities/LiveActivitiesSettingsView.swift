@@ -25,6 +25,16 @@ struct LiveActivitiesSettingsView: View {
                 }
             }
 
+            if let error = LiveActivityManager.shared.lastStartError {
+                Section {
+                    Label(error, systemImage: "exclamationmark.triangle.fill")
+                } header: {
+                    Text("Last start error")
+                } footer: {
+                    Text("iOS refused to start the activity. If this mentions the extension, it was not installed with the app.")
+                }
+            }
+
             Section {
                 Toggle("Live Activities", isOn: $store.settings.liveActivitiesEnabled)
             } footer: {

@@ -16,6 +16,9 @@ final class LiveActivityManager {
     /// Whether the user allows Live Activities for the app in Settings.
     private(set) var areActivitiesEnabled = ActivityAuthorizationInfo().areActivitiesEnabled
 
+    /// Why the last activity could not start, shown in Settings since a sideloaded build has no logs to read.
+    private(set) var lastStartError: String?
+
     @ObservationIgnored private weak var model: AppModel?
     /// The router holds the controller weakly.
     @ObservationIgnored private var callController: AppModelCallController?
@@ -250,8 +253,10 @@ final class LiveActivityManager {
             do {
                 let activity = try Activity.request(attributes: target.attributes, content: target.content)
                 live.insert(prefix + key)
+                lastStartError = nil
                 if let alert = alert(target.attributes) { await activity.update(target.content, alertConfiguration: alert) }
             } catch {
+                lastStartError = "\(A.self): \(error.localizedDescription)"
                 Self.logger.error("Could not start \(String(describing: A.self), privacy: .public) \(key, privacy: .public): \(error)")
             }
         }
