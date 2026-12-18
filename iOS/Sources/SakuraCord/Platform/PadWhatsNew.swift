@@ -24,29 +24,11 @@ enum PadWhatsNew {
     static func markSeen() { UserDefaults.standard.set(version, forKey: seenKey) }
 }
 
-extension PadRelease {
-    /// Release notes as plain sentences. GitHub writes each change as "Title by @author in <link>", so that tail, the
-    /// heading and the changelog link go, as do build repairs and changelog edits, which mean nothing to a reader.
-    var changes: [String] {
-        (body ?? "").split(separator: "\n").compactMap { line in
-            guard let item = line.firstMatch(of: #/^\s*[*-]\s+(.+)/#) else { return nil }
-            var text = String(item.1)
-            text.replace(#/\s+by\s+@\S+\s+in\s+\S+\s*$/#, with: "")
-            text = text.trimmingCharacters(in: .whitespaces)
-            let isMaintenance = text.firstMatch(of: #/^(Fix|Repair)\b.*\b(build|IPA)\b/#.ignoresCase()) != nil
-                || text.firstMatch(of: #/\bchangelog\b/#.ignoresCase()) != nil
-            return text.isEmpty || isMaintenance ? nil : text
-        }
-    }
-}
-
 /// Sized to its content: it is shown in the floating card the profile uses, which scrolls if it must.
 struct PadWhatsNewView: View {
     @Binding var isPresented: Bool
     @State private var release: PadRelease?
     @State private var isLoading = true
-
-    private static let shownCount = 12
 
     var body: some View {
         VStack(alignment: .leading, spacing: 20) {
@@ -75,26 +57,10 @@ struct PadWhatsNewView: View {
     }
 
     @ViewBuilder private var notes: some View {
-        let changes = release?.changes ?? []
         if isLoading {
             ProgressView().frame(maxWidth: .infinity)
-        } else if !changes.isEmpty {
-            VStack(alignment: .leading, spacing: 12) {
-                ForEach(changes.prefix(Self.shownCount), id: \.self) { change in
-                    Label {
-                        Text(change).font(.subheadline)
-                    } icon: {
-                        Image(systemName: "sparkle").foregroundStyle(PadAccent.vivid)
-                    }
-                }
-                if changes.count > Self.shownCount {
-                    Text("and \(changes.count - Self.shownCount) more. The full list is in Settings › Update and Sign.")
-                        .font(.footnote)
-                        .foregroundStyle(.secondary)
-                }
-            }
-        } else if let text = release?.displayNotes {
-            Text(text).font(.subheadline)
+        } else if let release {
+            PadChangelogView(release: release, simpleLimit: 10)
         } else {
             Text("SakuraCord has been updated. The release notes couldn’t be loaded; they’re in Settings › Update and Sign.")
                 .font(.subheadline)
