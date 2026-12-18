@@ -935,6 +935,23 @@ open class AVPlayerView: UIView {
     }
 
     public required init?(coder: NSCoder) { super.init(coder: coder) }
+
+    /// The system's glass playback controls only draw for a player controller that is a child of a view controller
+    /// in the window; one whose view is merely added to a view gets plain, flat controls.
+    override public func didMoveToWindow() {
+        super.didMoveToWindow()
+        if window == nil {
+            guard controller.parent != nil else { return }
+            controller.willMove(toParent: nil)
+            controller.removeFromParent()
+        } else if controller.parent == nil {
+            var responder: UIResponder? = next
+            while let current = responder, !(current is UIViewController) { responder = current.next }
+            guard let parent = responder as? UIViewController else { return }
+            parent.addChild(controller)
+            controller.didMove(toParent: parent)
+        }
+    }
 }
 
 // Types the app probes for inside SwiftUI lists; UIKit never produces them.
