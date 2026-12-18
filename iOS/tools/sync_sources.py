@@ -787,17 +787,12 @@ FILE_RULES = {
         # and the whole padded title is the tap target.
         (re.compile(r"    @State private var isTopicPresented = false\n"), "    @Bindable private var topicPresentation = PadTopicPresentation.shared\n"),
         (re.compile(r"if presentation[.]topic != nil [{] isTopicPresented[.]toggle\(\) [}]"), "if presentation.topic != nil { topicPresentation.isPresented.toggle() }"),
-        (re.compile(r"isPresented: \$isTopicPresented,"), "isPresented: padPopoverBinding($topicPresentation.isPresented),"),
+        (re.compile(r"isPresented: \$isTopicPresented,"), "isPresented: $topicPresentation.isPresented,"),
         (re.compile(r"[.]onChange\(of: presentation[.]title\) [{] isTopicPresented = false [}]"),
-         # A phone has no room for a popover from the title, so the topic rises as a sheet.
-         """.sheet(isPresented: padSheetBinding($topicPresentation.isPresented)) {
-            if let topic = presentation.topic {
-                ChannelTopicPopover(title: presentation.title, systemImage: presentation.systemImage, topic: topic, model: model)
-                    .padding(20)
-                    .presentationDetents([.medium, .large])
-            }
-        }
-        .onChange(of: presentation.title) { topicPresentation.isPresented = false }"""),
+         ".onChange(of: presentation.title) { topicPresentation.isPresented = false }"),
+        # A phone keeps the topic a small popover grown out of the title, rather than adapting it to a sheet.
+        (re.compile(r"(        [.]interfaceScaleRoot\(\)\n)(    [}]\n[}]\n\n/// Friends categories)"),
+         lambda m: m.group(1) + "        .presentationCompactAdaptation(.popover)\n" + m.group(2)),
         (re.compile(r"(            [.]padding\([.]vertical, 5\)\n)(        [}]\n        [.]allowsHitTesting\(presentation[.]topic != nil\))"),
          lambda m: m.group(1) + "            .contentShape(.rect)\n" + m.group(2)),
         # A phone's quick switcher drops in from the top like Spotlight, rather than appearing at once.
