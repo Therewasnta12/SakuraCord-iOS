@@ -79,7 +79,12 @@ struct PadDrawerHost<Sidebar: View>: ViewModifier {
         }
         // A conversation left behind keeps its composer's focus, and with it the keyboard.
         .onChange(of: model.openThread?.id) { endEditing() }
-        .onChange(of: compactColumn) { endEditing() }
+        .onChange(of: compactColumn) { old, new in
+            endEditing()
+            // Back-button style: the list reopens with the channel still selected, and picking that same row again
+            // would change nothing, so the conversation could not be reopened without choosing another first.
+            if !usesDrawer, old == .detail, new == .sidebar { model.selectedChannelID = nil }
+        }
         // A drag the system cancels never reaches onEnded, which would leave the card and toolbar part-way across.
         .onChange(of: isDragging) { _, dragging in
             if !dragging, dragOffset != 0 { setOpen(PadLayout.forModel(model).drawerIsOpen) }
@@ -105,7 +110,11 @@ struct PadDrawerHost<Sidebar: View>: ViewModifier {
             endEditing()
             let layout = PadLayout.forModel(model)
             defer { layout.restoredChannelID = nil }
-            if let channelID, channelID != layout.restoredChannelID { close() }
+            if let channelID, channelID != layout.restoredChannelID {
+                close()
+                // The split view only reports a push it made itself, so say that the conversation is showing.
+                if !usesDrawer { compactColumn = .detail }
+            }
         }
     }
 
