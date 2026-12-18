@@ -783,16 +783,6 @@ FILE_RULES = {
         # Only the main conversation title fills its pill; side-chat titles sharing the label stay leading-aligned.
         (re.compile(r"(            [.]padding\([.]horizontal, 8\)\n            [.]padding\([.]vertical, 5\)\n)"),
          lambda m: "            .frame(maxWidth: .infinity)\n" + m.group(1)),
-        # The topic popover's open flag lives outside the toolbar item, which is rebuilt as its content changes,
-        # and the whole padded title is the tap target.
-        (re.compile(r"    @State private var isTopicPresented = false\n"), "    @Bindable private var topicPresentation = PadTopicPresentation.shared\n"),
-        (re.compile(r"if presentation[.]topic != nil [{] isTopicPresented[.]toggle\(\) [}]"), "if presentation.topic != nil { topicPresentation.isPresented.toggle() }"),
-        (re.compile(r"isPresented: \$isTopicPresented,"), "isPresented: $topicPresentation.isPresented,"),
-        (re.compile(r"[.]onChange\(of: presentation[.]title\) [{] isTopicPresented = false [}]"),
-         ".onChange(of: presentation.title) { topicPresentation.isPresented = false }"),
-        # A phone keeps the topic a small popover grown out of the title, rather than adapting it to a sheet.
-        (re.compile(r"(        [.]interfaceScaleRoot\(\)\n)(    [}]\n[}]\n\n/// Friends categories)"),
-         lambda m: m.group(1) + "        .presentationCompactAdaptation(.popover)\n" + m.group(2)),
         (re.compile(r"(            [.]padding\([.]vertical, 5\)\n)(        [}]\n        [.]allowsHitTesting\(presentation[.]topic != nil\))"),
          lambda m: m.group(1) + "            .contentShape(.rect)\n" + m.group(2)),
         # A phone's quick switcher drops in from the top like Spotlight, rather than appearing at once.
@@ -811,12 +801,12 @@ FILE_RULES = {
          "return .init(title: label.title, systemImage: SakuraCordSystemSymbol.thread, thread: conversation.isThread ? model.openThread : nil)"),
         # Tapping a group chat's title lists its members, as the topic does for a channel.
         (re.compile(r"            if presentation[.]topic != nil [{] isTopicPresented[.]toggle[(][)] [}]\n"),
-         "            if presentation.topic != nil { isTopicPresented.toggle() } else if isGroup || presentation.thread != nil { isMembersPresented.toggle() } else if presentation.avatarChannel?.kind == .directMessage, let user = presentation.avatarChannel?.recipients.first { showProfile(user) }\n"),
+         "            if presentation.topic != nil { isTopicPresented.toggle() } else if isGroup || presentation.thread != nil { topicPresentation.isMembers.toggle() } else if presentation.avatarChannel?.kind == .directMessage, let user = presentation.avatarChannel?.recipients.first { showProfile(user) }\n"),
         (re.compile(r"[.]allowsHitTesting[(]presentation[.]topic != nil[)]"), ".allowsHitTesting(presentation.topic != nil || presentation.avatarChannel != nil || presentation.thread != nil)"),
         (re.compile(r"(    @State private var isTopicPresented = false\n)"),
-         lambda m: m.group(1) + "    @State private var isMembersPresented = false\n\n    private var isGroup: Bool { presentation.avatarChannel?.kind == .groupDirectMessage }\n"),
+         lambda m: m.group(1) + "\n    private var isGroup: Bool { presentation.avatarChannel?.kind == .groupDirectMessage }\n"),
         (re.compile(r"(        [.]onChange\(of: presentation[.]title\) [{] isTopicPresented = false [}]\n)"),
-         lambda m: m.group(1) + """        .popover(isPresented: $isMembersPresented, attachmentAnchor: .rect(.bounds), arrowEdge: .top) {
+         lambda m: m.group(1) + """        .popover(isPresented: $topicPresentation.isMembers, attachmentAnchor: .rect(.bounds), arrowEdge: .top) {
             ScrollView {
                 LazyVStack(spacing: 0) {
                     ForEach(presentation.thread.map { model?.threadMembersByID[$0.id] ?? [] } ?? model?.directMessageInspectorSections.flatMap(\\.members) ?? []) { member in
@@ -834,8 +824,8 @@ FILE_RULES = {
         (re.compile(r"(    private var isGroup: Bool [{][^\n]*[}]\n)"),
          lambda m: m.group(1) + """
     private func showProfile(_ user: User) {
-        let wasListing = isMembersPresented
-        isMembersPresented = false
+        let wasListing = topicPresentation.isMembers
+        topicPresentation.isMembers = false
         Task {
             // The member list must finish closing before another presentation can start.
             if wasListing { try? await Task.sleep(for: .milliseconds(350)) }
@@ -843,6 +833,17 @@ FILE_RULES = {
         }
     }
 """),
+        # Members, like the topic, live outside the toolbar item so rebuilding it does not close them. These run after the member rules, which anchor on the original text.
+        # The topic popover's open flag lives outside the toolbar item, which is rebuilt as its content changes,
+        # and the whole padded title is the tap target.
+        (re.compile(r"    @State private var isTopicPresented = false\n"), "    @Bindable private var topicPresentation = PadTopicPresentation.shared\n"),
+        (re.compile(r"if presentation[.]topic != nil [{] isTopicPresented[.]toggle\(\) [}]"), "if presentation.topic != nil { topicPresentation.isPresented.toggle() }"),
+        (re.compile(r"isPresented: \$isTopicPresented,"), "isPresented: $topicPresentation.isPresented,"),
+        (re.compile(r"[.]onChange\(of: presentation[.]title\) [{] isTopicPresented = false [}]"),
+         ".onChange(of: presentation.title) { topicPresentation.isPresented = false }"),
+        # A phone keeps the topic a small popover grown out of the title, rather than adapting it to a sheet.
+        (re.compile(r"(        [.]interfaceScaleRoot\(\)\n)(    [}]\n[}]\n\n/// Friends categories)"),
+         lambda m: m.group(1) + "        .presentationCompactAdaptation(.popover)\n" + m.group(2)),
         # The phone's toolbar pill is a touch target and the main place the conversation is named, so it reads larger.
         (re.compile(r"        self[.]textSize = textSize\n"), "        self.textSize = textSize + 3\n"),
         (re.compile(r"(                DirectMessageAvatar\(\n                    channel: avatarChannel,\n                    size: )24,"), lambda m: m.group(1) + "32,"),
