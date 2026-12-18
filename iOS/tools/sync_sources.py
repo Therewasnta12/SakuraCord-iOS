@@ -142,7 +142,7 @@ PAD_COMPOSER_LEADING_METHOD = '    /// A phone\'s + button is a native menu, whi
 
 GLASS_BUBBLE = '''    private static func glassBubble(_ frame: CGRect, shadow: Bool) {
         // A canvas cannot host live glass, so the timeline puts a real glass view under this frame instead.
-        PadReplyGlass.record(frame, shadow: shadow)
+        PadReplyGlass.record(frame)
     }
 
 '''
