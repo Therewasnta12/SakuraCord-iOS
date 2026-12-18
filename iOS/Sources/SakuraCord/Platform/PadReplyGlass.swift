@@ -73,7 +73,8 @@ enum PadReplyGlass {
     }
 
     @MainActor private static func makeView() -> UIVisualEffectView {
-        let effect = UIGlassEffect()
+        // The clear style blurs the wallpaper far less than the regular one, which smeared it into a dark band.
+        let effect = UIGlassEffect(style: .clear)
         effect.isInteractive = false
         let view = UIVisualEffectView(effect: effect)
         view.cornerConfiguration = .capsule()
