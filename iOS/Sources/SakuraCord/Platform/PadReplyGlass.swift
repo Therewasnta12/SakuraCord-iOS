@@ -6,7 +6,6 @@ import UIKit
 enum PadReplyGlass {
     struct Placement: Equatable {
         var frame: CGRect
-        var shadow: Bool
     }
 
     // Rows are rasterised on the main thread; the painter that reports into this is not main-actor isolated.
@@ -16,9 +15,9 @@ enum PadReplyGlass {
     static func begin() { recording = [] }
 
     /// A frame in the row's own coordinates.
-    static func record(_ frame: CGRect, shadow: Bool) {
+    static func record(_ frame: CGRect) {
         // Rows painted straight to the canvas report too, with no commit to clear them; the next rasterised row starts over.
-        if recording.count < 64 { recording.append(Placement(frame: frame, shadow: shadow)) }
+        if recording.count < 64 { recording.append(Placement(frame: frame)) }
     }
 
     /// Keeps what the row just drew; a row that no longer has a glass reply forgets its old one.
@@ -63,25 +62,18 @@ enum PadReplyGlass {
             guard let view = claimed[index] else { continue }
             if view.superview !== scrollView { scrollView.insertSubview(view, belowSubview: canvas) }
             view.isHidden = false
-            if view.frame != placement.frame {
-                view.frame = placement.frame
-                // Without a path the shadow is rendered offscreen from the glass's alpha, on every frame.
-                view.layer.shadowPath = UIBezierPath(roundedRect: view.bounds, cornerRadius: view.bounds.height / 2).cgPath
-            }
-            view.layer.shadowOpacity = placement.shadow ? 0.4 : 0
+            if view.frame != placement.frame { view.frame = placement.frame }
         }
     }
 
     @MainActor private static func makeView() -> UIVisualEffectView {
         // The clear style blurs the wallpaper far less than the regular one, which smeared it into a dark band.
+        // No layer shadow: it is drawn beneath translucent glass too, so it showed through as a dark fill.
         let effect = UIGlassEffect(style: .clear)
         effect.isInteractive = false
         let view = UIVisualEffectView(effect: effect)
         view.cornerConfiguration = .capsule()
         view.isUserInteractionEnabled = false
-        view.layer.shadowColor = UIColor.black.cgColor
-        view.layer.shadowRadius = 10
-        view.layer.shadowOffset = .zero
         return view
     }
 }

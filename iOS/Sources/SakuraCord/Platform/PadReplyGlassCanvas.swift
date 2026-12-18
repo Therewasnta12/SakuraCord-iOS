@@ -25,7 +25,7 @@ extension NativeTimelineCanvasView {
             while items.indices.contains(index), displayedRowOrigin(at: index) < visibleRect.maxY + margin {
                 let origin = displayedRowOrigin(at: index)
                 for placement in PadReplyGlass.placements(forRow: items[index].identifier) {
-                    wanted.append(.init(frame: placement.frame.offsetBy(dx: 0, dy: origin), shadow: placement.shadow))
+                    wanted.append(.init(frame: placement.frame.offsetBy(dx: 0, dy: origin)))
                 }
                 index += 1
             }

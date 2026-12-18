@@ -20,7 +20,13 @@ enum PadBubbleStyle: String, CaseIterable, Identifiable {
         }
     }
 
-    var cornerRadius: CGFloat { self == .modern ? 26 : 18 }
+    var cornerRadius: CGFloat {
+        switch self {
+        case .sakuraCord: 18
+        case .classic: 15
+        case .modern: 26
+        }
+    }
 
     /// The narrowest bubble: one line tall, which Messages draws round, but with a flat bottom long enough for the
     /// tail, which reaches 26.5 points in from the edge. A rounder bubble leaves part of the tail hanging free.
