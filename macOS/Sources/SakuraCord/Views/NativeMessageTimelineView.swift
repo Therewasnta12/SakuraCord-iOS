@@ -617,10 +617,15 @@ extension NativeMessageTimelineCoordinator {
                 cachedItemLayoutOrder.removeAll(keepingCapacity: true)
                 cachedItemLayoutEvictionIndex = 0
             }
-            let wasNearBottom = scrollState().isNearBottom
             let bottomInsetChanged = abs(
                 oldParent.bottomContentInset - parent.bottomContentInset
             ) >= 0.5
+            // The composer growing or shrinking (opening the text box, sending) resizes the viewport before this
+            // update arrives, so measuring now reads "far from the bottom" and the list was held in place instead
+            // of following it; the last reported state is from before that resize.
+            let wasNearBottom = bottomInsetChanged
+                ? lastReportedState?.isNearBottom ?? scrollState().isNearBottom
+                : scrollState().isNearBottom
             self.parent = parent
             updateHistoryLoadingState(from: oldParent, to: parent)
             let newRows = parent.conversation.rows(in: parent.model)
