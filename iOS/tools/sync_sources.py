@@ -976,7 +976,7 @@ FILE_RULES = {
         # The workspace titlebar sits in the window, so it fades out as the drawer slides the conversation away.
         # It stays mounted, since rebuilding it on every close made the title pills appear late.
         (re.compile(r"(            [.]background [{]\n                if usesWorkspaceTitlebar)( [{]\n                    WorkspaceTitlebar\()"),
-         lambda m: m.group(1) + ", UIDevice.current.userInterfaceIdiom != .phone || padCompactColumn == .detail" + m.group(2)),
+         lambda m: m.group(1) + ", UIDevice.current.userInterfaceIdiom != .phone || padCompactColumn == .detail || PadNavigationStyle.opensServersOnList" + m.group(2)),
         (re.compile(r"(showsSearch: model[.]showsWorkspaceMessageSearch \|\| model[.]showsLocalToolbarSearch)(\n\s+\)\n\s+[.]frame\(width: 0, height: 0\))"),
          lambda m: m.group(1) + ",\n                        drawerOffset: PadLayout.forModel(model).drawerOffset,\n                        drawerProgress: PadLayout.forModel(model).drawerProgress,\n                        coveredByMediaViewer: model.mediaViewerPresentation != nil" + m.group(2)),
         # The pad search item joins the toolbar on Browse Channels; at low priority the switch was dropped then, with no way back.
