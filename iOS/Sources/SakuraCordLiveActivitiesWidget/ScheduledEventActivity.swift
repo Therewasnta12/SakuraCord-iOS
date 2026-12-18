@@ -97,7 +97,11 @@ private struct GuildIcon: View {
     var size: CGFloat
 
     var body: some View {
-        ActivityImage(file: attributes.guildIconFile, name: attributes.guildName, size: size)
+        if let data = attributes.guildIcon, let image = UIImage(data: data) {
+            Image(uiImage: image).resizable().scaledToFill().frame(width: size, height: size).clipShape(.circle)
+        } else {
+            InitialsCircle(name: attributes.guildName, size: size)
+        }
     }
 }
 

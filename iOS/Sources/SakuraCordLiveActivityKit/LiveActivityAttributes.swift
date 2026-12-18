@@ -124,7 +124,8 @@ public struct ScheduledEventAttributes: ActivityAttributes, Sendable {
     public var eventID: String
     public var guildID: String
     public var guildName: String
-    public var guildIconFile: String?
+    /// A tiny JPEG kept inside the attributes: a sideloaded free account has no App Group to share files through, and ActivityKit caps attributes plus state at 4 KB.
+    public var guildIcon: Data?
     public var eventName: String
     /// Part of the attributes, so a moved event is ended and started again rather than updated.
     public var startDate: Date
@@ -132,13 +133,13 @@ public struct ScheduledEventAttributes: ActivityAttributes, Sendable {
     public var deepLink: URL
 
     public init(
-        eventID: String, guildID: String, guildName: String, guildIconFile: String?,
+        eventID: String, guildID: String, guildName: String, guildIcon: Data?,
         eventName: String, startDate: Date, channelID: String?, deepLink: URL
     ) {
         self.eventID = eventID
         self.guildID = guildID
         self.guildName = guildName
-        self.guildIconFile = guildIconFile
+        self.guildIcon = guildIcon
         self.eventName = eventName
         self.startDate = startDate
         self.channelID = channelID

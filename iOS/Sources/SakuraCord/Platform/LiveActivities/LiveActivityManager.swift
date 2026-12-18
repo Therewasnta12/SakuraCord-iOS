@@ -159,7 +159,7 @@ final class LiveActivityManager {
                 let channelID = event.channelID?.description
                 events[id] = Wanted(ScheduledEventAttributes(
                     eventID: id, guildID: guildID, guildName: guild?.name ?? "",
-                    guildIconFile: await asset(guild?.iconURL, owner: guildID), eventName: event.name,
+                    guildIcon: await ActivityAssetStore.compactIcon(guild?.iconURL), eventName: event.name,
                     startDate: start, channelID: channelID,
                     deepLink: LiveActivityDeepLink.channel(guildID: guildID, channelID: channelID)
                 ), ActivityContent(state: .init(status: status, others: others), staleDate: start, relevanceScore: item.relevanceScore))
@@ -181,8 +181,7 @@ final class LiveActivityManager {
         }
 
         removeUnreferencedAssets(keeping: incoming.values.map(\.attributes.callerAvatarFile)
-            + ongoing.values.flatMap { $0.content.state.participants.map(\.avatarFile) }
-            + events.values.map(\.attributes.guildIconFile))
+            + ongoing.values.flatMap { $0.content.state.participants.map(\.avatarFile) })
 
         wakes += ringStarts.values.map { $0 + Self.ringTimeout }
         if !ongoing.isEmpty { wakes.append(now + Self.callStaleAfter / 2) }
@@ -292,9 +291,6 @@ final class LiveActivityManager {
         }
         for activity in Activity<OngoingCallAttributes>.activities {
             referenced.formUnion(activity.content.state.participants.compactMap(\.avatarFile))
-        }
-        for activity in Activity<ScheduledEventAttributes>.activities {
-            referenced.formUnion([activity.attributes.guildIconFile].compactMap(\.self))
         }
         let files = (try? FileManager.default.contentsOfDirectory(atPath: ActivityAssetStore.directory.path())) ?? []
         ActivityAssetStore.remove(files.filter { !referenced.contains($0) }.map(Optional.some))
