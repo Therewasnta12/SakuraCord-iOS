@@ -2538,7 +2538,7 @@ FILE_RULES = {
     "PickerSearchHeader.swift": [
         # A phone's search field is a glass capsule, as in the keyboard's own controls.
         (re.compile(r"(        [.]contentShape[(]Rectangle[(][)][)]\n)"),
-         lambda m: "        .glassEffect(.regular, in: .capsule)\n        .padding(.horizontal, 12)\n" + m.group(1)),
+         lambda m: "        .glassEffect(.regular, in: .capsule)\n        .padding(.horizontal, 12)\n        .padding(.vertical, 6)\n" + m.group(1)),
     ],
     "EmojiPickerView.swift": [
         # On a phone the picker fills its bottom sheet instead of sitting in a fixed-size popover.
