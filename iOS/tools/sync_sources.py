@@ -1346,6 +1346,9 @@ FILE_RULES = {
          lambda m: m.group(1) + "        padGIFStar.pointerMoved(to: convert(event.locationInWindow, from: nil))\n"),
         (re.compile(r"(    override func mouseExited\(with event: NSEvent\) [{]\n)"),
          lambda m: m.group(1) + "        padGIFStar.hide()\n"),
+        # The swipe's pan cancels the touch, and the bridge delivers a cancel as a release that would open the attachment under the finger.
+        (re.compile(r"(    override func mouseUp\(with event: NSEvent\) [{]\n)"),
+         lambda m: m.group(1) + "        if padSwipe.isSwiping { pressedActivationTarget = nil; textSelectionGesture = nil; return }\n"),
         # A finger's sideways drag is a reply swipe or the sidebar, which take it only after it has begun selecting text.
         (re.compile(r"guard let gesture = textSelectionGesture else [{]\n            super[.]mouseDragged"),
          "guard let gesture = textSelectionGesture, UIDevice.current.userInterfaceIdiom != .phone else {\n            super.mouseDragged"),
