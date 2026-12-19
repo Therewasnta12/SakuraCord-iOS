@@ -84,6 +84,10 @@ struct PadDrawerHost<Sidebar: View>: ViewModifier {
         // A conversation left behind keeps its composer's focus, and with it the keyboard.
         .onChange(of: model.openThread?.id) { endEditing() }
         .onChange(of: compactColumn) { endEditing() }
+        // UIKit hands the keyboard back to the composer when the app returns, even with the drawer open over it.
+        .onReceive(NotificationCenter.default.publisher(for: UIApplication.didBecomeActiveNotification)) { _ in
+            if PadLayout.forModel(model).drawerIsOpen { endEditing() }
+        }
         // A drag the system cancels never reaches onEnded, which would leave the card and toolbar part-way across.
         .onChange(of: isDragging) { _, dragging in
             if !dragging, dragOffset != 0 { setOpen(PadLayout.forModel(model).drawerIsOpen) }
@@ -110,12 +114,14 @@ struct PadDrawerHost<Sidebar: View>: ViewModifier {
             let progress = openOffset > 0 ? min(1, max(0, offset / openOffset)) : 0
             ZStack(alignment: .leading) {
                 NavigationStack { sidebar }
+                    // The list and server rail stay full height under the keyboard instead of ending above it.
+                    .ignoresSafeArea(.keyboard)
                     .frame(width: openOffset)
                     .opacity(progress > 0 ? 1 : 0)
 
                 // The card carries the theme itself rather than showing the window's through it.
                 content
-                    .modifier(PadDrawerCardBackground(progress: progress))
+                    .modifier(PadDrawerCardBackground(model: model, progress: progress))
                     .overlay {
                         Color.black.opacity(0.3 * progress)
                             .ignoresSafeArea()
@@ -191,6 +197,7 @@ struct PadDrawerHost<Sidebar: View>: ViewModifier {
 /// The conversation card is opaque at rest and fully open, and liquid glass in between so the list shows through,
 /// turning more solid the further it is dragged.
 private struct PadDrawerCardBackground: ViewModifier {
+    let model: AppModel
     let progress: CGFloat
 
     func body(content: Content) -> some View {
@@ -204,6 +211,15 @@ private struct PadDrawerCardBackground: ViewModifier {
                     .ignoresSafeArea()
                     .allowsHitTesting(false)
                     .accessibilityHidden(true)
+                // Drawn here, not inside the conversation, so it also fills the area the keyboard covers.
+                if let channelID = model.selectedChannel?.id,
+                   let wallpaper = model.chatWallpaperSettings.resolvedWallpaper(for: channelID)
+                {
+                    ChatWallpaperBackground(
+                        wallpaper: wallpaper,
+                        appearance: model.chatWallpaperSettings.resolvedAppearance(for: channelID)
+                    )
+                }
             }
             .background {
                 if glass > 0 {

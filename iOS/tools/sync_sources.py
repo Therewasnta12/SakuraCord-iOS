@@ -1370,6 +1370,8 @@ FILE_RULES = {
         # Short conversations sit on the footer, so their last line needs room above the bar.
         (re.compile(r"(measuredFooterHeight: floatingFooterHeight\n *\))"), lambda m: m.group(1) + " + (UIDevice.current.userInterfaceIdiom == .phone ? 12 : 0)"),
         (re.compile(r'"Accept this request to reply[.]"'), 'UIDevice.current.userInterfaceIdiom == .phone ? "Accept to reply." : "Accept this request to reply."'),
+        # The card draws the wallpaper (PadDrawerCardBackground), since the conversation's own frame ends above the keyboard.
+        (re.compile(r"\n                [.]background [{]\n *if let wallpaper = model[.]chatWallpaperSettings[.]resolvedWallpaper\(for: channel[.]id\) [{]\n.*?\n                [}]\n(?=                [.]chatWallpaperPhotoImport)", re.S), "\n"),
         (re.compile(r"(            [}] else [{]\n                composerSlot\n            [}]\n        [}])(\n    [}]\n\n    private var composerSlot)"),
          lambda m: m.group(1) + "\n        .padding(.bottom, clearsHomeIndicator ? PadSafeArea.bottom * 0.1 : 0)\n        .modifier(PadKeyboardGap())" + m.group(2)),
         (re.compile(r"(private struct ChatDetailFooter: View [{]\n)"),
