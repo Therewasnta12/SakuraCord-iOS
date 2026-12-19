@@ -23,6 +23,8 @@
 	<string>SakuraCord sets your Discord status to Do Not Disturb while a Focus is on when you turn on Focus Sync.</string>
 	<key>NSSupportsLiveActivities</key>
 	<true/>
+	<key>NSSupportsLiveActivitiesFrequentUpdates</key>
+	<true/>
 	<key>SakuraCordReleaseDisplayVersion</key>
 	<string>$(MARKETING_VERSION) Beta 2</string>
 	<key>UIApplicationSceneManifest</key>

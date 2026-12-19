@@ -244,7 +244,8 @@ private enum PadWindowModels {
     private static var isPrimaryInUse = false
 
     static func claim(primary: AppModel) -> AppModel {
-        guard isPrimaryInUse, primary.launchMode == .normal else {
+        // A phone has one window. A scene rebuilt before the old one disappears must not get a model the Live Activity and CallKit don't observe.
+        guard isPrimaryInUse, primary.launchMode == .normal, UIDevice.current.userInterfaceIdiom != .phone else {
             isPrimaryInUse = true
             return primary
         }

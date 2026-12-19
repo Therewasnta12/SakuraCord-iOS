@@ -2,7 +2,21 @@ import Foundation
 
 /// The App Group the app and its Live Activities widget share files and settings through.
 public enum LiveActivityAppGroup {
-    public static let identifier = "group.dev.sakuracord.SakuraCordPad"
+    /// Sideloaders such as Impactor re-sign with a group of their own, so the name comes from the
+    /// profile this bundle was signed with; the build-time name applies when there is none.
+    public static let identifier: String = {
+        let fallback = "group.dev.sakuracord.SakuraCordPad"
+        guard let url = Bundle.main.url(forResource: "embedded", withExtension: "mobileprovision"),
+              let data = try? Data(contentsOf: url),
+              let start = data.range(of: Data("<?xml".utf8)),
+              let end = data.range(of: Data("</plist>".utf8)),
+              let profile = try? PropertyListSerialization.propertyList(
+                  from: data[start.lowerBound ..< end.upperBound], format: nil
+              ) as? [String: Any],
+              let groups = (profile["Entitlements"] as? [String: Any])?["com.apple.security.application-groups"] as? [String]
+        else { return fallback }
+        return groups.first ?? fallback
+    }()
     public static var defaults: UserDefaults { UserDefaults(suiteName: identifier) ?? .standard }
     public static var containerURL: URL {
         FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: identifier)

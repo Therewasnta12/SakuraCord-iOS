@@ -55,11 +55,13 @@ struct OngoingCallActivity: Widget {
                 }
                 DynamicIslandExpandedRegion(.bottom) {
                     if !context.isStale {
-                        VStack(spacing: 8) {
-                            if context.state.showsParticipants { ParticipantList(state: context.state, limit: 3) }
-                            CallControls(state: context.state)
+                        // The island's height is capped, so the buttons are shorter here than on the Lock Screen.
+                        VStack(spacing: 6) {
+                            if context.state.showsParticipants { ParticipantList(state: context.state) }
+                            CallControls(state: context.state, height: 34)
                         }
-                        .padding(.vertical, 8)
+                        .padding(.top, 2)
+                        .padding(.bottom, 4)
                     }
                 }
             } compactLeading: {
@@ -146,12 +148,10 @@ private struct ParticipantAvatar: View {
 /// Everyone in the call as chips, two to a row: picture, name, and a green ring while they speak.
 private struct ParticipantList: View {
     var state: OngoingCallAttributes.ContentState
-    /// The island is short, so it lists a few and counts the rest.
-    var limit = Int.max
 
     var body: some View {
         LazyVGrid(columns: [GridItem(.flexible(), spacing: 6), GridItem(.flexible(), spacing: 6)], spacing: 6) {
-            ForEach(state.participants.prefix(limit)) { participant in
+            ForEach(state.participants) { participant in
                 HStack(spacing: 6) {
                     ParticipantAvatar(participant: participant, isSpeaking: state.speakingIDs.contains(participant.id), size: 22)
                     Text(participant.name ?? "Unknown").font(.caption.weight(.medium)).lineLimit(1)
@@ -161,9 +161,6 @@ private struct ParticipantList: View {
                 .padding(.horizontal, 6)
                 .background(Color.white.opacity(0.12), in: .capsule)
                 .transition(.scale(scale: 0.85).combined(with: .opacity))
-            }
-            if state.participants.count > limit {
-                Text("+\(state.participants.count - limit) more").font(.caption).foregroundStyle(.secondary)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -191,6 +188,7 @@ private struct AvatarStack: View {
 /// Mute, deafen, camera and speaker are filled when they are in effect; hanging up is always red.
 private struct CallControls: View {
     var state: OngoingCallAttributes.ContentState
+    var height: CGFloat = 44
 
     var body: some View {
         HStack(spacing: 8) {
@@ -216,7 +214,7 @@ private struct CallControls: View {
         }
             .font(.system(size: 18, weight: .semibold))
             .foregroundStyle(filled && tint != .red ? Color.black : tint)
-            .frame(maxWidth: .infinity, minHeight: 44)
+            .frame(maxWidth: .infinity, minHeight: height)
             .background(filled ? (tint == .red ? Color.red.opacity(0.3) : tint) : Color.white.opacity(0.14), in: .capsule)
             .animation(.easeOut(duration: 0.2), value: filled)
             .animation(.easeOut(duration: 0.2), value: symbol)

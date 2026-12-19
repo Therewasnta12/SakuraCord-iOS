@@ -85,6 +85,10 @@ struct PadDrawerHost<Sidebar: View>: ViewModifier {
             // would change nothing, so the conversation could not be reopened without choosing another first.
             if !usesDrawer, old == .detail, new == .sidebar { model.selectedChannelID = nil }
         }
+        // UIKit hands the keyboard back to the composer when the app returns, even with the drawer open over it.
+        .onReceive(NotificationCenter.default.publisher(for: UIApplication.didBecomeActiveNotification)) { _ in
+            if PadLayout.forModel(model).drawerIsOpen { endEditing() }
+        }
         // A drag the system cancels never reaches onEnded, which would leave the card and toolbar part-way across.
         .onChange(of: isDragging) { _, dragging in
             if !dragging, dragOffset != 0 { setOpen(PadLayout.forModel(model).drawerIsOpen) }
@@ -126,6 +130,8 @@ struct PadDrawerHost<Sidebar: View>: ViewModifier {
             let progress = openOffset > 0 ? min(1, max(0, offset / openOffset)) : 0
             ZStack(alignment: .leading) {
                 NavigationStack { sidebar }
+                    // The list and server rail stay full height under the keyboard instead of ending above it.
+                    .ignoresSafeArea(.keyboard)
                     .frame(width: openOffset)
                     .opacity(progress > 0 ? 1 : 0)
 

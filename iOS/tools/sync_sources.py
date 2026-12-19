@@ -502,7 +502,7 @@ FILE_RULES = {
         (re.compile(r"( *)StableReactionPickerPresenter\(\n( *)isPresented: [$]showEmojiPicker,"),
          lambda m: m.group(1) + "StableReactionPickerPresenter(\n" + m.group(2) + "isPresented: UIDevice.current.userInterfaceIdiom == .phone ? .constant(false) : $showEmojiPicker,"),
         (re.compile(r"( *)(composerMediaPicker\n)( *)[}]\n( *)[.]frame\(width: accessoryButtonSize, height: accessoryButtonSize\)\n"),
-         lambda m: m.group(0) + m.group(4) + ".sheet(isPresented: UIDevice.current.userInterfaceIdiom == .phone ? $showEmojiPicker : .constant(false)) {\n" + m.group(4) + "    composerMediaPicker\n" + m.group(4) + "        .presentationDetents([.medium, .belowBar])\n" + m.group(4) + "        .presentationDragIndicator(.visible)\n" + m.group(4) + "        .presentationBackground { ZStack { SakuraCordThemeBackground(); Rectangle().fill(.clear).glassEffect(.regular, in: .rect) }.ignoresSafeArea() }\n" + m.group(4) + "}\n"),
+         lambda m: m.group(0) + m.group(4) + ".sheet(isPresented: UIDevice.current.userInterfaceIdiom == .phone ? $showEmojiPicker : .constant(false)) {\n" + m.group(4) + "    composerMediaPicker\n" + m.group(4) + "        .presentationDetents([.medium, .belowBar])\n" + m.group(4) + "        .presentationDragIndicator(.visible)\n" + m.group(4) + "        .presentationBackground { SakuraCordThemeBackground().ignoresSafeArea() }\n" + m.group(4) + "}\n"),
     ],
     "NativeTimelineCanvasInteractions.swift": [
         # A phone's picker is a bottom sheet; closing the picker closes the sheet too.
@@ -783,21 +783,6 @@ FILE_RULES = {
         # Only the main conversation title fills its pill; side-chat titles sharing the label stay leading-aligned.
         (re.compile(r"(            [.]padding\([.]horizontal, 8\)\n            [.]padding\([.]vertical, 5\)\n)"),
          lambda m: "            .frame(maxWidth: .infinity)\n" + m.group(1)),
-        # The topic popover's open flag lives outside the toolbar item, which is rebuilt as its content changes,
-        # and the whole padded title is the tap target.
-        (re.compile(r"    @State private var isTopicPresented = false\n"), "    @Bindable private var topicPresentation = PadTopicPresentation.shared\n"),
-        (re.compile(r"if presentation[.]topic != nil [{] isTopicPresented[.]toggle\(\) [}]"), "if presentation.topic != nil { topicPresentation.isPresented.toggle() }"),
-        (re.compile(r"isPresented: \$isTopicPresented,"), "isPresented: padPopoverBinding($topicPresentation.isPresented),"),
-        (re.compile(r"[.]onChange\(of: presentation[.]title\) [{] isTopicPresented = false [}]"),
-         # A phone has no room for a popover from the title, so the topic rises as a sheet.
-         """.sheet(isPresented: padSheetBinding($topicPresentation.isPresented)) {
-            if let topic = presentation.topic {
-                ChannelTopicPopover(title: presentation.title, systemImage: presentation.systemImage, topic: topic, model: model)
-                    .padding(20)
-                    .presentationDetents([.medium, .large])
-            }
-        }
-        .onChange(of: presentation.title) { topicPresentation.isPresented = false }"""),
         (re.compile(r"(            [.]padding\([.]vertical, 5\)\n)(        [}]\n        [.]allowsHitTesting\(presentation[.]topic != nil\))"),
          lambda m: m.group(1) + "            .contentShape(.rect)\n" + m.group(2)),
         # A phone's quick switcher drops in from the top like Spotlight, rather than appearing at once.
@@ -816,12 +801,12 @@ FILE_RULES = {
          "return .init(title: label.title, systemImage: SakuraCordSystemSymbol.thread, thread: conversation.isThread ? model.openThread : nil)"),
         # Tapping a group chat's title lists its members, as the topic does for a channel.
         (re.compile(r"            if presentation[.]topic != nil [{] isTopicPresented[.]toggle[(][)] [}]\n"),
-         "            if presentation.topic != nil { isTopicPresented.toggle() } else if isGroup || presentation.thread != nil { isMembersPresented.toggle() } else if presentation.avatarChannel?.kind == .directMessage, let user = presentation.avatarChannel?.recipients.first { showProfile(user) }\n"),
+         "            if presentation.topic != nil { isTopicPresented.toggle() } else if isGroup || presentation.thread != nil { topicPresentation.isMembers.toggle() } else if presentation.avatarChannel?.kind == .directMessage, let user = presentation.avatarChannel?.recipients.first { showProfile(user) }\n"),
         (re.compile(r"[.]allowsHitTesting[(]presentation[.]topic != nil[)]"), ".allowsHitTesting(presentation.topic != nil || presentation.avatarChannel != nil || presentation.thread != nil)"),
         (re.compile(r"(    @State private var isTopicPresented = false\n)"),
-         lambda m: m.group(1) + "    @State private var isMembersPresented = false\n\n    private var isGroup: Bool { presentation.avatarChannel?.kind == .groupDirectMessage }\n"),
+         lambda m: m.group(1) + "\n    private var isGroup: Bool { presentation.avatarChannel?.kind == .groupDirectMessage }\n"),
         (re.compile(r"(        [.]onChange\(of: presentation[.]title\) [{] isTopicPresented = false [}]\n)"),
-         lambda m: m.group(1) + """        .popover(isPresented: $isMembersPresented, attachmentAnchor: .rect(.bounds), arrowEdge: .top) {
+         lambda m: m.group(1) + """        .popover(isPresented: $topicPresentation.isMembers, attachmentAnchor: .rect(.bounds), arrowEdge: .top) {
             ScrollView {
                 LazyVStack(spacing: 0) {
                     ForEach(presentation.thread.map { model?.threadMembersByID[$0.id] ?? [] } ?? model?.directMessageInspectorSections.flatMap(\\.members) ?? []) { member in
@@ -839,8 +824,8 @@ FILE_RULES = {
         (re.compile(r"(    private var isGroup: Bool [{][^\n]*[}]\n)"),
          lambda m: m.group(1) + """
     private func showProfile(_ user: User) {
-        let wasListing = isMembersPresented
-        isMembersPresented = false
+        let wasListing = topicPresentation.isMembers
+        topicPresentation.isMembers = false
         Task {
             // The member list must finish closing before another presentation can start.
             if wasListing { try? await Task.sleep(for: .milliseconds(350)) }
@@ -848,6 +833,17 @@ FILE_RULES = {
         }
     }
 """),
+        # Members, like the topic, live outside the toolbar item so rebuilding it does not close them. These run after the member rules, which anchor on the original text.
+        # The topic popover's open flag lives outside the toolbar item, which is rebuilt as its content changes,
+        # and the whole padded title is the tap target.
+        (re.compile(r"    @State private var isTopicPresented = false\n"), "    @Bindable private var topicPresentation = PadTopicPresentation.shared\n"),
+        (re.compile(r"if presentation[.]topic != nil [{] isTopicPresented[.]toggle\(\) [}]"), "if presentation.topic != nil { topicPresentation.isPresented.toggle() }"),
+        (re.compile(r"isPresented: \$isTopicPresented,"), "isPresented: $topicPresentation.isPresented,"),
+        (re.compile(r"[.]onChange\(of: presentation[.]title\) [{] isTopicPresented = false [}]"),
+         ".onChange(of: presentation.title) { topicPresentation.isPresented = false }"),
+        # A phone keeps the topic a small popover grown out of the title, rather than adapting it to a sheet.
+        (re.compile(r"(        [.]interfaceScaleRoot\(\)\n)(    [}]\n[}]\n\n/// Friends categories)"),
+         lambda m: m.group(1) + "        .presentationCompactAdaptation(.popover)\n" + m.group(2)),
         # The phone's toolbar pill is a touch target and the main place the conversation is named, so it reads larger.
         (re.compile(r"        self[.]textSize = textSize\n"), "        self.textSize = textSize + 3\n"),
         (re.compile(r"(                DirectMessageAvatar\(\n                    channel: avatarChannel,\n                    size: )24,"), lambda m: m.group(1) + "32,"),
@@ -1351,6 +1347,9 @@ FILE_RULES = {
          lambda m: m.group(1) + "        padGIFStar.pointerMoved(to: convert(event.locationInWindow, from: nil))\n"),
         (re.compile(r"(    override func mouseExited\(with event: NSEvent\) [{]\n)"),
          lambda m: m.group(1) + "        padGIFStar.hide()\n"),
+        # The swipe's pan cancels the touch, and the bridge delivers a cancel as a release that would open the attachment under the finger.
+        (re.compile(r"(    override func mouseUp\(with event: NSEvent\) [{]\n)"),
+         lambda m: m.group(1) + "        if padSwipe.isSwiping { pressedActivationTarget = nil; textSelectionGesture = nil; return }\n"),
         # A finger's sideways drag is a reply swipe or the sidebar, which take it only after it has begun selecting text.
         (re.compile(r"guard let gesture = textSelectionGesture else [{]\n            super[.]mouseDragged"),
          "guard let gesture = textSelectionGesture, UIDevice.current.userInterfaceIdiom != .phone else {\n            super.mouseDragged"),
@@ -1861,6 +1860,13 @@ FILE_RULES = {
     "InboxScheduledEventView.swift": [
         (re.compile(r"frame\(width: InterfaceScale[.]metric\(440\)"), "frame(width: min(InterfaceScale.metric(440), UIScreen.main.bounds.width - 24)"),
     ],
+    # The horizontal day strip would otherwise size the modal to every day; the time row and its buttons are sized for a Mac.
+    "ScheduleMessageView.swift": [
+        (re.compile(r"([.]padding\(InterfaceScale[.]metric\(24\)\)\n)(        [.]task [{] await perform [{] messages)"),
+         lambda m: m.group(1) + "        .frame(width: min(InterfaceScale.metric(440), UIScreen.main.bounds.width - 24))\n" + m.group(2)),
+        (re.compile(r"size: InterfaceScale[.]metric\(56\)"), "size: InterfaceScale.metric(44)"),
+        (re.compile(r"width: InterfaceScale[.]metric\(64\), height: InterfaceScale[.]metric\(64\)"), "width: InterfaceScale.metric(52), height: InterfaceScale.metric(52)"),
+    ],
     "EditMessageView.swift": [
         (re.compile(r"frame\(width: InterfaceScale[.]metric\(480\)"), "frame(width: min(InterfaceScale.metric(480), UIScreen.main.bounds.width - 24)"),
     ],
@@ -1957,7 +1963,7 @@ FILE_RULES = {
         (re.compile(r"(measuredFooterHeight: floatingFooterHeight\n *\))"), lambda m: m.group(1) + " + 12"),
         (re.compile(r'"Accept this request to reply[.]"'), '"Accept to reply."'),
         (re.compile(r"(            [}] else [{]\n                composerSlot\n            [}]\n        [}])(\n    [}]\n\n    private var composerSlot)"),
-         lambda m: m.group(1) + "\n        .padding(.bottom, clearsHomeIndicator ? PadSafeArea.bottom * 0.1 : 0)" + m.group(2)),
+         lambda m: m.group(1) + "\n        .padding(.bottom, clearsHomeIndicator ? PadSafeArea.bottom * 0.1 : 0)\n        .modifier(PadKeyboardGap())" + m.group(2)),
         (re.compile(r"(private struct ChatDetailFooter: View [{]\n)"),
          lambda m: m.group(1) + "    @Environment(\\.padFooterClearsHomeIndicator) private var clearsHomeIndicator\n"),
     ],
@@ -2532,7 +2538,7 @@ FILE_RULES = {
     "PickerSearchHeader.swift": [
         # A phone's search field is a glass capsule, as in the keyboard's own controls.
         (re.compile(r"(        [.]contentShape[(]Rectangle[(][)][)]\n)"),
-         lambda m: "        .glassEffect(.clear, in: .capsule)\n        .padding(.horizontal, 12)\n        .padding(.vertical, 6)\n" + m.group(1)),
+         lambda m: "        .glassEffect(.regular, in: .capsule)\n        .padding(.horizontal, 12)\n        .padding(.vertical, 6)\n" + m.group(1)),
     ],
     "EmojiPickerView.swift": [
         # On a phone the picker fills its bottom sheet instead of sitting in a fixed-size popover.

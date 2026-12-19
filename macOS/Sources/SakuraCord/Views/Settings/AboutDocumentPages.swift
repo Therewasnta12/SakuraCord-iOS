@@ -120,7 +120,7 @@ private struct AboutChangelogRow: View {
     }
 }
 
-private struct AboutDocumentDetailPage: View {
+struct AboutDocumentDetailPage: View {
     let document: AttributedString
 
     var body: some View {
@@ -134,7 +134,7 @@ private struct AboutDocumentDetailPage: View {
     }
 }
 
-private struct AboutMarkdownTextView: NSViewRepresentable {
+struct AboutMarkdownTextView: NSViewRepresentable {
     let document: AttributedString
 
     func makeCoordinator() -> Coordinator {

@@ -143,8 +143,13 @@ final class PadBuiltInSigner {
             let file = try Data(contentsOf: url) as CFData
             var status = errSecAuthFailed
             // Security.framework rejects a file with no password unless that is given as a lone NUL character, which
-            // is how a Keychain or iloader export with a blank password is read; a typed password is tried as it is.
-            for candidate in password.isEmpty ? ["", "\u{0}"] : [password] where status == errSecAuthFailed {
+            // is how a Keychain or iloader export with a blank password is read. A typed password is tried as it is, then
+            // without pasted-in whitespace and in both Unicode forms, since the .p12 encodes the exact characters.
+            let typed = password.trimmingCharacters(in: .whitespacesAndNewlines)
+            let candidates = password.isEmpty
+                ? ["", "\u{0}"]
+                : [password, typed, typed.precomposedStringWithCanonicalMapping, typed.decomposedStringWithCanonicalMapping]
+            for candidate in candidates where status == errSecAuthFailed {
                 status = SecPKCS12Import(file, [kSecImportExportPassphrase: candidate, kSecImportToMemoryOnly: true] as CFDictionary, &items)
             }
             guard status == errSecSuccess else {
@@ -215,6 +220,10 @@ final class PadBuiltInSigner {
     func importPairingFile(from url: URL) {
         let scoped = url.startAccessingSecurityScopedResource()
         defer { if scoped { url.stopAccessingSecurityScopedResource() } }
+        guard !["p12", "pfx"].contains(url.pathExtension.lowercased()) else {
+            failure = "That's a .p12 certificate, not a pairing file. Use Import Certificate (.p12) to import it."
+            return
+        }
         do {
             var pairing = try PropertyListSerialization.propertyList(from: Data(contentsOf: url), options: 0, format: nil) as? [String: Any] ?? [:]
             pairing = Self.normalized(pairing)

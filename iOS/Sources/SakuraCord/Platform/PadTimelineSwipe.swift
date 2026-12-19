@@ -20,6 +20,8 @@ final class PadTimelineSwipe: NSObject, UIGestureRecognizerDelegate {
     private var slide: (row: Int, x: CGFloat)?
     private var passedThreshold = false
     private var isPointerDrag = false
+    /// Set before UIKit cancels the canvas's touches, which the bridge would otherwise deliver as a click.
+    private(set) var isSwiping = false
 
     func attach(to canvas: NativeTimelineCanvasView) {
         self.canvas = canvas
@@ -74,7 +76,8 @@ final class PadTimelineSwipe: NSObject, UIGestureRecognizerDelegate {
 
     func gestureRecognizerShouldBegin(_ gesture: UIGestureRecognizer) -> Bool {
         guard let pan = gesture as? UIPanGestureRecognizer else { return false }
-        return candidate(for: pan) != nil
+        isSwiping = candidate(for: pan) != nil
+        return isSwiping
     }
 
     /// A vertical drag fails this at once; only a sideways one holds the scroll view back.
@@ -151,6 +154,7 @@ final class PadTimelineSwipe: NSObject, UIGestureRecognizerDelegate {
     }
 
     private func finish() {
+        isSwiping = false
         if let row = slide?.row {
             slide = nil
             redraw(row: row)
