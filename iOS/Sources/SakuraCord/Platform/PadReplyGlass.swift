@@ -71,6 +71,8 @@ enum PadReplyGlass {
         // No layer shadow: it is drawn beneath translucent glass too, so it showed through as a dark fill.
         let effect = UIGlassEffect(style: .clear)
         effect.isInteractive = false
+        // An explicit tint stops the system's Tinted Liquid Glass setting from darkening this bubble; it stays at the clearest level.
+        effect.tintColor = .clear
         let view = UIVisualEffectView(effect: effect)
         view.cornerConfiguration = .capsule()
         view.isUserInteractionEnabled = false
