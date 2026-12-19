@@ -502,7 +502,7 @@ FILE_RULES = {
         (re.compile(r"( *)StableReactionPickerPresenter\(\n( *)isPresented: [$]showEmojiPicker,"),
          lambda m: m.group(1) + "StableReactionPickerPresenter(\n" + m.group(2) + "isPresented: UIDevice.current.userInterfaceIdiom == .phone ? .constant(false) : $showEmojiPicker,"),
         (re.compile(r"( *)(composerMediaPicker\n)( *)[}]\n( *)[.]frame\(width: accessoryButtonSize, height: accessoryButtonSize\)\n"),
-         lambda m: m.group(0) + m.group(4) + ".sheet(isPresented: UIDevice.current.userInterfaceIdiom == .phone ? $showEmojiPicker : .constant(false)) {\n" + m.group(4) + "    composerMediaPicker\n" + m.group(4) + "        .presentationDetents([.medium, .belowBar])\n" + m.group(4) + "        .presentationDragIndicator(.visible)\n" + m.group(4) + "        .presentationBackground { ZStack { SakuraCordThemeBackground(); Rectangle().fill(.clear).glassEffect(.regular, in: .rect) }.ignoresSafeArea() }\n" + m.group(4) + "}\n"),
+         lambda m: m.group(0) + m.group(4) + ".sheet(isPresented: UIDevice.current.userInterfaceIdiom == .phone ? $showEmojiPicker : .constant(false)) {\n" + m.group(4) + "    composerMediaPicker\n" + m.group(4) + "        .presentationDetents([.medium, .belowBar])\n" + m.group(4) + "        .presentationDragIndicator(.visible)\n" + m.group(4) + "        .presentationBackground { SakuraCordThemeBackground().ignoresSafeArea() }\n" + m.group(4) + "}\n"),
     ],
     "NativeTimelineCanvasInteractions.swift": [
         # A phone's picker is a bottom sheet; closing the picker closes the sheet too.
@@ -2532,7 +2532,7 @@ FILE_RULES = {
     "PickerSearchHeader.swift": [
         # A phone's search field is a glass capsule, as in the keyboard's own controls.
         (re.compile(r"(        [.]contentShape[(]Rectangle[(][)][)]\n)"),
-         lambda m: "        .glassEffect(.clear, in: .capsule)\n        .padding(.horizontal, 12)\n" + m.group(1)),
+         lambda m: "        .glassEffect(.regular, in: .capsule)\n        .padding(.horizontal, 12)\n" + m.group(1)),
     ],
     "EmojiPickerView.swift": [
         # On a phone the picker fills its bottom sheet instead of sitting in a fixed-size popover.
