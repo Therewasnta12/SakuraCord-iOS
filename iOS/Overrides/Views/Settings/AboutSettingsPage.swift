@@ -229,16 +229,25 @@ struct SpatialAudioSection: View {
 
 struct MetalTimelineSection: View {
     let state: SettingsViewState
-    @AppStorage("settings.experiments.timelineGPUDrawing") private var drawsOnGPU = false
+    @AppStorage(MetalFeature.masterKey) private var enabled = false
+    @AppStorage(MetalFeature.animatedMedia.key) private var animatedMedia = true
+    @AppStorage(MetalFeature.profileEffects.key) private var profileEffects = true
+    @AppStorage(MetalFeature.profileDecorations.key) private var profileDecorations = true
 
     var body: some View {
         Section {
-            Toggle("Metal-accelerated timeline drawing", isOn: $drawsOnGPU)
+            Toggle("Metal hardware acceleration", isOn: $enabled)
                 .settingsControlAnchor(.timelineGPUDrawing, state: state)
+            Group {
+                Toggle("Animated media", isOn: $animatedMedia)
+                Toggle("Profile effects", isOn: $profileEffects)
+                Toggle("Profile decorations", isOn: $profileDecorations)
+            }
+            .disabled(!enabled)
         } header: {
             Text("Rendering")
         } footer: {
-            Text("Hardware acceleration: hands message timeline drawing to the GPU instead of the main thread. Reopen a chat to apply.")
+            Text("Hands drawing to the GPU instead of the main thread. The master switch covers the message timeline and its scrolling; the others can be turned off one by one if one misbehaves. Animated media and profile effects keep larger animations on the GPU compositor, which uses more memory. Reopen a chat or profile to apply.")
         }
     }
 }
