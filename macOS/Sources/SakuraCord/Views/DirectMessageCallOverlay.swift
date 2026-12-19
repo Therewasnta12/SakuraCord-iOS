@@ -185,6 +185,7 @@ private struct DirectMessageCallRegion: View {
             }
         }
         .background {
+            ChatWallpaperLayer(model: model, channelID: channel.id)
             LinearGradient(
                 colors: [
                     Color.primary.opacity(0.045),
