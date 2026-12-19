@@ -2557,14 +2557,35 @@ FILE_RULES = {
         (re.compile(r"((?:[lL]ayer|Canvas[.]layer)[?]?[.]contents = )(?!nil)([^\n]+)"), lambda m: f"{m.group(1)}nsLayerContents({m.group(2)})"),
     ],
     "AnimatedRemoteImage.swift": [
-        # Compositor playback for larger animations when Metal acceleration is on; the owning feature's toggle decides.
-        (re.compile(r"image[.]estimatedByteCount > 2 [*] 1_024 [*] 1_024"), "image.estimatedByteCount > metalFeature.boundedPlaybackLimit"),
-        (re.compile(r"(    private let frameTicker = NativeTimelineDisplayLinkTicker[(][)]\n)"), lambda m: m.group(1) + """    var metalFeature = MetalFeature.animatedMedia {
+        # With Metal acceleration on, every animation plays from the frame timer and draws its frames through Metal.
+        (re.compile(r"(usesBoundedPlayback = image[.]frames[.]count > 1) && image[.]estimatedByteCount > 2 [*] 1_024 [*] 1_024\n( +)(&& image[.]frames[.]allSatisfy[(]CompressedAnimatedFrame[.]canReconstruct[)])"),
+         lambda m: f"{m.group(1)} && (metalFeature.isEnabled\n{m.group(2)}|| image.estimatedByteCount > 2 * 1_024 * 1_024 {m.group(3)})"),
+        (re.compile(r"layer[.]contents = index[.]map [{] CompressedAnimatedFrame[.]transientImage[(]image[.]frames\[[$]0\][)] [}]"), "present(index, of: image, on: layer)"),
+        (re.compile(r"(    private let frameTicker = NativeTimelineDisplayLinkTicker[(][)]\n)"), lambda m: m.group(1) + """    private var metalView: MetalFrameView?
+    var metalFeature = MetalFeature.animatedMedia {
         didSet {
             guard metalFeature != oldValue, let image = displayedImage, let preference = displayedAnimationPreference else { return }
             installAnimation(for: image, isLooping: preference.isLooping)
             applyPlaybackState(force: true)
         }
+    }
+
+    /// Draws a bounded-playback frame through Metal, or on the layer while acceleration is off.
+    private func present(_ index: Int?, of image: DecodedAnimatedImage, on layer: CALayer) {
+        guard metalFeature.isEnabled, let index else {
+            metalView?.removeFromSuperview()
+            metalView = nil
+            layer.contents = nsLayerContents(index.map { CompressedAnimatedFrame.transientImage(image.frames[$0]) })
+            return
+        }
+        if metalView == nil {
+            let view = MetalFrameView(frame: bounds)
+            view.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+            addSubview(view)
+            metalView = view
+        }
+        layer.contents = nil
+        metalView?.show(image, index: index, fills: displayedContentMode == .fill)
     }
 """),
         (re.compile(r"(    func updateNSView[(]_ view: AnimatedImageCanvas, context: Context[)] [{]\n)"), lambda m: m.group(1) + "        view.metalFeature = context.environment.metalFeature\n"),
@@ -2575,9 +2596,6 @@ FILE_RULES = {
     ],
     "ProfileEffectOverlay.swift": [
         (re.compile(r"(        [.]clipped[(][)]\n        [.]allowsHitTesting[(]false[)]\n)"), lambda m: m.group(1) + "        .environment(\\.metalFeature, .profileEffects)\n"),
-    ],
-    "ProfileFrameOverlay.swift": [
-        (re.compile(r"(            [.]frame[(]width: geometry[.]size[.]width [+] overflowX [*] 2,)"), lambda m: "            .metalAccelerated(.profileDecorations)\n" + m.group(1)),
     ],
 }
 

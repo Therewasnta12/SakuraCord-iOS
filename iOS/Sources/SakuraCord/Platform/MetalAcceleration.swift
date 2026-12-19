@@ -18,11 +18,6 @@ enum MetalFeature: String, CaseIterable {
         guard defaults.bool(forKey: Self.masterKey) else { return false }
         return self == .timeline || defaults.object(forKey: key) as? Bool ?? true
     }
-
-    /// Animations above this size play from the main thread frame by frame to save memory.
-    /// With acceleration on they stay on the compositor, which the GPU drives without
-    /// per-frame main-thread work, at the cost of keeping every frame decoded.
-    var boundedPlaybackLimit: Int { isEnabled ? 6 * 1_024 * 1_024 : 2 * 1_024 * 1_024 }
 }
 
 private struct MetalFeatureKey: EnvironmentKey {
@@ -34,13 +29,5 @@ extension EnvironmentValues {
     var metalFeature: MetalFeature {
         get { self[MetalFeatureKey.self] }
         set { self[MetalFeatureKey.self] = newValue }
-    }
-}
-
-extension View {
-    /// Renders the content in an offscreen Metal pass when the feature is on.
-    @ViewBuilder
-    func metalAccelerated(_ feature: MetalFeature) -> some View {
-        if feature.isEnabled { drawingGroup() } else { self }
     }
 }

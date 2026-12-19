@@ -247,7 +247,7 @@ struct MetalTimelineSection: View {
         } header: {
             Text("Rendering")
         } footer: {
-            Text("Hands drawing to the GPU instead of the main thread. The master switch covers the message timeline and its scrolling; the others can be turned off one by one if one misbehaves. Animated media and profile effects keep larger animations on the GPU compositor, which uses more memory. Reopen a chat or profile to apply.")
+            Text("Draws on the GPU through Metal instead of the main thread. The master switch covers the message timeline and its scrolling; animated media, profile effects and profile decorations render their frames through Metal and can each be turned off if one misbehaves. Metal copies each frame into GPU memory, so animations use more memory. Reopen a chat or profile to apply.")
         }
     }
 }
