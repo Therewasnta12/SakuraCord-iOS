@@ -1861,6 +1861,13 @@ FILE_RULES = {
     "InboxScheduledEventView.swift": [
         (re.compile(r"frame\(width: InterfaceScale[.]metric\(440\)"), "frame(width: min(InterfaceScale.metric(440), UIScreen.main.bounds.width - 24)"),
     ],
+    # The horizontal day strip would otherwise size the modal to every day; the time row and its buttons are sized for a Mac.
+    "ScheduleMessageView.swift": [
+        (re.compile(r"([.]padding\(InterfaceScale[.]metric\(24\)\)\n)(        [.]task [{] await perform [{] messages)"),
+         lambda m: m.group(1) + "        .frame(width: min(InterfaceScale.metric(440), UIScreen.main.bounds.width - 24))\n" + m.group(2)),
+        (re.compile(r"size: InterfaceScale[.]metric\(56\)"), "size: InterfaceScale.metric(44)"),
+        (re.compile(r"width: InterfaceScale[.]metric\(64\), height: InterfaceScale[.]metric\(64\)"), "width: InterfaceScale.metric(52), height: InterfaceScale.metric(52)"),
+    ],
     "EditMessageView.swift": [
         (re.compile(r"frame\(width: InterfaceScale[.]metric\(480\)"), "frame(width: min(InterfaceScale.metric(480), UIScreen.main.bounds.width - 24)"),
     ],
