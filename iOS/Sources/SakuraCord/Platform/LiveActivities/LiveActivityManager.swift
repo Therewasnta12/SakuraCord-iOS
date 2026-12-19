@@ -56,7 +56,11 @@ final class LiveActivityManager {
             // A network or permission change may have happened while away.
             manager.failedAssets = [:]
             manager.eventService.invalidate()
-            manager.reconcile()
+            // Not urgent, and the system is still collapsing the island that brought the user back.
+            Task {
+                try? await Task.sleep(for: .seconds(1))
+                manager.reconcile()
+            }
         }
         // A quit app takes its calls with it, but the island would otherwise keep showing them.
         NotificationCenter.default.addObserver(forName: UIApplication.willTerminateNotification, object: nil, queue: .main) { _ in
@@ -165,7 +169,11 @@ final class LiveActivityManager {
                     guildIcon: await ActivityAssetStore.compactIcon(guild?.iconURL), eventName: event.name,
                     startDate: start, channelID: channelID,
                     deepLink: LiveActivityDeepLink.channel(guildID: guildID, channelID: channelID)
-                ), ActivityContent(state: .init(status: status, others: others), staleDate: start, relevanceScore: item.relevanceScore))
+                ), ActivityContent(
+                    state: .init(status: status, others: others),
+                    // A live event is stale once it should have ended, in case the app missed the update that ends it.
+                    staleDate: status == .live ? event.endTime : start, relevanceScore: item.relevanceScore
+                ))
             }
         }
 
@@ -367,14 +375,16 @@ private struct Snapshot: Equatable, Sendable {
         }
         isReady = model.connectionState == .ready
         events = model.inbox.scheduledEvents.events
-        guildOrder = model.serverRailItems.flatMap { item -> [GuildID] in
+        // Only what events and the call show is read: a pass runs on every change to anything read here.
+        let shownGuilds = Set(events.map(\.guildID) + [model.activeVoiceChannel?.guildID].compactMap(\.self))
+        guildOrder = events.isEmpty ? [] : model.serverRailItems.flatMap { item -> [GuildID] in
             switch item {
             case .guild(let id): [id]
             case .folder(let folder): folder.guildIDs
             }
         }.map(\.description)
-        guilds = Dictionary(uniqueKeysWithValues: model.serverRailGuildsByID.map {
-            ($0.key.description, GuildInfo(name: $0.value.name, iconURL: $0.value.iconURL))
+        guilds = Dictionary(uniqueKeysWithValues: shownGuilds.compactMap { id in
+            model.serverRailGuildsByID[id].map { (id.description, GuildInfo(name: $0.name, iconURL: $0.iconURL)) }
         })
         rings = model.incomingPrivateCalls.map { call in
             let channel = model.messagePresentationChannelsByID[call.channelID]

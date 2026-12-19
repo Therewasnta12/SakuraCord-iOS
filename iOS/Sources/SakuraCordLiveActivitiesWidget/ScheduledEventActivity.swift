@@ -118,6 +118,8 @@ private struct EventCountdown: View {
                 .monospacedDigit()
                 .lineLimit(1)
                 .multilineTextAlignment(.leading)
+        } else if context.state.status == .live, context.isStale {
+            Text("Ended").foregroundStyle(.secondary)
         } else if isCompact {
             Text(context.state.status == .live ? "Live" : "Now").foregroundStyle(Color.sakura)
         } else {
