@@ -283,7 +283,11 @@ final class AppModel {
     @ObservationIgnored var replyRevealRequestID: UInt64 = 0
     var conversationNewestRequest: ConversationNewestRequest?
     var presentedProfileGame: ProfileGame?
-    var mediaViewerPresentation: NativeTimelineMediaViewerPresentation?
+    var mediaViewerPresentation: NativeTimelineMediaViewerPresentation? {
+        didSet { if mediaViewerPresentation == nil { mediaViewerIsClosing = false } }
+    }
+    /// The viewer has begun its closing transition but is still in the window.
+    var mediaViewerIsClosing = false
     /// The item the open media viewer shows as the user pages through it.
     var mediaViewerSelectedItemID: String?
     var unreadDividerMessageIDs: [ChannelID: MessageID] = [:]

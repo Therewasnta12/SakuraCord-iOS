@@ -824,7 +824,7 @@ FILE_RULES = {
         (re.compile(r"(            [.]background [{]\n                if usesWorkspaceTitlebar)( [{]\n                    WorkspaceTitlebar\()"),
          lambda m: m.group(1) + ", UIDevice.current.userInterfaceIdiom != .phone || padCompactColumn == .detail" + m.group(2)),
         (re.compile(r"(showsSearch: model[.]showsWorkspaceMessageSearch \|\| model[.]showsLocalToolbarSearch)(\n\s+\)\n\s+[.]frame\(width: 0, height: 0\))"),
-         lambda m: m.group(1) + ",\n                        drawerOffset: PadLayout.forModel(model).drawerOffset,\n                        drawerProgress: PadLayout.forModel(model).drawerProgress,\n                        coveredByMediaViewer: model.mediaViewerPresentation != nil" + m.group(2)),
+         lambda m: m.group(1) + ",\n                        drawerOffset: PadLayout.forModel(model).drawerOffset,\n                        drawerProgress: PadLayout.forModel(model).drawerProgress,\n                        coveredByMediaViewer: model.mediaViewerPresentation != nil && !model.mediaViewerIsClosing" + m.group(2)),
         # The pad search item joins the toolbar on Browse Channels; at low priority the switch was dropped then, with no way back.
         (re.compile(r"(                    if width > 0 [{] customizationModePickerWidth = width [}]\n                [}]\n            [}]\n)            [.]visibilityPriority\([.]low\)\n"),
          lambda m: m.group(1)),

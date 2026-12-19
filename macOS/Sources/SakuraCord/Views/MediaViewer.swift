@@ -2,12 +2,15 @@ import AppKit
 import SwiftUI
 
 struct MediaViewer: View {
+    /// The overlay's own space, which the header's frames are in.
+    nonisolated static let chromeSpace = "MediaViewerChrome"
     @Environment(\.profileCosmeticPolicy) private var cosmeticPolicy
     /// The window's scheme; the viewer itself always renders dark.
     @Environment(\.colorScheme) private var windowColorScheme
     let presentation: NativeTimelineMediaViewerPresentation
     let isVisible: Bool
     let transitionSources: [String: MediaViewerTransitionSource]
+    let headerFrames: MediaViewerHeaderFrames?
     let close: () -> Void
     let closeInteractively: () -> Void
     let selectionChanged: (String) -> Void
@@ -19,6 +22,7 @@ struct MediaViewer: View {
         presentation: NativeTimelineMediaViewerPresentation,
         isVisible: Bool = true,
         transitionSources: [String: MediaViewerTransitionSource] = [:],
+        headerFrames: MediaViewerHeaderFrames? = nil,
         close: @escaping () -> Void,
         closeInteractively: @escaping () -> Void,
         selectionChanged: @escaping (String) -> Void = { _ in }
@@ -26,6 +30,7 @@ struct MediaViewer: View {
         self.presentation = presentation
         self.isVisible = isVisible
         self.transitionSources = transitionSources
+        self.headerFrames = headerFrames
         self.close = close
         self.closeInteractively = closeInteractively
         self.selectionChanged = selectionChanged
@@ -99,6 +104,7 @@ struct MediaViewer: View {
                         MediaViewerChromePresentationEffect(
                             isVisible: isVisible,
                             hiddenOffsetY: -10,
+                            flightTarget: headerFrames?.title,
                             interaction: interaction
                         )
                     )
@@ -125,6 +131,7 @@ struct MediaViewer: View {
                         MediaViewerChromePresentationEffect(
                             isVisible: isVisible,
                             hiddenOffsetY: -10,
+                            flightTarget: headerFrames?.actions,
                             interaction: interaction
                         )
                     )
@@ -174,6 +181,7 @@ struct MediaViewer: View {
                 }
             }
         }
+        .coordinateSpace(.named(MediaViewer.chromeSpace))
         .ignoresSafeArea()
         .focusable()
         .focused($keyboardNavigationIsFocused)
@@ -376,15 +384,33 @@ private struct MediaViewerStagePresentationEffect: ViewModifier {
 private struct MediaViewerChromePresentationEffect: ViewModifier {
     let isVisible: Bool
     let hiddenOffsetY: CGFloat
+    /// The toolbar item this chrome stands in for: it flies out of it as the
+    /// viewer opens and into it as the viewer closes.
+    var flightTarget: CGRect?
     let interaction: MediaViewerInteractionModel
 
     func body(content: Content) -> some View {
         let presentationProgress = isVisible
             ? 1 - interaction.pinchDismissalProgress
             : 0
-        content
-            .offset(y: hiddenOffsetY * (1 - presentationProgress))
-            .opacity(presentationProgress)
-            .scaleEffect(0.975 + presentationProgress * 0.025)
+        // Apart from presentationProgress, a tap that hides the chrome
+        // doesn't send it to the toolbar.
+        let flight = isVisible ? interaction.pinchDismissalProgress : 1
+        let hiddenOffset = hiddenOffsetY
+        let target = flightTarget
+        content.visualEffect { content, proxy in
+            // The frame the chrome lays out at, before the effect moves it.
+            let frame = proxy.frame(in: .named(MediaViewer.chromeSpace))
+            let offset = target.map {
+                CGSize(width: ($0.midX - frame.midX) * flight, height: ($0.midY - frame.midY) * flight)
+            } ?? CGSize(width: 0, height: hiddenOffset * (1 - presentationProgress))
+            let scale = target.map {
+                1 + (min(max($0.width / max(frame.width, 1), 0.6), 1.3) - 1) * flight
+            } ?? 0.975 + presentationProgress * 0.025
+            return content
+                .offset(offset)
+                .opacity(presentationProgress)
+                .scaleEffect(scale)
+        }
     }
 }
