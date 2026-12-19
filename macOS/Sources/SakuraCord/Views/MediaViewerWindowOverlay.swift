@@ -10,13 +10,15 @@ struct MediaViewerWindowOverlay: View {
     /// Read live by the hosted viewer, whose tree outlives this view's updates.
     let animatesOverlays: () -> Bool
     let dismiss: () -> Void
+    /// Called as the closing transition starts, while the viewer is still up.
+    var closingBegan: () -> Void = {}
     var selectionChanged: (String) -> Void = { _ in }
 
     var body: some View {
-        WindowModalOverlay(presentation: presentation, behavior: { _ in .contentAnimated }, dismiss: dismiss, content: { [animatesOverlays, selectionChanged] presentation, context in
+        WindowModalOverlay(presentation: presentation, behavior: { _ in .contentAnimated }, dismiss: dismiss, content: { [animatesOverlays, closingBegan, selectionChanged] presentation, context in
             MediaViewerWindowAnimatedContent(
                 presentation: presentation, context: context,
-                animatesOverlays: animatesOverlays, selectionChanged: selectionChanged
+                animatesOverlays: animatesOverlays, closingBegan: closingBegan, selectionChanged: selectionChanged
             )
                 .environment(\.profileCosmeticPolicy, cosmeticPolicy)
                 .environment(playback)
@@ -29,6 +31,7 @@ struct MediaViewerWindowOverlay: View {
 private final class MediaViewerWindowAnimationState {
     private(set) var isVisible = false
     private(set) var transitionSources: [String: MediaViewerTransitionSource] = [:]
+    private(set) var headerFrames: MediaViewerHeaderFrames?
     /// Follows the setting while the viewer is up, so its curves, its zoom
     /// and the card it covers always agree.
     var reducesMotion: Bool
@@ -65,6 +68,10 @@ private final class MediaViewerWindowAnimationState {
 
     func select(itemID: String) {
         selectedItemID = itemID
+    }
+
+    func setHeaderFrames(_ frames: MediaViewerHeaderFrames?) {
+        if headerFrames != frames { headerFrames = frames }
     }
 
     func setTransitionSources(
@@ -146,6 +153,7 @@ private final class MediaViewerWindowAnimationState {
 private struct MediaViewerWindowAnimatedContent: View {
     let presentation: NativeTimelineMediaViewerPresentation
     let context: WindowModalContext
+    let closingBegan: () -> Void
     let selectionChanged: (String) -> Void
     @State private var animationState: MediaViewerWindowAnimationState
     @Environment(\.accessibilityReduceMotion) private var systemReducesMotion
@@ -158,11 +166,13 @@ private struct MediaViewerWindowAnimatedContent: View {
         presentation: NativeTimelineMediaViewerPresentation,
         context: WindowModalContext,
         animatesOverlays: @escaping () -> Bool,
+        closingBegan: @escaping () -> Void,
         selectionChanged: @escaping (String) -> Void
     ) {
         self.presentation = presentation
         self.context = context
         self.animatesOverlays = animatesOverlays
+        self.closingBegan = closingBegan
         self.selectionChanged = selectionChanged
         _animationState = State(initialValue: MediaViewerWindowAnimationState(
             presentation: presentation, reducesMotion: !animatesOverlays()
@@ -174,6 +184,7 @@ private struct MediaViewerWindowAnimatedContent: View {
             presentation: presentation,
             isVisible: animationState.isVisible,
             transitionSources: animationState.reducesMotion ? [:] : animationState.transitionSources,
+            headerFrames: animationState.reducesMotion ? nil : animationState.headerFrames,
             close: { context.dismiss() },
             closeInteractively: { context.dismiss(interactively: true) },
             selectionChanged: {
@@ -186,8 +197,9 @@ private struct MediaViewerWindowAnimatedContent: View {
             MediaViewerTransitionFrameReader(link: link, animationState: animationState)
         }
         .onAppear {
-            context.dismissalTransition = { [animationState] interactively in
-                animationState.dismiss(interactively: interactively)
+            context.dismissalTransition = { [animationState, closingBegan] interactively in
+                closingBegan()
+                return animationState.dismiss(interactively: interactively)
             }
             context.willRemove = { [link] in link.release() }
             animationState.reducesMotion = reducesMotion
@@ -262,6 +274,14 @@ private struct MediaViewerTransitionFrameConverter: NSViewRepresentable {
                         )
                     }
                     animationState?.setTransitionSources(resolvedSources)
+                    animationState?.setHeaderFrames(
+                        WorkspaceTitlebarView.conversationItemFrames(in: window).map {
+                            MediaViewerHeaderFrames(
+                                title: host.convert($0.title, from: nil),
+                                actions: host.convert($0.actions, from: nil)
+                            )
+                        }
+                    )
                     if reportedHost !== host {
                         reportedHost = host
                         MediaViewerPresentationPerformanceProbe.shared.reportOverlayAttached(to: host)

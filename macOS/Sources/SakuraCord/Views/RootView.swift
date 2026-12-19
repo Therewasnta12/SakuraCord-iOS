@@ -402,6 +402,7 @@ private struct ChatRootView: View {
                 presentation: model.mediaViewerPresentation,
                 animatesOverlays: { model.animates(.overlays) },
                 dismiss: { model.mediaViewerPresentation = nil },
+                closingBegan: { model.mediaViewerIsClosing = true },
                 selectionChanged: { model.mediaViewerSelectedItemID = $0 }
             )
             .environment(model.voiceMessagePlayback)

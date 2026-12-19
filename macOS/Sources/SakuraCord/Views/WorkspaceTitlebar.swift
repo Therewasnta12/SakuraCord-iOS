@@ -161,6 +161,18 @@ final class WorkspaceTitlebarView: NSView {
         }
     }
 
+    private static let live = NSHashTable<WorkspaceTitlebarView>.weakObjects()
+
+    /// The conversation's title and actions, in window coordinates.
+    static func conversationItemFrames(in window: NSWindow?) -> (title: CGRect, actions: CGRect)? {
+        guard let window,
+              let bar = live.allObjects.first(where: { $0.window === window }),
+              let views = bar.groups[WorkspaceTitlebar.conversationID]
+        else { return nil }
+        let frames = [views.title, views.actions].map { $0.container.convert($0.container.bounds, to: nil) }
+        return frames.contains { $0.isEmpty } ? nil : (frames[0], frames[1])
+    }
+
     private var groups: [String: GroupViews] = [:]
     /// Groups whose column the workspace has placed.
     private var placedColumnIDs: Set<String> = []
@@ -170,6 +182,7 @@ final class WorkspaceTitlebarView: NSView {
 
     override init(frame: NSRect) {
         super.init(frame: frame)
+        Self.live.add(self)
         WorkspaceColumnsGeometry.shared.observe(self)
         // The toolbar re-hosts its search field, in fresh glass, whenever
         // its items change, as they do when a side chat shows or hides the

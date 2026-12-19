@@ -431,6 +431,13 @@ struct NativeTimelineActionCapsuleOverlay: View {
     }
 }
 
+/// The conversation toolbar's title and actions, which the viewer's top
+/// chrome flies to as it closes and out of as it opens.
+struct MediaViewerHeaderFrames: Equatable {
+    let title: CGRect
+    let actions: CGRect
+}
+
 struct MediaViewerTransitionSource {
     let itemID: String
     let image: NSImage
