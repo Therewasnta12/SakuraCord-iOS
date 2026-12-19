@@ -56,7 +56,7 @@ struct OngoingCallActivity: Widget {
                 DynamicIslandExpandedRegion(.bottom) {
                     if !context.isStale {
                         VStack(spacing: 8) {
-                            if context.state.showsParticipants { ParticipantList(state: context.state, limit: 3) }
+                            if context.state.showsParticipants { ParticipantList(state: context.state, limit: 2) }
                             CallControls(state: context.state)
                         }
                         .padding(.vertical, 8)
@@ -146,28 +146,36 @@ private struct ParticipantAvatar: View {
 /// Everyone in the call as chips, two to a row: picture, name, and a green ring while they speak.
 private struct ParticipantList: View {
     var state: OngoingCallAttributes.ContentState
-    /// The island is short, so it lists a few and counts the rest.
+    /// The island is short, so it lists a few on one row and counts the rest.
     var limit = Int.max
 
     var body: some View {
-        LazyVGrid(columns: [GridItem(.flexible(), spacing: 6), GridItem(.flexible(), spacing: 6)], spacing: 6) {
-            ForEach(state.participants.prefix(limit)) { participant in
-                HStack(spacing: 6) {
-                    ParticipantAvatar(participant: participant, isSpeaking: state.speakingIDs.contains(participant.id), size: 22)
-                    Text(participant.name ?? "Unknown").font(.caption.weight(.medium)).lineLimit(1)
-                    Spacer(minLength: 0)
-                }
-                .padding(.vertical, 4)
-                .padding(.horizontal, 6)
-                .background(Color.white.opacity(0.12), in: .capsule)
-                .transition(.scale(scale: 0.85).combined(with: .opacity))
-            }
-            if state.participants.count > limit {
-                Text("+\(state.participants.count - limit) more").font(.caption).foregroundStyle(.secondary)
+        Group {
+            if limit == .max {
+                LazyVGrid(columns: [GridItem(.flexible(), spacing: 6), GridItem(.flexible(), spacing: 6)], spacing: 6) { chips }
+            } else {
+                HStack(spacing: 6) { chips }
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .animation(.snappy(duration: 0.3), value: state.participants.map(\.id))
+    }
+
+    @ViewBuilder private var chips: some View {
+        ForEach(state.participants.prefix(limit)) { participant in
+            HStack(spacing: 6) {
+                ParticipantAvatar(participant: participant, isSpeaking: state.speakingIDs.contains(participant.id), size: 22)
+                Text(participant.name ?? "Unknown").font(.caption.weight(.medium)).lineLimit(1)
+                Spacer(minLength: 0)
+            }
+            .padding(.vertical, 4)
+            .padding(.horizontal, 6)
+            .background(Color.white.opacity(0.12), in: .capsule)
+            .transition(.scale(scale: 0.85).combined(with: .opacity))
+        }
+        if state.participants.count > limit {
+            Text("+\(state.participants.count - limit)").font(.caption.weight(.semibold)).foregroundStyle(.secondary)
+        }
     }
 }
 
