@@ -197,6 +197,19 @@ private struct PadSettingsSidebarChrome: ViewModifier {
     }
 }
 
+/// The keyboard's safe area already clears the home indicator, so a footer above it closes the gap that leaves,
+/// and trims the composer's own window inset, which looks too loose against the keyboard.
+struct PadKeyboardGap: ViewModifier {
+    @State private var isKeyboardUp = false
+
+    func body(content: Content) -> some View {
+        content
+            .padding(.bottom, isKeyboardUp ? -(PadSafeArea.bottom + ChatChromeMetrics.composerWindowInset * 0.6) : 0)
+            .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillShowNotification)) { _ in isKeyboardUp = true }
+            .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillHideNotification)) { _ in isKeyboardUp = false }
+    }
+}
+
 /// The soundboard's popover has no room on a phone, so there it opens as a sheet instead.
 func padPopoverBinding(_ binding: Binding<Bool>) -> Binding<Bool> {
     .constant(false)
