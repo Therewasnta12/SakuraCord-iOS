@@ -238,14 +238,17 @@ struct VoiceVideoGrid: View {
 
     var body: some View {
         let cards = cards
+        let isAvatarOnly = cards.allSatisfy {
+            if case .participant(let participant) = $0.kind { participant.frame == nil } else { false }
+        }
         Group {
             if let focusedCardID,
                let focused = cards.first(where: { $0.id == focusedCardID })
             {
-                focusedLayout(focused: focused, cards: cards)
+                focusedLayout(focused: focused, cards: cards, isAvatarOnly: isAvatarOnly)
             } else {
                 AdaptiveVoiceGrid(cards: cards, cardNamespace: cardNamespace) { card in
-                    cardView(card, isCompact: isCompact, isDemanded: true)
+                    cardView(card, isCompact: isCompact, isDemanded: true, isAvatarOnly: isAvatarOnly)
                         .onTapGesture { toggleFocus(card.id) }
                 }
             }
@@ -265,10 +268,10 @@ struct VoiceVideoGrid: View {
         }
     }
 
-    private func focusedLayout(focused: VoiceCard, cards: [VoiceCard]) -> some View {
+    private func focusedLayout(focused: VoiceCard, cards: [VoiceCard], isAvatarOnly: Bool) -> some View {
         let secondary = cards.filter { $0.id != focused.id }
         return ZStack {
-            cardView(focused, isCompact: false, isDemanded: true)
+            cardView(focused, isCompact: false, isDemanded: true, isAvatarOnly: isAvatarOnly)
                 .matchedGeometryEffect(id: focused.id, in: cardNamespace)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .onTapGesture { toggleFocus(focused.id) }
@@ -289,13 +292,15 @@ struct VoiceVideoGrid: View {
     @ViewBuilder private func cardView(
         _ card: VoiceCard,
         isCompact: Bool,
-        isDemanded: Bool
+        isDemanded: Bool,
+        isAvatarOnly: Bool
     ) -> some View {
         switch card.kind {
         case .participant(let participant):
             VoiceParticipantTile(
                 participant: participant,
                 isCompact: isCompact,
+                isAvatarOnly: isAvatarOnly,
                 tileSize: nil,
                 mirrorsLocalPreview: model.voiceVideoPreferences.mirrorsLocalPreview
             ) { volume in
@@ -659,6 +664,8 @@ private extension ApplicationStreamPlaybackState {
 private struct VoiceParticipantTile: View {
     let participant: VoiceTileParticipant
     let isCompact: Bool
+    /// With no camera or screen share in the call, a participant is just a round avatar.
+    let isAvatarOnly: Bool
     let tileSize: CGSize?
     let mirrorsLocalPreview: Bool
     let updateVolume: (Float) -> Void
@@ -680,22 +687,31 @@ private struct VoiceParticipantTile: View {
                     maximumPixelDimension: Int(metrics.value(176).rounded(.up))
                 )
             } else {
-                Color.primary.opacity(0.055)
+                if !isAvatarOnly { Color.primary.opacity(0.055) }
                 if let frame = participant.frame {
-                    Image(decorative: frame.image, scale: 1)
-                        .resizable()
-                        .scaledToFill()
-                        .scaleEffect(
-                            x: participant.isLocal && mirrorsLocalPreview ? -1 : 1,
-                            y: 1
-                        )
+                    // An overlay on a flexible view, so the frame's own size cannot resize the tile.
+                    Color.clear.overlay {
+                        Image(decorative: frame.image, scale: 1)
+                            .resizable()
+                            .scaledToFill()
+                            .scaleEffect(
+                                x: participant.isLocal && mirrorsLocalPreview ? -1 : 1,
+                                y: 1
+                            )
+                    }
+                    .clipped()
                 } else {
                     AvatarView(
                         name: participant.name,
                         url: participant.avatarURL,
                         size: avatarSize,
-                        maximumPixelDimension: isCompact ? 144 : 176
+                        maximumPixelDimension: isAvatarOnly ? max(176, Int(avatarSize * 3)) : (isCompact ? 144 : 176)
                     )
+                    .overlay {
+                        if isAvatarOnly, participant.isSpeaking {
+                            Circle().strokeBorder(Color(hex: 0x23A55A), lineWidth: max(3, avatarSize * 0.04))
+                        }
+                    }
                 }
             }
         }
@@ -764,7 +780,7 @@ private struct VoiceParticipantTile: View {
         }
         .clipShape(ConcentricRectangle(cornerRadius: metrics.value(16), style: .continuous))
         .overlay {
-            if !participant.isRinging {
+            if !participant.isRinging, !isAvatarOnly {
                 ConcentricRectangle(cornerRadius: metrics.value(16), style: .continuous)
                     .stroke(
                         participant.isSpeaking
@@ -788,7 +804,7 @@ private struct VoiceParticipantTile: View {
     }
 
     private var avatarSize: CGFloat {
-        metrics.value(88)
+        isAvatarOnly ? min(renderedSize.width, renderedSize.height) * 0.7 : metrics.value(88)
     }
 
     private var accessibilityValue: String {
