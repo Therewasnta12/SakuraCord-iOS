@@ -41,7 +41,7 @@ final class LiveActivityManager {
     private static let ringTimeout: TimeInterval = 30
     /// A call's activity is refreshed well inside this; one that outlives it belongs to an app that was killed mid-call.
     private static let callStaleAfter: TimeInterval = 90
-    private static let updateInterval: TimeInterval = 1
+    private static let updateInterval: TimeInterval = 0.25
 
     private init() {}
 
