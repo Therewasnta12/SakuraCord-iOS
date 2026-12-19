@@ -168,7 +168,7 @@ final class NativeTimelineSendTransitionStore {
 /// and column almost immediately while it travels up more gradually, and the
 /// transcript moves on the same vertical curve.
 enum NativeTimelineSendTransitionTiming {
-    static let duration: CFTimeInterval = 0.36
+    static let duration: CFTimeInterval = 0.5
     static let fillFadeDuration: CFTimeInterval = 0.08
     static let sourceTextFadeDuration: CFTimeInterval = 0.1
     static let plainTextCrossFadeDuration: CFTimeInterval = 0.2
