@@ -13,6 +13,7 @@ struct SoftwareUpdatesSettingsPage: View {
     @State private var releases: [PadRelease] = []
     @State private var chosenTag: String?
     @State private var failure: String?
+    @State private var downgradeTarget: PadRelease?
     @State private var isChecking = false
     private let installedTag = PadRelease.installedTag
 
@@ -81,6 +82,25 @@ struct SoftwareUpdatesSettingsPage: View {
                     .disabled(signer.isRunning)
                         .settingsControlAnchor(.checkForUpdates, state: state)
                 }
+            }
+            .alert(
+                "Downgrade to \(downgradeTarget?.title ?? "an older version")?",
+                isPresented: Binding(get: { downgradeTarget != nil }, set: { if !$0 { downgradeTarget = nil } }),
+                presenting: downgradeTarget
+            ) { target in
+                Button("Cancel", role: .cancel) {}
+                Button("Downgrade", role: .destructive) {
+                    // Left on, the next launch would install the newest release again.
+                    signer.installsUpdatesAutomatically = false
+                    start(target, purpose: .update)
+                }
+            } message: { _ in
+                Text("""
+                Older versions are not supported. Performance may be worse, the app may break or lose features, \
+                and security fixes from newer releases will be missing, which can put your account and data at risk. \
+                Data saved by a newer version may not work in an older one. \
+                Automatic updates will be turned off so the older version stays installed.
+                """)
             }
             .refreshable { await check() }
             .task { await check() }
@@ -153,11 +173,23 @@ struct SoftwareUpdatesSettingsPage: View {
             }
             .pickerStyle(.menu)
             if let shown = releases.first(where: { $0.tagName == shownTag }) {
+                if canDowngrade(to: shown) {
+                    Button("Downgrade to \(shown.title)", role: .destructive) { downgradeTarget = shown }
+                        .disabled(signer.isRunning)
+                }
                 PadChangelogView(release: shown)
             }
         } header: {
             Text("Release Notes")
         }
+    }
+
+    /// Releases are newest first, so an older one sits after the installed one. A build older than the list has nothing to go back to.
+    private func canDowngrade(to release: PadRelease) -> Bool {
+        guard release.ipa != nil,
+              let installed = releases.firstIndex(where: { $0.tagName == installedTag }),
+              let target = releases.firstIndex(where: { $0.tagName == release.tagName }) else { return false }
+        return target > installed
     }
 
     private func details(of release: PadRelease) -> String {
