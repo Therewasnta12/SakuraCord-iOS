@@ -24,6 +24,16 @@ enum SakuraCordOnboardingStore {
         !PRBuildProfile.defaults.bool(forKey: completionKey)
     }
 
+    private static let legalAcknowledgedKey = "dev.sakuracord.legal-notice-acknowledged"
+
+    static var needsLegalAcknowledgement: Bool {
+        !PRBuildProfile.defaults.bool(forKey: legalAcknowledgedKey)
+    }
+
+    static func acknowledgeLegalNotice() {
+        PRBuildProfile.defaults.set(true, forKey: legalAcknowledgedKey)
+    }
+
     static func complete() {
         PRBuildProfile.defaults.set(true, forKey: completionKey)
     }

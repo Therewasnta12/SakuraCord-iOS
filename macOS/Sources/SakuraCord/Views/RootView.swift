@@ -8,6 +8,7 @@ struct RootView: View {
     let model: AppModel
     @State private var toolbarSearchFieldMetrics = ToolbarSearchFieldMetrics.zero
     @State private var automaticSearchFocusGuard = AutomaticSearchFocusGuard()
+    @State private var needsLegalNotice = SakuraCordOnboardingStore.needsLegalAcknowledgement
 
     /// Toolbar search focus is the reader's unless a switch armed the guard
     /// and no input of theirs preceded it; their focus disarms the guard.
@@ -117,6 +118,14 @@ struct RootView: View {
                 ToolbarSearchFieldLoadingStyler(isActive: showsSessionLoadingChrome)
             }
             .frame(width: 0, height: 0)
+        }
+        .overlay {
+            if needsLegalNotice {
+                LegalNoticeView {
+                    SakuraCordOnboardingStore.acknowledgeLegalNotice()
+                    needsLegalNotice = false
+                }
+            }
         }
         .onChange(of: model.isSwitchingAccounts) { _, isSwitching in
             if isSwitching {
