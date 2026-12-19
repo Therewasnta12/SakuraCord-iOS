@@ -22,6 +22,9 @@ struct AboutSettingsPage: View {
                         AboutAcknowledgementsPage(
                             acknowledgements: AboutResources.packagedAcknowledgements
                         )
+                    case .privacyPolicy:
+                        AboutDocumentDetailPage(document: AboutResources.privacyPolicy ?? AttributedString())
+                            .navigationTitle("Privacy Policy")
                     }
                 }
         }
@@ -140,6 +143,9 @@ struct AboutSettingsPage: View {
             NavigationLink(value: AboutDestination.acknowledgements) {
                 Label("Third-Party Acknowledgements", systemImage: "doc.text")
             }
+            NavigationLink(value: AboutDestination.privacyPolicy) {
+                Label("Privacy Policy", systemImage: "hand.raised")
+            }
             .settingsControlAnchor(.aboutAcknowledgements, state: state)
         } footer: {
             disclaimer
@@ -163,6 +169,7 @@ struct AboutSettingsPage: View {
 private enum AboutDestination: Hashable {
     case changelog
     case acknowledgements
+    case privacyPolicy
 }
 
 /// The one Rust networking switch, shown under About and on the Experimental page.

@@ -17,11 +17,13 @@ struct LegalNoticeView: View {
                     point("May break Discord’s rules", "Using a third-party client may violate Discord’s Terms of Service, and Discord may restrict or ban accounts that use one.")
                     point("Your risk", "You use SakuraCord at your own risk. It comes with no warranty.")
                     point("Your data", "We collect nothing. Your login token stays in this device’s Keychain and is only sent to Discord.")
-                    HStack(spacing: 16) {
+                    Link("Terms of use", destination: URL(string: Self.docsURL + "TERMS.md")!)
+                        .padding(.top, 4)
+                    if let policy = AboutResources.privacyPolicy {
+                        AboutMarkdownTextView(document: policy)
+                    } else {
                         Link("Privacy policy", destination: URL(string: Self.docsURL + "PRIVACY.md")!)
-                        Link("Terms of use", destination: URL(string: Self.docsURL + "TERMS.md")!)
                     }
-                    .padding(.top, 4)
                 }
                 .frame(maxWidth: 480, alignment: .leading)
                 .padding(.horizontal, 24)
