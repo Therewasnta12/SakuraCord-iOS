@@ -689,13 +689,17 @@ private struct VoiceParticipantTile: View {
             } else {
                 if !isAvatarOnly { Color.primary.opacity(0.055) }
                 if let frame = participant.frame {
-                    Image(decorative: frame.image, scale: 1)
-                        .resizable()
-                        .scaledToFill()
-                        .scaleEffect(
-                            x: participant.isLocal && mirrorsLocalPreview ? -1 : 1,
-                            y: 1
-                        )
+                    // An overlay on a flexible view, so the frame's own size cannot resize the tile.
+                    Color.clear.overlay {
+                        Image(decorative: frame.image, scale: 1)
+                            .resizable()
+                            .scaledToFill()
+                            .scaleEffect(
+                                x: participant.isLocal && mirrorsLocalPreview ? -1 : 1,
+                                y: 1
+                            )
+                    }
+                    .clipped()
                 } else {
                     AvatarView(
                         name: participant.name,
