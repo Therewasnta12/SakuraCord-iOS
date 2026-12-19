@@ -3,9 +3,6 @@ import UIKit
 
 /// The conversation columns reach the screen's bottom edge, so their footer clears the home indicator itself.
 enum PadSafeArea {
-    /// How far the floating profile card sits in from the screen's edges; a profile frame's art needs more room.
-    static func cardInset(framed: Bool) -> CGFloat { framed ? 16 : 8 }
-
     static var bottom: CGFloat {
         UIApplication.shared.connectedScenes
             .compactMap { ($0 as? UIWindowScene)?.keyWindow }
@@ -115,7 +112,7 @@ extension View {
     func padSettingsSidebarChrome() -> some View { modifier(PadSettingsSidebarChrome()) }
 }
 
-/// A glass card rising from the screen's bottom edge, inset a little, as tall as its content.
+/// A glass card rising from the screen's bottom edge, as wide as the screen and as tall as its content.
 private struct PadBottomCard<Content: View>: View {
     @Binding var isPresented: Bool
     @ViewBuilder let content: () -> Content
@@ -123,16 +120,10 @@ private struct PadBottomCard<Content: View>: View {
     @State private var dragOffset: CGFloat = 0
     @State private var isScrolledToTop = true
     @State private var dragBeganAtTop: Bool?
-    /// The width a profile frame's art is cut for, once the card has one.
-    @State private var frameArtWidth: CGFloat?
 
     var body: some View {
-        // A frame's art has its own corners baked in, so with one every corner takes them and the card clears the
-        // display's corners by sitting further in. Without, lower corners follow the display's and upper ones the profile surface.
-        let inset = PadSafeArea.cardInset(framed: frameArtWidth != nil)
-        let surface = MemberProfilePopover<EmptyView>.surfaceCornerRadius
-        let top = frameArtWidth.map { surface * (UIScreen.main.bounds.width - inset * 2) / max(1, $0) } ?? surface
-        let shape = ConcentricRectangle(topLeadingCorner: .fixed(top), topTrailingCorner: .fixed(top), bottomLeadingCorner: frameArtWidth == nil ? .concentric(minimum: 32) : .fixed(top), bottomTrailingCorner: frameArtWidth == nil ? .concentric(minimum: 32) : .fixed(top))
+        // Edge to edge, so the card's corners are the display's own.
+        let shape = ConcentricRectangle()
         ZStack(alignment: .bottom) {
             // Clear, but still catching taps, so a tap beside the card closes it.
             Color.clear.contentShape(.rect).ignoresSafeArea().onTapGesture { isPresented = false }
@@ -152,20 +143,10 @@ private struct PadBottomCard<Content: View>: View {
                 // The drag gesture reports only after ~10pt of travel, by which time the scroll view may have
                 // reached the top; the touch-down phase is the last moment the offset still says where it began.
                 .onScrollPhaseChange { _, phase in if phase == .tracking { dragBeganAtTop = isScrolledToTop } }
-                // Inset from the screen's edges, so the card's corners follow the display's instead of sitting in them.
-                .padding(.horizontal, inset)
-                .padding(.bottom, inset)
-                // Set inside the clip and glass, which would otherwise resolve their concentric corners against it
-                // (32) instead of the display's, leaving the card's corners short of the screen's.
-                // Everything inside takes its corners from this shape, less its own inset.
-                .containerShape(UnevenRoundedRectangle(topLeadingRadius: top, bottomLeadingRadius: frameArtWidth == nil ? 32 : top, bottomTrailingRadius: frameArtWidth == nil ? 32 : top, topTrailingRadius: top, style: .continuous))
                 .clipShape(shape)
                 .glassEffect(.regular, in: shape)
                 .backgroundPreferenceValue(ProfileFrameAnchorKey.self) { ProfileFrameDecoration(anchor: $0, order: "back") }
-                .overlayPreferenceValue(ProfileFrameAnchorKey.self) { anchor in
-                    ProfileFrameDecoration(anchor: anchor, order: "front")
-                        .onChange(of: anchor.map { CGFloat($0.frame.innerWidth) }, initial: true) { _, width in frameArtWidth = width }
-                }
+                .overlayPreferenceValue(ProfileFrameAnchorKey.self) { ProfileFrameDecoration(anchor: $0, order: "front") }
                 // Moved at render time, so the glass, frame art and content shift in one pass instead of
                 // each catching up on its own layout update (which drew as ghosted, torn copies).
                 .visualEffect { [dragOffset] content, _ in content.offset(y: dragOffset) }

@@ -2362,8 +2362,7 @@ FILE_RULES = {
         (re.compile(r"[.]background\([.]regularMaterial, in: (Circle|Capsule)\(\)\)"), lambda m: f".glassEffect(.regular, in: {m.group(1)}())"),
         # A phone's profile card spans the screen, its theme reaching the card's edges and following its corners.
         (re.compile(r"(    private var width: CGFloat [{]\n        )Self[.]preferredWidth"),
-         # As wide as the floating card it sits in, which is inset from the screen (more with a frame), or its edges and corner borders are clipped.
-         lambda m: m.group(1) + "layout == .popover ? UIScreen.main.bounds.width - 2 * PadSafeArea.cardInset(framed: profile?.frame != nil && !cosmeticPolicy.disables(.frame, for: member.id)) : Self.preferredWidth"),
+         lambda m: m.group(1) + "layout == .popover ? UIScreen.main.bounds.width : Self.preferredWidth"),
         # Its theme reaches the screen's bottom edge, so it clears the home indicator itself.
         (re.compile(r"(            [.]frame\(minHeight: layout == [.]popover [?] InterfaceScale[.]metric\(236\) : 0, alignment: [.]top\)\n            [.]padding\([.]bottom, bottomPadding)\)"),
          lambda m: m.group(1).replace("bottomPadding", "(layout == .popover ? max(bottomPadding, PadSafeArea.bottom) : bottomPadding)") + ")"),
