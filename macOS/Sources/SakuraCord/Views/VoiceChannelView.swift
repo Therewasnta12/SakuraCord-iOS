@@ -13,6 +13,11 @@ struct VoiceChannelView: View {
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background {
+            if let channel {
+                ChatWallpaperLayer(model: model, channelID: channel.id)
+            }
+        }
     }
 
     @ViewBuilder private var connectedContent: some View {
