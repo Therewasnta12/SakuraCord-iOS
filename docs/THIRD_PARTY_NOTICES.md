@@ -1,5 +1,12 @@
 # Third-party notices
 
+## SakuraCord (upstream)
+
+This iOS client is a derivative of [SakuraCord for macOS](https://github.com/SakuraCordApp/SakuraCord),
+licensed under the GNU General Public License v3.0, and is distributed under
+the same licence (see [LICENSE](../LICENSE)). Upstream copyright and licence
+notices are retained; source is available in this repository.
+
 ## Discord client sound effects
 
 SakuraCord includes the classic Discord client sound effects for message

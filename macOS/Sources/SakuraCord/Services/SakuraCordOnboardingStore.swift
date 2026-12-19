@@ -24,6 +24,22 @@ enum SakuraCordOnboardingStore {
         !PRBuildProfile.defaults.bool(forKey: completionKey)
     }
 
+    private static let legalAcknowledgedKey = "dev.sakuracord.legal-notice-acknowledged-version"
+
+    /// Version and build, so every update asks again.
+    private static var installedVersion: String {
+        let info = Bundle.main.infoDictionary
+        return "\(info?["CFBundleShortVersionString"] ?? "")+\(info?["CFBundleVersion"] ?? "")"
+    }
+
+    static var needsLegalAcknowledgement: Bool {
+        PRBuildProfile.defaults.string(forKey: legalAcknowledgedKey) != installedVersion
+    }
+
+    static func acknowledgeLegalNotice() {
+        PRBuildProfile.defaults.set(installedVersion, forKey: legalAcknowledgedKey)
+    }
+
     static func complete() {
         PRBuildProfile.defaults.set(true, forKey: completionKey)
     }

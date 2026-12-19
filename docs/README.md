@@ -15,6 +15,7 @@ belong in GitHub Issues and milestones, not these documents.
 | Diagnose a failure or report a bug | [Troubleshooting](DEVELOPMENT.md#troubleshooting) / [report a problem](DEVELOPMENT.md#report-a-problem) |
 | Promote, tag, publish or repair a release | [Releasing](RELEASING.md) |
 | Draft release copy | [GitHub notes](RELEASE_NOTES_STYLE.md) / [Discord announcement](DISCORD_RELEASE_ANNOUNCEMENTS_STYLE.md) |
+| Read the privacy policy or terms of use | [Privacy](PRIVACY.md), [Terms](TERMS.md) |
 | Find licences or asset provenance | [Third-party notices](THIRD_PARTY_NOTICES.md), [Brand](../Brand/README.md), [DMG sources](../macOS/Packaging/DMG/SOURCES.md) |
 
 Repository-wide agent instructions live in [AGENTS.md](../AGENTS.md).
