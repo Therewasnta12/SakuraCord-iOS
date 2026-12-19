@@ -215,6 +215,10 @@ final class PadBuiltInSigner {
     func importPairingFile(from url: URL) {
         let scoped = url.startAccessingSecurityScopedResource()
         defer { if scoped { url.stopAccessingSecurityScopedResource() } }
+        guard !["p12", "pfx"].contains(url.pathExtension.lowercased()) else {
+            failure = "That's a .p12 certificate, not a pairing file. Use Import Certificate (.p12) to import it."
+            return
+        }
         do {
             var pairing = try PropertyListSerialization.propertyList(from: Data(contentsOf: url), options: 0, format: nil) as? [String: Any] ?? [:]
             pairing = Self.normalized(pairing)
