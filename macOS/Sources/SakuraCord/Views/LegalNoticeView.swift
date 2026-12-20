@@ -36,16 +36,20 @@ struct LegalNoticeView: View {
                 .font(.title2.bold())
                 .padding(.vertical, 16)
             ScrollView { termsContent }
-            Divider()
-            HStack {
-                Button("Disagree") { declined = true }
-                Spacer()
-                Button("Agree") { confirmsAgreement = true }
-                    .fontWeight(.semibold)
+        }
+        .safeAreaInset(edge: .bottom) {
+            GlassEffectContainer {
+                HStack {
+                    Button("Disagree") { declined = true }
+                        .buttonStyle(.glass)
+                    Spacer()
+                    Button("Agree") { confirmsAgreement = true }
+                        .buttonStyle(.glassProminent)
+                }
+                .controlSize(.large)
             }
             .padding(.horizontal, 24)
-            .padding(.vertical, 14)
-            .background(.bar)
+            .padding(.bottom, 8)
         }
         .alert("Terms and Conditions", isPresented: $confirmsAgreement) {
             Button("Cancel", role: .cancel) {}
@@ -78,7 +82,7 @@ struct LegalNoticeView: View {
             Button(action: onAccept) {
                 Text("Continue").frame(maxWidth: .infinity)
             }
-            .buttonStyle(.borderedProminent)
+            .buttonStyle(.glassProminent)
             .controlSize(.large)
             .frame(maxWidth: 360)
         }
