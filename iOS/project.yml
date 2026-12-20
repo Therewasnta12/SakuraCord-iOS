@@ -113,8 +113,6 @@ targets:
       - path: Releases
         type: folder
         buildPhase: resources
-      - path: ../docs/PRIVACY.md
-        buildPhase: resources
     dependencies:
       - target: AppKitShim
         embed: false
