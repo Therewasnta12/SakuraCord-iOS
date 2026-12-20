@@ -49,6 +49,12 @@ nonisolated enum NotificationEventType: String, CaseIterable, Identifiable, Send
     var id: String { rawValue }
 }
 
+nonisolated enum NotificationDecision: Equatable, Sendable {
+    case banner
+    case soundOnly
+    case none
+}
+
 nonisolated struct NotificationEventContext: Equatable, Sendable {
     var type: NotificationEventType
 
@@ -106,24 +112,25 @@ nonisolated struct NotificationContentPresentation: Equatable, Sendable {
         style: NotificationPreviewStyle,
         mentionLabel: ((RenderedMention) -> String)? = nil
     ) -> Self {
+        let sender = message.guildMember?.nickname ?? message.author.displayName
         switch style {
         case .full:
             Self(
-                title: message.guildMember?.nickname ?? message.author.displayName,
-                subtitle: subtitle(for: channel),
+                title: sender,
+                subtitle: subtitle(for: channel, guild: guild),
                 body: previewText(message: message, mentionLabel: mentionLabel)
             )
         case .senderOnly:
-            Self(title: message.author.displayName, subtitle: "", body: "New message")
+            Self(title: sender, subtitle: "", body: "New message")
         case .hidden:
             Self(title: "SakuraCord", subtitle: "", body: "New message")
         }
     }
 
     /// The server channel, or which group chat; a one-to-one DM needs only the sender.
-    private static func subtitle(for channel: Channel?) -> String {
+    private static func subtitle(for channel: Channel?, guild: Guild?) -> String {
         guard let channel else { return "" }
-        if channel.guildID != nil { return "#\(channel.name)" }
+        if channel.guildID != nil { return "#\(channel.name)" + (guild.map { " · \($0.name)" } ?? "") }
         guard channel.kind == .groupDirectMessage else { return "" }
         return channel.name.isEmpty ? channel.recipients.map(\.displayName).joined(separator: ", ") : channel.name
     }
@@ -395,6 +402,18 @@ final class NotificationPreferences {
         }
         if suppressesCurrentConversation, isCurrentConversation { return false }
         return true
+    }
+
+    /// The one place that turns an event into an outcome. A disabled banner
+    /// switch still lets the in-app sound through.
+    func decision(
+        for event: NotificationEventContext,
+        isCurrentConversation: Bool,
+        appIsActive: Bool
+    ) -> NotificationDecision {
+        guard allows(event, isCurrentConversation: isCurrentConversation) else { return .none }
+        if appIsActive || !isEnabled { return playsSound ? .soundOnly : .none }
+        return .banner
     }
 
     private func isEnabled(_ event: NotificationEventType) -> Bool {
