@@ -124,6 +124,7 @@ private struct PadBottomCard<Content: View>: View {
     var body: some View {
         // Edge to edge, so the card's corners are the display's own.
         let shape = ConcentricRectangle()
+        let frameMask = UnevenRoundedRectangle(bottomLeadingRadius: 55, bottomTrailingRadius: 55, style: .continuous).padding(.top, -2000)
         ZStack(alignment: .bottom) {
             // Clear, but still catching taps, so a tap beside the card closes it.
             Color.clear.contentShape(.rect).ignoresSafeArea().onTapGesture { isPresented = false }
@@ -145,9 +146,10 @@ private struct PadBottomCard<Content: View>: View {
                 .clipShape(shape)
                 .glassEffect(.regular, in: shape)
                 // The art's square-cornered border would show outside the display-sized corners; its crystals
-                // rise above the card, so the mask keeps the corners and leaves the top open.
-                .backgroundPreferenceValue(ProfileFrameAnchorKey.self) { ProfileFrameDecoration(anchor: $0, order: "back").mask(shape.padding(.top, -2000)) }
-                .overlayPreferenceValue(ProfileFrameAnchorKey.self) { ProfileFrameDecoration(anchor: $0, order: "front").mask(shape.padding(.top, -2000)) }
+                // rise above the card, so the mask keeps the corners and leaves the top open. A concentric shape
+                // has no container to resolve against inside a mask, so the corners take a fixed radius.
+                .backgroundPreferenceValue(ProfileFrameAnchorKey.self) { ProfileFrameDecoration(anchor: $0, order: "back").mask(frameMask) }
+                .overlayPreferenceValue(ProfileFrameAnchorKey.self) { ProfileFrameDecoration(anchor: $0, order: "front").mask(frameMask) }
                 // Animated after the frame is attached, so the border resizes with the card instead of jumping ahead of it.
                 .animation(.snappy(duration: 0.2), value: contentHeight)
                 // Moved by layout, not a render transform: the glass layer trails a transform during a fast drag.
