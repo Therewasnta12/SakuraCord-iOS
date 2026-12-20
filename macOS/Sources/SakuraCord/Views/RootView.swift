@@ -123,8 +123,9 @@ struct RootView: View {
             if needsLegalNotice {
                 LegalNoticeView {
                     SakuraCordOnboardingStore.acknowledgeLegalNotice()
-                    needsLegalNotice = false
+                    withAnimation(.smooth(duration: 0.45)) { needsLegalNotice = false }
                 }
+                .transition(.opacity.combined(with: .scale(scale: 1.04)))
             }
         }
         .onChange(of: model.isSwitchingAccounts) { _, isSwitching in

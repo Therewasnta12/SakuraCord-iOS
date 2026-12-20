@@ -3,9 +3,8 @@ import SwiftUI
 /// Shown once before anything else so nobody signs in without seeing that this
 /// is an unofficial client. Full text lives in docs/PRIVACY.md and docs/TERMS.md.
 struct LegalNoticeView: View {
-    let onAccept: () -> Void
-
-    private static let docsURL = "https://github.com/Therewasnta12/SakuraCord-iOS/blob/HEAD/docs/"
+    /// Nil when reopened from Settings, where there is nothing left to accept.
+    var onAccept: (() -> Void)?
 
     var body: some View {
         VStack(spacing: 20) {
@@ -13,30 +12,27 @@ struct LegalNoticeView: View {
                 VStack(alignment: .leading, spacing: 14) {
                     Text("Before you start")
                         .font(.largeTitle.bold())
-                    point("Unofficial", "SakuraCord is an independent app. It is not affiliated with or endorsed by Discord.")
-                    point("A hobby project", "SakuraCord is a hobby project made for fun. It is not intended to harm Discord’s business, reputation, or standing in any way.")
+                    point("Unofficial", "SakuraCord for iOS is an unofficial port of SakuraCord for macOS, the original project. The iPadOS port is a separate project by someone else. None of them is affiliated with or endorsed by Discord.")
+                    point("A hobby project", "SakuraCord for iOS is a hobby project made for fun. It is not intended to harm Discord’s business, reputation, or standing in any way.")
                     point("May break Discord’s rules", "Using a third-party client may violate Discord’s Terms of Service, and Discord may restrict or ban accounts that use one.")
-                    point("Your risk", "You use SakuraCord at your own risk. It comes with no warranty.")
+                    point("Your risk", "You use SakuraCord for iOS at your own risk. It comes with no warranty.")
                     point("Your data", "We collect nothing. Your login token stays in this device’s Keychain and is only sent to Discord.")
-                    Link("Terms of use", destination: URL(string: Self.docsURL + "TERMS.md")!)
-                        .padding(.top, 4)
-                    if let policy = AboutResources.privacyPolicy {
-                        AboutMarkdownTextView(document: policy)
-                    } else {
-                        Link("Privacy policy", destination: URL(string: Self.docsURL + "PRIVACY.md")!)
-                    }
+                    AboutMarkdownTextView(document: LegalText.terms)
+                    AboutMarkdownTextView(document: LegalText.privacyPolicy)
                 }
                 .frame(maxWidth: 480, alignment: .leading)
                 .padding(.horizontal, 24)
             }
-            Button("I understand and agree", action: onAccept)
-                .buttonStyle(.borderedProminent)
-                .controlSize(.large)
-                .padding(.bottom, 24)
+            if let onAccept {
+                Button("I understand and agree", action: onAccept)
+                    .buttonStyle(.borderedProminent)
+                    .controlSize(.large)
+                    .padding(.bottom, 24)
+            }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(.background)
-        .accessibilityAddTraits(.isModal)
+        .accessibilityAddTraits(onAccept == nil ? [] : .isModal)
     }
 
     private func point(_ title: String, _ detail: String) -> some View {
