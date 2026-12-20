@@ -175,6 +175,8 @@ FILE_RULES = {
     ],
     "SettingsPreferenceStore.swift": [
         (re.compile(r"defaultValue: [.]integer\(2_147_483_648\)"), "defaultValue: .integer(1_073_741_824)"),
+        # The phone keyboard hides its Recommended bar while autocorrect is off.
+        (re.compile(r"(id: [.](?:spellCheck|automaticCorrection),\n.*?\n.*?\n\s+defaultValue: )[.]bool\(false\)"), r"\g<1>.bool(true)"),
     ],
     "SharedMediaDataLoader.swift": [
         (re.compile(r"defaultRemoteDiskCostLimit: Int64 = 2 [*] 1024"), "defaultRemoteDiskCostLimit: Int64 = 1024"),
@@ -2278,7 +2280,13 @@ FILE_RULES = {
          "let anchor: NSView = sender.window?.contentView ?? sender\n            makeMenu().popUp(positioning: nil, at: sender.convert(NSPoint(x: 0, y: sender.bounds.maxY + 4), to: anchor), in: anchor)"),
         (re.compile(r"    override func mouseDown\(with event: NSEvent\) [{].*?\n    [}]\n\n    override func rightMouseDown\(with event: NSEvent\) [{] mouseDown\(with: event\) [}]\n", re.S), ""),
     ],
+    "GeneralInputSettingsServices.swift": [
+        (re.compile(r"var checksSpelling = false\n    var correctsSpellingAutomatically = false"),
+         "var checksSpelling = true\n    var correctsSpellingAutomatically = true"),
+    ],
     "ComposerTextView.swift": [
+        # Writing Tools stays off on the Mac composer; on the phone it is part of the keyboard's suggestions.
+        (re.compile(r"textView[.]writingToolsBehavior = [.]none"), "textView.writingToolsBehavior = .complete"),
         # The SwiftUI selection can lag a move behind the caret; applying it while the draft is unchanged and focused
         # snapped the caret back to the previous line. It still applies after an edit made elsewhere (mention, emoji, translation).
         (re.compile(r"(        if )(ComposerEmojiAttributedText[.]serialize[(]textView[.]attributedString[(][)][)] != text\n)"),
