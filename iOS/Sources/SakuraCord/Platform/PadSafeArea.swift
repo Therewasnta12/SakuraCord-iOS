@@ -145,8 +145,10 @@ private struct PadBottomCard<Content: View>: View {
                 .onScrollPhaseChange { _, phase in if phase == .tracking { dragBeganAtTop = isScrolledToTop } }
                 .clipShape(shape)
                 .glassEffect(.regular, in: shape)
-                .backgroundPreferenceValue(ProfileFrameAnchorKey.self) { ProfileFrameDecoration(anchor: $0, order: "back") }
-                .overlayPreferenceValue(ProfileFrameAnchorKey.self) { ProfileFrameDecoration(anchor: $0, order: "front") }
+                // The art's square-cornered border would show outside the display-sized corners; its crystals
+                // rise above the card, so the mask keeps the corners and leaves the top open.
+                .backgroundPreferenceValue(ProfileFrameAnchorKey.self) { ProfileFrameDecoration(anchor: $0, order: "back").mask(shape.padding(.top, -2000)) }
+                .overlayPreferenceValue(ProfileFrameAnchorKey.self) { ProfileFrameDecoration(anchor: $0, order: "front").mask(shape.padding(.top, -2000)) }
                 // Moved by layout, not a render transform: the glass layer trails a transform during a fast drag.
                 .padding(.bottom, -dragOffset)
                 // A pull down that began at the top carries the card away; one that began lower only scrolls,

@@ -2378,16 +2378,6 @@ FILE_RULES = {
          lambda m: m.group(1).replace("bottomPadding", "(layout == .popover ? max(bottomPadding, PadSafeArea.bottom) : bottomPadding)") + ")"),
         (re.compile(r"(        guard layout == [.]expanded else [{] return )ConcentricRectangle\(cornerRadius: innerCornerRadius\)( [}])"),
          lambda m: m.group(1) + "layout == .popover ? ConcentricRectangle(corners: .concentric(minimum: .fixed(innerCornerRadius)), isUniform: false) : ConcentricRectangle(cornerRadius: innerCornerRadius)" + m.group(2)),
-        # The phone's profile card is the popover layout, which never drew the profile frame (only the Mac's expanded profile and editor do).
-        (re.compile(r"(        [.]clipShape\(profileShape\)\n)(        [.]overlay\(alignment: [.]trailing\) [{]\n            if layout == [.]expanded)"),
-         lambda m: m.group(1)
-                   + "        .anchorPreference(key: ProfileFrameAnchorKey.self, value: .bounds) { bounds in\n"
-                   + "            guard UIDevice.current.userInterfaceIdiom == .phone, layout == .popover, !cosmeticPolicy.disables(.frame, for: member.id) else { return nil }\n"
-                   + "            return profile?.frame.map { ProfileFrameAnchor(frame: $0, bounds: bounds) }\n"
-                   + "        }\n"
-                   + "        .backgroundPreferenceValue(ProfileFrameAnchorKey.self) { ProfileFrameDecoration(anchor: $0, order: \"back\") }\n"
-                   + "        .overlayPreferenceValue(ProfileFrameAnchorKey.self) { ProfileFrameDecoration(anchor: $0, order: \"front\") }\n"
-                   + m.group(2)),
         # The editor's card spans the sheet on a phone, so its content takes the card's width, not the popover's 330, and the preview/editor divider has nothing beside it.
         (re.compile(r"(            if layout == [.]expanded)( [{]\n                Rectangle\(\)[.]fill\([.]separator\)[.]frame\(width: 1\))"),
          lambda m: m.group(1) + " && UIDevice.current.userInterfaceIdiom != .phone" + m.group(2)),
