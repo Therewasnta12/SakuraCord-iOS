@@ -469,8 +469,10 @@ private struct ThreadMessageTimelineView: View {
                 MessageTimelineLoadingSkeleton(
                     bottomContentInset: bottomContentInset
                 )
+                .transition(.opacity)
             }
         }
+        .animation(.easeOut(duration: 0.2), value: showsLoadingSkeleton)
         .overlay(alignment: .top) {
             if let summary = overlays.unreadSummary {
                 UnreadMessagesBanner(

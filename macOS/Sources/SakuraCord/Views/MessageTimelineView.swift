@@ -90,8 +90,10 @@ struct MessageTimelineView: View {
                 MessageTimelineLoadingSkeleton(
                     bottomContentInset: bottomContentInset
                 )
+                .transition(.opacity)
             }
         }
+        .animation(.easeOut(duration: 0.2), value: showsLoadingSkeleton)
         .overlay(alignment: .top) {
             VStack(spacing: InterfaceScale.metric(8)) {
                 if let error = model.messageLoadError {
