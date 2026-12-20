@@ -7,10 +7,12 @@ import WidgetKit
 struct OngoingCallActivity: Widget {
     var body: some WidgetConfiguration {
         ActivityConfiguration(for: OngoingCallAttributes.self) { context in
-            VStack(alignment: .leading, spacing: 10) {
+            // The Lock Screen cuts an activity off at about 160pt, so with the member list open the chips replace the avatar row and the server name.
+            let listed = context.state.showsParticipants && !context.isStale
+            VStack(alignment: .leading, spacing: listed ? 8 : 10) {
                 HStack(spacing: 12) {
                     VStack(alignment: .leading, spacing: 2) {
-                        if let guildName = context.attributes.guildName {
+                        if let guildName = context.attributes.guildName, !listed {
                             Text(guildName).font(.caption).foregroundStyle(.secondary).lineLimit(1)
                         }
                         Text(context.attributes.channelName).font(.headline).lineLimit(1)
@@ -22,15 +24,14 @@ struct OngoingCallActivity: Widget {
                         CallTimer(startedAt: context.attributes.startedAt).font(.subheadline.weight(.semibold)).foregroundStyle(.green).layoutPriority(1)
                     }
                 }
-                AvatarStack(state: context.state, size: 32)
-                if context.state.showsParticipants && !context.isStale { ParticipantList(state: context.state) }
+                if listed { ParticipantList(state: context.state, limit: 4) } else { AvatarStack(state: context.state, size: 32) }
                 // On its own row, so five buttons keep their full width instead of sharing it with the avatars.
                 if !context.isStale { CallControls(state: context.state) }
             }
             .padding(.horizontal)
-            .padding(.top)
+            .padding(.top, listed ? 12 : 16)
             // The buttons are the last row; without extra room they sit against the card's rounded bottom edge.
-            .padding(.bottom, 22)
+            .padding(.bottom, listed ? 14 : 22)
             .sakuraActivityStyle()
         } dynamicIsland: { context in
             DynamicIsland {
@@ -57,7 +58,7 @@ struct OngoingCallActivity: Widget {
                     if !context.isStale {
                         // The island's height is capped, so the buttons are shorter here than on the Lock Screen.
                         VStack(spacing: 6) {
-                            if context.state.showsParticipants { ParticipantList(state: context.state) }
+                            if context.state.showsParticipants { ParticipantList(state: context.state, limit: 4, singleRow: true) }
                             CallControls(state: context.state, height: 34)
                         }
                         .padding(.top, 2)
@@ -148,23 +149,36 @@ private struct ParticipantAvatar: View {
 /// Everyone in the call as chips, two to a row: picture, name, and a green ring while they speak.
 private struct ParticipantList: View {
     var state: OngoingCallAttributes.ContentState
+    /// Chips past this many are counted instead, to stay inside the system's height cap.
+    var limit = Int.max
+    /// The island has room for one row only, so its chips are smaller.
+    var singleRow = false
 
     var body: some View {
-        LazyVGrid(columns: [GridItem(.flexible(), spacing: 6), GridItem(.flexible(), spacing: 6)], spacing: 6) {
-            ForEach(state.participants) { participant in
-                HStack(spacing: 6) {
-                    ParticipantAvatar(participant: participant, isSpeaking: state.speakingIDs.contains(participant.id), size: 22)
-                    Text(participant.name ?? "Unknown").font(.caption.weight(.medium)).lineLimit(1)
-                    Spacer(minLength: 0)
-                }
-                .padding(.vertical, 4)
-                .padding(.horizontal, 6)
-                .background(Color.white.opacity(0.12), in: .capsule)
-                .transition(.scale(scale: 0.85).combined(with: .opacity))
+        Group {
+            if singleRow { HStack(spacing: 4) { chips } } else {
+                LazyVGrid(columns: [GridItem(.flexible(), spacing: 6), GridItem(.flexible(), spacing: 6)], spacing: 6) { chips }
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .animation(.snappy(duration: 0.3), value: state.participants.map(\.id))
+    }
+
+    @ViewBuilder private var chips: some View {
+        ForEach(state.participants.prefix(limit)) { participant in
+            HStack(spacing: singleRow ? 3 : 6) {
+                ParticipantAvatar(participant: participant, isSpeaking: state.speakingIDs.contains(participant.id), size: singleRow ? 18 : 22)
+                Text(participant.name ?? "Unknown").font(singleRow ? .caption2.weight(.medium) : .caption.weight(.medium)).lineLimit(1)
+                if !singleRow { Spacer(minLength: 0) }
+            }
+            .padding(.vertical, singleRow ? 3 : 4)
+            .padding(.horizontal, singleRow ? 4 : 6)
+            .background(Color.white.opacity(0.12), in: .capsule)
+            .transition(.scale(scale: 0.85).combined(with: .opacity))
+        }
+        if state.participants.count > limit {
+            Text("+\(state.participants.count - limit)").font(.caption.weight(.semibold)).foregroundStyle(.secondary)
+        }
     }
 }
 
