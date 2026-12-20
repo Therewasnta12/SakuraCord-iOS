@@ -178,9 +178,9 @@ extension AppModel {
         ))
         await videosPrepared
         let rejectedIDs = Set(staged.filter { !acceptedURLs.contains($0.url) }.map(\.id))
-        let current = composerAttachments(for: destination)
-        if current.contains(where: { rejectedIDs.contains($0.id) }) {
-            setComposerAttachments(current.filter { !rejectedIDs.contains($0.id) }, for: destination)
+        let latest = composerAttachments(for: destination)
+        if latest.contains(where: { rejectedIDs.contains($0.id) }) {
+            setComposerAttachments(latest.filter { !rejectedIDs.contains($0.id) }, for: destination)
         }
         preuploadComposerAttachments(
             composerAttachments(for: destination).filter { stagedIDs.contains($0.id) },
