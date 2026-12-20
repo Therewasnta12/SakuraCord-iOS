@@ -244,10 +244,6 @@ nonisolated enum AboutResources {
     static let acknowledgementsFilename = "THIRD_PARTY_NOTICES.md"
     static let releasesDirectoryName = "Releases"
 
-    static let privacyPolicy: AttributedString? = Bundle.main.url(forResource: "PRIVACY", withExtension: "md")
-        .flatMap { try? String(contentsOf: $0, encoding: .utf8) }
-        .map(MarkdownDocumentText.parse)
-
     static let packagedAcknowledgements = acknowledgements(
         resourceURL: Bundle.main.resourceURL
     )
