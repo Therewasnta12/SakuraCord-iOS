@@ -12,7 +12,7 @@ struct LegalNoticeView: View {
                 VStack(alignment: .leading, spacing: 14) {
                     Text("Before you start")
                         .font(.largeTitle.bold())
-                    point("Unofficial", "SakuraCord for iOS is an unofficial port of SakuraCord for macOS, the original project. The iPadOS port is a separate project by someone else. None of them is affiliated with or endorsed by Discord.")
+                    point("Unofficial", "SakuraCord for iOS is an unofficial project ported from SakuraCord for macOS, the original project, to iOS. The iPadOS port is a separate project by someone else. None of them is affiliated with or endorsed by Discord.")
                     point("A hobby project", "SakuraCord for iOS is a hobby project made for fun. It is not intended to harm Discord’s business, reputation, or standing in any way.")
                     point("May break Discord’s rules", "Using a third-party client may violate Discord’s Terms of Service, and Discord may restrict or ban accounts that use one.")
                     point("Your risk", "You use SakuraCord for iOS at your own risk. It comes with no warranty.")
