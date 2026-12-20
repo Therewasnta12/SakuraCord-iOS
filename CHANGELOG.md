@@ -256,7 +256,7 @@ SakuraCord 1.0 Beta 2 makes reactions, threads and context menus work properly o
 ### Maintenance
 
 - Changed the app to target iPhone only.
-- Added an unsigned device IPA built with Xcode 27, committed after each merged PR and attached to tagged releases, and a workflow for publishing named releases.
+- Added an unsigned device IPA built with Xcode 27.3, committed after each merged PR and attached to tagged releases, and a workflow for publishing named releases.
 - Split iOS CI into dependency, build-and-test and IPA stages with cached Swift packages, arm64-only builds, and no duplicate runs for branches with an open PR.
 - Fixed the IPA build failing on a data-race error in the animated emoji overlay and on a type-check timeout in the media viewer.
 - Fixed incomplete HTML comment stripping in the issue-context agent script.
