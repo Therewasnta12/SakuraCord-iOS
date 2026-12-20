@@ -49,9 +49,6 @@ final class TypingBubble {
     private static let cycle: CFTimeInterval = 1.32
     private static let dotStagger: CFTimeInterval = 0.33
     private static let dimDotOpacity: Float = 0.5
-    /// The loops are slow eases, so they need not redraw at ProMotion rates
-    /// for as long as someone types.
-    private static let loopFrameRate = CAFrameRateRange(minimum: 30, maximum: 60, preferred: 60)
 
     private static let dotColor = NSColor(name: nil) { appearance in
         switch appearance.bestMatch(from: [.darkAqua, .aqua]) {
@@ -162,7 +159,6 @@ final class TypingBubble {
             wave.values = [Self.dimDotOpacity, 1, Self.dimDotOpacity, Self.dimDotOpacity]
             wave.keyTimes = [0, 0.22, 0.44, 1]
             wave.timingFunctions = Array(repeating: CAMediaTimingFunction(name: .easeInEaseOut), count: 3)
-            wave.preferredFrameRateRange = Self.loopFrameRate
             let lag = Self.dotStagger / Self.cycle * duration * CFTimeInterval(index)
             wave.repeatOnMediaClock(cycle: duration, lead: -lag)
             dot.opacity = Self.dimDotOpacity
