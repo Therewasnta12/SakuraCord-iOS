@@ -117,7 +117,7 @@ final class LiveActivityManager {
         for ring in snapshot.rings where ringStarts[ring.id] == nil { ringStarts[ring.id] = now }
         let ring = snapshot.rings.first { now < ringStarts[$0.id, default: now] + Self.ringTimeout }
 
-        let candidates = ScheduledEventService.candidates(from: snapshot.events, settings: snapshot.settings)
+        let candidates = ScheduledEventService.candidates(from: snapshot.events, settings: snapshot.settings, now: now)
         let desired = ActivityPriorityResolver.capped(ActivityPriorityResolver.resolve(
             settings: snapshot.settings, ongoingCallID: snapshot.call?.id, incomingCallID: ring?.id,
             events: candidates, serverListOrder: snapshot.guildOrder, now: now
@@ -200,6 +200,7 @@ final class LiveActivityManager {
             let showAt = snapshot.settings.prefs(for: candidate.guildID).leadTime.showAt(for: candidate.start)
             wakes += [showAt, candidate.start, candidate.start + ActivityPriorityResolver.startingGrace]
         }
+        wakes += snapshot.events.compactMap { $0.status == 2 ? $0.endTime : nil }
         scheduleWake(at: wakes.filter { $0 > now }.min())
     }
 

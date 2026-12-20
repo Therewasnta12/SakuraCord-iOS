@@ -474,6 +474,7 @@ extension NativeTimelineRowPainter {
                 section, bubbleRegion: bubble, accentColor: nil, drawsTopSeparator: true, drawsNeutralRail: false
             )
         }
+        if let stack = layout.attachmentStack, !stack.isExpanded { drawStackedCards(stack) }
         for region in layout.attachmentRegions {
             let isConcealed =
                 spoilerRevealStore.map {
@@ -488,8 +489,36 @@ extension NativeTimelineRowPainter {
                 drawAttachment(region, fillsFrame: attachmentFillsFrame, input: input)
             }
         }
+        if let stack = layout.attachmentStack { drawStackToggle(stack) }
         if opacity < 1 { attachmentContext?.endTransparencyLayer() }
         NSGraphicsContext.restoreGraphicsState()
+    }
+
+    /// Two cards fan out below the top one, each narrower and dimmer.
+    private static func drawStackedCards(_ stack: NativeTimelineRowLayout.AttachmentStackRegion) {
+        for depth in (1...min(2, stack.count - 1)).reversed() {
+            let step = NativeTimelineRowLayout.AttachmentStackRegion.peek / 2 * CGFloat(depth)
+            let card = CGRect(
+                x: stack.frame.minX + step, y: stack.frame.minY + step * 2,
+                width: stack.frame.width - step * 2, height: stack.frame.height
+            )
+            NSColor.secondaryLabelColor.withAlphaComponent(0.35 - 0.1 * CGFloat(depth)).setFill()
+            NSBezierPath(concentricRoundedRect: card, cornerRadius: attachmentCornerRadius).fill()
+        }
+    }
+
+    private static func drawStackToggle(_ stack: NativeTimelineRowLayout.AttachmentStackRegion) {
+        let pill = stack.toggleFrame
+        NSColor.black.withAlphaComponent(0.5).setFill()
+        NSBezierPath(roundedRect: pill, xRadius: pill.height / 2, yRadius: pill.height / 2).fill()
+        let icon = CGRect(x: pill.minX + 8, y: pill.minY, width: pill.height - 12, height: pill.height)
+        systemSymbol(stack.isExpanded ? "square.stack" : "square.grid.2x2", in: icon, color: .white, inset: 2)
+        let label = NSAttributedString(
+            string: stack.isExpanded ? "Stack" : "\(stack.index + 1)/\(stack.count)",
+            attributes: [.font: NSFont.systemFont(ofSize: 12, weight: .semibold), .foregroundColor: NSColor.white]
+        )
+        let size = label.size()
+        label.draw(at: CGPoint(x: icon.maxX + 4, y: pill.midY - size.height / 2))
     }
 
     private static func drawAttachment(
@@ -823,6 +852,14 @@ extension NativeTimelineRowPainter {
                 in: frame,
                 font: .interfacePreferredFont(forTextStyle: .caption2),
                 color: .systemRed
+            )
+        }
+        if let frame = layout.deliveredFrame {
+            text(
+                MessageOutboxPresentation.deliveredTitle,
+                in: frame,
+                font: .interfacePreferredFont(forTextStyle: .caption2),
+                color: .secondaryLabelColor
             )
         }
         if let frame = layout.failedRetryFrame {

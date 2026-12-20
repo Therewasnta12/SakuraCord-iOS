@@ -504,7 +504,7 @@ FILE_RULES = {
         (re.compile(r"( *)StableReactionPickerPresenter\(\n( *)isPresented: [$]showEmojiPicker,"),
          lambda m: m.group(1) + "StableReactionPickerPresenter(\n" + m.group(2) + "isPresented: UIDevice.current.userInterfaceIdiom == .phone ? .constant(false) : $showEmojiPicker,"),
         (re.compile(r"( *)(composerMediaPicker\n)( *)[}]\n( *)[.]frame\(width: accessoryButtonSize, height: accessoryButtonSize\)\n"),
-         lambda m: m.group(0) + m.group(4) + ".sheet(isPresented: UIDevice.current.userInterfaceIdiom == .phone ? $showEmojiPicker : .constant(false)) {\n" + m.group(4) + "    composerMediaPicker\n" + m.group(4) + "        .presentationDetents([.medium, .belowBar])\n" + m.group(4) + "        .presentationDragIndicator(.visible)\n" + m.group(4) + "        .presentationBackground { SakuraCordThemeBackground().ignoresSafeArea() }\n" + m.group(4) + "}\n"),
+         lambda m: m.group(0) + m.group(4) + ".sheet(isPresented: UIDevice.current.userInterfaceIdiom == .phone ? $showEmojiPicker : .constant(false)) {\n" + m.group(4) + "    composerMediaPicker\n" + m.group(4) + "        .presentationDetents([.medium, .belowBar])\n" + m.group(4) + "        .presentationDragIndicator(.visible)\n" + m.group(4) + "}\n"),
     ],
     "NativeTimelineCanvasInteractions.swift": [
         # A phone's picker is a bottom sheet; closing the picker closes the sheet too.
@@ -558,7 +558,7 @@ FILE_RULES = {
         (re.compile(r"(    override func updateTrackingAreas\(\) [{])"), lambda m: """    private lazy var viewportBacking: NSViewportBackingView = {
         let backing = NSViewportBackingView(frame: .zero)
         backing.drawContent = { [weak self] rect in self?.drawCanvas(rect) }
-        backing.drawsAsynchronously = SettingsPreferenceStore.shared.value(for: .timelineGPUDrawing) == .bool(true)
+        backing.drawsAsynchronously = { MetalFeature.timeline.isEnabled }
         return backing
     }()
 
@@ -1160,7 +1160,7 @@ FILE_RULES = {
     ],
     # A foreground window is often not the one being read on iPadOS, and banners show over it.
     "AppModelNotifications.swift": [
-        (re.compile(r"if applicationIsActive [|][|] !notificationPreferences[.]isEnabled [{]"), "if !notificationPreferences.isEnabled {"),
+        (re.compile(r"appIsActive: applicationIsActive\n"), "appIsActive: false\n"),
     ],
     "YouTubePlayerView.swift": [
         # Without this iOS takes the video fullscreen the moment it plays.
@@ -1390,11 +1390,14 @@ FILE_RULES = {
 
     func drawTimelineCanvas(_ dirtyRect: NSRect) {
         AppPerformanceSignposts.measureSync("TimelineCanvasDraw")"""),
+        # Moving the window keeps document coordinates, so the viewport surface's pixels stay valid and it
+        # repaints only what newly scrolls in; invalidating it all would redraw every screen on the main thread.
+        (re.compile(r"(self[.]bounds = bounds\n)(?: *//[^\n]*\n)* *needsDisplay = true\n"), lambda m: m.group(1)),
         (re.compile(r"(        for index in displayedRows [{]\n            let rowFrame = rowFrame\(at: index\)\n)"),
          lambda m: m.group(1) + "            let padSwipeContext = NSGraphicsContext.current?.cgContext\n            padSwipeContext?.saveGState()\n            padSwipeContext?.translateBy(x: padSwipe.offset(forRow: index), y: 0)\n            defer { padSwipeContext?.restoreGState() }\n"),
     ],
     "NativeTimelineCanvasView.swift": [
-        (re.compile(r"(    var actions: NativeTimelineRowActions[?]\n)"), lambda m: m.group(1) + "    let padSwipe = PadTimelineSwipe()\n    let padGIFStar = PadGIFFavoriteStar()\n    let padReactionPress = PadReactionPress()\n    lazy var viewportBacking: NSViewportBackingView = {\n        let backing = NSViewportBackingView(frame: .zero)\n        backing.drawContent = { [weak self] rect in self?.drawTimelineCanvas(rect) }\n        backing.drawsAsynchronously = SettingsPreferenceStore.shared.value(for: .timelineGPUDrawing) == .bool(true)\n        return backing\n    }()\n"),
+        (re.compile(r"(    var actions: NativeTimelineRowActions[?]\n)"), lambda m: m.group(1) + "    let padSwipe = PadTimelineSwipe()\n    let padGIFStar = PadGIFFavoriteStar()\n    let padReactionPress = PadReactionPress()\n    lazy var viewportBacking: NSViewportBackingView = {\n        let backing = NSViewportBackingView(frame: .zero)\n        backing.drawContent = { [weak self] rect in self?.drawTimelineCanvas(rect) }\n        backing.drawsAsynchronously = { MetalFeature.timeline.isEnabled }\n        return backing\n    }()\n"),
         (re.compile(r"(( *)super[.]init\(frame: frameRect\)\n)"), lambda m: m.group(1) + m.group(2) + "padSwipe.attach(to: self)\n" + m.group(2) + "padGIFStar.attach(to: self)\n"),
         (re.compile(r"mediaViewerHost[.]translatesAutoresizingMaskIntoConstraints = false"), "mediaViewerHost.translatesAutoresizingMaskIntoConstraints = true"),
         (re.compile(r"\n *pressureConfiguration = NSPressureConfiguration\([^\n]*"), ""),
@@ -1683,7 +1686,7 @@ FILE_RULES = {
         page(
             .experimental, group: .preferences, title: "Experimental", image: "flask.fill",
             help: "Try features that are still in beta, such as Rust networking, Focus Sync and stacked typing avatars.",
-            keywords: ["Rust", "networking", "beta", "network stack", "experimental", "labs", "Focus", "Do Not Disturb", "status", "typing", "typing indicator", "avatars"]
+            keywords: ["Rust", "networking", "beta", "network stack", "experimental", "labs", "Focus", "Do Not Disturb", "status", "typing", "typing indicator", "avatars", "Metal", "GPU", "hardware acceleration", "animations", "profile effects", "decorations"]
         ),
 """),
     ],
@@ -1956,6 +1959,8 @@ FILE_RULES = {
          lambda m: m.group(1) + "            .padding(.bottom, PadSafeArea.bottom * 0.3)\n" + m.group(2)),
     ],
     "ChatDetailView.swift": [
+        # The drawer card draws the wallpaper (PadDrawerCardBackground), so it fills the area under the keyboard as one image.
+        (re.compile(r"\n *[.]background [{] ChatWallpaperLayer[(]model: model, channelID: channel[.]id[)] [}](?=\n *[.]overlay[(]alignment: [.]bottom[)] [{]\n *ConversationFooterHost)"), ""),
         # Secondary grey all but vanishes over a phone's bright wallpaper gradient, with no panel behind it.
         (re.compile(r"(Text\(typingState[.]presentation\(in: channelID\) [?][?] \" \"\)\n +[.]font\([.]interface\([.]caption\)\)\n +)[.]foregroundStyle\([.]secondary\)"),
          lambda m: m.group(1) + ".fontWeight(.medium)\n            .foregroundStyle(AnyShapeStyle(.primary.opacity(0.75)))"),
@@ -1965,7 +1970,7 @@ FILE_RULES = {
         (re.compile(r"(measuredFooterHeight: floatingFooterHeight\n *\))"), lambda m: m.group(1) + " + 12"),
         (re.compile(r'"Accept this request to reply[.]"'), '"Accept to reply."'),
         (re.compile(r"(            [}] else [{]\n                composerSlot\n            [}]\n        [}])(\n    [}]\n\n    private var composerSlot)"),
-         lambda m: m.group(1) + "\n        .padding(.bottom, clearsHomeIndicator ? PadSafeArea.bottom * 0.1 : 0)\n        .modifier(PadKeyboardGap())" + m.group(2)),
+         lambda m: m.group(1) + "\n        .padding(.bottom, clearsHomeIndicator ? PadSafeArea.bottom * 0.1 + 8 : 0)\n        .modifier(PadKeyboardGap())" + m.group(2)),
         (re.compile(r"(private struct ChatDetailFooter: View [{]\n)"),
          lambda m: m.group(1) + "    @Environment(\\.padFooterClearsHomeIndicator) private var clearsHomeIndicator\n"),
     ],
@@ -2089,8 +2094,8 @@ FILE_RULES = {
     "MessageTimelineView.swift": [
         (re.compile(r"([.]scrollEdgeEffectStyle\([.]soft, for: [.]top\)\n +[.]ignoresSafeArea\([.]container, edges: )[.]top\)"),
          lambda m: m.group(1) + "UIDevice.current.userInterfaceIdiom == .phone ? [.top, .bottom] : .top)"),
-        # The system edge blur reaches down past the toolbar; a phone's fades out by the Dynamic Island's middle,
-        # which sits at about 60% of the status bar's height.
+        # The system edge blur reaches down past the toolbar; a phone's fades out a little above the Dynamic Island's middle,
+        # at half the status bar's height.
         (re.compile(r"[.]scrollEdgeEffectStyle\([.]soft, for: [.]top\)\n"),
          lambda m: m.group(0) + """        .scrollEdgeEffectHidden(UIDevice.current.userInterfaceIdiom == .phone, for: .top)
         .overlay(alignment: .top) {
@@ -2098,7 +2103,7 @@ FILE_RULES = {
                 Rectangle()
                     .fill(.ultraThinMaterial)
                     .mask(LinearGradient(colors: [.black, .clear], startPoint: .top, endPoint: .bottom))
-                    .frame(height: PadSafeArea.top * 0.6)
+                    .frame(height: PadSafeArea.top * 0.5)
                     .ignoresSafeArea(edges: .top)
                     .allowsHitTesting(false)
             }
@@ -2376,16 +2381,6 @@ FILE_RULES = {
          lambda m: m.group(1).replace("bottomPadding", "(layout == .popover ? max(bottomPadding, PadSafeArea.bottom) : bottomPadding)") + ")"),
         (re.compile(r"(        guard layout == [.]expanded else [{] return )ConcentricRectangle\(cornerRadius: innerCornerRadius\)( [}])"),
          lambda m: m.group(1) + "layout == .popover ? ConcentricRectangle(corners: .concentric(minimum: .fixed(innerCornerRadius)), isUniform: false) : ConcentricRectangle(cornerRadius: innerCornerRadius)" + m.group(2)),
-        # The phone's profile card is the popover layout, which never drew the profile frame (only the Mac's expanded profile and editor do).
-        (re.compile(r"(        [.]clipShape\(profileShape\)\n)(        [.]overlay\(alignment: [.]trailing\) [{]\n            if layout == [.]expanded)"),
-         lambda m: m.group(1)
-                   + "        .anchorPreference(key: ProfileFrameAnchorKey.self, value: .bounds) { bounds in\n"
-                   + "            guard UIDevice.current.userInterfaceIdiom == .phone, layout == .popover, !cosmeticPolicy.disables(.frame, for: member.id) else { return nil }\n"
-                   + "            return profile?.frame.map { ProfileFrameAnchor(frame: $0, bounds: bounds) }\n"
-                   + "        }\n"
-                   + "        .backgroundPreferenceValue(ProfileFrameAnchorKey.self) { ProfileFrameDecoration(anchor: $0, order: \"back\") }\n"
-                   + "        .overlayPreferenceValue(ProfileFrameAnchorKey.self) { ProfileFrameDecoration(anchor: $0, order: \"front\") }\n"
-                   + m.group(2)),
         # The editor's card spans the sheet on a phone, so its content takes the card's width, not the popover's 330, and the preview/editor divider has nothing beside it.
         (re.compile(r"(            if layout == [.]expanded)( [{]\n                Rectangle\(\)[.]fill\([.]separator\)[.]frame\(width: 1\))"),
          lambda m: m.group(1) + " && UIDevice.current.userInterfaceIdiom != .phone" + m.group(2)),
@@ -2565,10 +2560,45 @@ FILE_RULES = {
         (re.compile(r"((?:[lL]ayer|Canvas[.]layer)[?]?[.]contents = )(?!nil)([^\n]+)"), lambda m: f"{m.group(1)}nsLayerContents({m.group(2)})"),
     ],
     "AnimatedRemoteImage.swift": [
+        # With Metal acceleration on, every animation plays from the frame timer and draws its frames through Metal.
+        (re.compile(r"(usesBoundedPlayback = image[.]frames[.]count > 1) && image[.]estimatedByteCount > 2 [*] 1_024 [*] 1_024\n( +)(&& image[.]frames[.]allSatisfy[(]CompressedAnimatedFrame[.]canReconstruct[)])"),
+         lambda m: f"{m.group(1)} && (metalFeature.isEnabled\n{m.group(2)}|| image.estimatedByteCount > 2 * 1_024 * 1_024 {m.group(3)})"),
+        (re.compile(r"layer[.]contents = index[.]map [{] CompressedAnimatedFrame[.]transientImage[(]image[.]frames\[[$]0\][)] [}]"), "present(index, of: image, on: layer)"),
+        (re.compile(r"(    private let frameTicker = NativeTimelineDisplayLinkTicker[(][)]\n)"), lambda m: m.group(1) + """    private var metalView: MetalFrameView?
+    var metalFeature = MetalFeature.animatedMedia {
+        didSet {
+            guard metalFeature != oldValue, let image = displayedImage, let preference = displayedAnimationPreference else { return }
+            installAnimation(for: image, isLooping: preference.isLooping)
+            applyPlaybackState(force: true)
+        }
+    }
+
+    /// Draws a bounded-playback frame through Metal, or on the layer while acceleration is off.
+    private func present(_ index: Int?, of image: DecodedAnimatedImage, on layer: CALayer) {
+        guard metalFeature.isEnabled, let index else {
+            metalView?.removeFromSuperview()
+            metalView = nil
+            layer.contents = nsLayerContents(index.map { CompressedAnimatedFrame.transientImage(image.frames[$0]) })
+            return
+        }
+        if metalView == nil {
+            let view = MetalFrameView(frame: bounds)
+            view.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+            addSubview(view)
+            metalView = view
+        }
+        layer.contents = nil
+        metalView?.show(image, index: index, fills: displayedContentMode == .fill)
+    }
+"""),
+        (re.compile(r"(    func updateNSView[(]_ view: AnimatedImageCanvas, context: Context[)] [{]\n)"), lambda m: m.group(1) + "        view.metalFeature = context.environment.metalFeature\n"),
         (re.compile(r"((?:[lL]ayer|Canvas[.]layer)[?]?[.]contents = )(?!nil)([^\n]+)"), lambda m: f"{m.group(1)}nsLayerContents({m.group(2)})"),
         (re.compile(r"var contentMode: ContentMode = [.]fit [{]"), "var nsContentMode: ContentMode = .fit {"),
         (re.compile(r"view[.]contentMode = contentMode"), "view.nsContentMode = contentMode"),
         (re.compile(r"^( +)contentMode == [.]fill [?]", re.M), lambda m: f"{m.group(1)}nsContentMode == .fill ?"),
+    ],
+    "ProfileEffectOverlay.swift": [
+        (re.compile(r"(        [.]clipped[(][)]\n        [.]allowsHitTesting[(]false[)]\n)"), lambda m: m.group(1) + "        .environment(\\.metalFeature, .profileEffects)\n"),
     ],
 }
 

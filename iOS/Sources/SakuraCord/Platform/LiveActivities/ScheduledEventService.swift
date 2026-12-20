@@ -21,11 +21,13 @@ final class ScheduledEventService {
     private var reminders: [Reminder]?
     private var schedulingTask: Task<Void, Never>?
 
-    static func candidates(from events: [InboxScheduledEvent], settings: LiveActivitySettings) -> [EventCandidate] {
+    static func candidates(from events: [InboxScheduledEvent], settings: LiveActivitySettings, now: Date) -> [EventCandidate] {
         guard settings.scheduledEventsEnabled else { return [] }
         return events.compactMap { event in
             let guildID = event.guildID.description
             guard event.status == 1 || event.status == 2, settings.prefs(for: guildID).enabled else { return nil }
+            // The gateway's end update may have been missed while suspended; a past end time is authoritative.
+            if event.status == 2, let end = event.endTime, end <= now { return nil }
             return EventCandidate(id: event.id.description, guildID: guildID, start: event.startTime, isActive: event.status == 2)
         }
     }

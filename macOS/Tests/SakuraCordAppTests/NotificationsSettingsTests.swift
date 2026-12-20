@@ -202,6 +202,22 @@ import UserNotifications
     #expect(NotificationFocusPolicy.interruptionLevel != .critical)
 }
 
+@MainActor
+@Test func `Notification decision picks banner, sound only or nothing`() {
+    let preferences = NotificationPreferences(defaults: InMemoryPreferences())
+    let dm = NotificationEventContext(type: .directMessage)
+    func decide(active: Bool, current: Bool = false) -> NotificationDecision {
+        preferences.decision(for: dm, isCurrentConversation: current, appIsActive: active)
+    }
+    #expect(decide(active: false) == .banner)
+    #expect(decide(active: true) == .soundOnly)
+    #expect(decide(active: false, current: true) == .none)
+    preferences.isEnabled = false
+    #expect(decide(active: false) == .soundOnly)
+    preferences.playsSound = false
+    #expect(decide(active: false) == .none)
+}
+
 @Test func `Notification identities, grouping and deep links are deterministic`() {
     let channelID = ChannelID(rawValue: 30)
     let messageID = MessageID(rawValue: 31)

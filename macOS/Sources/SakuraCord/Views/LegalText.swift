@@ -12,8 +12,8 @@ enum LegalText {
 Last updated: 2026-12-19
 
 SakuraCord for iOS ("SakuraCord", "the app") is an unofficial, open-source
-(GPL-3.0) Discord client. It is a port of SakuraCord for macOS, the original
-project; the iPadOS port is a separate project by someone else. It is not
+(GPL-3.0) Discord client. It is ported from SakuraCord for macOS, the original
+project, to iOS; the iPadOS port is a separate project by someone else. It is not
 affiliated with, endorsed by, or sponsored by Discord Inc. This policy explains what the app does with your data.
 
 In short: SakuraCord has no servers of its own, no accounts, no ads and no
@@ -103,8 +103,8 @@ with an updated date.
 
 By using SakuraCord for iOS you agree to these terms.
 
-1. **Unofficial.** SakuraCord for iOS is an independent, unofficial port of
-   SakuraCord for macOS, the original project. The iPadOS port is a separate
+1. **Unofficial.** SakuraCord for iOS is an independent, unofficial project
+   ported from SakuraCord for macOS, the original project, to iOS. The iPadOS port is a separate
    project made by someone else. None of them is affiliated with, authorized
    by, or endorsed by Discord Inc. "Discord" is a trademark of
    its owner and is used here only to describe compatibility.

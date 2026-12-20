@@ -31,38 +31,35 @@ struct ProfileFrameOverlay: View {
             let overflowX = frame.overflowHorizontal * scale
             let overflowTop = frame.overflowTop * scale
             let overflowBottom = frame.overflowBottom * scale
-            Canvas { context, size in
-                guard isSettled else { return }
+            ProfileFrameCanvas { size in
+                guard isSettled else { return [] }
                 let content = CGRect(x: 0, y: overflowTop, width: size.width, height: geometry.size.height)
+                var placements: [ProfileFramePlacement] = []
                 for layer in frame.layers where layer.order == order {
                     guard let image = images[layer.id], image.width > 0 else { continue }
                     let height = size.width * CGFloat(image.height) / CGFloat(image.width)
                     guard height > 0 else { continue }
-                    let resolved = context.resolve(Image(decorative: image, scale: 1))
                     switch layer.type {
                     case "staple":
                         let originY = layer.anchor == "bottom" ? size.height - height : 0
-                        context.draw(resolved, in: CGRect(x: 0, y: originY, width: size.width, height: height))
+                        placements.append(.init(image: image, rect: CGRect(x: 0, y: originY, width: size.width, height: height), clip: nil))
                     case "rail":
                         guard !layer.isResponsive || geometry.size.width / max(1, geometry.size.height) < 300.0 / 480 else { continue }
-                        var clipped = context
-                        clipped.clip(to: Path(content))
                         let originY: CGFloat
                         switch layer.anchor {
                         case "bottom": originY = content.maxY - height
                         case "center": originY = content.midY - height / 2
                         default: originY = content.minY
                         }
-                        clipped.draw(resolved, in: CGRect(x: 0, y: originY, width: size.width, height: height))
+                        placements.append(.init(image: image, rect: CGRect(x: 0, y: originY, width: size.width, height: height), clip: content))
                     case "border":
-                        var clipped = context
-                        clipped.clip(to: Path(content))
                         for originY in stride(from: content.minY, to: content.maxY, by: height) {
-                            clipped.draw(resolved, in: CGRect(x: 0, y: originY, width: size.width, height: height))
+                            placements.append(.init(image: image, rect: CGRect(x: 0, y: originY, width: size.width, height: height), clip: content))
                         }
                     default: break
                     }
                 }
+                return placements
             }
             .frame(width: geometry.size.width + overflowX * 2,
                    height: geometry.size.height + overflowTop + overflowBottom)

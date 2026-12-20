@@ -83,15 +83,35 @@ extension AppModel {
         return commandComposer.finishAttachmentPaste(url, target: target)
     }
 
+    /// Shows a tile for a file that is still being copied in, so it appears
+    /// the moment it is picked. Sending waits until `addPromisedComposerAttachments`
+    /// replaces it with the file, or `removeLoadingComposerAttachment` drops it.
+    func stageLoadingComposerAttachment(
+        fileExtension: String,
+        to destination: MessageComposerDestination
+    ) -> UUID {
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent("Loading").appendingPathExtension(fileExtension)
+        let loading = ForumPostAttachment(url: url)
+        setComposerAttachments(composerAttachments(for: destination) + [loading], for: destination)
+        composer.checkingAttachmentIDs.insert(loading.id)
+        return loading.id
+    }
+
+    func removeLoadingComposerAttachment(_ id: UUID, from destination: MessageComposerDestination) {
+        composer.checkingAttachmentIDs.remove(id)
+        removeComposerAttachment(id, from: destination)
+    }
+
     @discardableResult
     func addPromisedComposerAttachments(
         _ batch: ComposerPromisedFileBatch,
-        to destination: MessageComposerDestination
+        to destination: MessageComposerDestination,
+        replacing loadingID: UUID? = nil
     ) async -> Bool {
         let adoptedURLs = adoptPromisedFileBatch(batch)
         beginUsingOwnedPromisedFiles(adoptedURLs)
         defer { endUsingOwnedPromisedFiles(adoptedURLs) }
-        let didHandle = await addComposerAttachments(adoptedURLs, to: destination)
+        let didHandle = await addComposerAttachments(adoptedURLs, to: destination, replacing: loadingID)
         pruneOwnedPromisedAttachmentFiles()
         return didHandle
     }
@@ -121,11 +141,14 @@ extension AppModel {
     @discardableResult
     func addComposerAttachments(
         _ urls: [URL],
-        to destination: MessageComposerDestination
+        to destination: MessageComposerDestination,
+        replacing loadingID: UUID? = nil
     ) async -> Bool {
         guard isComposerDropEligible(destination), !urls.isEmpty else { return false }
         let urls = uploadableFileURLs(urls)
-        guard attachmentBatchFits(urls.count, besides: composerAttachments(for: destination).count) else {
+        var current = composerAttachments(for: destination)
+        let loadingIndex = current.firstIndex { $0.id == loadingID }
+        guard attachmentBatchFits(urls.count, besides: current.count - (loadingIndex == nil ? 0 : 1)) else {
             return true
         }
         guard !urls.isEmpty else { return true }
@@ -133,9 +156,17 @@ extension AppModel {
         // can take a while, so it finishes behind the tiles, and anything it
         // rejects leaves again. Uploading prepares each file afresh; until
         // the check ends, the tiles only hold sending back.
-        let staged = urls.map { ForumPostAttachment(url: $0) }
+        var staged = urls.map { ForumPostAttachment(url: $0) }
+        if let loadingIndex, let loadingID {
+            // The loading tile becomes the file's tile, keeping its place.
+            staged[0] = ForumPostAttachment(id: loadingID, url: urls[0])
+            current.remove(at: loadingIndex)
+            current.insert(contentsOf: staged, at: loadingIndex)
+        } else {
+            current += staged
+        }
         let stagedIDs = Set(staged.map(\.id))
-        setComposerAttachments(composerAttachments(for: destination) + staged, for: destination)
+        setComposerAttachments(current, for: destination)
         composer.checkingAttachmentIDs.formUnion(stagedIDs)
         defer { composer.checkingAttachmentIDs.subtract(stagedIDs) }
         // A sent message shows at once, so its videos are read while the

@@ -107,15 +107,21 @@ extension AppModel {
             currentUserID: currentUserID
         )
         let isCurrentConversation = readState.isActivelyPresentedAtNewest(message.channelID)
-        guard notificationPreferences.allows(event, isCurrentConversation: isCurrentConversation) else {
-            Self.notificationDecisionLogger.info(
-                "Notification not allowed; type=\(event.type.rawValue, privacy: .public), isMention=\(isMention), isCurrentConversation=\(isCurrentConversation)"
-            )
+        // iOS patches the argument: banners show over a foreground window there.
+        let decision = notificationPreferences.decision(
+            for: event,
+            isCurrentConversation: isCurrentConversation,
+            appIsActive: applicationIsActive
+        )
+        Self.notificationDecisionLogger.info(
+            "Notification decision; type=\(event.type.rawValue, privacy: .public), isMention=\(isMention), isCurrentConversation=\(isCurrentConversation), decision=\(String(describing: decision), privacy: .public)"
+        )
+        switch decision {
+        case .none: return
+        case .soundOnly:
+            soundPlayer.play(.message)
             return
-        }
-        if applicationIsActive || !notificationPreferences.isEnabled {
-            if notificationPreferences.playsSound { soundPlayer.play(.message) }
-            return
+        case .banner: break
         }
         let guildID = message.guildID ?? channel?.guildID
         let guild = guildID.flatMap { serverRailGuildsByID[$0] }

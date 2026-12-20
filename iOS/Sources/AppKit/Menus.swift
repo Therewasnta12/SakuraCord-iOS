@@ -66,6 +66,7 @@ public final class NSMenuItem: NSObject {
 
     func perform() {
         guard let action else { return }
+        UISelectionFeedbackGenerator().selectionChanged()
         UIApplication.shared.sendAction(action, to: target, from: self, for: nil)
     }
 
@@ -238,6 +239,7 @@ private final class MenuPresenter: NSObject, UIContextMenuInteractionDelegate {
         let presenter = MenuPresenter(menu: menu, view: view, location: location, liftsContent: liftsContent)
         active = presenter
         menu.delegate?.menuWillOpen?(menu)
+        UIImpactFeedbackGenerator(style: .medium).impactOccurred()
         NotificationCenter.default.post(name: NSMenu.didBeginTrackingNotification, object: menu)
         let interaction = UIContextMenuInteraction(delegate: presenter)
         presenter.interaction = interaction

@@ -2,8 +2,8 @@
 
 By using SakuraCord for iOS you agree to these terms.
 
-1. **Unofficial.** SakuraCord for iOS is an independent, unofficial port of
-   SakuraCord for macOS, the original project. The iPadOS port is a separate
+1. **Unofficial.** SakuraCord for iOS is an independent, unofficial project
+   ported from SakuraCord for macOS, the original project, to iOS. The iPadOS port is a separate
    project made by someone else. None of them is affiliated with, authorized
    by, or endorsed by Discord Inc. "Discord" is a trademark of
    its owner and is used here only to describe compatibility.

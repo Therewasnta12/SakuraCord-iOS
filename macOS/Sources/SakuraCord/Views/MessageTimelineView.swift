@@ -13,6 +13,8 @@ struct MessageTimelineView: View {
     @State private var historyPaging = TimelineHistoryPaging()
     @State private var highlightedMessageID: MessageID?
     @State private var hasEstablishedInitialPosition = false
+    // The conversation whose skeleton hold has elapsed; opening any other one shows the skeleton first.
+    @State private var revealedConversationID: ChannelID?
     @State private var scrollRequest: MessageTimelineScrollRequest?
     @State private var latestScrollState = TimelineScrollState(
         isNearTop: false,
@@ -27,7 +29,7 @@ struct MessageTimelineView: View {
         let showsLoadingSkeleton = MessageTimelineLoadingPolicy.showsInitialPlaceholder(
             isLoading: model.isLoadingMessages,
             messageCount: model.messages.count
-        )
+        ) || (conversationID != nil && revealedConversationID != conversationID)
         NativeMessageTimelineView(
             model: model,
             conversation: .channel(conversationID),
@@ -88,8 +90,10 @@ struct MessageTimelineView: View {
                 MessageTimelineLoadingSkeleton(
                     bottomContentInset: bottomContentInset
                 )
+                .transition(.opacity)
             }
         }
+        .animation(.easeOut(duration: 0.2), value: showsLoadingSkeleton)
         .overlay(alignment: .top) {
             VStack(spacing: InterfaceScale.metric(8)) {
                 if let error = model.messageLoadError {
@@ -186,6 +190,7 @@ struct MessageTimelineView: View {
             historyPaging = TimelineHistoryPaging()
             try? await Task.sleep(for: .milliseconds(350))
             guard !Task.isCancelled else { return }
+            revealedConversationID = model.selectedChannelID
             allowsAutomaticHistoryLoading = true
             loadHistoryIfNeeded(for: latestScrollState)
         }
@@ -846,6 +851,7 @@ struct MessageTimelineLoadingSkeleton: View {
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             }
         }
+        .blur(radius: InterfaceScale.metric(10))
         // The timeline itself extends through the top scroll-edge safe area so
         // messages can flow beneath the translucent channel toolbar. Cover
         // that same complete viewport during an initial load. The native

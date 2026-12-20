@@ -256,12 +256,17 @@ final class AppModel {
     @ObservationIgnored var messageRows: [MessageRowPresentation] = []
     @ObservationIgnored var messageRowsRevision: UInt64 = 0
     var timelinePresentationRevision: UInt64 = 0
+    /// The newest confirmed message the current user sent in the open channel.
+    @ObservationIgnored var deliveredMessageID: MessageID?
+    /// The same for the open thread.
+    @ObservationIgnored var deliveredThreadMessageID: MessageID?
     var appearanceSettings: AppearanceSettingsSnapshot
     var interfaceSettings: InterfaceSettingsSnapshot
     var generalInputSettings: GeneralInputSettingsSnapshot
     var chatWallpaperSettings: ChatWallpaperSettingsSnapshot
     var featuresSettings: FeaturesSettingsSnapshot
     var attachmentSettings: AttachmentSettingsSnapshot
+    @ObservationIgnored var attachmentStacks: [MessageID: AttachmentStackState] = [:]
     var accessibilitySettings: AccessibilitySettingsSnapshot
     @ObservationIgnored var messageRowsUpdateHint: MessageRowsUpdateHint?
     @ObservationIgnored let messageRowsUpdateJournal = MessageRowsUpdateJournal()
@@ -484,6 +489,11 @@ final class AppModel {
             }
             threadMessageRowsUpdateJournal.append(record)
             threadMessageRowsRevision = nextRevision
+            let delivered = newestDeliveredMessageID(in: threadMessages)
+            if delivered != deliveredThreadMessageID {
+                deliveredThreadMessageID = delivered
+                timelinePresentationRevision &+= 1
+            }
             NotificationCenter.default.post(
                 name: .sakuracordMessageRowsDidChange,
                 object: self

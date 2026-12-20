@@ -683,14 +683,32 @@ extension NativeTimelineRowLayout {
                     let key = attachment.mediaKind == .video ? NativeTimelineMediaKey.videoPoster(attachment) : .attachment(attachment)
                     return key.flatMap { NativeTimelineMediaStore.shared.image(for: $0)?.size } ?? .zero
                 }
+                let stack = media.count > 1 ? source?.attachmentStack(for: message) : nil
+                let shown = stack.map { $0.isExpanded ? media : [media[min($0.top, media.count - 1)]] } ?? media
+                let shownSizes = stack == nil || stack?.isExpanded == true
+                    ? sizes : [sizes[min(stack?.top ?? 0, media.count - 1)]]
                 let galleryFrames = MediaGalleryPlan.frames(
-                    count: media.count,
+                    count: shown.count,
                     width: galleryWidth,
-                    aspectRatios: sizes.map { $0.height > 0 ? $0.width / $0.height : 16 / 9 },
-                    intrinsicSizes: sizes,
+                    aspectRatios: shownSizes.map { $0.height > 0 ? $0.width / $0.height : 16 / 9 },
+                    intrinsicSizes: shownSizes,
                     spacing: InterfaceScale.metric(4)
                 )
-                for (attachment, frame) in zip(media, galleryFrames) {
+                if let stack {
+                    let frame = galleryFrames.dropFirst().reduce(galleryFrames[0]) { $0.union($1) }
+                        .offsetBy(dx: contentX, dy: verticalOffset)
+                    let toggle = CGSize(width: InterfaceScale.metric(64), height: InterfaceScale.metric(28))
+                    let inset = InterfaceScale.metric(8)
+                    result.attachmentStack = AttachmentStackRegion(
+                        frame: frame,
+                        toggleFrame: CGRect(
+                            x: frame.maxX - toggle.width - inset, y: frame.minY + inset,
+                            width: toggle.width, height: toggle.height
+                        ),
+                        count: media.count, index: min(stack.top, media.count - 1), isExpanded: stack.isExpanded
+                    )
+                }
+                for (attachment, frame) in zip(shown, galleryFrames) {
                     regions[attachment.id] = AttachmentRegion(
                         frame: frame.offsetBy(dx: contentX, dy: verticalOffset),
                         attachment: attachment,
@@ -700,6 +718,8 @@ extension NativeTimelineRowLayout {
                     )
                 }
                 verticalOffset += galleryFrames.map(\.maxY).max() ?? 0
+                // The cards behind the top one hang below it.
+                if let stack, !stack.isExpanded { verticalOffset += AttachmentStackRegion.peek }
                 hasRichContent = true
             }
             for attachment in files {
@@ -1100,6 +1120,20 @@ extension NativeTimelineRowLayout {
                     height: failureHeight
                 )
                 verticalOffset += failureHeight
+            }
+
+            if source?.isNewestDeliveredMessage(message) == true {
+                verticalOffset += InterfaceScale.metric(2)
+                let font = NSFont.interfacePreferredFont(forTextStyle: .caption2)
+                let deliveredWidth = ceil(NativeTimelineRowLayout.measuredTextWidth(MessageOutboxPresentation.deliveredTitle, font: font))
+                let deliveredHeight = InterfaceScale.metric(14)
+                result.deliveredFrame = CGRect(
+                    x: isOutgoingBubble ? contentX + contentWidth - deliveredWidth : contentX,
+                    y: verticalOffset,
+                    width: deliveredWidth,
+                    height: deliveredHeight
+                )
+                verticalOffset += deliveredHeight
             }
 
             if row.pinnedAt != nil {

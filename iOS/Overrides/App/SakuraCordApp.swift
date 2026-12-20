@@ -202,7 +202,12 @@ private struct PadWindowRoot: View {
                 }
                 // Only someone already signed in has an update to catch up on.
                 .onChange(of: model.currentUser != nil, initial: true) { _, signedIn in
-                    if signedIn, model === primary, PadWhatsNew.isDue { showsWhatsNew = true }
+                    if signedIn, model === primary, PadWhatsNew.isDue,
+                       !SakuraCordOnboardingStore.needsLegalAcknowledgement { showsWhatsNew = true }
+                }
+                // The changelog follows the terms and privacy policy, so it waits for them.
+                .onReceive(NotificationCenter.default.publisher(for: SakuraCordOnboardingStore.legalAcknowledgedNotification)) { _ in
+                    if model.currentUser != nil, model === primary, PadWhatsNew.isDue { showsWhatsNew = true }
                 }
                 .onReceive(NotificationCenter.default.publisher(for: NSOpenSettingsAction.notification)) { _ in
                     if window == nil || window === NSApp.keyWindow { isShowingSettings = true }

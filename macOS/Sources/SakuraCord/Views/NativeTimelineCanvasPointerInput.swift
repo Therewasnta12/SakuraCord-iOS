@@ -868,6 +868,10 @@ extension NativeTimelineCanvasView {
             }
             return true
         }
+        if let stack = layout.attachmentStack, stack.toggleFrame.contains(point) {
+            model?.updateAttachmentStack(row.id) { $0.isExpanded.toggle() }
+            return true
+        }
         if let attachmentRegion = layout.attachmentRegions.first(
             where: { $0.frame.contains(point) }
         ) {

@@ -3,8 +3,8 @@
 Last updated: 2026-12-19
 
 SakuraCord for iOS ("SakuraCord", "the app") is an unofficial, open-source
-(GPL-3.0) Discord client. It is a port of SakuraCord for macOS, the original
-project; the iPadOS port is a separate project by someone else. It is not
+(GPL-3.0) Discord client. It is ported from SakuraCord for macOS, the original
+project, to iOS; the iPadOS port is a separate project by someone else. It is not
 affiliated with, endorsed by, or sponsored by Discord Inc. This policy explains what the app does with your data.
 
 In short: SakuraCord has no servers of its own, no accounts, no ads and no
