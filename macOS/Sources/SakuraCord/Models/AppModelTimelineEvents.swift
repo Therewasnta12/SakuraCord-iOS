@@ -203,10 +203,30 @@ extension AppModel {
             )
         )
         messageRowsRevision = nextRevision
+        let delivered = newestDeliveredMessageID(in: messages)
+        if delivered != deliveredMessageID {
+            deliveredMessageID = delivered
+            timelinePresentationRevision &+= 1
+        }
         NotificationCenter.default.post(
             name: .sakuracordMessageRowsDidChange,
             object: self
         )
+    }
+
+    func newestDeliveredMessageID(in messages: [Message]) -> MessageID? {
+        messages.last { $0.author.id == currentUserID && $0.outboxState == .confirmed }?.id
+    }
+
+    /// Whether this is the current user's newest confirmed message in its own
+    /// conversation, wherever it is shown: timeline, thread, Guide, search, pins or inbox.
+    func isNewestDeliveredMessage(_ message: Message) -> Bool {
+        guard message.author.id == currentUserID, message.outboxState == .confirmed else { return false }
+        if message.id == deliveredMessageID || message.id == deliveredThreadMessageID { return true }
+        let conversation = guideResource?.channelID == message.channelID
+            ? guideResource?.messages
+            : messageCache[message.channelID]
+        return conversation.flatMap(newestDeliveredMessageID(in:)) == message.id
     }
 
     func invalidateTimelinePresentation() {
