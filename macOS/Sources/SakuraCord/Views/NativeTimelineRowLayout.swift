@@ -260,6 +260,7 @@ struct NativeTimelineRowLayout {
         deliveryActions.first { $0.frame.contains(point) }?.kind
     }
     var pinnedAtFrame: CGRect?
+    var deliveredFrame: CGRect?
     var pollLayout: NativeTimelinePollLayout?
     var pollResultFrame: CGRect?
     var autoModAlert: NativeTimelineAutoModAlertLayout?

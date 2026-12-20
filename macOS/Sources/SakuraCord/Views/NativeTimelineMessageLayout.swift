@@ -1102,6 +1102,20 @@ extension NativeTimelineRowLayout {
                 verticalOffset += failureHeight
             }
 
+            if source?.isNewestDeliveredMessage(message) == true {
+                verticalOffset += InterfaceScale.metric(2)
+                let font = NSFont.interfacePreferredFont(forTextStyle: .caption2)
+                let deliveredWidth = ceil(NativeTimelineRowLayout.measuredTextWidth(MessageOutboxPresentation.deliveredTitle, font: font))
+                let deliveredHeight = InterfaceScale.metric(14)
+                result.deliveredFrame = CGRect(
+                    x: isOutgoingBubble ? contentX + contentWidth - deliveredWidth : contentX,
+                    y: verticalOffset,
+                    width: deliveredWidth,
+                    height: deliveredHeight
+                )
+                verticalOffset += deliveredHeight
+            }
+
             if row.pinnedAt != nil {
                 if hasRichContent || !presentedReactions.isEmpty || result.ephemeralRegion != nil {
                     verticalOffset += InterfaceScale.metric(6)

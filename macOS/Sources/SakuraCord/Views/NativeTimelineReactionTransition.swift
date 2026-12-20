@@ -276,7 +276,7 @@ extension NativeTimelineCanvasView {
         let layout = layouts[index]
         // Footers below the reactions would have to move with them.
         func hasFooter(_ layout: NativeTimelineRowLayout) -> Bool {
-            layout.ephemeralRegion != nil || layout.failedFrame != nil || layout.pinnedAtFrame != nil
+            layout.ephemeralRegion != nil || layout.failedFrame != nil || layout.deliveredFrame != nil || layout.pinnedAtFrame != nil
                 || layout.searchCardFrame != nil || layout.postStarterDividerFrame != nil
         }
         guard !hasFooter(layout), !hasFooter(oldLayout) else { return false }

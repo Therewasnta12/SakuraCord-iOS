@@ -825,6 +825,14 @@ extension NativeTimelineRowPainter {
                 color: .systemRed
             )
         }
+        if let frame = layout.deliveredFrame {
+            text(
+                MessageOutboxPresentation.deliveredTitle,
+                in: frame,
+                font: .interfacePreferredFont(forTextStyle: .caption2),
+                color: .secondaryLabelColor
+            )
+        }
         if let frame = layout.failedRetryFrame {
             text(
                 MessageOutboxPresentation.retryTitle,
