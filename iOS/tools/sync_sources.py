@@ -1946,7 +1946,7 @@ FILE_RULES = {
          "        .simultaneousGesture(TapGesture().onEnded { withAnimation(.spring(duration: 0.35, bounce: 0.12)) { PadLayout.forModel(model).drawerIsOpen = false } }, isEnabled: isSelected)\n"),
         (re.compile(r"        [.]clipShape\(SidebarContentClip\("), "        .padSidebarUnderBar()\n        .padSidebarContentClip(SidebarContentClip("),
         (re.compile(r"(        [.]padding\([.]top, ChatChromeMetrics[.]channelListTopPadding\)\n        )[.]clipped\(\)"), lambda m: m.group(1) + ".padSidebarContentClip(Rectangle())"),
-        (re.compile(r"[.]stableMemberProfilePopover\(isPresented: [$]isYouPopoverPresented\)"), ".padProfileSheet(isPresented: $isYouPopoverPresented)"),
+        (re.compile(r"[.]stableMemberProfilePopover\(isPresented: [$]isYouPopoverPresented\)"), ".padProfileSheet(isPresented: $isYouPopoverPresented, frame: model.padProfileFrame(model.liveProfilePresentation(for: .contextual)))"),
         # The phone sidebar fills the screen, so the macOS content card's outline only draws a stray frame.
         (re.compile(r"(            [.]stroke\()Color\(nsColor: [.]separatorColor\)(, lineWidth: separatorLineWidth\))"),
          lambda m: m.group(1) + "Color.clear" + m.group(2)),
