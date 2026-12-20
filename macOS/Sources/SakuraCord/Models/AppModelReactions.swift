@@ -358,6 +358,29 @@ extension AppModel {
         let previews = Array(reactors.filter { seen.insert($0.id).inserted }.prefix(5))
         loadedReactionReactorPreviews[key] = (count, previews)
         applyReactionReactors(previews, for: key)
+        scheduleReactionReactorPreviewSave()
+    }
+
+    /// Coalesces the burst of loads after opening a conversation into one write.
+    private func scheduleReactionReactorPreviewSave() {
+        guard let accountID = credentialHandle?.accountID else { return }
+        reactionPreviewSaveTask?.cancel()
+        reactionPreviewSaveTask = Task { [weak self] in
+            try? await Task.sleep(for: .seconds(2))
+            guard !Task.isCancelled, let self, credentialHandle?.accountID == accountID else { return }
+            let entries = loadedReactionReactorPreviews.map { key, value in
+                ReactionReactorPreviewCache.Entry(
+                    channelID: key.channelID,
+                    messageID: key.messageID,
+                    reactionID: key.reactionID,
+                    count: value.count,
+                    reactors: value.reactors
+                )
+            }
+            Task.detached(priority: .utility) {
+                ReactionReactorPreviewCache.save(entries, accountID: accountID)
+            }
+        }
     }
 
     /// Returns only identities already held locally; never starts a load.

@@ -447,6 +447,7 @@ extension AppModel {
     ) async throws {
         if let credentialHandle { try await credentialStore.remove(credentialHandle) }
         BootstrapSnapshotCache.remove(accountID: accountID)
+        ReactionReactorPreviewCache.remove(accountID: accountID)
         credentialHandlesByAccountID[accountID] = nil
         await savedAccountStore.remove(accountID: accountID)
         savedAccounts.removeAll { $0.accountID == accountID }
