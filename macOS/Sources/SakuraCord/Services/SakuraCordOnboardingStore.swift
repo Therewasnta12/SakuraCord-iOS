@@ -39,8 +39,11 @@ enum SakuraCordOnboardingStore {
         PRBuildProfile.defaults.string(forKey: legalAcknowledgedKey) != installedVersion
     }
 
+    static let legalAcknowledgedNotification = Notification.Name("dev.sakuracord.legal-acknowledged")
+
     static func acknowledgeLegalNotice() {
         PRBuildProfile.defaults.set(installedVersion, forKey: legalAcknowledgedKey)
+        NotificationCenter.default.post(name: legalAcknowledgedNotification, object: nil)
     }
 
     static func complete() {
