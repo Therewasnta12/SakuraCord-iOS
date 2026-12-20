@@ -140,8 +140,14 @@ private struct ParticipantAvatar: View {
     var size: CGFloat
 
     var body: some View {
-        ActivityImage(file: participant.avatarFile, name: participant.name ?? "?", size: size)
-            .overlay { Circle().strokeBorder(.green, lineWidth: 2).opacity(isSpeaking ? 1 : 0) }
+        Group {
+            if let data = participant.avatar, let image = UIImage(data: data) {
+                Image(uiImage: image).resizable().scaledToFill().frame(width: size, height: size).clipShape(.circle)
+            } else {
+                InitialsCircle(name: participant.name ?? "?", size: size)
+            }
+        }
+        .overlay { Circle().strokeBorder(.green, lineWidth: 2).opacity(isSpeaking ? 1 : 0) }
             .animation(.easeOut(duration: 0.25), value: isSpeaking)
     }
 }

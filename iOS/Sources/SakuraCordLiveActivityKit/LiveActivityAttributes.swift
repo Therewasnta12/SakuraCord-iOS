@@ -1,17 +1,18 @@
 import ActivityKit
 import Foundation
 
-/// Someone in the call, as the widget draws them. Widgets cannot load remote images,
-/// so the avatar is a file the app wrote into the App Group container.
+/// Someone in the call, as the widget draws them. Widgets cannot load remote images and a free or
+/// sideloaded account may have no App Group to share files through, so the avatar travels inside the
+/// activity's own state, which ActivityKit caps at 4 KB.
 public struct CallParticipant: Codable, Hashable, Sendable, Identifiable {
     public var id: String
-    public var avatarFile: String?
+    public var avatar: Data?
     /// For the participant list, and the initials shown when the picture could not be saved.
     public var name: String?
 
-    public init(id: String, avatarFile: String?, name: String? = nil) {
+    public init(id: String, avatar: Data?, name: String? = nil) {
         self.id = id
-        self.avatarFile = avatarFile
+        self.avatar = avatar
         self.name = name
     }
 }
