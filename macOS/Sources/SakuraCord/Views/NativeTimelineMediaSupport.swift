@@ -4,6 +4,7 @@ import Combine
 import CoreText
 import ImageIO
 import Lottie
+import OSLog
 import QuartzCore
 import SakuraCordModels
 import SwiftUI
@@ -255,6 +256,8 @@ actor SharedDecodedImageLoader {
                         preparesForTimeline: key.preparesForTimeline
                     )
                 } catch {
+                    Logger(subsystem: "dev.sakuracord.SakuraCordPad", category: "ImageLoad")
+                        .error("\(url.absoluteString, privacy: .public) failed: \(String(describing: error), privacy: .public)")
                     return nil
                 }
             }
