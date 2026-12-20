@@ -1,4 +1,4 @@
-# This port is still in beta, plz make issue reports with the bugs 
+# This port is still in beta
 please do not download any other iOS iPA files for Sakuracord claiming that its a download of this repo, this is the offical one that you can actually trust and is open source 
 <div align="center">
   <img src="Brand/Banners/SakuraCord-README-Header.svg" width="1200" alt="SakuraCord">
