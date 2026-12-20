@@ -805,12 +805,12 @@ private struct VoiceParticipantTile: View {
             isLocal: participant.isLocal,
             isMuted: participant.isMuted,
             isDeafened: participant.isDeafened,
-            scale: metrics.scale
+            scale: max(metrics.scale, 1)
         )
     }
 
     private var avatarSize: CGFloat {
-        isAvatarOnly ? min(min(renderedSize.width, renderedSize.height) * 0.6, 104) : metrics.value(88)
+        isAvatarOnly ? min(renderedSize.width, renderedSize.height) * 0.7 : metrics.value(88)
     }
 
     private var accessibilityValue: String {
