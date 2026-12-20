@@ -896,6 +896,12 @@ open class AVPlayerView: UIView {
     public var player: AVPlayer? {
         get { controller.player }
         set {
+            // The default ambient category is silenced by the ring switch; a call's playAndRecord must stay.
+            let session = AVAudioSession.sharedInstance()
+            if newValue != nil, session.category != .playAndRecord {
+                try? session.setCategory(.playback)
+                try? session.setActive(true)
+            }
             controller.player = newValue
             applySpatialAudio()
         }
