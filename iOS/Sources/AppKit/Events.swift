@@ -195,7 +195,7 @@ public nonisolated final class NSEvent: NSObject {
     // MARK: Global state
 
     public internal(set) nonisolated(unsafe) static var current: NSEvent?
-    nonisolated(unsafe) static var lastLocation: CGPoint = .zero
+    public nonisolated(unsafe) static var lastLocation: CGPoint = .zero
     nonisolated(unsafe) static var currentModifiers: ModifierFlags = []
 
     public class var mouseLocation: CGPoint { lastLocation }

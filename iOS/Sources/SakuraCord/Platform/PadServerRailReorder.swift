@@ -1,3 +1,4 @@
+import AppKitShim
 import SwiftUI
 import UIKit
 
@@ -40,10 +41,13 @@ struct PadRailReorderGesture: UIGestureRecognizerRepresentable {
         switch press.state {
         case .began:
             coordinator.start = location
+            UIImpactFeedbackGenerator(style: .medium).impactOccurred()
         case .changed:
             guard let start = coordinator.start else { return }
             if !coordinator.isDragging, hypot(location.x - start.x, location.y - start.y) < 3 { return }
             coordinator.isDragging = true
+            // Edge auto-scroll reads the pointer from the AppKit shim, which this recognizer's touch may not feed.
+            NSEvent.lastLocation = location
             changed(PadRailDragValue(startLocation: start, location: location))
         case .ended, .cancelled, .failed:
             if coordinator.isDragging, let start = coordinator.start {
