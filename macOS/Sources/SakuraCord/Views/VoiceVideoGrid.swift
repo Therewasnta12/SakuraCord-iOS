@@ -701,30 +701,26 @@ private struct VoiceParticipantTile: View {
                     }
                     .clipped()
                 } else {
-                    AvatarView(
-                        name: participant.name,
-                        url: participant.avatarURL,
-                        size: avatarSize,
-                        maximumPixelDimension: isAvatarOnly ? max(176, Int(avatarSize * 3)) : (isCompact ? 144 : 176)
-                    )
-                    .overlay {
-                        if isAvatarOnly, participant.isSpeaking {
-                            Circle().strokeBorder(Color(hex: 0x23A55A), lineWidth: max(3, avatarSize * 0.04))
+                    VStack(spacing: metrics.value(10)) {
+                        AvatarView(
+                            name: participant.name,
+                            url: participant.avatarURL,
+                            size: avatarSize,
+                            maximumPixelDimension: isAvatarOnly ? max(176, Int(avatarSize * 3)) : (isCompact ? 144 : 176)
+                        )
+                        .overlay {
+                            if isAvatarOnly, participant.isSpeaking {
+                                Circle().strokeBorder(Color(hex: 0x23A55A), lineWidth: max(3, avatarSize * 0.04))
+                            }
                         }
+                        if isAvatarOnly { nameCapsule }
                     }
                 }
             }
         }
         .overlay(alignment: .bottomLeading) {
-            if !participant.isRinging {
-                VoiceParticipantNameCapsule(
-                    name: participant.name,
-                    isLocal: participant.isLocal,
-                    isMuted: participant.isMuted,
-                    isDeafened: participant.isDeafened,
-                    scale: metrics.scale
-                )
-                .padding(metrics.value(10))
+            if !participant.isRinging, !isAvatarOnly {
+                nameCapsule.padding(metrics.value(10))
             }
         }
         .overlay(alignment: .topLeading) {
@@ -803,8 +799,18 @@ private struct VoiceParticipantTile: View {
         .accessibilityValue(accessibilityValue)
     }
 
+    private var nameCapsule: some View {
+        VoiceParticipantNameCapsule(
+            name: participant.name,
+            isLocal: participant.isLocal,
+            isMuted: participant.isMuted,
+            isDeafened: participant.isDeafened,
+            scale: metrics.scale
+        )
+    }
+
     private var avatarSize: CGFloat {
-        isAvatarOnly ? min(renderedSize.width, renderedSize.height) * 0.7 : metrics.value(88)
+        isAvatarOnly ? min(min(renderedSize.width, renderedSize.height) * 0.6, 104) : metrics.value(88)
     }
 
     private var accessibilityValue: String {
