@@ -1956,6 +1956,8 @@ FILE_RULES = {
          lambda m: m.group(1) + "            .padding(.bottom, PadSafeArea.bottom * 0.3)\n" + m.group(2)),
     ],
     "ChatDetailView.swift": [
+        # The drawer card draws the wallpaper (PadDrawerCardBackground), so it fills the area under the keyboard as one image.
+        (re.compile(r"\n *[.]background [{] ChatWallpaperLayer[(]model: model, channelID: channel[.]id[)] [}](?=\n *[.]overlay[(]alignment: [.]bottom[)] [{]\n *ConversationFooterHost)"), ""),
         # Secondary grey all but vanishes over a phone's bright wallpaper gradient, with no panel behind it.
         (re.compile(r"(Text\(typingState[.]presentation\(in: channelID\) [?][?] \" \"\)\n +[.]font\([.]interface\([.]caption\)\)\n +)[.]foregroundStyle\([.]secondary\)"),
          lambda m: m.group(1) + ".fontWeight(.medium)\n            .foregroundStyle(AnyShapeStyle(.primary.opacity(0.75)))"),
