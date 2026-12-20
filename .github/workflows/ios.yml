@@ -38,7 +38,7 @@ jobs:
   # Validation only: nothing that publishes an IPA waits on it, so named releases skip it.
   build-test:
     if: github.event.action != 'closed' && !inputs.release
-    runs-on: xcode-27.3
+    runs-on: xcode-27
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v7
@@ -91,7 +91,7 @@ jobs:
 
   ipa:
     if: github.event.action != 'closed' || github.event.pull_request.merged
-    runs-on: xcode-27.3
+    runs-on: xcode-27
     timeout-minutes: 90
     env:
       CONFIG: ${{ (inputs.release || github.event.pull_request.merged || startsWith(github.ref, 'refs/tags/')) && 'Release' || 'Debug' }}
