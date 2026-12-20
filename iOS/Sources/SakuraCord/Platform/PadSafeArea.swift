@@ -1,3 +1,4 @@
+import SakuraCordModels
 import SwiftUI
 import UIKit
 
@@ -82,13 +83,13 @@ extension View {
     }
 
     /// A phone opens a profile as a full sheet rather than an anchored preview card.
-    @ViewBuilder func padProfileSheet<Content: View>(isPresented: Binding<Bool>, @ViewBuilder content: @escaping () -> Content) -> some View {
-        fullScreenCover(isPresented: isPresented) { PadBottomCard(isPresented: isPresented, content: content) }
+    @ViewBuilder func padProfileSheet<Content: View>(isPresented: Binding<Bool>, frame: ProfileFrame? = nil, @ViewBuilder content: @escaping () -> Content) -> some View {
+        fullScreenCover(isPresented: isPresented) { PadBottomCard(isPresented: isPresented, frame: frame, content: content) }
     }
 
     @ViewBuilder func padProfileSheet<Item: Identifiable, Content: View>(item: Binding<Item?>, @ViewBuilder content: @escaping (Item) -> Content) -> some View {
         fullScreenCover(item: item) { value in
-            PadBottomCard(isPresented: Binding(get: { item.wrappedValue != nil }, set: { if !$0 { item.wrappedValue = nil } })) { content(value) }
+            PadBottomCard(isPresented: Binding(get: { item.wrappedValue != nil }, set: { if !$0 { item.wrappedValue = nil } }), frame: nil) { content(value) }
         }
     }
 
@@ -115,6 +116,9 @@ extension View {
 /// A glass card rising from the screen's bottom edge, as wide as the screen and as tall as its content.
 private struct PadBottomCard<Content: View>: View {
     @Binding var isPresented: Bool
+    /// Handed in rather than read from the content's preferences: the own-profile sheet never published one,
+    /// and a frame anchored to scrolling content overruns the card.
+    let frame: ProfileFrame?
     @ViewBuilder let content: () -> Content
     @State private var contentHeight: CGFloat = 0
     @State private var dragOffset: CGFloat = 0
@@ -148,8 +152,8 @@ private struct PadBottomCard<Content: View>: View {
                 // The art's square-cornered border would show outside the display-sized corners; its crystals
                 // rise above the card, so the mask keeps the corners and leaves the top open. A concentric shape
                 // has no container to resolve against inside a mask, so the corners take a fixed radius.
-                .backgroundPreferenceValue(ProfileFrameAnchorKey.self) { ProfileFrameDecoration(anchor: $0, order: "back").mask(frameMask) }
-                .overlayPreferenceValue(ProfileFrameAnchorKey.self) { ProfileFrameDecoration(anchor: $0, order: "front").mask(frameMask) }
+                .background { if let frame { ProfileFrameOverlay(frame: frame, order: "back").mask(frameMask) } }
+                .overlay { if let frame { ProfileFrameOverlay(frame: frame, order: "front").mask(frameMask) } }
                 // Animated after the frame is attached, so the border resizes with the card instead of jumping ahead of it.
                 .animation(.snappy(duration: 0.2), value: contentHeight)
                 // Moved by layout, not a render transform: the glass layer trails a transform during a fast drag.

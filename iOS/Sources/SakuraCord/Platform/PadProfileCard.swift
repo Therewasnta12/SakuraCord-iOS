@@ -6,6 +6,11 @@ extension AppModel {
     func padShowProfile(_ user: User, sourceMessage: Message? = nil) {
         PadLayout.forModel(self).profileRequestID = showProfile(for: user, sourceMessage: sourceMessage)
     }
+
+    /// The frame a profile sheet draws around the card, unless the reader turned frames off.
+    func padProfileFrame(_ presentation: ProfilePresentationState?) -> ProfileFrame? {
+        presentation?.profile.flatMap { cosmeticPolicy.disables(.frame, for: $0.id) ? nil : $0.frame }
+    }
 }
 
 /// The phone's one profile card, mounted once at the workspace's root so every caller shares it.
@@ -28,19 +33,13 @@ struct PadProfileCard: ViewModifier {
         content.padProfileSheet(isPresented: Binding(
             get: { layout.profileRequestID != nil },
             set: { if !$0, let id = layout.profileRequestID { model.dismissContextualProfile(requestID: id); layout.profileRequestID = nil } }
-        )) {
+        ), frame: model.padProfileFrame(lastShown.presentation)) {
             if let presentation = layout.profileRequestID == nil || lastShown.presentation?.requestID == layout.profileRequestID ? lastShown.presentation : nil {
                 ProfilePresentationContent(presentation: presentation, openProfile: { _ in }) {
                     if !presentation.isCurrentUser { actions(for: presentation.member.user) }
                 }
                 .environment(\.profileCosmeticPolicy, model.cosmeticPolicy)
                 .environment(\.serverTagCardModel, model)
-                // The sheet draws the profile frame around the card, as the expanded profile does.
-                .anchorPreference(key: ProfileFrameAnchorKey.self, value: .bounds) { bounds in
-                    presentation.profile.flatMap { profile in
-                        model.cosmeticPolicy.disables(.frame, for: profile.id) ? nil : profile.frame.map { ProfileFrameAnchor(frame: $0, bounds: bounds) }
-                    }
-                }
             } else {
                 ProgressView("Loading profile…").padding(24)
             }
