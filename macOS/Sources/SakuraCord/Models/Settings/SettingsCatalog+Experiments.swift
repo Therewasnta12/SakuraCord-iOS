@@ -15,5 +15,11 @@ nonisolated extension SettingsCatalog {
             keywords: ["metal", "gpu", "hardware", "acceleration", "performance", "lag", "scroll", "timeline"],
             scope: .appWideLocal
         ),
+        control(
+            .attachmentStack, page: .experiments, section: .experimentsRendering,
+            label: "Stack attachments",
+            help: "Show a message's photos and videos as a swipeable stack with a button to expand them all. Reopen a chat to apply.",
+            keywords: ["attachment", "stack", "gallery", "images", "swipe", "imessage"], scope: .appWideLocal
+        ),
     ]
 }

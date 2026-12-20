@@ -266,6 +266,7 @@ final class AppModel {
     var chatWallpaperSettings: ChatWallpaperSettingsSnapshot
     var featuresSettings: FeaturesSettingsSnapshot
     var attachmentSettings: AttachmentSettingsSnapshot
+    @ObservationIgnored var attachmentStacks: [MessageID: AttachmentStackState] = [:]
     var accessibilitySettings: AccessibilitySettingsSnapshot
     @ObservationIgnored var messageRowsUpdateHint: MessageRowsUpdateHint?
     @ObservationIgnored let messageRowsUpdateJournal = MessageRowsUpdateJournal()
