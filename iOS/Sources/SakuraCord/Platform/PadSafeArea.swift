@@ -138,7 +138,6 @@ private struct PadBottomCard<Content: View>: View {
                 // A profile's ideal height runs taller than what it draws, so the card takes the height
                 // its content was actually laid out at rather than the scroll view's ideal.
                 .frame(height: min(contentHeight, UIScreen.main.bounds.height * 0.8))
-                .animation(.snappy(duration: 0.2), value: contentHeight)
                 .onScrollGeometryChange(for: Bool.self) { $0.contentOffset.y <= -$0.contentInsets.top + 0.5 } action: { isScrolledToTop = $1 }
                 // The drag gesture reports only after ~10pt of travel, by which time the scroll view may have
                 // reached the top; the touch-down phase is the last moment the offset still says where it began.
@@ -149,6 +148,8 @@ private struct PadBottomCard<Content: View>: View {
                 // rise above the card, so the mask keeps the corners and leaves the top open.
                 .backgroundPreferenceValue(ProfileFrameAnchorKey.self) { ProfileFrameDecoration(anchor: $0, order: "back").mask(shape.padding(.top, -2000)) }
                 .overlayPreferenceValue(ProfileFrameAnchorKey.self) { ProfileFrameDecoration(anchor: $0, order: "front").mask(shape.padding(.top, -2000)) }
+                // Animated after the frame is attached, so the border resizes with the card instead of jumping ahead of it.
+                .animation(.snappy(duration: 0.2), value: contentHeight)
                 // Moved by layout, not a render transform: the glass layer trails a transform during a fast drag.
                 .padding(.bottom, -dragOffset)
                 // A pull down that began at the top carries the card away; one that began lower only scrolls,
