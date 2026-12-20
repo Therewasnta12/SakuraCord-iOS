@@ -351,7 +351,7 @@ FILE_RULES = {
         (re.compile(r"        guard let layoutManager = textView[.]layoutManager,\n.*?layoutManager[.]usedRect[(]for: textContainer[)][.]height[)]\n        [)]\n", re.S),
          """        let width = proposal.width ?? 720
         guard width.isFinite, width > 0 else { return nil }
-        let height = textView.attributedText.boundingRect(
+        let height = textView.textStorage.boundingRect(
             with: CGSize(width: width, height: .greatestFiniteMagnitude),
             options: [.usesLineFragmentOrigin, .usesFontLeading],
             context: nil
