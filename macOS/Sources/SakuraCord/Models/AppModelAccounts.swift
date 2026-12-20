@@ -446,6 +446,7 @@ extension AppModel {
         clearCaches: (String) async throws -> Void = { try await DiscordDerivedCacheStorage.remove(accountID: $0) }
     ) async throws {
         if let credentialHandle { try await credentialStore.remove(credentialHandle) }
+        BootstrapSnapshotCache.remove(accountID: accountID)
         credentialHandlesByAccountID[accountID] = nil
         await savedAccountStore.remove(accountID: accountID)
         savedAccounts.removeAll { $0.accountID == accountID }

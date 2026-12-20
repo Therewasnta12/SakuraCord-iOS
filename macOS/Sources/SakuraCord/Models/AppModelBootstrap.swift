@@ -49,9 +49,26 @@ extension AppModel {
                 guard let database = session.database else { return [] }
                 return (try? await database.recentDraftChannelIDs()) ?? []
             }()
-            let value = try await AppPerformanceSignposts.measure("ProviderBootstrap") {
+            // Started before the cached paint so the network wait overlaps it.
+            async let live = AppPerformanceSignposts.measure("ProviderBootstrap") {
                 try await session.provider.bootstrap()
             }
+            if publishesSessionState, let accountID = credentialHandle?.accountID,
+               let cached = await Task.detached(priority: .userInitiated, operation: {
+                   BootstrapSnapshotCache.load(accountID: accountID)
+               }).value
+            {
+                await AppPerformanceSignposts.measure("CachedBootstrapApplication") {
+                    await applyBootstrap(
+                        cached,
+                        publishesSessionState: true,
+                        account: session,
+                        statusRevision: statusRevision
+                    )
+                }
+                guard isCurrentAccountSession(session) else { return }
+            }
+            let value = try await live
             guard isCurrentAccountSession(session) else { return }
             quickSwitcherDraftChannelIDs = await storedDraftChannelIDs
             await applyLiveBootstrap(
@@ -61,6 +78,10 @@ extension AppModel {
                 statusRevision: statusRevision
             )
             guard isCurrentAccountSession(session) else { return }
+            let cachedAccountID = value.currentUser.id.description
+            Task.detached(priority: .utility) {
+                BootstrapSnapshotCache.save(value, accountID: cachedAccountID)
+            }
         } catch {
             await failAuthenticatedSessionStart(error, account: session)
         }
@@ -100,6 +121,7 @@ extension AppModel {
         // work still finishing for the rejected session can no longer record
         // the account afresh and clear the flag.
         if let rejectedAccountID {
+            BootstrapSnapshotCache.remove(accountID: rejectedAccountID)
             await markSavedAccountSignInRequired(rejectedAccountID)
         }
     }
