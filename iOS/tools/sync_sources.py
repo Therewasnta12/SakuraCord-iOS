@@ -558,7 +558,7 @@ FILE_RULES = {
         (re.compile(r"(    override func updateTrackingAreas\(\) [{])"), lambda m: """    private lazy var viewportBacking: NSViewportBackingView = {
         let backing = NSViewportBackingView(frame: .zero)
         backing.drawContent = { [weak self] rect in self?.drawCanvas(rect) }
-        backing.drawsAsynchronously = SettingsPreferenceStore.shared.value(for: .timelineGPUDrawing) == .bool(true)
+        backing.drawsAsynchronously = { MetalFeature.timeline.isEnabled }
         return backing
     }()
 
@@ -1394,7 +1394,7 @@ FILE_RULES = {
          lambda m: m.group(1) + "            let padSwipeContext = NSGraphicsContext.current?.cgContext\n            padSwipeContext?.saveGState()\n            padSwipeContext?.translateBy(x: padSwipe.offset(forRow: index), y: 0)\n            defer { padSwipeContext?.restoreGState() }\n"),
     ],
     "NativeTimelineCanvasView.swift": [
-        (re.compile(r"(    var actions: NativeTimelineRowActions[?]\n)"), lambda m: m.group(1) + "    let padSwipe = PadTimelineSwipe()\n    let padGIFStar = PadGIFFavoriteStar()\n    let padReactionPress = PadReactionPress()\n    lazy var viewportBacking: NSViewportBackingView = {\n        let backing = NSViewportBackingView(frame: .zero)\n        backing.drawContent = { [weak self] rect in self?.drawTimelineCanvas(rect) }\n        backing.drawsAsynchronously = SettingsPreferenceStore.shared.value(for: .timelineGPUDrawing) == .bool(true)\n        return backing\n    }()\n"),
+        (re.compile(r"(    var actions: NativeTimelineRowActions[?]\n)"), lambda m: m.group(1) + "    let padSwipe = PadTimelineSwipe()\n    let padGIFStar = PadGIFFavoriteStar()\n    let padReactionPress = PadReactionPress()\n    lazy var viewportBacking: NSViewportBackingView = {\n        let backing = NSViewportBackingView(frame: .zero)\n        backing.drawContent = { [weak self] rect in self?.drawTimelineCanvas(rect) }\n        backing.drawsAsynchronously = { MetalFeature.timeline.isEnabled }\n        return backing\n    }()\n"),
         (re.compile(r"(( *)super[.]init\(frame: frameRect\)\n)"), lambda m: m.group(1) + m.group(2) + "padSwipe.attach(to: self)\n" + m.group(2) + "padGIFStar.attach(to: self)\n"),
         (re.compile(r"mediaViewerHost[.]translatesAutoresizingMaskIntoConstraints = false"), "mediaViewerHost.translatesAutoresizingMaskIntoConstraints = true"),
         (re.compile(r"\n *pressureConfiguration = NSPressureConfiguration\([^\n]*"), ""),
@@ -1683,7 +1683,7 @@ FILE_RULES = {
         page(
             .experimental, group: .preferences, title: "Experimental", image: "flask.fill",
             help: "Try features that are still in beta, such as Rust networking, Focus Sync and stacked typing avatars.",
-            keywords: ["Rust", "networking", "beta", "network stack", "experimental", "labs", "Focus", "Do Not Disturb", "status", "typing", "typing indicator", "avatars"]
+            keywords: ["Rust", "networking", "beta", "network stack", "experimental", "labs", "Focus", "Do Not Disturb", "status", "typing", "typing indicator", "avatars", "Metal", "GPU", "hardware acceleration", "animations", "profile effects", "decorations"]
         ),
 """),
     ],
@@ -2567,10 +2567,45 @@ FILE_RULES = {
         (re.compile(r"((?:[lL]ayer|Canvas[.]layer)[?]?[.]contents = )(?!nil)([^\n]+)"), lambda m: f"{m.group(1)}nsLayerContents({m.group(2)})"),
     ],
     "AnimatedRemoteImage.swift": [
+        # With Metal acceleration on, every animation plays from the frame timer and draws its frames through Metal.
+        (re.compile(r"(usesBoundedPlayback = image[.]frames[.]count > 1) && image[.]estimatedByteCount > 2 [*] 1_024 [*] 1_024\n( +)(&& image[.]frames[.]allSatisfy[(]CompressedAnimatedFrame[.]canReconstruct[)])"),
+         lambda m: f"{m.group(1)} && (metalFeature.isEnabled\n{m.group(2)}|| image.estimatedByteCount > 2 * 1_024 * 1_024 {m.group(3)})"),
+        (re.compile(r"layer[.]contents = index[.]map [{] CompressedAnimatedFrame[.]transientImage[(]image[.]frames\[[$]0\][)] [}]"), "present(index, of: image, on: layer)"),
+        (re.compile(r"(    private let frameTicker = NativeTimelineDisplayLinkTicker[(][)]\n)"), lambda m: m.group(1) + """    private var metalView: MetalFrameView?
+    var metalFeature = MetalFeature.animatedMedia {
+        didSet {
+            guard metalFeature != oldValue, let image = displayedImage, let preference = displayedAnimationPreference else { return }
+            installAnimation(for: image, isLooping: preference.isLooping)
+            applyPlaybackState(force: true)
+        }
+    }
+
+    /// Draws a bounded-playback frame through Metal, or on the layer while acceleration is off.
+    private func present(_ index: Int?, of image: DecodedAnimatedImage, on layer: CALayer) {
+        guard metalFeature.isEnabled, let index else {
+            metalView?.removeFromSuperview()
+            metalView = nil
+            layer.contents = nsLayerContents(index.map { CompressedAnimatedFrame.transientImage(image.frames[$0]) })
+            return
+        }
+        if metalView == nil {
+            let view = MetalFrameView(frame: bounds)
+            view.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+            addSubview(view)
+            metalView = view
+        }
+        layer.contents = nil
+        metalView?.show(image, index: index, fills: displayedContentMode == .fill)
+    }
+"""),
+        (re.compile(r"(    func updateNSView[(]_ view: AnimatedImageCanvas, context: Context[)] [{]\n)"), lambda m: m.group(1) + "        view.metalFeature = context.environment.metalFeature\n"),
         (re.compile(r"((?:[lL]ayer|Canvas[.]layer)[?]?[.]contents = )(?!nil)([^\n]+)"), lambda m: f"{m.group(1)}nsLayerContents({m.group(2)})"),
         (re.compile(r"var contentMode: ContentMode = [.]fit [{]"), "var nsContentMode: ContentMode = .fit {"),
         (re.compile(r"view[.]contentMode = contentMode"), "view.nsContentMode = contentMode"),
         (re.compile(r"^( +)contentMode == [.]fill [?]", re.M), lambda m: f"{m.group(1)}nsContentMode == .fill ?"),
+    ],
+    "ProfileEffectOverlay.swift": [
+        (re.compile(r"(        [.]clipped[(][)]\n        [.]allowsHitTesting[(]false[)]\n)"), lambda m: m.group(1) + "        .environment(\\.metalFeature, .profileEffects)\n"),
     ],
 }
 

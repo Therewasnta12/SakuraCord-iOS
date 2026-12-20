@@ -847,8 +847,10 @@ final class PointerRouter: NSObject, UIGestureRecognizerDelegate {
 /// screens in the frame that has to show the first one.
 public final class NSViewportBackingView: UIView {
     public var drawContent: ((CGRect) -> Void)?
-    /// Lets Core Animation run the recorded drawing commands off the main thread. Read when a tile is created.
-    public var drawsAsynchronously = false
+    /// Lets Core Animation run the recorded drawing commands off the main thread. Read when a tile is
+    /// created and again whenever the user defaults change, so the setting applies to an open chat.
+    public var drawsAsynchronously: () -> Bool = { false }
+    private var defaultsObserver: (any NSObjectProtocol)?
     private weak var owner: UIView?
     private var scrollObserver: (any NSObjectProtocol)?
     private var tiles: [Int: Tile] = [:]
@@ -865,9 +867,22 @@ public final class NSViewportBackingView: UIView {
         isOpaque = false
         backgroundColor = .clear
         isUserInteractionEnabled = false
+        defaultsObserver = NotificationCenter.default.addObserver(
+            forName: UserDefaults.didChangeNotification, object: nil, queue: .main
+        ) { [weak self] _ in
+            MainActor.assumeIsolated {
+                guard let self else { return }
+                let asynchronous = self.drawsAsynchronously()
+                self.tiles.values.forEach { $0.layer.drawsAsynchronously = asynchronous }
+            }
+        }
     }
 
     public required init?(coder: NSCoder) { super.init(coder: coder) }
+
+    isolated deinit {
+        if let defaultsObserver { NotificationCenter.default.removeObserver(defaultsObserver) }
+    }
 
     public func attach(to owner: UIView) {
         self.owner = owner
@@ -987,7 +1002,7 @@ public final class NSViewportBackingView: UIView {
             isOpaque = false
             backgroundColor = .clear
             contentMode = .redraw
-            layer.drawsAsynchronously = backing.drawsAsynchronously
+            layer.drawsAsynchronously = backing.drawsAsynchronously()
             isUserInteractionEnabled = false
             backing.addSubview(self)
         }
