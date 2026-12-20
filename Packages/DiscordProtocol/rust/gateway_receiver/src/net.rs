@@ -81,11 +81,17 @@ impl Socket {
         }
         let host = uri.host()?.to_owned();
         let url = &handshake_url(&uri)?;
-        let tcp = connect_tcp(&host, uri.port_u16().unwrap_or(443))?;
+        // The first connect builds the TLS config (root store, crypto provider); do that while DNS and TCP wait on the network.
+        let (tcp, config) = std::thread::scope(|s| {
+            let warm = s.spawn(tls_config);
+            let tcp = connect_tcp(&host, uri.port_u16().unwrap_or(443));
+            (tcp, warm.join().ok())
+        });
+        let tcp = tcp?;
         tcp.set_nodelay(true).ok()?;
         tcp.set_read_timeout(Some(CONNECT_TIMEOUT)).ok()?;
         tcp.set_write_timeout(Some(CONNECT_TIMEOUT)).ok()?;
-        let connection = ClientConnection::new(tls_config(), host.try_into().ok()?).ok()?;
+        let connection = ClientConnection::new(config?, host.try_into().ok()?).ok()?;
         let config = WebSocketConfig::default().max_message_size(Some(max_message)).max_frame_size(Some(max_message));
         let (ws, _) = tungstenite::client::client_with_config(url, StreamOwned::new(connection, tcp), Some(config)).ok()?;
         let tcp = &ws.get_ref().sock;
