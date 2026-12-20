@@ -213,6 +213,26 @@ struct StackedTypingAvatarsSection: View {
     }
 }
 
+struct GlassSendingPillSection: View {
+    @AppStorage(MessageOutboxPresentation.glassSendingPillDefaultsKey) private var isOn = false
+
+    var body: some View {
+        Section {
+            Toggle("Glass Sending Pill", isOn: Binding(
+                get: { isOn },
+                set: {
+                    isOn = $0
+                    MessageOutboxPresentation.usesGlassSendingPill = $0
+                }
+            ))
+        } header: {
+            Text("Messages")
+        } footer: {
+            Text("Shows an iMessage-style Liquid Glass pill on messages with attachments while they send, instead of dimming them.")
+        }
+    }
+}
+
 /// The phone's Experimental page: features still in beta.
 struct ExperimentalSettingsView: View {
     let state: SettingsViewState
@@ -222,6 +242,7 @@ struct ExperimentalSettingsView: View {
             RustNetworkingSection()
             FocusSyncSection()
             StackedTypingAvatarsSection()
+            GlassSendingPillSection()
         }
     }
 }

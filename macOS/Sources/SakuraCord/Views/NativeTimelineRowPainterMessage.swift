@@ -426,7 +426,7 @@ extension NativeTimelineRowPainter {
     private static func drawMessageVoiceMessage(_ input: NativeTimelineMessageDrawInput) {
         guard let region = input.layout.voiceMessageRegion else { return }
         let playback = input.model?.voiceMessagePlayback
-        let opacity = CGFloat(MessageOutboxPresentation.mediaOpacity(for: input.row.message.outboxState))
+        let opacity = CGFloat(MessageOutboxPresentation.mediaOpacity(for: input.row.message))
         let context = NSGraphicsContext.current?.cgContext
         context?.saveGState()
         defer { context?.restoreGState() }
@@ -446,7 +446,7 @@ extension NativeTimelineRowPainter {
         NSGraphicsContext.saveGraphicsState()
         let attachmentContext = NSGraphicsContext.current?.cgContext
         let opacity = CGFloat(
-            MessageOutboxPresentation.mediaOpacity(for: message.outboxState)
+            MessageOutboxPresentation.mediaOpacity(for: message)
         )
         // AppKit's NSImage drawing does not consistently inherit a CGContext's
         // global alpha. Composite the complete attachment gallery as one layer
@@ -725,7 +725,7 @@ extension NativeTimelineRowPainter {
         NSGraphicsContext.saveGraphicsState()
         let stickerContext = NSGraphicsContext.current?.cgContext
         let opacity = CGFloat(
-            MessageOutboxPresentation.mediaOpacity(for: message.outboxState)
+            MessageOutboxPresentation.mediaOpacity(for: message)
         )
         if opacity < 1 {
             stickerContext?.setAlpha(opacity)

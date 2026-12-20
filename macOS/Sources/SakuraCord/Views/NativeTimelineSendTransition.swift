@@ -1022,7 +1022,7 @@ extension NativeTimelineCanvasView {
                 CGPoint(x: targetFrame.minX, y: targetFrame.maxY)
             )
         }
-        let mediaOpacity = Float(MessageOutboxPresentation.mediaOpacity(for: row.message.outboxState))
+        let mediaOpacity = Float(MessageOutboxPresentation.mediaOpacity(for: row.message))
         let pieces = flyingAttachments.sorted().map { attachmentIndex in
             let attachmentRegion = layout.attachmentRegions[attachmentIndex]
             let attachmentID = attachmentRegion.attachment.id
