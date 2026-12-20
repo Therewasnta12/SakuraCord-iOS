@@ -305,6 +305,7 @@ nonisolated extension SettingsControlID {
     static let attachmentExternalUploadPrompt = Self(rawValue: "attachments.external-upload-prompt")
     static let attachmentExternalProvider = Self(rawValue: "attachments.external-provider")
     static let attachmentCompactionQuality = Self(rawValue: "attachments.compaction-quality")
+    static let attachmentStack = Self(rawValue: "experiments.attachment-stack")
     static let timelineGPUDrawing = Self(rawValue: "experiments.timeline-gpu-drawing")
     static let updateReleaseTrack = Self(rawValue: "software-updates.release-track")
     static let updateAutomaticChecks = Self(rawValue: "software-updates.automatic-checks")

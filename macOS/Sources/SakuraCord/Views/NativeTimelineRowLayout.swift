@@ -25,6 +25,18 @@ struct NativeTimelineRowLayout {
         var placeholder: NativeTimelineMediaPlaceholder? { .init(attachment) }
     }
 
+    /// A message's photos and videos drawn as one swipeable card with a
+    /// button that fans them all out.
+    struct AttachmentStackRegion {
+        static let peek: CGFloat = 12
+        /// The visible card, or the whole gallery once expanded.
+        let frame: CGRect
+        let toggleFrame: CGRect
+        let count: Int
+        let index: Int
+        let isExpanded: Bool
+    }
+
     struct ReactionRegion {
         struct AvatarRegion {
             let frame: CGRect
@@ -204,6 +216,7 @@ struct NativeTimelineRowLayout {
     var linkedImageRegions: [LinkedImageRegion] = []
     /// One region per attachment, in message order: a gallery tile or a file card.
     var attachmentRegions: [AttachmentRegion] = []
+    var attachmentStack: AttachmentStackRegion?
     var uploadRings: [UploadRing] = []
 
     var audioFilePlayers: [NativeTimelineVoiceMessageRegion] = []

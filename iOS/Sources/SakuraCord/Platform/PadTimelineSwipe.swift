@@ -33,6 +33,12 @@ final class PadTimelineSwipe: NSObject, UIGestureRecognizerDelegate {
         pan.allowedScrollTypesMask = .continuous
         pan.delegate = self
         canvas.addGestureRecognizer(pan)
+        for direction in [UISwipeGestureRecognizer.Direction.left, .right] {
+            let swipe = UISwipeGestureRecognizer(target: self, action: #selector(swipedStack(_:)))
+            swipe.direction = direction
+            swipe.delegate = self
+            canvas.addGestureRecognizer(swipe)
+        }
         badge.frame = CGRect(x: 0, y: 0, width: Self.badgeSize, height: Self.badgeSize)
         badge.layer.cornerRadius = Self.badgeSize / 2
         badge.isUserInteractionEnabled = false
@@ -40,6 +46,23 @@ final class PadTimelineSwipe: NSObject, UIGestureRecognizerDelegate {
         icon.contentMode = .scaleAspectFit
         icon.tintColor = .white
         badge.addSubview(icon)
+    }
+
+    /// The collapsed stack of attachments under a touch, whose swipes page through it.
+    private func stack(at point: CGPoint) -> (message: Message, region: NativeTimelineRowLayout.AttachmentStackRegion)? {
+        guard let canvas, let index = canvas.rowIndex(at: point.y), canvas.items.indices.contains(index),
+              case let .message(row, _, _) = canvas.items[index],
+              let region = canvas.layouts[index].attachmentStack, !region.isExpanded,
+              region.frame.contains(CGPoint(x: point.x, y: point.y - canvas.displayedRowOrigin(at: index)))
+        else { return nil }
+        return (row.message, region)
+    }
+
+    @objc private func swipedStack(_ swipe: UISwipeGestureRecognizer) {
+        guard let canvas, let (message, region) = stack(at: swipe.location(in: canvas)) else { return }
+        let next = region.index + (swipe.direction == .left ? 1 : -1)
+        guard (0..<region.count).contains(next) else { return }
+        canvas.model?.updateAttachmentStack(message.id) { $0.top = next }
     }
 
     func offset(forRow row: Int) -> CGFloat { slide?.row == row ? slide?.x ?? 0 : 0 }
@@ -50,6 +73,7 @@ final class PadTimelineSwipe: NSObject, UIGestureRecognizerDelegate {
         // A scroll that drifts sideways must stay a scroll: a swipe shifts the row and holds the scroll back.
         guard abs(velocity.x) > abs(velocity.y) * 3 else { return nil }
         let point = gesture.location(in: canvas)
+        guard stack(at: point) == nil else { return nil }
         guard let index = canvas.rowIndex(at: point.y),
               canvas.items.indices.contains(index),
               case let .message(row, _, _) = canvas.items[index],
@@ -75,6 +99,7 @@ final class PadTimelineSwipe: NSObject, UIGestureRecognizerDelegate {
     }
 
     func gestureRecognizerShouldBegin(_ gesture: UIGestureRecognizer) -> Bool {
+        if let swipe = gesture as? UISwipeGestureRecognizer, let canvas { return stack(at: swipe.location(in: canvas)) != nil }
         guard let pan = gesture as? UIPanGestureRecognizer else { return false }
         isSwiping = candidate(for: pan) != nil
         return isSwiping

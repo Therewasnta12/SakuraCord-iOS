@@ -432,6 +432,10 @@ nonisolated struct SettingsPreferenceRegistry: Sendable {
             storage: .appWide(key: "settings.attachments.externalProvider"), defaultValue: .string(ExternalAttachmentHostingService.litterbox.rawValue)
         ),
         SettingsPreferenceRegistration(
+            id: .attachmentStack, page: .experiments,
+            storage: .appWide(key: "settings.experiments.attachmentStack"), defaultValue: .bool(false)
+        ),
+        SettingsPreferenceRegistration(
             id: .attachmentCompactionQuality, page: .features,
             storage: .appWide(key: "settings.attachments.attachmentCompactionQuality"), defaultValue: .string(AttachmentCompactionOptions.Quality.balanced.rawValue)
         ),
