@@ -585,6 +585,11 @@ extension AppModel {
                 refreshUnreadPresentation()
             }
         }
+        if !disposition.shouldNotify, disposition.mentionKind != .none {
+            Self.unreadDiagnosticsLogger.info(
+                "Mention not notified; kind=\(String(describing: disposition.mentionKind), privacy: .public)"
+            )
+        }
         if disposition.shouldNotify {
             deliverNativeNotification(
                 for: message,
