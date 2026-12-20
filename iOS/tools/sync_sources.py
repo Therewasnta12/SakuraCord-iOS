@@ -1390,6 +1390,9 @@ FILE_RULES = {
 
     func drawTimelineCanvas(_ dirtyRect: NSRect) {
         AppPerformanceSignposts.measureSync("TimelineCanvasDraw")"""),
+        # Moving the window keeps document coordinates, so the viewport surface's pixels stay valid and it
+        # repaints only what newly scrolls in; invalidating it all would redraw every screen on the main thread.
+        (re.compile(r"(self[.]bounds = bounds\n)(?: *//[^\n]*\n)* *needsDisplay = true\n"), lambda m: m.group(1)),
         (re.compile(r"(        for index in displayedRows [{]\n            let rowFrame = rowFrame\(at: index\)\n)"),
          lambda m: m.group(1) + "            let padSwipeContext = NSGraphicsContext.current?.cgContext\n            padSwipeContext?.saveGState()\n            padSwipeContext?.translateBy(x: padSwipe.offset(forRow: index), y: 0)\n            defer { padSwipeContext?.restoreGState() }\n"),
     ],
