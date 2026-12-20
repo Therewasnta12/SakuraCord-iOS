@@ -50,6 +50,7 @@ final class LiveActivityManager {
         self.model = model
         let controller = AppModelCallController(model: model)
         callController = controller
+        CallKitManager.shared.controller = controller
         LiveActivityIntentRouter.controller = controller
         didBecomeActiveToken = NotificationCenter.default.addObserver(of: UIApplication.self, for: .didBecomeActive) { _ in
             let manager = LiveActivityManager.shared
@@ -116,6 +117,7 @@ final class LiveActivityManager {
         ringStarts = ringStarts.filter { id, _ in snapshot.rings.contains { $0.id == id } }
         for ring in snapshot.rings where ringStarts[ring.id] == nil { ringStarts[ring.id] = now }
         let ring = snapshot.rings.first { now < ringStarts[$0.id, default: now] + Self.ringTimeout }
+        CallKitManager.shared.ring(channelID: ring?.id, callerName: ring?.callerName ?? "")
 
         let candidates = ScheduledEventService.candidates(from: snapshot.events, settings: snapshot.settings, now: now)
         let desired = ActivityPriorityResolver.capped(ActivityPriorityResolver.resolve(
@@ -374,6 +376,8 @@ private struct Snapshot: Equatable, Sendable {
             settings.incomingCallEnabled = false
             settings.scheduledEventsEnabled = false
         }
+        // CallKit shows the ring, not the Dynamic Island.
+        settings.incomingCallEnabled = false
         isReady = model.connectionState == .ready
         events = model.inbox.scheduledEvents.events
         // Only what events and the call show is read: a pass runs on every change to anything read here.
