@@ -1160,7 +1160,7 @@ FILE_RULES = {
     ],
     # A foreground window is often not the one being read on iPadOS, and banners show over it.
     "AppModelNotifications.swift": [
-        (re.compile(r"if applicationIsActive [|][|] !notificationPreferences[.]isEnabled [{]"), "if !notificationPreferences.isEnabled {"),
+        (re.compile(r"appIsActive: applicationIsActive\n"), "appIsActive: false\n"),
     ],
     "YouTubePlayerView.swift": [
         # Without this iOS takes the video fullscreen the moment it plays.
