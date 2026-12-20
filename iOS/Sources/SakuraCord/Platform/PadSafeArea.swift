@@ -205,7 +205,7 @@ struct PadKeyboardGap: ViewModifier {
 
     func body(content: Content) -> some View {
         content
-            .padding(.bottom, isKeyboardUp ? -(PadSafeArea.bottom + ChatChromeMetrics.composerWindowInset * 0.6) : 0)
+            .padding(.bottom, isKeyboardUp ? -(PadSafeArea.bottom + ChatChromeMetrics.composerWindowInset * 0.6 - 15) : 0)
             .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillShowNotification)) { _ in isKeyboardUp = true }
             .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillHideNotification)) { _ in isKeyboardUp = false }
     }
