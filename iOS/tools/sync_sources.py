@@ -148,6 +148,11 @@ GLASS_BUBBLE = '''    private static func glassBubble(_ frame: CGRect, shadow: B
 '''
 
 FILE_RULES = {
+    "MediaSaveMenu.swift": [
+        (re.compile(r"(    let saveToDefaultFolder: [(][)] -> Void\n)"), r"\g<1>    var saveToPhotos: (() -> Void)?\n"),
+        (re.compile(r"(        menu[.]addItem\(folderItem\)\n)"),
+         lambda m: m.group(1) + "        if let saveToPhotos = actions.saveToPhotos {\n            menu.addItem(actionItem(\"Save to Photos\", systemImage: \"photo.on.rectangle\", action: saveToPhotos))\n        }\n"),
+    ],
     "SettingsCatalog+Interface.swift": [
         (re.compile(r"        control\(\n            [.]replyShadow, page: [.]interface, section: [.]interfaceMessages,\n.*?\n        \),\n", re.S), ""),
     ],
@@ -507,6 +512,8 @@ FILE_RULES = {
          lambda m: m.group(0) + m.group(4) + ".sheet(isPresented: UIDevice.current.userInterfaceIdiom == .phone ? $showEmojiPicker : .constant(false)) {\n" + m.group(4) + "    composerMediaPicker\n" + m.group(4) + "        .presentationDetents([.medium, .belowBar])\n" + m.group(4) + "        .presentationDragIndicator(.visible)\n" + m.group(4) + "}\n"),
     ],
     "NativeTimelineCanvasInteractions.swift": [
+        (re.compile(r"(                saveToDefaultFolder: [{] \[weak self\] in\n                    self[?][.]saveMedia\(item, to: [.]defaultFolder\)\n                [}])\n"),
+         lambda m: m.group(1) + ",\n                saveToPhotos: item.canSaveToPhotos ? { [weak self] in self?.saveMedia(item, to: .photos) } : nil\n"),
         # A phone's picker is a bottom sheet; closing the picker closes the sheet too.
         (re.compile(r"(\n( +))(self[.]reactionPickerCoordinator[.]close\()"), lambda m: m.group(1) + "PadReactionSheet.dismiss()" + m.group(1) + m.group(3)),
         (re.compile(r"(\n        )(reactionPickerCoordinator[.]update\(\n            sourceView: reactionPickerSource,)"),
@@ -1142,6 +1149,8 @@ FILE_RULES = {
     ],
     # A bitmap context's origin is at the bottom, and UIKit draws text for one at the top.
     "MediaViewer.swift": [
+        (re.compile(r"(            saveToDefaultFolder: [{] save\(item, to: [.]defaultFolder\) [}])\n"),
+         lambda m: m.group(1) + ",\n            saveToPhotos: item.canSaveToPhotos ? { save(item, to: .photos) } : nil\n"),
         # The Mac leaves room for the window's buttons and the previous/next arrows; a phone has neither.
         (re.compile(r"horizontalInset: 66,"), "horizontalInset: 0,"),
         (re.compile(r"(MediaViewerHeader\((?:.|\n)*?\n +[.]frame\(maxWidth: [.]infinity, maxHeight: [.]infinity, alignment: [.]topLeading\)\n +)[.]padding\([.]leading, InterfaceScale[.]metric\(72\)\)"),
@@ -2243,6 +2252,14 @@ FILE_RULES = {
          lambda m: m.group(1) + "        if spans == [1] {\n            return VoiceGridLayout(frames: [CGRect(x: padding, y: padding, width: max(1, size.width - padding * 2), height: max(1, size.height - padding * 2))])\n        }\n"),
     ],
     "MediaViewerActions.swift": [
+        # Photos takes images and videos from a temporary copy, beside the Files picker's folder save.
+        (re.compile(r"import Foundation\n"), "import Foundation\nimport Photos\n"),
+        (re.compile(r"nonisolated enum MediaSaveDestination: Sendable [{]\n    case saveAs\n"),
+         "extension RichMediaItem {\n    var canSaveToPhotos: Bool {\n        switch kind {\n        case .image, .video: true\n        default: false\n        }\n    }\n}\n\nnonisolated enum MediaSaveDestination: Sendable {\n    case photos\n    case saveAs\n"),
+        (re.compile(r"        case [.]defaultFolder:\n"),
+         "        case .photos:\n            destination = FileManager.default.temporaryDirectory.appendingPathComponent(\n                \"\\(UUID().uuidString)-\" + MediaViewerFilePolicy.suggestedFilename(title: item.title, sourceURL: item.url, contentType: item.contentType)\n            )\n        case .defaultFolder:\n"),
+        (re.compile(r"        if settings[.]revealsCompletedDownloads [{]\n"),
+         "        if saveDestination == .photos {\n            defer { try? FileManager.default.removeItem(at: destination) }\n            let isVideo = item.kind == .video\n            try await PHPhotoLibrary.shared().performChanges {\n                if isVideo {\n                    _ = PHAssetChangeRequest.creationRequestForAssetFromVideo(atFileURL: destination)\n                } else {\n                    _ = PHAssetChangeRequest.creationRequestForAssetFromImage(atFileURL: destination)\n                }\n            }\n            return destination\n        }\n        if settings.revealsCompletedDownloads {\n"),
         # runModal spins the main run loop, which hangs the app when the picker cannot present over the menu that opened it.
         (re.compile(r"        let response = panel[.]runModal[(][)]\n"), "        let response = await panel.begin()\n"),
         (re.compile(r"static func openInBrowser\(_ url: URL\) [{].*?\n    [}]\n", re.S),
