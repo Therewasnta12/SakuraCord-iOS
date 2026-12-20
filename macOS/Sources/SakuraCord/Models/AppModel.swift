@@ -977,6 +977,7 @@ final class AppModel {
     @ObservationIgnored var reactionReactorLoadIDs: [ReactionReactorLoadKey: UUID] = [:]
     @ObservationIgnored var loadedReactionReactorPreviews:
         [ReactionReactorLoadKey: (count: Int, reactors: [ReactionReactor])] = [:]
+    @ObservationIgnored var reactionPreviewSaveTask: Task<Void, Never>?
     @ObservationIgnored var failedReactionReactorLoads: [ReactionReactorLoadKey: Date] = [:]
     @ObservationIgnored var liveScrollingConversationIDs:
         Set<ChannelID> = []

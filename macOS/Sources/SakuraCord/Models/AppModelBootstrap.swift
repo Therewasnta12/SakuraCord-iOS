@@ -28,14 +28,17 @@ extension AppModel {
         }
         guard snapshot == nil else { return }
         // Decoding overlaps the capability refresh and event-stream setup below.
-        let cachedBootstrap: Task<BootstrapSnapshot?, Never>? =
-            if publishesSessionState, let accountID = credentialHandle?.accountID {
-                Task.detached(priority: .userInitiated) {
-                    BootstrapSnapshotCache.load(accountID: accountID)
-                }
-            } else {
-                nil
+        let startupAccountID = publishesSessionState ? credentialHandle?.accountID : nil
+        let cachedBootstrap = startupAccountID.map { accountID in
+            Task.detached(priority: .userInitiated) {
+                BootstrapSnapshotCache.load(accountID: accountID)
             }
+        }
+        let cachedReactors = startupAccountID.map { accountID in
+            Task.detached(priority: .userInitiated) {
+                ReactionReactorPreviewCache.load(accountID: accountID)
+            }
+        }
         guard await prepareSessionStart() else { return }
         guard isCurrentAccountSession(session) else { return }
         if publishesSessionState {
@@ -61,6 +64,16 @@ extension AppModel {
             // Started before the cached paint so the network wait overlaps it.
             async let live = AppPerformanceSignposts.measure("ProviderBootstrap") {
                 try await session.provider.bootstrap()
+            }
+            for entry in await cachedReactors?.value ?? [] {
+                let key = ReactionReactorLoadKey(
+                    channelID: entry.channelID,
+                    messageID: entry.messageID,
+                    reactionID: entry.reactionID
+                )
+                if loadedReactionReactorPreviews[key] == nil {
+                    loadedReactionReactorPreviews[key] = (entry.count, entry.reactors)
+                }
             }
             if let cached = await cachedBootstrap?.value {
                 await AppPerformanceSignposts.measure("CachedBootstrapApplication") {
