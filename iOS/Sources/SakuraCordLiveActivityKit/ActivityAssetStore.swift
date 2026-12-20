@@ -1,5 +1,6 @@
 import Foundation
 import ImageIO
+import OSLog
 import UniformTypeIdentifiers
 
 /// Images Live Activities draw, kept in the App Group container because widgets cannot load remote images.
@@ -16,8 +17,13 @@ public enum ActivityAssetStore {
         var components = URLComponents(url: remote, resolvingAgainstBaseURL: false)
         let items = components?.queryItems?.map { $0.name == "animated" ? URLQueryItem(name: "animated", value: "false") : $0 }
         components?.queryItems = items
-        guard let (data, _) = try? await URLSession.shared.data(from: components?.url ?? remote),
-              let source = CGImageSourceCreateWithData(data as CFData, nil),
+        let data: Data
+        do { data = try await URLSession.shared.data(from: components?.url ?? remote).0 } catch {
+            Logger(subsystem: "dev.sakuracord.SakuraCordPad", category: "LiveActivities")
+                .error("\(remote.absoluteString, privacy: .public) failed: \(String(describing: error), privacy: .public)")
+            return nil
+        }
+        guard let source = CGImageSourceCreateWithData(data as CFData, nil),
               let image = CGImageSourceCreateThumbnailAtIndex(source, 0, [
                   kCGImageSourceCreateThumbnailFromImageAlways: true,
                   kCGImageSourceThumbnailMaxPixelSize: pixels,
