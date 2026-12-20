@@ -26,10 +26,13 @@ enum SakuraCordOnboardingStore {
 
     private static let legalAcknowledgedKey = "dev.sakuracord.legal-notice-acknowledged-version"
 
-    /// Version and build, so every update asks again.
+    /// Version, build and binary timestamp, so every update asks again. Dev and
+    /// nightly builds share one version string, but each has a new binary.
     private static var installedVersion: String {
         let info = Bundle.main.infoDictionary
-        return "\(info?["CFBundleShortVersionString"] ?? "")+\(info?["CFBundleVersion"] ?? "")"
+        let builtAt = Bundle.main.executableURL
+            .flatMap { try? $0.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate }
+        return "\(info?["CFBundleShortVersionString"] ?? "")+\(info?["CFBundleVersion"] ?? "")+\(builtAt?.timeIntervalSince1970 ?? 0)"
     }
 
     static var needsLegalAcknowledgement: Bool {
