@@ -851,6 +851,7 @@ struct MessageTimelineLoadingSkeleton: View {
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             }
         }
+        .blur(radius: InterfaceScale.metric(10))
         // The timeline itself extends through the top scroll-edge safe area so
         // messages can flow beneath the translucent channel toolbar. Cover
         // that same complete viewport during an initial load. The native
