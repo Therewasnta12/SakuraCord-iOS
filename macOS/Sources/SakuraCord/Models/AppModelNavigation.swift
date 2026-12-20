@@ -628,18 +628,9 @@ extension AppModel {
             }
             guard await connectAuthenticatedAccount(handle) else { return }
         }
-        if let messageID = notification.messageID {
-            navigate(
-                to: notification.guildID,
-                channelID: notification.channelID,
-                messageID: messageID
-            )
-        } else {
-            navigate(
-                to: notification.guildID,
-                linkedChannelID: notification.channelID
-            )
-        }
+        // Opens the chat itself: the message-jump path loads a window around an
+        // arbitrary message, which is the unverified suspect for wrong landings.
+        navigate(to: notification.guildID, linkedChannelID: notification.channelID)
     }
 
     func completeMessageNavigation(requestID: UInt64) {
