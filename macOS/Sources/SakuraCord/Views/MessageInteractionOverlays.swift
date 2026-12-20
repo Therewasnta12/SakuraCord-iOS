@@ -207,7 +207,17 @@ nonisolated enum MessageOutboxPresentation {
 
     /// Pending-interaction status replaces dimming; it is already muted.
     static func textOpacity(for message: Message) -> Double {
-        message.flags.contains(.loading) ? 1 : contentOpacity(for: message.outboxState)
+        message.flags.contains(.loading) || showsGlassSendingPill(for: message) ? 1 : contentOpacity(for: message.outboxState)
+    }
+
+    static let glassSendingPillDefaultsKey = "dev.sakuracord.experimental.glass-sending-pill"
+
+    /// Mirrors the Experimental toggle for painting, which runs off the main actor.
+    nonisolated(unsafe) static var usesGlassSendingPill = UserDefaults.standard.bool(forKey: glassSendingPillDefaultsKey)
+
+    /// A pending message with attachments swaps its dimming for a glass pill.
+    static func showsGlassSendingPill(for message: Message) -> Bool {
+        usesGlassSendingPill && !message.attachments.isEmpty && interactionMode(for: message.outboxState) == .disabled
     }
 
     /// Discord labels a pending interaction from its loading flag, not its
@@ -219,8 +229,8 @@ nonisolated enum MessageOutboxPresentation {
         return "\(authorName) is thinking…"
     }
 
-    static func mediaOpacity(for state: OutboxState) -> Double {
-        contentOpacity(for: state)
+    static func mediaOpacity(for message: Message) -> Double {
+        showsGlassSendingPill(for: message) ? 1 : contentOpacity(for: message.outboxState)
     }
 
     private static func contentOpacity(for state: OutboxState) -> Double {

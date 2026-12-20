@@ -353,6 +353,7 @@ final class NativeTimelineCanvasView: NSView, WindowModalInputParticipant, NSVie
 
     var activityIndicators: [ActivityIndicatorKey: NSView] = [:]
     var uploadRings: [UploadRingKey: NativeTimelineUploadRingView] = [:]
+    var sendingPills: [NativeMessageTimelineItem.Identifier: NativeTimelineSendingPillView] = [:]
     var spoilerOverlays:
         [NativeTimelineComponentRevealKey:
             NativeTimelineSpoilerOverlayHost] = [:]

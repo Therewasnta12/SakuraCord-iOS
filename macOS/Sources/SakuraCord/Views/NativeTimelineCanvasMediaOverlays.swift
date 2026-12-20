@@ -404,9 +404,7 @@ extension NativeTimelineCanvasView {
                 frame: region.frame,
                 cornerRadius: InterfaceScale.metric(8),
                 isLooping: true,
-                opacity: CGFloat(MessageOutboxPresentation.mediaOpacity(
-                    for: row.message.outboxState
-                )),
+                opacity: CGFloat(MessageOutboxPresentation.mediaOpacity(for: row.message)),
                 fillsFrame: fillsFrame
             )
         }
@@ -643,9 +641,7 @@ extension NativeTimelineCanvasView {
                 frame: layout.stickerFrames[stickerIndex],
                 cornerRadius: InterfaceScale.metric(8),
                 isLooping: true,
-                opacity: CGFloat(MessageOutboxPresentation.mediaOpacity(
-                    for: row.message.outboxState
-                ))
+                opacity: CGFloat(MessageOutboxPresentation.mediaOpacity(for: row.message))
             )
         }
         for reaction in layout.reactionRegions where reactionTransitions[identifier] == nil {

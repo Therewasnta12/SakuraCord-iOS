@@ -189,6 +189,7 @@ extension NativeTimelineCanvasView {
     /// Shows the live ring of each visible file still uploading. A finished
     /// file's ring fades out, revealing the row beneath.
     func reconcileUploadRings() {
+        reconcileSendingPills()
         guard let uploads = model?.attachmentUploads else { return removeUploadRings() }
         // Rings exist only for sends the store tracks.
         guard uploads.tracksAnySend || !uploadRings.isEmpty else { return }
@@ -262,6 +263,8 @@ extension NativeTimelineCanvasView {
             view.removeFromSuperview()
         }
         uploadRings.removeAll()
+        sendingPills.values.forEach { $0.removeFromSuperview() }
+        sendingPills.removeAll()
     }
 
     /// Each file stays labelled with its upload state, and its ring with
@@ -312,6 +315,76 @@ extension NativeTimelineCanvasView {
         if endsCancellation {
             window?.invalidateCursorRects(for: self)
             reconcileAccessibilityProxiesIfActive()
+        }
+    }
+}
+
+/// The experimental glass pill a pending message with attachments shows in
+/// place of dimming, as iMessage labels a message still sending.
+final class NativeTimelineSendingPillView: NSGlassEffectView {
+    static var size: CGSize { CGSize(width: InterfaceScale.metric(92), height: InterfaceScale.metric(26)) }
+
+    override init(frame: CGRect) {
+        super.init(frame: frame)
+        cornerRadius = Self.size.height / 2
+        let spinner = NSProgressIndicator()
+        spinner.nsStyle = .spinning
+        spinner.controlSize = .small
+        spinner.startAnimation(nil)
+        let label = NSTextField(labelWithString: String(localized: "Sending…"))
+        label.font = .interfaceSystemFont(ofSize: 12, weight: .medium)
+        let inset = InterfaceScale.metric(8)
+        let side = InterfaceScale.metric(16)
+        spinner.frame = CGRect(x: inset, y: (Self.size.height - side) / 2, width: side, height: side)
+        label.sizeToFit()
+        label.frame.origin = CGPoint(x: spinner.frame.maxX + InterfaceScale.metric(6), y: (Self.size.height - label.frame.height) / 2)
+        let content = NSView(frame: CGRect(origin: .zero, size: Self.size))
+        content.addSubview(spinner)
+        content.addSubview(label)
+        contentView = content
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) {
+        fatalError("init(coder:) has not been implemented")
+    }
+
+    // The message beneath keeps its clicks.
+    override func hitTest(_ point: NSPoint) -> NSView? { nil }
+}
+
+extension NativeTimelineCanvasView {
+    /// One pill per visible pending message with attachments, over the
+    /// bottom edge of its last attachment.
+    func reconcileSendingPills() {
+        var shown = Set<NativeMessageTimelineItem.Identifier>()
+        if MessageOutboxPresentation.usesGlassSendingPill {
+            forEachDisplayedRow(in: visibleRect) { index in
+                guard let message = items[index].messageRow?.message,
+                      MessageOutboxPresentation.showsGlassSendingPill(for: message),
+                      !hidesRowForSendTransition(items[index].identifier),
+                      let region = layouts[index].attachmentRegions.last
+                else { return }
+                let identifier = items[index].identifier
+                shown.insert(identifier)
+                let pill = sendingPills[identifier] ?? {
+                    let pill = NativeTimelineSendingPillView()
+                    addSubview(pill, positioned: .below, relativeTo: mediaViewerHost)
+                    sendingPills[identifier] = pill
+                    return pill
+                }()
+                let size = NativeTimelineSendingPillView.size
+                let inset = InterfaceScale.metric(8)
+                pill.frame = CGRect(
+                    x: region.frame.maxX - size.width - inset,
+                    y: region.frame.maxY - size.height - inset + displayedRowOrigin(at: index),
+                    width: size.width, height: size.height
+                )
+            }
+        }
+        for (identifier, pill) in sendingPills where !shown.contains(identifier) {
+            sendingPills[identifier] = nil
+            pill.removeFromSuperview()
         }
     }
 }
