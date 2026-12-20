@@ -347,6 +347,8 @@ FILE_RULES = {
     "AboutDocumentPages.swift": [
         (re.compile(r'(\n        [.]navigationTitle\("(?:Changelog|Third-Party Acknowledgements)"\))'),
          lambda m: m.group(1) + "\n        .containerBackground(for: .navigation) { SakuraCordThemeBackground() }"),
+        # The shim's own height fitting runs the same TextKit 1 layout and throws at launch; sizeThatFits below already sizes this view.
+        (re.compile(r"(        textView[.]isVerticallyResizable = )true\n"), lambda m: m.group(1) + "false\n"),
         # UITextView's TextKit 1 layout throws when SwiftUI sizes the release notes, so measure the text itself.
         (re.compile(r"        guard let layoutManager = textView[.]layoutManager,\n.*?layoutManager[.]usedRect[(]for: textContainer[)][.]height[)]\n        [)]\n", re.S),
          """        let width = proposal.width ?? 720
