@@ -32,6 +32,8 @@ struct ChatWallpaperBackground: View {
         .blur(radius: appearance.blur * 40, opaque: true)
         // Keeps message text legible over bright wallpapers.
         .overlay(.background.opacity(appearance.tint))
+        // A photo filled past its frame still takes touches there; it must not cover what lies beside the chat.
+        .allowsHitTesting(false)
         .ignoresSafeArea()
         .accessibilityHidden(true)
     }
