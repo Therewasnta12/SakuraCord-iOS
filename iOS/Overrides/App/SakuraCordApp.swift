@@ -210,7 +210,7 @@ private struct PadWindowRoot: View {
                     if model.currentUser != nil, model === primary, PadWhatsNew.isDue { showsWhatsNew = true }
                 }
                 .onReceive(NotificationCenter.default.publisher(for: NSOpenSettingsAction.notification)) { _ in
-                    if window == nil || window === NSApp.keyWindow { isShowingSettings = true }
+                    if window == nil || window?.windowScene === NSApp.keyWindow?.windowScene { isShowingSettings = true }
                 }
                 .task {
                     AppAccentColorController.shared.start()
