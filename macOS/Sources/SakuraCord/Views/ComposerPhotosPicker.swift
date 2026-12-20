@@ -11,19 +11,9 @@ struct ComposerPhotosPicker: ViewModifier {
     @State private var selection: [PhotosPickerItem] = []
     @State private var channelID: ChannelID?
     @State private var accountGeneration: UInt64?
-    @State private var importToken: UUID?
 
     func body(content: Content) -> some View {
-        VStack(alignment: .leading, spacing: InterfaceScale.metric(6)) {
-            if importToken != nil {
-                HStack(spacing: InterfaceScale.metric(8)) {
-                    ProgressView().controlSize(.small)
-                    Text("Preparing photos…").font(.interface(.caption)).foregroundStyle(.secondary)
-                }
-                .padding(.horizontal, ChatChromeMetrics.composerWindowInset + 8)
-            }
-            content
-        }
+        content
             .photosPicker(
                 isPresented: $isPresented,
                 selection: $selection,
@@ -57,12 +47,18 @@ struct ComposerPhotosPicker: ViewModifier {
 
     private func importSelection() async {
         guard !selection.isEmpty, canImport else { return }
-        let token = UUID()
-        importToken = token
-        defer {
-            if importToken == token { importToken = nil }
+        // Every pick shows a tile at once; each one fills in as its file arrives.
+        let loadingIDs = selection.map {
+            model.stageLoadingComposerAttachment(
+                fileExtension: $0.supportedContentTypes.first?.preferredFilenameExtension ?? "",
+                to: destination
+            )
         }
-        for item in selection {
+        var unfilledIDs = Set(loadingIDs)
+        defer {
+            for id in unfilledIDs { model.removeLoadingComposerAttachment(id, from: destination) }
+        }
+        for (item, loadingID) in zip(selection, loadingIDs) {
             guard canImport else { return }
             do {
                 guard let file = try await item.loadTransferable(type: ComposerPhotoFile.self) else {
@@ -73,9 +69,13 @@ struct ComposerPhotosPicker: ViewModifier {
                     batch.discard()
                     return
                 }
-                await model.addPromisedComposerAttachments(batch, to: destination)
+                if await model.addPromisedComposerAttachments(batch, to: destination, replacing: loadingID) {
+                    unfilledIDs.remove(loadingID)
+                }
             } catch {
                 guard canImport else { return }
+                unfilledIDs.remove(loadingID)
+                model.removeLoadingComposerAttachment(loadingID, from: destination)
                 model.errorMessage = String(localized: "Couldn’t load a selection from Photos. Please try again.", bundle: #bundle)
             }
         }

@@ -182,12 +182,17 @@ private struct ComposerAttachmentTile: View {
                     pillScale: NativeTimelineSpoilerAppearance.pillScale(forTileWidth: tileSize),
                     isHovered: isHovered
                 )
-            if isChecking || uploadFraction != nil {
+            if uploadFraction != nil {
                 uploadCover
             }
         }
         .frame(width: tileSize, height: tileSize)
         .clipShape(shape)
+        .overlay(alignment: .bottom) {
+            if isChecking {
+                checkingBar
+            }
+        }
         .overlay {
             shape.stroke(.primary.opacity(isHovered ? 0.16 : 0.08), lineWidth: 1)
         }
@@ -234,7 +239,7 @@ private struct ComposerAttachmentTile: View {
         }
     }
 
-    /// Dims the file while it is checked or uploaded, with its progress.
+    /// Dims the file while it uploads, with its progress.
     private var uploadCover: some View {
         ZStack {
             Rectangle()
@@ -242,13 +247,18 @@ private struct ComposerAttachmentTile: View {
             if let uploadFraction {
                 AttachmentUploadRingView(fraction: uploadFraction)
                     .scaleEffect(ComposerAttachmentTray.ringScale)
-            } else {
-                ProgressView()
-                    .controlSize(.small)
-                    .environment(\.colorScheme, .dark)
             }
         }
         .transition(.opacity)
+    }
+
+    /// Runs along the tile's foot until the file is loaded and checked.
+    private var checkingBar: some View {
+        ProgressView()
+            .progressViewStyle(.linear)
+            .tint(.accentColor)
+            .padding(pillInset)
+            .transition(.opacity)
     }
 
     /// The name in a pill like the actions', so they read as one set.
