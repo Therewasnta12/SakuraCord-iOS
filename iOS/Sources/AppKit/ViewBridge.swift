@@ -809,7 +809,6 @@ final class PointerRouter: NSObject, UIGestureRecognizerDelegate {
         NSEvent.current = event
         guard let menu = view.menu(for: event) else { return }
         let point = recognizer.location(in: view)
-        UIImpactFeedbackGenerator(style: .heavy).impactOccurred()
         // Hands the finger back: a menu shown under a touch that is still down takes
         // the lift for a tap outside it and closes.
         recognizer.isEnabled = false

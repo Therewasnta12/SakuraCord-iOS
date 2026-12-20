@@ -451,6 +451,7 @@ open class NSPopover: NSObject {
         guard let host = window.ak_topViewController else { return }
         isShown = true
         hostController = host
+        UIImpactFeedbackGenerator(style: .light).impactOccurred()
         notify(Self.willShowNotification) { delegate?.popoverWillShow?($0) }
 
         let container = PopoverContainerView()
