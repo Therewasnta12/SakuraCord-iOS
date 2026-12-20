@@ -87,6 +87,11 @@ extension AppModel {
         return min(readState.unreadMessageCount(channelID: post.id), max(0, post.thread.messageCount))
     }
 
+    private static let notificationDecisionLogger = Logger(
+        subsystem: "dev.sakuracord.SakuraCord",
+        category: "NotificationDecision"
+    )
+
     func deliverNativeNotification(for message: Message, isMention: Bool = false) {
         // Keep synthetic performance events away from Notification Center's XPC queue.
         guard !runsChatPerformanceBenchmark, currentStatus != .dnd, !isMessageSuppressed(message) else { return }
@@ -101,10 +106,13 @@ extension AppModel {
             isMention: isMention,
             currentUserID: currentUserID
         )
-        guard notificationPreferences.allows(
-            event,
-            isCurrentConversation: readState.isActivelyPresentedAtNewest(message.channelID)
-        ) else { return }
+        let isCurrentConversation = readState.isActivelyPresentedAtNewest(message.channelID)
+        guard notificationPreferences.allows(event, isCurrentConversation: isCurrentConversation) else {
+            Self.notificationDecisionLogger.info(
+                "Notification not allowed; type=\(event.type.rawValue, privacy: .public), isMention=\(isMention), isCurrentConversation=\(isCurrentConversation)"
+            )
+            return
+        }
         if applicationIsActive || !notificationPreferences.isEnabled {
             if notificationPreferences.playsSound { soundPlayer.play(.message) }
             return
