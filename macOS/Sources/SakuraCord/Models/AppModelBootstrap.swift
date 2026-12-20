@@ -27,6 +27,15 @@ extension AppModel {
             AppPerformanceSignposts.signposter.endInterval("SessionStart", startSignpost)
         }
         guard snapshot == nil else { return }
+        // Decoding overlaps the capability refresh and event-stream setup below.
+        let cachedBootstrap: Task<BootstrapSnapshot?, Never>? =
+            if publishesSessionState, let accountID = credentialHandle?.accountID {
+                Task.detached(priority: .userInitiated) {
+                    BootstrapSnapshotCache.load(accountID: accountID)
+                }
+            } else {
+                nil
+            }
         guard await prepareSessionStart() else { return }
         guard isCurrentAccountSession(session) else { return }
         if publishesSessionState {
@@ -53,11 +62,7 @@ extension AppModel {
             async let live = AppPerformanceSignposts.measure("ProviderBootstrap") {
                 try await session.provider.bootstrap()
             }
-            if publishesSessionState, let accountID = credentialHandle?.accountID,
-               let cached = await Task.detached(priority: .userInitiated, operation: {
-                   BootstrapSnapshotCache.load(accountID: accountID)
-               }).value
-            {
+            if let cached = await cachedBootstrap?.value {
                 await AppPerformanceSignposts.measure("CachedBootstrapApplication") {
                     await applyBootstrap(
                         cached,
