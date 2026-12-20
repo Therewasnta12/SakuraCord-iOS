@@ -11,7 +11,7 @@ public enum LiveActivityAppGroup {
               let start = data.range(of: Data("<?xml".utf8)),
               let end = data.range(of: Data("</plist>".utf8)),
               let profile = try? PropertyListSerialization.propertyList(
-                  from: data[start.lowerBound ..< end.upperBound], format: nil
+                  from: data[start.lowerBound ..< end.upperBound], options: [], format: nil
               ) as? [String: Any],
               let groups = (profile["Entitlements"] as? [String: Any])?["com.apple.security.application-groups"] as? [String]
         else { return fallback }
