@@ -1381,6 +1381,10 @@ FILE_RULES = {
          lambda m: "        PadReplyGlass.commit(item.identifier)\n" + m.group(1)),
         (re.compile(r"(            drawTimeline\(in: dirtyRect\)\n        [}]\n)"),
          lambda m: m.group(1) + "        scheduleReplyGlass()\n"),
+        # A row painted straight to the canvas while scrolling has no bitmap to rasterise, so it reports its bubbles
+        # too; otherwise a changed layout keeps the glass at the row's old geometry until it is next rasterised.
+        (re.compile(r'(            AppPerformanceSignposts[.]measureSync\("TimelineLiveScrollDirectPaint"\) [{]\n)(.*?\n)(            [}]\n)', re.S),
+         lambda m: m.group(1) + "                PadReplyGlass.begin()\n" + m.group(2) + "                PadReplyGlass.commit(item.identifier, originY: rowFrame.minY)\n" + m.group(3)),
         # A phone's layer past the GPU texture limit renders blank or in torn slices while scrolling, so the
         # timeline paints through a viewport-sized surface, as the member list does.
         (re.compile(r"    override func draw\(_ dirtyRect: NSRect\) [{]\n        AppPerformanceSignposts[.]measureSync\(\"TimelineCanvasDraw\"\)"),

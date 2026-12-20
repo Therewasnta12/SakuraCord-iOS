@@ -21,8 +21,9 @@ enum PadReplyGlass {
     }
 
     /// Keeps what the row just drew; a row that no longer has a glass reply forgets its old one.
-    static func commit(_ row: AnyHashable) {
-        byRow[row] = recording.isEmpty ? nil : recording
+    /// `originY` is where the row was drawn, for a row painted straight onto the canvas rather than into its own bitmap.
+    static func commit(_ row: AnyHashable, originY: CGFloat = 0) {
+        byRow[row] = recording.isEmpty ? nil : recording.map { Placement(frame: $0.frame.offsetBy(dx: 0, dy: -originY)) }
         recording = []
     }
 
