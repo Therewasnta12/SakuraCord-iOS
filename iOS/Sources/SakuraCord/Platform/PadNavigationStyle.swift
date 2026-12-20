@@ -137,7 +137,7 @@ struct PadDrawerHost<Sidebar: View>: ViewModifier {
 
                 // The card carries the theme itself rather than showing the window's through it.
                 content
-                    .modifier(PadDrawerCardBackground(progress: progress))
+                    .modifier(PadDrawerCardBackground(model: model, progress: progress))
                     .overlay {
                         Color.black.opacity(0.3 * progress)
                             .ignoresSafeArea()
@@ -213,6 +213,7 @@ struct PadDrawerHost<Sidebar: View>: ViewModifier {
 /// The conversation card is opaque at rest and fully open, and liquid glass in between so the list shows through,
 /// turning more solid the further it is dragged.
 private struct PadDrawerCardBackground: ViewModifier {
+    let model: AppModel
     let progress: CGFloat
 
     func body(content: Content) -> some View {
@@ -220,12 +221,24 @@ private struct PadDrawerCardBackground: ViewModifier {
         let glass = (1 - progress) * min(1, progress * 8)
         content
             .background {
-                SakuraCordThemeBackground()
-                    .compositingGroup()
+                // The wallpaper alone fills the card, keyboard area included; the theme shows only without one.
+                if let channelID = model.selectedChannel?.id,
+                   let wallpaper = model.chatWallpaperSettings.resolvedWallpaper(for: channelID)
+                {
+                    ChatWallpaperBackground(
+                        wallpaper: wallpaper,
+                        appearance: model.chatWallpaperSettings.resolvedAppearance(for: channelID)
+                    )
+                    .frame(maxHeight: .infinity, alignment: .bottom)
                     .opacity(1 - glass)
-                    .ignoresSafeArea()
-                    .allowsHitTesting(false)
-                    .accessibilityHidden(true)
+                } else {
+                    SakuraCordThemeBackground()
+                        .compositingGroup()
+                        .opacity(1 - glass)
+                        .ignoresSafeArea()
+                        .allowsHitTesting(false)
+                        .accessibilityHidden(true)
+                }
             }
             .background {
                 if glass > 0 {
