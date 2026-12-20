@@ -121,7 +121,8 @@ private struct EventCountdown: View {
         } else if context.state.status == .live, context.isStale {
             Text("Ended").foregroundStyle(.secondary)
         } else if isCompact {
-            Text(context.state.status == .live ? "Live" : "Now").foregroundStyle(Color.sakura)
+            let count = context.state.others.isEmpty ? "" : " \(context.state.others.count + 1)"
+            Text((context.state.status == .live ? "Live" : "Now") + count).foregroundStyle(Color.sakura)
         } else {
             Text(context.state.status == .live ? "Live now · tap to join" : "Starting now · tap to join")
                 .foregroundStyle(Color.sakura)
