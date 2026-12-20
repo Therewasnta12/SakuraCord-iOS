@@ -147,9 +147,8 @@ private struct PadBottomCard<Content: View>: View {
                 .glassEffect(.regular, in: shape)
                 .backgroundPreferenceValue(ProfileFrameAnchorKey.self) { ProfileFrameDecoration(anchor: $0, order: "back") }
                 .overlayPreferenceValue(ProfileFrameAnchorKey.self) { ProfileFrameDecoration(anchor: $0, order: "front") }
-                // Moved at render time, so the glass, frame art and content shift in one pass instead of
-                // each catching up on its own layout update (which drew as ghosted, torn copies).
-                .visualEffect { [dragOffset] content, _ in content.offset(y: dragOffset) }
+                // Moved by layout, not a render transform: the glass layer trails a transform during a fast drag.
+                .padding(.bottom, -dragOffset)
                 // A pull down that began at the top carries the card away; one that began lower only scrolls,
                 // even if it reaches the top mid-drag.
                 // Measured on screen: the card's own space moves with the offset, so the card only trailed the finger.
