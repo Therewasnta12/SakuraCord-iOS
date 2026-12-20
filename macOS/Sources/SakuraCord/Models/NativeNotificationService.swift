@@ -113,7 +113,7 @@ nonisolated struct NotificationContentPresentation: Equatable, Sendable {
         mentionLabel: ((RenderedMention) -> String)? = nil
     ) -> Self {
         let sender = message.guildMember?.nickname ?? message.author.displayName
-        switch style {
+        return switch style {
         case .full:
             Self(
                 title: sender,
