@@ -1,59 +1,127 @@
 import SwiftUI
 
-/// Shown once before anything else so nobody signs in without seeing that this
-/// is an unofficial client. Full text lives in docs/PRIVACY.md and docs/TERMS.md.
+/// Shown before anything else so nobody signs in without seeing that this is an
+/// unofficial client. Laid out like Apple's setup screens: Terms and Conditions
+/// (Disagree / Agree with a confirmation), then Data & Privacy (Continue).
+/// Full text lives in docs/PRIVACY.md and docs/TERMS.md.
 struct LegalNoticeView: View {
     /// Nil when reopened from Settings, where there is nothing left to accept.
     var onAccept: (() -> Void)?
-    /// The notice and terms come first; the privacy policy is its own step before accepting.
-    @State private var showsPolicy = false
 
-    private var showsTerms: Bool { !showsPolicy || onAccept == nil }
-    private var showsPrivacyPolicy: Bool { showsPolicy || onAccept == nil }
+    @State private var showsPrivacy = false
+    @State private var confirmsAgreement = false
+    @State private var declined = false
+    @State private var showsFullPolicy = false
 
     var body: some View {
-        VStack(spacing: 20) {
-            ScrollView {
-                VStack(alignment: .leading, spacing: 14) {
-                    if showsTerms {
-                        Text("Before you start")
-                            .font(.largeTitle.bold())
-                        point("Unofficial", "SakuraCord for iOS is an unofficial project ported from SakuraCord for macOS, the original project, to iOS. The iPadOS port is a separate project by someone else. None of them is affiliated with or endorsed by Discord.")
-                        point("A hobby project", "SakuraCord for iOS is a hobby project made for fun. It is not intended to harm Discord’s business, reputation, or standing in any way.")
-                        point("May break Discord’s rules", "Using a third-party client may violate Discord’s Terms of Service, and Discord may restrict or ban accounts that use one.")
-                        point("Your risk", "You use SakuraCord for iOS at your own risk. It comes with no warranty.")
-                        point("Your data", "We collect nothing. Your login token stays in this device’s Keychain and is only sent to Discord.")
-                        AboutMarkdownTextView(document: LegalText.terms)
-                    }
-                    if showsPrivacyPolicy {
-                        if onAccept != nil {
-                            Text("Privacy Policy")
-                                .font(.largeTitle.bold())
-                        }
-                        AboutMarkdownTextView(document: LegalText.privacyPolicy)
-                    }
-                }
-                .frame(maxWidth: 480, alignment: .leading)
-                .padding(.horizontal, 24)
-            }
-            .id(showsPolicy)
-            .transition(.push(from: .trailing))
+        Group {
             if let onAccept {
-                Button(showsPolicy ? "I understand and agree" : "Continue") {
-                    if showsPolicy {
-                        onAccept()
-                    } else {
-                        withAnimation(.smooth) { showsPolicy = true }
-                    }
+                if showsPrivacy {
+                    privacyStep(onAccept).transition(.push(from: .trailing))
+                } else {
+                    termsStep.transition(.push(from: .leading))
                 }
-                .buttonStyle(.borderedProminent)
-                .controlSize(.large)
-                .padding(.bottom, 24)
+            } else {
+                reader
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(.background)
         .accessibilityAddTraits(onAccept == nil ? [] : .isModal)
+    }
+
+    private var termsStep: some View {
+        VStack(spacing: 0) {
+            Text("Terms and Conditions")
+                .font(.title2.bold())
+                .padding(.vertical, 16)
+            ScrollView { termsContent }
+            Divider()
+            HStack {
+                Button("Disagree") { declined = true }
+                Spacer()
+                Button("Agree") { confirmsAgreement = true }
+                    .fontWeight(.semibold)
+            }
+            .padding(.horizontal, 24)
+            .padding(.vertical, 14)
+            .background(.bar)
+        }
+        .alert("Terms and Conditions", isPresented: $confirmsAgreement) {
+            Button("Cancel", role: .cancel) {}
+            Button("Agree") { withAnimation(.smooth) { showsPrivacy = true } }
+        } message: {
+            Text("I have read and agree to the Terms and Conditions.")
+        }
+        .alert("Agreement required", isPresented: $declined) {
+            Button("OK") {}
+        } message: {
+            Text("You need to agree to the terms to use SakuraCord for iOS.")
+        }
+    }
+
+    private func privacyStep(_ onAccept: @escaping () -> Void) -> some View {
+        VStack(spacing: 16) {
+            Spacer()
+            Image(systemName: "hand.raised.fill")
+                .font(.system(size: 64))
+                .foregroundStyle(.tint)
+                .accessibilityHidden(true)
+            Text("Data & Privacy")
+                .font(.largeTitle.bold())
+            Text("SakuraCord for iOS collects nothing. Your login token stays in this device’s Keychain and is only sent to Discord.")
+                .multilineTextAlignment(.center)
+                .foregroundStyle(.secondary)
+                .frame(maxWidth: 360)
+            Button("See how your data is managed…") { showsFullPolicy = true }
+            Spacer()
+            Button(action: onAccept) {
+                Text("Continue").frame(maxWidth: .infinity)
+            }
+            .buttonStyle(.borderedProminent)
+            .controlSize(.large)
+            .frame(maxWidth: 360)
+        }
+        .padding(24)
+        .sheet(isPresented: $showsFullPolicy) {
+            NavigationStack {
+                ScrollView {
+                    AboutMarkdownTextView(document: LegalText.privacyPolicy)
+                        .padding(24)
+                }
+                .navigationTitle("Privacy Policy")
+                .toolbar {
+                    ToolbarItem(placement: .confirmationAction) {
+                        Button("Done") { showsFullPolicy = false }
+                    }
+                }
+            }
+        }
+    }
+
+    /// Settings > About: everything on one page, nothing to accept.
+    private var reader: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 24) {
+                termsContent
+                AboutMarkdownTextView(document: LegalText.privacyPolicy)
+            }
+            .frame(maxWidth: 480, alignment: .leading)
+            .padding(.horizontal, 24)
+        }
+    }
+
+    private var termsContent: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            point("Unofficial", "SakuraCord for iOS is an unofficial project ported from SakuraCord for macOS, the original project, to iOS. The iPadOS port is a separate project by someone else. None of them is affiliated with or endorsed by Discord.")
+            point("A hobby project", "SakuraCord for iOS is a hobby project made for fun. It is not intended to harm Discord’s business, reputation, or standing in any way.")
+            point("May break Discord’s rules", "Using a third-party client may violate Discord’s Terms of Service, and Discord may restrict or ban accounts that use one.")
+            point("Your risk", "You use SakuraCord for iOS at your own risk. It comes with no warranty.")
+            point("Your data", "We collect nothing. Your login token stays in this device’s Keychain and is only sent to Discord.")
+            AboutMarkdownTextView(document: LegalText.terms)
+        }
+        .frame(maxWidth: 480, alignment: .leading)
+        .padding(.horizontal, 24)
     }
 
     private func point(_ title: String, _ detail: String) -> some View {
