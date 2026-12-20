@@ -404,7 +404,9 @@ private struct Snapshot: Equatable, Sendable {
         // A reconnect keeps the call: an activity ended in the background cannot be started again.
         guard [.connected, .reconnecting].contains(model.voiceSessionState), let channel = model.activeVoiceChannel,
               let startedAt = model.voiceConnectedAt else { return }
-        var ids = model.voiceStates.values.filter { $0.channelID == channel.id }.map(\.userID).sorted()
+        // A DM call's existing participants arrive in its CALL_CREATE, not as voice-state updates.
+        let present = Array(model.voiceStates.values) + (model.privateCallsByChannel[channel.id]?.voiceStates ?? [])
+        var ids = Set(present.filter { $0.channelID == channel.id }.map(\.userID)).sorted()
         if let myID = me?.id {
             ids.removeAll { $0 == myID }
             ids.insert(myID, at: 0)
