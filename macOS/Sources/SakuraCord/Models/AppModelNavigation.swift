@@ -685,6 +685,7 @@ extension AppModel {
         ) {
             restoreMemberPresentation(for: guildID)
         }
+        resolveVoiceParticipantMembers(in: guildID)
         mentionAutocompleteMembers = []
         var channels =
             snapshot?.channels.filter { channel in
