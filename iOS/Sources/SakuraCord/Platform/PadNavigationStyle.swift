@@ -285,12 +285,19 @@ struct PadDrawerDetailChrome: ViewModifier {
     }
 
     /// A thread or forum post goes back to the channel or forum it came from, not to the channel list.
-    private var threadBack: (() -> Void)? {
+    private static func showsThreadBack(_ model: AppModel) -> Bool {
         let presentation = model.workspacePresentation
         // A guide page's text runs full width under the bar and would sit beneath this button; its own bar button closes it.
-        if case .guideResource? = presentation.paneSideConversation { return nil }
-        guard presentation.primary == .fullWidthThread || presentation.paneSideConversation != nil else { return nil }
-        return { model.closeSideConversation() }
+        if case .guideResource? = presentation.paneSideConversation { return false }
+        return presentation.primary == .fullWidthThread || presentation.paneSideConversation != nil
+    }
+
+    /// The buttons at the bar's leading edge, which the workspace titlebar keeps its titles clear of.
+    static func leadingBarItems(_ model: AppModel) -> Int {
+        switch model.workspacePresentation.supplementaryPane {
+        case .memberInspector, .messageSearch: 1
+        case .sideConversation, nil: !PadNavigationStyle.opensServersOnList && showsThreadBack(model) ? 2 : 1
+        }
     }
 
     @State private var pageDirection = PageDirection()
@@ -347,9 +354,9 @@ struct PadDrawerDetailChrome: ViewModifier {
                         }
                     }
                     // Beside the menu button, as a bar button of the same size, so it never sits over the page's text.
-                    if let back = threadBack, closePane == nil {
+                    if Self.showsThreadBack(model) {
                         ToolbarItem(placement: .topBarLeading) {
-                            Button("Back", systemImage: "chevron.left", action: back)
+                            Button("Back", systemImage: "chevron.left", action: { model.closeSideConversation() })
                         }
                     }
                 }

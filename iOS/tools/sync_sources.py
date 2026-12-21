@@ -985,7 +985,7 @@ FILE_RULES = {
         (re.compile(r"(            [.]background [{]\n                if usesWorkspaceTitlebar)( [{]\n                    WorkspaceTitlebar\()"),
          lambda m: m.group(1) + ", UIDevice.current.userInterfaceIdiom != .phone || padCompactColumn == .detail || PadNavigationStyle.opensServersOnList" + m.group(2)),
         (re.compile(r"(showsSearch: model[.]showsWorkspaceMessageSearch \|\| model[.]showsLocalToolbarSearch)(\n\s+\)\n\s+[.]frame\(width: 0, height: 0\))"),
-         lambda m: m.group(1) + ",\n                        drawerOffset: PadLayout.forModel(model).drawerOffset,\n                        drawerProgress: PadLayout.forModel(model).drawerProgress,\n                        coveredByMediaViewer: model.mediaViewerPresentation != nil" + m.group(2)),
+         lambda m: m.group(1) + ",\n                        drawerOffset: PadLayout.forModel(model).drawerOffset,\n                        drawerProgress: PadLayout.forModel(model).drawerProgress,\n                        coveredByMediaViewer: model.mediaViewerPresentation != nil,\n                        leadingBarItems: PadDrawerDetailChrome.leadingBarItems(model)" + m.group(2)),
         # The pad search item joins the toolbar on Browse Channels; at low priority the switch was dropped then, with no way back.
         (re.compile(r"(                    if width > 0 [{] customizationModePickerWidth = width [}]\n                [}]\n            [}]\n)            [.]visibilityPriority\([.]low\)\n"),
          lambda m: m.group(1)),
@@ -1482,7 +1482,7 @@ FILE_RULES = {
          "        let ideal = content.sizeThatFits(.unspecified)\n        let used = content.sizeThatFits(proposal).width\n        guard ideal != measurement.size || used != measurement.usedWidth else { return }\n        measurement.size = ideal\n        measurement.usedWidth = used\n"),
         (re.compile(r"min\(views[.]actions[.]size[.]width, actionsLimit\) [*] \(1 - widening\)"),
          "min(views.actions.usedWidth > 0 ? views.actions.usedWidth : views.actions.size.width, actionsLimit) * (1 - widening)"),
-        (re.compile(r"(    let showsSearch: Bool\n)"), lambda m: m.group(1) + "    var drawerOffset: CGFloat = 0\n    var drawerProgress: CGFloat = 0\n    var coveredByMediaViewer = false\n"),
+        (re.compile(r"(    let showsSearch: Bool\n)"), lambda m: m.group(1) + "    var drawerOffset: CGFloat = 0\n    var drawerProgress: CGFloat = 0\n    var coveredByMediaViewer = false\n    var leadingBarItems = 1\n"),
         (re.compile(r"(        anchor[.]overlay[.]apply[(]groups, showsSearch: showsSearch, environment: context[.]environment[)]\n)"),
          lambda m: m.group(1) + "        // While the phone's search field is open the items stay hidden: seen through its glass they read as a ghost of the field.\n        // The media viewer hides the bar, but these items float above it, over the viewer's own buttons.\n        let alpha: CGFloat = (UIDevice.current.userInterfaceIdiom == .phone && (PadToolbarSearch.shared.isExpanded || coveredByMediaViewer)) ? 0 : 1 - drawerProgress\n        anchor.targetAlpha = alpha\n        // The items ride the conversation card as the drawer is dragged, and settle in its spring.\n        let transform = CGAffineTransform(translationX: drawerOffset, y: 0)\n        // Dragging tracks the finger; the drawer's own spring settles the items, and a modal fades them.\n        let isSpringing = context.transaction.animation != nil\n        let isDragging = drawerProgress > 0 && drawerProgress < 1 && !isSpringing\n        if isDragging { anchor.overlay.transform = transform; anchor.overlay.alpha = alpha } else if anchor.overlay.alpha != alpha || anchor.overlay.transform != transform {\n            UIView.animate(withDuration: isSpringing ? 0.35 : (alpha == 0 ? 0.15 : 0.06), delay: 0, usingSpringWithDamping: isSpringing ? 0.85 : 1, initialSpringVelocity: 0, options: [.beginFromCurrentState, .allowUserInteraction]) { anchor.overlay.transform = transform; anchor.overlay.alpha = alpha }\n        }\n        anchor.overlay.isUserInteractionEnabled = drawerProgress == 0 && alpha > 0\n"),
         # Windows place their own columns; one shared geometry would move every window's toolbar.
@@ -1594,11 +1594,13 @@ FILE_RULES = {
             overlay.autoresizingMask = [.width]
         }
 """),
-        (re.compile(r"(        )anchor[.]overlay[.]apply\("), lambda m: f"{m.group(1)}anchor.installOverlay()\n{m.group(1)}anchor.overlay.apply("),
+        (re.compile(r"(        )anchor[.]overlay[.]apply\("), lambda m: f"{m.group(1)}anchor.installOverlay()\n{m.group(1)}anchor.overlay.leadingBarItems = leadingBarItems\n{m.group(1)}anchor.overlay.apply("),
         (re.compile(r"\n *// The toolbar re-hosts its search field, in fresh glass, whenever.*?for name in \[NSToolbar[^\n]*[{].*?\n        [}]\n", re.S), "\n"),
         (re.compile(r"    @objc private func toolbarItemsDidChange\(.*?\n    [}]\n", re.S), ""),
-        (re.compile(r"private var measuredLeadingControlsMaxX: CGFloat [{].*?\n    [}]\n", re.S),
-         "private var measuredLeadingControlsMaxX: CGFloat { 68 }\n"),
+        (re.compile(r"    /// Where the window's own leading controls end in this view.*?private var measuredLeadingControlsMaxX: CGFloat [{].*?\n    [}]\n", re.S),
+         "    /// The phone bar's leading buttons: the menu button, and in a thread its back button.\n    var leadingBarItems = 1\n\n"
+         "    /// A thread's back button joins the menu button's glass, which widens by about 56 points.\n"
+         "    private var leadingControlsMaxX: CGFloat { 68 + CGFloat(leadingBarItems - 1) * 56 }\n"),
         (re.compile(r"private var searchItemView: NSView[?] [{].*?\n    [}]\n", re.S), "private var searchItemView: NSView? { nil }\n"),
         (re.compile(r"private var searchFieldMinX: CGFloat[?] [{].*?\n    [}]\n", re.S),
          """private var searchFieldMinX: CGFloat? {
