@@ -1610,6 +1610,18 @@ FILE_RULES = {
     }
 """),
         (re.compile(r"translatesAutoresizingMaskIntoConstraints = false"), "translatesAutoresizingMaskIntoConstraints = true"),
+        # UIKit presents only from a controller in its hierarchy, so the title's topic and member popovers showed nothing
+        # until each island's host became a child of the window's root controller.
+        (re.compile(r"(        func setContent\(_ content: AnyView\) [{])"),
+         lambda m: "        func adopt(by parent: UIViewController?) {\n            guard host.parent !== parent else { return }\n            host.removeFromParent()\n            if let parent { parent.addChild(host); host.didMove(toParent: parent) }\n        }\n\n" + m.group(1)),
+        (re.compile(r"(        var paneTitleWidth: CGFloat[?]\n)"),
+         lambda m: m.group(1) + "        var islands: [Island] { [title, actions] + (fullWidthActions.map { [$0] } ?? []) }\n"),
+        (re.compile(r"(                island[.]container[.]removeFromSuperview\(\)\n)"), lambda m: m.group(1) + "                island.adopt(by: nil)\n"),
+        (re.compile(r"(            views[.]clip[.]removeFromSuperview\(\)\n)"), lambda m: m.group(1) + "            views.islands.forEach { $0.adopt(by: nil) }\n"),
+        (re.compile(r"(        removeGroups [{] replaced[.]contains\(\$0\) [}]\n)"),
+         lambda m: m.group(1) + "        for views in self.groups.values { views.islands.forEach { $0.adopt(by: window?.rootViewController) } }\n"),
+        (re.compile(r"(        super[.]viewWillMove\(toWindow: newWindow\)\n)"),
+         lambda m: "        for views in groups.values { views.islands.forEach { $0.adopt(by: newWindow?.rootViewController) } }\n" + m.group(1)),
     ],
     # A phone dialog sits over the themed window, so it carries the theme rather than plain white.
     "SakuraCordWelcomeSequence.swift": [
