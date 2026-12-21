@@ -970,8 +970,10 @@ extension AppModel {
         case .voiceStateChanged(let state):
             recordVoiceStateUpdateReceived(state)
             consumeVoiceStateChanged(state)
+            resolveVoiceParticipantMembers(in: state.guildID)
         case .voiceStatesReceived(let states):
             consumeInitialVoiceStates(states)
+            resolveVoiceParticipantMembers(in: selectedGuildID)
         default:
             break
         }
@@ -985,6 +987,37 @@ extension AppModel {
         }
         for state in states {
             consumeVoiceStateChanged(state)
+        }
+    }
+
+    /// Voice states carry no user, so a participant outside the loaded member
+    /// list would show only a placeholder name and avatar until resolved here.
+    func resolveVoiceParticipantMembers(in guildID: GuildID?) {
+        guard let guildID else { return }
+        let missing = voiceStates.values
+            .filter {
+                $0.guildID == guildID && $0.userID != snapshot?.currentUser.id
+                    && profileMember($0.userID, in: guildID) == nil
+            }
+            .map(\.userID)
+        guard !missing.isEmpty else { return }
+        startAccountChildTask(account: accountSession()) { model, session in
+            do {
+                let resolved = try await session.provider.resolveMembers(in: guildID, userIDs: missing)
+                guard model.isCurrentAccountSession(session), !resolved.isEmpty else { return }
+                let merged = MemberStoreMerge.merging(existing: model.membersByGuildID[guildID] ?? [:], updates: resolved)
+                model.membersByGuildID[guildID] = merged
+                if model.selectedGuildID == guildID {
+                    let previous = model.membersByID
+                    model.membersByID = merged
+                    model.publishTimelineMemberPresentationChanges(from: previous, to: merged)
+                }
+                model.refreshVoiceSidebarPresentation()
+            } catch {
+                if !(error is CancellationError), model.isCurrentAccountSession(session) {
+                    DiscordAPIDiagnosticStore.shared.recordClientFailure(error)
+                }
+            }
         }
     }
 

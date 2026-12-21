@@ -93,7 +93,7 @@ struct VoiceVideoGrid: View {
 
         for state in statesByUserID.values {
             let userID = String(state.userID.rawValue)
-            let user = knownUsers[state.userID] ?? model.membersByID[state.userID]?.user
+            let user = knownUsers[state.userID] ?? model.profileMember(state.userID, in: activeChannel.guildID)?.user
             values[userID] = VoiceTileParticipant(
                 id: userID,
                 name: user?.displayName ?? "User \(userID)",
@@ -120,7 +120,7 @@ struct VoiceVideoGrid: View {
         for participant in localParticipants where values[participant.userID] == nil {
             let numericID = UserID(participant.userID)
             let user = numericID.flatMap { id in
-                id == currentUser?.id ? currentUser : model.membersByID[id]?.user
+                id == currentUser?.id ? currentUser : model.profileMember(id, in: activeChannel.guildID)?.user
             }
             values[participant.userID] = VoiceTileParticipant(
                 id: participant.userID,
