@@ -7,7 +7,7 @@ name: iOS
 on:
   pull_request:
     types: [opened, synchronize, reopened, closed]
-    branches: [SakuraCord-V1, Rust, Sakuracord-beta2, Sakuracord-Beta3]
+    branches: [SakuraCord-V1, Rust, Sakuracord-beta2, Sakuracord-Beta3, SakuraCord-beta-4, SakuraCord-beta-5]
   push:
     tags: ['v*']
   workflow_dispatch:

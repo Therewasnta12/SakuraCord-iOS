@@ -23,109 +23,26 @@ public struct EmojiFrecencySaveContribution: Sendable {
     }
 }
 
-public protocol ChatProvider: Sendable {
-    func guildGuide(in guildID: GuildID) async throws -> GuildGuide
-    func guildProfile(in guildID: GuildID) async throws -> GuildProfile
-    func messageInteractionData(channelID: ChannelID, messageID: MessageID) async throws -> MessageInteractionData
-    func guildGuideProgress(in guildID: GuildID) async throws -> GuildGuideProgress
-    func completeGuildGuideAction(in guildID: GuildID, channelID: ChannelID) async throws -> GuildGuideProgress
-    func guildOnboarding(in guildID: GuildID) async throws -> GuildOnboarding
-    func refreshCurrentMember(in guildID: GuildID) async throws -> Member
-    func saveGuildOnboarding(in guildID: GuildID, responses: Set<String>, initial: Bool) async throws -> GuildOnboarding
-    func updateGuildChannelSelection(in guildID: GuildID, enabled: Bool?, channels: [ChannelID: Bool]) async throws -> GuildNotificationSettings
-
-    func serverInvite(_ reference: ServerInviteReference) async throws -> ServerInvite
-    func acceptServerInvite(_ reference: ServerInviteReference, messageID: MessageID?) async throws -> ServerInviteAcceptance
-    func joinDiscoverableGuild(_ guildID: GuildID) async throws -> Bool
-    func createServerInvite(in channelID: ChannelID, guildID: GuildID, settings: ServerInviteSettings) async throws -> CreatedServerInvite
-    func leaveGuild(_ guildID: GuildID) async throws
+/// Connection lifetime, account identity and app-wide session hooks.
+public protocol SessionProviding: Sendable {
     func clearLocalSearchCache() async throws
     func prepareAuthentication() async throws
     func bootstrap() async throws -> BootstrapSnapshot
-    func channels(in guildID: GuildID?) async throws -> [Channel]
-    func threadMembers(in thread: MessageThreadSummary) async throws -> [Member]?
-    func members(in guildID: GuildID?) async throws -> [Member]
-    func updateMemberListViewport(
-        in guildID: GuildID,
-        channelID: ChannelID,
-        visibleRange: ClosedRange<Int>
-    ) async throws
-    func resolveMembers(in guildID: GuildID, userIDs: [UserID]) async throws -> [Member]
-    /// Members the provider already holds for these users, without a request.
-    func knownMembers(in guildID: GuildID, userIDs: [UserID]) async -> [Member]
-    func searchMembers(in guildID: GuildID, query: String, limit: Int) async throws -> [Member]
-    func requestQuickSwitcherMembers(
-        in guildID: GuildID, query: String, limit: Int
-    ) async throws
-    func roles(in guildID: GuildID) async throws -> [GuildRole]
-    func members(withRole roleID: RoleID, in guildID: GuildID) async throws -> RoleMemberResult
     func accountDetails() async throws -> AccountDetails
     func accountDevices() async throws -> [AccountDevice]
-    func profile(for userID: UserID, in guildID: GuildID?) async throws -> UserProfile
-    func profileEditingSnapshot(in scope: ProfileEditingScope) async throws -> ProfileEditingSnapshot
-    func cachedProfileEditingSnapshot(in scope: ProfileEditingScope) async throws -> ProfileEditingSnapshot?
-    func profileCollectibleInventory() async throws -> ProfileCollectibleInventory
-    func profileCollectibleProduct(id: String) async throws -> ProfileCollectibleProduct
-    func profileAvatarHistory() async throws -> [ProfileAvatarHistoryEntry]
-    func deleteProfileAvatarHistoryEntry(id: String) async throws
-    func uploadProfileWidgetImage(fileURL: URL, filename: String, contentType: String) async throws -> ProfileWidgetImage
-    func suggestedProfileWidgetGames() async throws -> ProfileWidgetGameSuggestions
-    func defaultProfileWidgetGames() async throws -> [ProfileGame]
-    func searchProfileWidgetGames(query: String) async throws -> [ProfileGame]
-    func profileWidgetGames(ids: [String]) async throws -> [ProfileGame]
-    func similarProfileGames(to gameID: String) async throws -> [ProfileGame]
-    func profileGameAnnouncements(gameID: String) async throws -> ProfileGameAnnouncements
-    func profileWidgetCatalogue(developer: Bool) async throws -> [ProfileApplicationWidget]
-    func profileWidgetApplication(id: String) async throws -> [ProfileApplicationWidget]
-    func profileWidgetApplicationIdentities(for userID: UserID) async throws -> [ProfileWidgetApplicationIdentity]
-    func profileWidgetConnections(applicationIDs: [String]) async throws -> [String: ProfileWidgetConnection]
-    /// Changes the current member's nickname; an empty string resets it.
-    func setNickname(_ nickname: String, in guildID: GuildID) async throws -> String?
-    /// Changes any member's server nickname; an empty string resets it.
-    func setMemberNickname(_ nickname: String, for userID: UserID, in guildID: GuildID) async throws -> String?
-    /// Sets the private nickname for a friend; nil or blank text removes it.
-    func setFriendNickname(_ nickname: String?, for userID: UserID) async throws -> String?
-    /// Renames a group DM or changes its icon, returning the saved channel.
-    func editGroupDirectMessage(_ channelID: ChannelID, changes: GroupDirectMessageChanges) async throws -> Channel
-    /// Leaves a group DM, optionally without notifying the other members.
-    func leaveGroupDirectMessage(_ channelID: ChannelID, silently: Bool) async throws
-    /// Removes a member from a group DM the current user owns.
-    func removeGroupDirectMessageRecipient(_ userID: UserID, from channelID: ChannelID) async throws
-    /// Closes a 1:1 DM, hiding it from the list without deleting its messages.
-    func closeDirectMessage(_ channelID: ChannelID) async throws
-    /// Moves a message request into the conversation list.
-    func acceptMessageRequest(_ channelID: ChannelID) async throws
-    /// Removes a message request without notifying its sender.
-    func ignoreMessageRequest(_ channelID: ChannelID) async throws
-    /// Reads every relationship at most once per Gateway connection.
-    func loadRelationships() async throws
-    func setUserIgnored(_ userID: UserID, ignored: Bool, location: IgnoreActionLocation) async throws
-    func dismissIgnoredGroupWarning(in channelID: ChannelID) async throws
-    func sendFriendRequest(username: String, discriminator: Int?, note: String?) async throws
-    func sendFriendRequest(to user: User, location: IgnoreActionLocation) async throws
-    func acceptFriendRequest(from userID: UserID, confirmingStranger: Bool) async throws
-    func removeRelationship(with userID: UserID, as removal: RelationshipRemoval) async throws
-    func blockUser(_ userID: UserID) async throws
-    func saveProfileChanges(
-        _ changes: ProfileEditChanges, in scope: ProfileEditingScope,
-        didSave: @Sendable (ProfileSaveConfirmation) async -> Void
-    ) async throws
-    func emojis(in guildID: GuildID) async throws -> [DiscordEmoji]
-    func emojiUserSettings() async throws -> EmojiUserSettings
-    func configureEmojiFrecencyPersistence(_ prepare: @escaping @Sendable () async -> EmojiFrecencySaveContribution?) async
-    func saveEmojiFrecency(_ messages: DiscordFrecencyHistory, reactions: DiscordFrecencyHistory, favoriteKey: String?, isFavorite: Bool) async throws -> EmojiUserSettings
-    func setEmojiFavorite(_ key: String, isFavorite: Bool) async throws -> EmojiUserSettings
-    func defaultSoundboardSounds() async throws -> [SoundboardSound]
-    func soundboardSounds(in guildIDs: [GuildID]) async throws -> [GuildID: [SoundboardSound]]
-    func soundboardUserSettings() async throws -> SoundboardUserSettings
-    func setSoundboardFavorite(_ soundID: String, isFavorite: Bool) async throws
-        -> SoundboardUserSettings
-    func sendSoundboardSound(_ sound: SoundboardSound, in channelID: ChannelID) async throws
-    func currentStatus() async -> PresenceStatus
-    func updateStatus(_ status: PresenceStatus) async throws
-    /// Shares an activity, or none, alongside the status.
-    func setSharedActivity(_ activity: ProfileActivity?) async
-    func updateProfileCustomStatus(_ status: ProfileCustomStatus?) async throws -> ProfileCustomStatus?
+    func supports(_ capability: ChatCapability) async -> Bool
+    /// Grants an OAuth2 authorization code after the person explicitly asked to sign in.
+    func authorizeOAuth2(_ request: OAuth2AuthorizationRequest) async throws -> OAuth2AuthorizationGrant
+    func updateClientAppState(isFocused: Bool) async
+    /// The app's human-solving presentation for challenges on any route.
+    func setCaptchaHandler(_ handler: @escaping DiscordCaptchaHandler) async
+    func eventStream() async -> AsyncStream<ClientEvent>
+    func disconnect() async
+}
+
+/// History, search, sending, attachments, reactions, pins and polls.
+public protocol MessagingProviding: Sendable {
+    func messageInteractionData(channelID: ChannelID, messageID: MessageID) async throws -> MessageInteractionData
     func messages(in channelID: ChannelID, before: MessageID?, limit: Int) async throws -> MessagePage
     func messages(
         in channelID: ChannelID,
@@ -138,19 +55,10 @@ public protocol ChatProvider: Sendable {
         limit: Int
     ) async throws -> MessagePage
     func searchMessages(_ query: MessageSearchQuery) async throws -> MessageSearchPage
-    func inboxMentions(_ query: InboxMentionQuery, before: MessageID?) async throws -> InboxMentionPage
-    func dismissInboxMention(_ messageID: MessageID) async throws
-    func inboxSettings() async -> InboxSettings
-    func inboxEventInterests(in guildID: GuildID) async throws -> Set<ScheduledEventID>
-    func acknowledgeInboxEvents(in guildID: GuildID, through eventID: ScheduledEventID) async throws
-    func setInboxEventInterested(_ interested: Bool, event: InboxScheduledEvent) async throws
     func scheduledMessages() async throws -> [ScheduledMessage]
     func scheduleMessage(_ content: String, in channelID: ChannelID, replyTo: MessageID?, at date: Date) async throws -> ScheduledMessage
     func sendScheduledMessageNow(_ id: ScheduledMessageID) async throws
     func cancelScheduledMessage(_ id: ScheduledMessageID) async throws
-    func updateInboxTab(_ tab: InboxTab) async throws
-    func updateInboxCollapsed(_ collapsed: Bool, channelID: ChannelID, guildID: GuildID?) async throws
-    func updateGuildRailLayout(_ items: [GuildRailItem]) async throws
     func pinnedMessages(
         in channelID: ChannelID,
         before: Date?,
@@ -161,6 +69,50 @@ public protocol ChatProvider: Sendable {
         messageID: MessageID,
         channelID: ChannelID
     ) async throws
+    func sendTyping(in channelID: ChannelID) async throws
+    func send(_ draft: SendMessageDraft) async throws -> Message
+    func send(_ draft: SendMessageDraft, progress: @escaping @Sendable (MessageSendProgress) -> Void)
+        async throws -> Message
+    /// Stops one file of a send in progress, by its draft attachment ID. The
+    /// message goes without it, or not at all once every file is stopped.
+    /// Returns false when the file can no longer leave the message.
+    func cancelAttachmentUpload(_ attachmentID: UUID) async -> Bool
+    /// Stores a staged file before its message is sent; returns whether
+    /// storage accepted it. Its message then posts it as it is.
+    func preuploadAttachment(
+        _ attachment: ForumPostAttachment,
+        channelID: ChannelID,
+        progress: @escaping @Sendable (MessageSendProgress) -> Void
+    ) async -> Bool
+    /// Drops a staged file's early upload when it will not be sent.
+    func discardPreuploadedAttachment(_ attachmentID: UUID) async
+    func setPollAnswers(_ answerIDs: [Int], messageID: MessageID, channelID: ChannelID) async throws
+    func pollVoters(messageID: MessageID, channelID: ChannelID, answerID: Int, after: UserID?, limit: Int) async throws -> MessagePeoplePage
+    func endPoll(messageID: MessageID, channelID: ChannelID) async throws -> Message
+    /// Returns a freshly signed copy of a Discord attachment URL, or nil when Discord returns none.
+    func refreshAttachmentURL(_ url: URL) async throws -> URL?
+    func forward(_ draft: ForwardMessageDraft) async throws -> Message
+    func edit(_ message: Message, content: String) async throws -> Message
+    func delete(messageID: MessageID, channelID: ChannelID) async throws
+    func toggleReaction(_ emoji: String, messageID: MessageID, channelID: ChannelID) async throws
+    func setReaction(
+        _ emoji: String,
+        reacted: Bool,
+        messageID: MessageID,
+        channelID: ChannelID
+    ) async throws
+    func reactionReactors(
+        for emoji: String,
+        messageID: MessageID,
+        channelID: ChannelID,
+        reactionCount: Int
+    ) async throws -> [ReactionReactor]
+    func reactionUsers(for emoji: String, messageID: MessageID, channelID: ChannelID, after: UserID?, limit: Int) async throws -> MessagePeoplePage
+}
+
+/// Threads and forum posts.
+public protocol ThreadProviding: Sendable {
+    func threadMembers(in thread: MessageThreadSummary) async throws -> [Member]?
     func forumPosts(in channelID: ChannelID, query: ForumPostQuery) async throws -> ForumPostPage
     func forumPost(threadID: ChannelID) async throws -> ForumPost
     /// Looks the thread up afresh, even when cached, so the result states the
@@ -194,83 +146,44 @@ public protocol ChatProvider: Sendable {
         isMuted: Bool,
         until: Date?
     ) async throws
-    func sendTyping(in channelID: ChannelID) async throws
-    func ensurePrivateChannel(for userID: UserID) async throws -> Channel
-    func send(_ draft: SendMessageDraft) async throws -> Message
-    func send(_ draft: SendMessageDraft, progress: @escaping @Sendable (MessageSendProgress) -> Void)
-        async throws -> Message
-    /// Stops one file of a send in progress, by its draft attachment ID. The
-    /// message goes without it, or not at all once every file is stopped.
-    /// Returns false when the file can no longer leave the message.
-    func cancelAttachmentUpload(_ attachmentID: UUID) async -> Bool
-    /// Stores a staged file before its message is sent; returns whether
-    /// storage accepted it. Its message then posts it as it is.
-    func preuploadAttachment(
-        _ attachment: ForumPostAttachment,
+}
+
+/// Servers, channels, members, invites and notification settings.
+public protocol GuildProviding: Sendable {
+    func guildGuide(in guildID: GuildID) async throws -> GuildGuide
+    func guildProfile(in guildID: GuildID) async throws -> GuildProfile
+    func guildGuideProgress(in guildID: GuildID) async throws -> GuildGuideProgress
+    func completeGuildGuideAction(in guildID: GuildID, channelID: ChannelID) async throws -> GuildGuideProgress
+    func guildOnboarding(in guildID: GuildID) async throws -> GuildOnboarding
+    func refreshCurrentMember(in guildID: GuildID) async throws -> Member
+    func saveGuildOnboarding(in guildID: GuildID, responses: Set<String>, initial: Bool) async throws -> GuildOnboarding
+    func updateGuildChannelSelection(in guildID: GuildID, enabled: Bool?, channels: [ChannelID: Bool]) async throws -> GuildNotificationSettings
+    func serverInvite(_ reference: ServerInviteReference) async throws -> ServerInvite
+    func acceptServerInvite(_ reference: ServerInviteReference, messageID: MessageID?) async throws -> ServerInviteAcceptance
+    func joinDiscoverableGuild(_ guildID: GuildID) async throws -> Bool
+    func createServerInvite(in channelID: ChannelID, guildID: GuildID, settings: ServerInviteSettings) async throws -> CreatedServerInvite
+    func leaveGuild(_ guildID: GuildID) async throws
+    func channels(in guildID: GuildID?) async throws -> [Channel]
+    func members(in guildID: GuildID?) async throws -> [Member]
+    func updateMemberListViewport(
+        in guildID: GuildID,
         channelID: ChannelID,
-        progress: @escaping @Sendable (MessageSendProgress) -> Void
-    ) async -> Bool
-    /// Drops a staged file's early upload when it will not be sent.
-    func discardPreuploadedAttachment(_ attachmentID: UUID) async
-    func setPollAnswers(_ answerIDs: [Int], messageID: MessageID, channelID: ChannelID) async throws
-    func pollVoters(messageID: MessageID, channelID: ChannelID, answerID: Int, after: UserID?, limit: Int) async throws -> MessagePeoplePage
-    func endPoll(messageID: MessageID, channelID: ChannelID) async throws -> Message
-    /// Returns a freshly signed copy of a Discord attachment URL, or nil when Discord returns none.
-    func refreshAttachmentURL(_ url: URL) async throws -> URL?
-    func forward(_ draft: ForwardMessageDraft) async throws -> Message
-    func supports(_ capability: ChatCapability) async -> Bool
-    func applicationCommandCatalog(for target: ApplicationCommandIndexTarget) async throws
-        -> ApplicationCommandCatalog
-    func requestApplicationCommandAutocomplete(_ request: ApplicationCommandAutocompleteRequest)
-        async throws
-    func executeApplicationCommand(
-        _ invocation: ApplicationCommandInvocation,
-        progress: @escaping @Sendable (ApplicationCommandProgress) -> Void
+        visibleRange: ClosedRange<Int>
     ) async throws
-    func submitComponentInteraction(_ submission: ComponentInteractionSubmission) async throws
-    /// Submits a returned form. A definite rejection throws `ModalSubmissionRejection`.
-    func submitModal(_ submission: ModalSubmission) async throws
-    /// Grants an OAuth2 authorization code after the person explicitly asked to sign in.
-    func authorizeOAuth2(_ request: OAuth2AuthorizationRequest) async throws -> OAuth2AuthorizationGrant
-    func componentChoices(
-        kind: ComponentSelectKind, query: String, guildID: GuildID?, channelID: ChannelID
-    ) async throws -> [ComponentSelectOption]
-    func searchGIFs(query: String) async throws -> [GIFSearchResult]
-    func trendingGIFs() async throws -> [GIFSearchResult]
-    func gifPickerLanding() async throws -> GIFPickerLanding
-    func recordProfileGIFSelection(id: String, query: String?) async throws
-    func favoriteGIFs() async throws -> [GIFSearchResult]
-    func setGIFFavorite(_ gif: GIFSearchResult, isFavorite: Bool) async throws
-        -> [GIFSearchResult]
-    func stickers(in guildID: GuildID) async throws -> [MessageSticker]
-    func standardStickerPacks() async throws -> [StickerPack]
-    func stickerUserSettings() async throws -> StickerUserSettings
-    func setStickerFavorite(_ stickerID: String, isFavorite: Bool) async throws
-        -> StickerUserSettings
-    func recordStickerUse(_ stickerID: String) async throws -> StickerUserSettings
-    /// Synced slash-command usage from Discord's frecency settings.
-    func applicationCommandFrecency() async throws -> DiscordFrecencyHistory
-    /// Replaces the synced command usage, as Discord's client does when it
-    /// flushes pending uses. Returns what the server stored.
-    func saveApplicationCommandFrecency(_ history: DiscordFrecencyHistory) async throws
-        -> DiscordFrecencyHistory
-    func edit(_ message: Message, content: String) async throws -> Message
-    func delete(messageID: MessageID, channelID: ChannelID) async throws
-    func acknowledge(
-        channelID: ChannelID,
-        messageID: MessageID,
-        token: String?
-    ) async throws -> ReadAcknowledgementResponse
-    func acknowledge(
-        channelID: ChannelID,
-        messageID: MessageID,
-        token: String?,
-        manual: Bool,
-        mentionCount: Int?,
-        flags: UInt64?,
-        lastViewed: Int?
-    ) async throws -> ReadAcknowledgementResponse
-    func acknowledgeBulk(_ readStates: [BulkReadStateAcknowledgement]) async throws
+    func resolveMembers(in guildID: GuildID, userIDs: [UserID]) async throws -> [Member]
+    /// Members the provider already holds for these users, without a request.
+    func knownMembers(in guildID: GuildID, userIDs: [UserID]) async -> [Member]
+    func searchMembers(in guildID: GuildID, query: String, limit: Int) async throws -> [Member]
+    func requestQuickSwitcherMembers(
+        in guildID: GuildID, query: String, limit: Int
+    ) async throws
+    func roles(in guildID: GuildID) async throws -> [GuildRole]
+    func members(withRole roleID: RoleID, in guildID: GuildID) async throws -> RoleMemberResult
+    /// Changes the current member's nickname; an empty string resets it.
+    func setNickname(_ nickname: String, in guildID: GuildID) async throws -> String?
+    /// Changes any member's server nickname; an empty string resets it.
+    func setMemberNickname(_ nickname: String, for userID: UserID, in guildID: GuildID) async throws -> String?
+    func updateGuildRailLayout(_ items: [GuildRailItem]) async throws
     func updateGuildNotificationLevel(
         guildID: GuildID,
         level: MessageNotificationLevel
@@ -296,7 +209,6 @@ public protocol ChatProvider: Sendable {
         isMuted: Bool,
         until: Date?
     ) async throws
-    func updateDirectMessagePin(channelID: ChannelID, flags: UInt64) async throws
     func updateGuildChannelPin(guildID: GuildID, channelID: ChannelID, flags: UInt64) async throws
     func setChannelFavorite(_ channelID: ChannelID, isFavorite: Bool) async throws
     func updateCategoryNotificationLevel(
@@ -315,20 +227,149 @@ public protocol ChatProvider: Sendable {
         categoryID: ChannelID,
         isCollapsed: Bool
     ) async throws
-    func toggleReaction(_ emoji: String, messageID: MessageID, channelID: ChannelID) async throws
-    func setReaction(
-        _ emoji: String,
-        reacted: Bool,
-        messageID: MessageID,
-        channelID: ChannelID
-    ) async throws
-    func reactionReactors(
-        for emoji: String,
-        messageID: MessageID,
+}
+
+/// Inbox content and read acknowledgements.
+public protocol InboxProviding: Sendable {
+    func inboxMentions(_ query: InboxMentionQuery, before: MessageID?) async throws -> InboxMentionPage
+    func dismissInboxMention(_ messageID: MessageID) async throws
+    func inboxSettings() async -> InboxSettings
+    func inboxEventInterests(in guildID: GuildID) async throws -> Set<ScheduledEventID>
+    func acknowledgeInboxEvents(in guildID: GuildID, through eventID: ScheduledEventID) async throws
+    func setInboxEventInterested(_ interested: Bool, event: InboxScheduledEvent) async throws
+    func updateInboxTab(_ tab: InboxTab) async throws
+    func updateInboxCollapsed(_ collapsed: Bool, channelID: ChannelID, guildID: GuildID?) async throws
+    func acknowledge(
         channelID: ChannelID,
-        reactionCount: Int
-    ) async throws -> [ReactionReactor]
-    func reactionUsers(for emoji: String, messageID: MessageID, channelID: ChannelID, after: UserID?, limit: Int) async throws -> MessagePeoplePage
+        messageID: MessageID,
+        token: String?
+    ) async throws -> ReadAcknowledgementResponse
+    func acknowledge(
+        channelID: ChannelID,
+        messageID: MessageID,
+        token: String?,
+        manual: Bool,
+        mentionCount: Int?,
+        flags: UInt64?,
+        lastViewed: Int?
+    ) async throws -> ReadAcknowledgementResponse
+    func acknowledgeBulk(_ readStates: [BulkReadStateAcknowledgement]) async throws
+}
+
+/// Friends, blocks, message requests and direct-message channels.
+public protocol RelationshipProviding: Sendable {
+    /// Sets the private nickname for a friend; nil or blank text removes it.
+    func setFriendNickname(_ nickname: String?, for userID: UserID) async throws -> String?
+    /// Renames a group DM or changes its icon, returning the saved channel.
+    func editGroupDirectMessage(_ channelID: ChannelID, changes: GroupDirectMessageChanges) async throws -> Channel
+    /// Leaves a group DM, optionally without notifying the other members.
+    func leaveGroupDirectMessage(_ channelID: ChannelID, silently: Bool) async throws
+    /// Removes a member from a group DM the current user owns.
+    func removeGroupDirectMessageRecipient(_ userID: UserID, from channelID: ChannelID) async throws
+    /// Closes a 1:1 DM, hiding it from the list without deleting its messages.
+    func closeDirectMessage(_ channelID: ChannelID) async throws
+    /// Moves a message request into the conversation list.
+    func acceptMessageRequest(_ channelID: ChannelID) async throws
+    /// Removes a message request without notifying its sender.
+    func ignoreMessageRequest(_ channelID: ChannelID) async throws
+    /// Reads every relationship at most once per Gateway connection.
+    func loadRelationships() async throws
+    func setUserIgnored(_ userID: UserID, ignored: Bool, location: IgnoreActionLocation) async throws
+    func dismissIgnoredGroupWarning(in channelID: ChannelID) async throws
+    func sendFriendRequest(username: String, discriminator: Int?, note: String?) async throws
+    func sendFriendRequest(to user: User, location: IgnoreActionLocation) async throws
+    func acceptFriendRequest(from userID: UserID, confirmingStranger: Bool) async throws
+    func removeRelationship(with userID: UserID, as removal: RelationshipRemoval) async throws
+    func blockUser(_ userID: UserID) async throws
+    func ensurePrivateChannel(for userID: UserID) async throws -> Channel
+    func updateDirectMessagePin(channelID: ChannelID, flags: UInt64) async throws
+}
+
+/// Profiles, their editing, and the current status.
+public protocol ProfileProviding: Sendable {
+    func profile(for userID: UserID, in guildID: GuildID?) async throws -> UserProfile
+    func profileEditingSnapshot(in scope: ProfileEditingScope) async throws -> ProfileEditingSnapshot
+    func cachedProfileEditingSnapshot(in scope: ProfileEditingScope) async throws -> ProfileEditingSnapshot?
+    func profileCollectibleInventory() async throws -> ProfileCollectibleInventory
+    func profileCollectibleProduct(id: String) async throws -> ProfileCollectibleProduct
+    func profileAvatarHistory() async throws -> [ProfileAvatarHistoryEntry]
+    func deleteProfileAvatarHistoryEntry(id: String) async throws
+    func uploadProfileWidgetImage(fileURL: URL, filename: String, contentType: String) async throws -> ProfileWidgetImage
+    func suggestedProfileWidgetGames() async throws -> ProfileWidgetGameSuggestions
+    func defaultProfileWidgetGames() async throws -> [ProfileGame]
+    func searchProfileWidgetGames(query: String) async throws -> [ProfileGame]
+    func profileWidgetGames(ids: [String]) async throws -> [ProfileGame]
+    func similarProfileGames(to gameID: String) async throws -> [ProfileGame]
+    func profileGameAnnouncements(gameID: String) async throws -> ProfileGameAnnouncements
+    func profileWidgetCatalogue(developer: Bool) async throws -> [ProfileApplicationWidget]
+    func profileWidgetApplication(id: String) async throws -> [ProfileApplicationWidget]
+    func profileWidgetApplicationIdentities(for userID: UserID) async throws -> [ProfileWidgetApplicationIdentity]
+    func profileWidgetConnections(applicationIDs: [String]) async throws -> [String: ProfileWidgetConnection]
+    func saveProfileChanges(
+        _ changes: ProfileEditChanges, in scope: ProfileEditingScope,
+        didSave: @Sendable (ProfileSaveConfirmation) async -> Void
+    ) async throws
+    func currentStatus() async -> PresenceStatus
+    func updateStatus(_ status: PresenceStatus) async throws
+    /// Shares an activity, or none, alongside the status.
+    func setSharedActivity(_ activity: ProfileActivity?) async
+    func updateProfileCustomStatus(_ status: ProfileCustomStatus?) async throws -> ProfileCustomStatus?
+    func recordProfileGIFSelection(id: String, query: String?) async throws
+}
+
+/// Emoji, GIFs and stickers.
+public protocol ExpressionProviding: Sendable {
+    func emojis(in guildID: GuildID) async throws -> [DiscordEmoji]
+    func emojiUserSettings() async throws -> EmojiUserSettings
+    func configureEmojiFrecencyPersistence(_ prepare: @escaping @Sendable () async -> EmojiFrecencySaveContribution?) async
+    func saveEmojiFrecency(_ messages: DiscordFrecencyHistory, reactions: DiscordFrecencyHistory, favoriteKey: String?, isFavorite: Bool) async throws -> EmojiUserSettings
+    func setEmojiFavorite(_ key: String, isFavorite: Bool) async throws -> EmojiUserSettings
+    func searchGIFs(query: String) async throws -> [GIFSearchResult]
+    func trendingGIFs() async throws -> [GIFSearchResult]
+    func gifPickerLanding() async throws -> GIFPickerLanding
+    func favoriteGIFs() async throws -> [GIFSearchResult]
+    func setGIFFavorite(_ gif: GIFSearchResult, isFavorite: Bool) async throws
+        -> [GIFSearchResult]
+    func stickers(in guildID: GuildID) async throws -> [MessageSticker]
+    func standardStickerPacks() async throws -> [StickerPack]
+    func stickerUserSettings() async throws -> StickerUserSettings
+    func setStickerFavorite(_ stickerID: String, isFavorite: Bool) async throws
+        -> StickerUserSettings
+    func recordStickerUse(_ stickerID: String) async throws -> StickerUserSettings
+}
+
+/// Application commands and message components.
+public protocol CommandProviding: Sendable {
+    func applicationCommandCatalog(for target: ApplicationCommandIndexTarget) async throws
+        -> ApplicationCommandCatalog
+    func requestApplicationCommandAutocomplete(_ request: ApplicationCommandAutocompleteRequest)
+        async throws
+    func executeApplicationCommand(
+        _ invocation: ApplicationCommandInvocation,
+        progress: @escaping @Sendable (ApplicationCommandProgress) -> Void
+    ) async throws
+    func submitComponentInteraction(_ submission: ComponentInteractionSubmission) async throws
+    /// Submits a returned form. A definite rejection throws `ModalSubmissionRejection`.
+    func submitModal(_ submission: ModalSubmission) async throws
+    func componentChoices(
+        kind: ComponentSelectKind, query: String, guildID: GuildID?, channelID: ChannelID
+    ) async throws -> [ComponentSelectOption]
+    /// Synced slash-command usage from Discord's frecency settings.
+    func applicationCommandFrecency() async throws -> DiscordFrecencyHistory
+    /// Replaces the synced command usage, as Discord's client does when it
+    /// flushes pending uses. Returns what the server stored.
+    func saveApplicationCommandFrecency(_ history: DiscordFrecencyHistory) async throws
+        -> DiscordFrecencyHistory
+}
+
+/// Voice, application streams, private calls and the soundboard.
+public protocol VoiceSessionProviding: Sendable {
+    func defaultSoundboardSounds() async throws -> [SoundboardSound]
+    func soundboardSounds(in guildIDs: [GuildID]) async throws -> [GuildID: [SoundboardSound]]
+    func soundboardUserSettings() async throws -> SoundboardUserSettings
+    func setSoundboardFavorite(_ soundID: String, isFavorite: Bool) async throws
+        -> SoundboardUserSettings
+    func sendSoundboardSound(_ sound: SoundboardSound, in channelID: ChannelID) async throws
     func joinVoice(
         channelID: ChannelID,
         guildID: GuildID?,
@@ -361,12 +402,14 @@ public protocol ChatProvider: Sendable {
     func privateCallIsRingable(channelID: ChannelID) async throws -> Bool
     func ringPrivateCall(channelID: ChannelID, recipients: [UserID]?) async throws
     func stopRingingPrivateCall(channelID: ChannelID, recipients: [UserID]) async throws
-    func updateClientAppState(isFocused: Bool) async
-    /// The app's human-solving presentation for challenges on any route.
-    func setCaptchaHandler(_ handler: @escaping DiscordCaptchaHandler) async
-    func eventStream() async -> AsyncStream<ClientEvent>
-    func disconnect() async
 }
+
+/// Every operation of one account session. Depend on a focused protocol above
+/// when a feature needs only that part.
+public protocol ChatProvider: SessionProviding, MessagingProviding, ThreadProviding,
+    GuildProviding, InboxProviding, RelationshipProviding,
+    ProfileProviding, ExpressionProviding, CommandProviding,
+    VoiceSessionProviding {}
 
 public protocol PendingCredentialChatProvider: ChatProvider {
     func persistPendingCredential(
