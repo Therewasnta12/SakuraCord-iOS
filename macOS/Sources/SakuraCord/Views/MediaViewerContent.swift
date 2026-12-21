@@ -692,7 +692,7 @@ private struct MediaViewerVideo: View {
     /// Laid out at the video's own frame, which a staged video's tile zooms
     /// into; the player letterboxes a video whose size is unknown.
     var body: some View {
-        ViewerAVPlayer(url: url)
+        ViewerAVPlayer(url: url, autoplays: true)
             .aspectRatio(CGSize(width: mediaWidth ?? 16, height: mediaHeight ?? 9), contentMode: .fit)
     }
 }
