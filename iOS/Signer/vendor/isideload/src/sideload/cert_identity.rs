@@ -31,6 +31,7 @@ use crate::{
 pub const APPLE_ROOT: &[u8] = include_bytes!("../assets/apple_root.cer");
 pub const APPLE_WWDR_G3_CERTIFICATE_DER: &[u8] = include_bytes!("../assets/AppleWWDRCAG3.cer");
 
+#[derive(Clone)]
 pub struct CertificateIdentity {
     pub machine_id: String,
     pub machine_name: String,
@@ -110,43 +111,21 @@ impl CertificateIdentity {
         serial.trim_start_matches('0').to_string().to_uppercase()
     }
 
-    fn storage_key(apple_email: &str, name: &str) -> String {
-        format!("{}/{}", hex::encode(Sha256::digest(apple_email.as_bytes())), name)
-    }
-
-    /// Makes `retrieve` sign with this certificate and its PKCS#1 private key, such as ones read from a .p12,
-    /// and not ask Apple for one. An empty `identity` goes back to the certificate this library requests itself.
-    pub fn use_imported(
-        apple_email: &str,
-        storage: &dyn SideloadingStorage,
-        identity: Option<(&[u8], &[u8])>,
-    ) -> Result<(), Report> {
-        let (certificate_der, key_der) = match identity {
-            Some((certificate_der, key_pkcs1_der)) => {
-                Certificate::from_der(certificate_der).context("The certificate isn't a valid X.509 certificate")?;
-                let key = RsaPrivateKey::from_pkcs1_der(key_pkcs1_der).context("The private key isn't an RSA key")?;
-                (certificate_der.to_vec(), key.to_pkcs8_der()?.as_bytes().to_vec())
-            }
-            None => (Vec::new(), Vec::new()),
-        };
-        storage.store_data(&Self::storage_key(apple_email, "imported-certificate"), &certificate_der)?;
-        storage.store_data(&Self::storage_key(apple_email, "imported-key"), &key_der)?;
-        Ok(())
-    }
-
-    fn imported(apple_email: &str, storage: &dyn SideloadingStorage) -> Result<Option<Self>, Report> {
-        let certificate = storage.retrieve_data(&Self::storage_key(apple_email, "imported-certificate"))?;
-        let key = storage.retrieve_data(&Self::storage_key(apple_email, "imported-key"))?;
-        let (Some(certificate), Some(key)) = (certificate, key) else { return Ok(None) };
-        if certificate.is_empty() || key.is_empty() {
-            return Ok(None);
-        }
-        Ok(Some(Self {
+    /// A certificate and its PKCS#1 private key, such as ones read from a .p12, to sign with instead of one
+    /// requested from Apple. Held only in memory: see `SideloaderBuilder::identity`.
+    pub fn from_imported(certificate_der: &[u8], key_pkcs1_der: &[u8]) -> Result<Self, Report> {
+        Ok(Self {
             machine_id: String::new(),
             machine_name: "Imported certificate".to_string(),
-            certificate: Certificate::from_der(&certificate)?,
-            private_key: RsaPrivateKey::from_pkcs8_der(&key)?,
-        }))
+            certificate: Certificate::from_der(certificate_der).context("The certificate isn't a valid X.509 certificate")?,
+            private_key: RsaPrivateKey::from_pkcs1_der(key_pkcs1_der).context("The private key isn't an RSA key")?,
+        })
+    }
+
+    /// The team a development certificate belongs to, which Apple writes as its subject's organizational unit.
+    pub fn team_id(&self) -> Option<String> {
+        let subject = self.certificate.tbs_certificate().subject().to_string();
+        subject.split(',').find_map(|part| part.trim().strip_prefix("OU=").map(str::to_string))
     }
 
     pub async fn retrieve<C: MaxCertsCallback>(
@@ -157,11 +136,6 @@ impl CertificateIdentity {
         storage: &dyn SideloadingStorage,
         max_certs_behavior: &MaxCertsBehavior<C>,
     ) -> Result<Self, Report> {
-        if let Some(imported) = Self::imported(apple_email, storage)? {
-            info!("Using the imported certificate");
-            return Ok(imported);
-        }
-
         let pr = Self::retrieve_private_key(apple_email, storage).await?;
 
         let found = Self::find_matching(&pr, machine_name, developer_session, team).await;
@@ -475,24 +449,21 @@ impl CertificateIdentity {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::util::fs_storage::FsStorage;
     use rsa::pkcs1::EncodeRsaPrivateKey;
 
     #[test]
-    fn imported_identity_is_used_until_cleared() {
+    fn imported_identity_reads_its_team() {
         let key = RsaPrivateKey::new(&mut rand::rng(), 2048).unwrap();
         let pair = KeyPair::from_pkcs8_pem_and_sign_algo(&key.to_pkcs8_pem(LineEnding::LF).unwrap(), &PKCS_RSA_SHA256).unwrap();
-        let certificate = CertificateParams::new(vec![]).unwrap().self_signed(&pair).unwrap();
-        let storage = FsStorage::new(std::env::temp_dir().join(format!("isideload-import-{}", std::process::id())));
-
-        assert!(CertificateIdentity::imported("a@b.c", &storage).unwrap().is_none());
+        let mut params = CertificateParams::new(vec![]).unwrap();
+        params.distinguished_name.push(DnType::CommonName, "Apple Development: a@b.c (XYZ)");
+        params.distinguished_name.push(DnType::OrganizationalUnitName, "TEAM123456");
+        let certificate = params.self_signed(&pair).unwrap();
         let pkcs1 = key.to_pkcs1_der().unwrap();
-        CertificateIdentity::use_imported("a@b.c", &storage, Some((certificate.der(), pkcs1.as_bytes()))).unwrap();
-        let identity = CertificateIdentity::imported("a@b.c", &storage).unwrap().unwrap();
-        assert_eq!(identity.certificate.to_der().unwrap(), certificate.der().to_vec());
-        assert!(CertificateIdentity::use_imported("a@b.c", &storage, Some((b"junk", pkcs1.as_bytes()))).is_err());
 
-        CertificateIdentity::use_imported("a@b.c", &storage, None).unwrap();
-        assert!(CertificateIdentity::imported("a@b.c", &storage).unwrap().is_none());
+        let identity = CertificateIdentity::from_imported(certificate.der(), pkcs1.as_bytes()).unwrap();
+        assert_eq!(identity.certificate.to_der().unwrap(), certificate.der().to_vec());
+        assert_eq!(identity.team_id().as_deref(), Some("TEAM123456"));
+        assert!(CertificateIdentity::from_imported(b"junk", pkcs1.as_bytes()).is_err());
     }
 }

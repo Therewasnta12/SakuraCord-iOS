@@ -1,53 +1,48 @@
 import CSakuraSigner
 import Foundation
 
-/// Everything one re-signing run needs. Paths are file-system paths.
+/// Everything one re-signing run needs. Paths are file-system paths; the pairing file and signing identity travel as
+/// bytes so they never leave the Keychain for disk.
 public struct SignerRequest: Encodable, Sendable {
     public var appleID: String
     public var password: String
     public var ipaPath: String
-    public var pairingFile: String
+    public var pairing: [UInt8]
+    /// The .p12's certificate (DER) and its RSA private key (PKCS#1).
+    public var certificate: [UInt8]
+    public var privateKey: [UInt8]
     /// Holds Apple's two anisette libraries; see `Signer.extractLibraries`.
     public var libraryDir: String
-    /// Receives the anisette state and the signing certificate, and must persist between runs.
+    /// Receives the anisette state, and must persist between runs.
     public var stateDir: String
     /// This device's own address through the loopback VPN.
     public var deviceAddress: String
-    /// A public anisette v3 server to use instead of the signer's own; nil keeps everything on this device.
-    public var anisetteURL: String?
-    /// Holds `certificate.der` and `key.der` (PKCS#1) to sign with instead of a certificate requested from Apple.
-    public var identityDir: String?
+    /// Public anisette v3 servers, tried in order; empty runs the signer's own on this device.
+    public var anisetteURLs: [String]
 
     public init(
-        appleID: String, password: String, ipaPath: String, pairingFile: String,
-        libraryDir: String, stateDir: String, deviceAddress: String, anisetteURL: String? = nil, identityDir: String? = nil
+        appleID: String, password: String, ipaPath: String, pairing: Data, certificate: Data, privateKey: Data,
+        libraryDir: String, stateDir: String, deviceAddress: String, anisetteURLs: [String]
     ) {
         self.appleID = appleID
         self.password = password
         self.ipaPath = ipaPath
-        self.pairingFile = pairingFile
+        self.pairing = Array(pairing)
+        self.certificate = Array(certificate)
+        self.privateKey = Array(privateKey)
         self.libraryDir = libraryDir
         self.stateDir = stateDir
         self.deviceAddress = deviceAddress
-        self.anisetteURL = anisetteURL
-        self.identityDir = identityDir
+        self.anisetteURLs = anisetteURLs
     }
 
     private enum CodingKeys: String, CodingKey {
-        case appleID = "apple_id", password, ipaPath = "ipa_path", pairingFile = "pairing_file"
-        case libraryDir = "library_dir", stateDir = "state_dir", deviceAddress = "device_address", anisetteURL = "anisette_url"
-        case identityDir = "identity_dir"
+        case appleID = "apple_id", password, ipaPath = "ipa_path", pairing, certificate, privateKey = "private_key"
+        case libraryDir = "library_dir", stateDir = "state_dir", deviceAddress = "device_address", anisetteURLs = "anisette_urls"
     }
 }
 
 public enum SignerEvent: Sendable {
-    public struct Certificate: Decodable, Sendable, Identifiable {
-        public let name: String?
-        public let machine: String?
-        public let serial: String?
-        public var id: String { serial ?? "" }
-    }
-
     public struct PhoneNumber: Decodable, Sendable, Identifiable {
         public let id: UInt32
         public let number: String
@@ -56,8 +51,6 @@ public enum SignerEvent: Sendable {
     case progress(message: String, fraction: Double)
     /// Answer with the verification code, "devices" or "sms:<id>" to have it sent elsewhere, or nil to cancel.
     case twoFactor(sms: Bool, number: String?, numbers: [PhoneNumber], error: String?)
-    /// Apple's certificate limit is reached. Answer with the serial of one to revoke, or nil to cancel.
-    case certificates([Certificate])
 }
 
 public struct SignerError: LocalizedError, Sendable {
@@ -77,7 +70,6 @@ public enum Signer {
         let sms: Bool?
         let number: String?
         let error: String?
-        let certificates: [SignerEvent.Certificate]?
         let numbers: [SignerEvent.PhoneNumber]?
     }
 
@@ -102,7 +94,6 @@ public enum Signer {
                     let parsed: SignerEvent? = switch wire.type {
                     case "progress": .progress(message: wire.message ?? "", fraction: wire.fraction ?? 0)
                     case "two_factor": .twoFactor(sms: wire.sms ?? false, number: wire.number, numbers: wire.numbers ?? [], error: wire.error)
-                    case "certificates": .certificates(wire.certificates ?? [])
                     default: nil
                     }
                     guard let parsed else { return nil }

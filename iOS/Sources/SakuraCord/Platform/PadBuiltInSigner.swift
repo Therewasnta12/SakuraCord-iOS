@@ -5,18 +5,14 @@ import UIKit
 import Synchronization
 import UniformTypeIdentifiers
 
-/// Re-signs and reinstalls this app from inside the app, with the user's Apple ID.
+/// Re-signs and reinstalls this app from inside the app, with the user's Apple ID and their own .p12 certificate.
 ///
 /// Installing over the running app goes through the device's own install service, which is only reachable
-/// with a pairing file from a computer and a loopback VPN such as StosVPN.
+/// with a pairing file from a computer and a loopback VPN such as StosVPN. The password, pairing file, certificate
+/// and private key live only in this device's Keychain.
 @MainActor
 @Observable
 final class PadBuiltInSigner {
-    enum Question {
-        case code(sms: Bool, number: String?, numbers: [SignerEvent.PhoneNumber], error: String?)
-        case certificates([SignerEvent.Certificate])
-    }
-
     enum Purpose {
         case update, resign
     }
@@ -42,14 +38,25 @@ final class PadBuiltInSigner {
     private static let appleIDKey = "dev.sakuracord.signer.apple-id"
     private static let automaticKey = "dev.sakuracord.signer.automatic"
     private static let autoUpdateKey = "dev.sakuracord.signer.auto-update"
-    private static let publicAnisetteKey = "dev.sakuracord.signer.public-anisette"
-    private static let certificateNameKey = "dev.sakuracord.signer.certificate-name"
+    private static let anisetteServerKey = "dev.sakuracord.signer.anisette-server"
     private static let attemptKey = "dev.sakuracord.signer.last-automatic-attempt"
     private static let keychainService = "dev.sakuracord.signer"
+    /// Keychain accounts for the imported files; an Apple ID, the password's account, never takes these forms.
+    private static let pairingAccount = "pairing-file", certificateAccount = "certificate", keyAccount = "private-key"
     /// Apple Music for Android carries the only copy of Apple's anisette library that can be run outside Apple's own systems.
     private static let anisetteSource = URL(string: "https://apps.mzstatic.com/content/android-apple-music-apk/applemusic.apk")!
-    /// SideStore's server, which Apple accepts; see `usesPublicAnisette`.
-    private static let publicAnisetteURL = "https://ani.sidestore.io"
+    /// Picks `anisetteServer` to run the signer's own anisette server, which Apple currently refuses (error -29003).
+    static let onDeviceAnisette = "device"
+    /// SideStore's anisette v3 servers (kind 2 in servers.sidestore.io/servers.json), in the order a run tries them.
+    /// shortcut: a fixed copy of that list; read it at run time if these start going away.
+    static let publicAnisetteServers = [
+        ("SideStore", "https://ani.sidestore.io"),
+        ("SideStore (.app)", "https://ani.sidestore.app"),
+        ("SideStore (.zip)", "https://ani.sidestore.zip"),
+        ("SideStore (.xyz)", "https://ani.846969.xyz"),
+        ("SideStore (New)", "https://new.ani.sidestore.io"),
+        ("jkcoxson", "https://mac-ani.jkcoxson.com"),
+    ]
     /// The address StosVPN and LocalDevVPN give this device.
     private static let deviceAddress = "10.7.0.1"
 
@@ -64,19 +71,18 @@ final class PadBuiltInSigner {
     var isAutomatic = UserDefaults.standard.bool(forKey: automaticKey) {
         didSet { UserDefaults.standard.set(isAutomatic, forKey: Self.automaticKey) }
     }
-    /// Apple refuses the registration the signer's own anisette server makes, so this sends that step to a public
-    /// server instead, as SideStore does. It sees a random device ID and this device's address, never the Apple ID
-    /// or password. On unless the reader turned it off.
-    var usesPublicAnisette = UserDefaults.standard.object(forKey: publicAnisetteKey) as? Bool ?? true {
-        didSet { UserDefaults.standard.set(usesPublicAnisette, forKey: Self.publicAnisetteKey) }
+    /// The anisette server tried first: a public one's address, a custom address, or `onDeviceAnisette`. A public
+    /// server sees a random device ID and this device's address, never the Apple ID or password.
+    var anisetteServer = UserDefaults.standard.string(forKey: anisetteServerKey) ?? publicAnisetteServers[0].1 {
+        didSet { UserDefaults.standard.set(anisetteServer, forKey: Self.anisetteServerKey) }
     }
     var installsUpdatesAutomatically = UserDefaults.standard.bool(forKey: autoUpdateKey) {
         didSet { UserDefaults.standard.set(installsUpdatesAutomatically, forKey: Self.autoUpdateKey) }
     }
     private(set) var hasPassword = false
     private(set) var hasPairingFile = false
-    /// The subject of the imported .p12 certificate; nil signs with a certificate requested from Apple.
-    private(set) var certificateName = UserDefaults.standard.string(forKey: certificateNameKey)
+    /// The subject of the imported .p12 certificate, which every run signs with.
+    private(set) var certificateName: String?
     private(set) var isRunning = false
     private(set) var purpose = Purpose.update
     private(set) var target: PadRelease?
@@ -90,50 +96,99 @@ final class PadBuiltInSigner {
     private var answer: (@Sendable (String?) -> Void)?
 
     private let directory = URL.applicationSupportDirectory.appending(path: "Signer")
-    private var pairingFile: URL { directory.appending(path: "pairing.plist") }
-    private var identityDirectory: URL { directory.appending(path: "identity") }
     private var libraries: URL { directory.appending(path: "lib") }
 
-    var isConfigured: Bool { !appleID.isEmpty && hasPassword && hasPairingFile }
+    var isConfigured: Bool { !appleID.isEmpty && hasPassword && hasPairingFile && certificateName != nil }
+
+    /// The chosen server first, then the public ones, so a run gets past a server that is down.
+    private var anisetteURLs: [String] {
+        guard anisetteServer != Self.onDeviceAnisette else { return [] }
+        // A custom address still being typed is skipped rather than failing the run.
+        let chosen = URL(string: anisetteServer)?.scheme?.hasPrefix("http") == true ? [anisetteServer] : []
+        return chosen + Self.publicAnisetteServers.map(\.1).filter { $0 != anisetteServer }
+    }
 
     var automaticSummary: String {
         if installsUpdatesAutomatically { "On" } else if isAutomatic { "Re-sign Only" } else { "Off" }
     }
 
     private init() {
-        hasPairingFile = FileManager.default.fileExists(atPath: pairingFile.path)
+        moveFilesToKeychain()
+        hasPairingFile = Self.keychainData(Self.pairingAccount) != nil
         hasPassword = password() != nil
+        certificateName = Self.keychainData(Self.certificateAccount).flatMap(Self.subject(of:))
+    }
+
+    // MARK: Keychain
+
+    private static func keychainQuery(_ account: String) -> [CFString: Any] {
+        [kSecClass: kSecClassGenericPassword, kSecAttrService: keychainService, kSecAttrAccount: account]
+    }
+
+    private static func keychainData(_ account: String) -> Data? {
+        var item: CFTypeRef?
+        let query = keychainQuery(account).merging([kSecReturnData: true]) { $1 }
+        guard SecItemCopyMatching(query as CFDictionary, &item) == errSecSuccess else { return nil }
+        return item as? Data
+    }
+
+    /// Replaces the item; nil only deletes it.
+    @discardableResult
+    private static func setKeychainData(_ data: Data?, _ account: String) -> Bool {
+        SecItemDelete(keychainQuery(account) as CFDictionary)
+        guard let data else { return true }
+        let item = keychainQuery(account).merging([
+            kSecValueData: data,
+            // Not synced, not in backups, and unreadable while the device is locked.
+            kSecAttrAccessible: kSecAttrAccessibleWhenUnlockedThisDeviceOnly,
+        ]) { $1 }
+        return SecItemAdd(item as CFDictionary, nil) == errSecSuccess
+    }
+
+    /// Earlier versions kept the pairing file and the .p12's certificate and key as files, and the signer copied the
+    /// key into its state. Each file is deleted once the Keychain holds it, so a failed move leaves it to try again.
+    private func moveFilesToKeychain() {
+        let manager = FileManager.default
+        let pairing = directory.appending(path: "pairing.plist")
+        if let data = try? Data(contentsOf: pairing),
+           let stored = try? PropertyListSerialization.propertyList(from: data, options: 0, format: nil) as? [String: Any],
+           let fixed = try? PropertyListSerialization.data(fromPropertyList: Self.normalized(stored), format: .xml, options: 0),
+           Self.setKeychainData(fixed, Self.pairingAccount) {
+            try? manager.removeItem(at: pairing)
+        }
+        let identity = directory.appending(path: "identity")
+        if let certificate = try? Data(contentsOf: identity.appending(path: "certificate.der")),
+           let key = try? Data(contentsOf: identity.appending(path: "key.der")),
+           Self.setKeychainData(certificate, Self.certificateAccount), Self.setKeychainData(key, Self.keyAccount) {
+            try? manager.removeItem(at: identity)
+        }
+        UserDefaults.standard.removeObject(forKey: "dev.sakuracord.signer.certificate-name")
+        guard let state = manager.enumerator(at: directory.appending(path: "state"), includingPropertiesForKeys: nil) else { return }
+        for case let file as URL in state where ["imported-key", "imported-certificate"].contains(file.lastPathComponent) {
+            try? manager.removeItem(at: file)
+        }
+    }
+
+    private static func subject(of certificate: Data) -> String? {
+        SecCertificateCreateWithData(nil, certificate as CFData).map { SecCertificateCopySubjectSummary($0) as String? ?? "Certificate" }
     }
 
     // MARK: Credentials
 
-    private var passwordQuery: [CFString: Any] {
-        [kSecClass: kSecClassGenericPassword, kSecAttrService: Self.keychainService, kSecAttrAccount: appleID]
-    }
-
     private func password() -> String? {
-        var item: CFTypeRef?
-        let query = passwordQuery.merging([kSecReturnData: true]) { $1 }
-        guard SecItemCopyMatching(query as CFDictionary, &item) == errSecSuccess, let data = item as? Data else { return nil }
-        return String(data: data, encoding: .utf8)
+        Self.keychainData(appleID).flatMap { String(data: $0, encoding: .utf8) }
     }
 
     func savePassword(_ password: String) {
-        SecItemDelete(passwordQuery as CFDictionary)
-        let item = passwordQuery.merging([
-            kSecValueData: Data(password.utf8),
-            // Not synced, not in backups, and unreadable while the device is locked.
-            kSecAttrAccessible: kSecAttrAccessibleWhenUnlockedThisDeviceOnly,
-        ]) { $1 }
-        hasPassword = SecItemAdd(item as CFDictionary, nil) == errSecSuccess
+        hasPassword = Self.setKeychainData(Data(password.utf8), appleID)
     }
 
     func forgetPassword() {
-        SecItemDelete(passwordQuery as CFDictionary)
+        Self.setKeychainData(nil, appleID)
         hasPassword = false
     }
 
-    /// Reads the certificate and RSA key out of a .p12 for the signer to use in place of one requested from Apple.
+    /// Reads the certificate and RSA key out of a .p12 into the Keychain; every run signs with them.
     /// Security.framework reads every encryption the format has used, which is why the signer isn't handed the file.
     func importCertificate(from url: URL, password: String) {
         let scoped = url.startAccessingSecurityScopedResource()
@@ -172,11 +227,13 @@ final class PadBuiltInSigner {
                 failure = "The certificate's private key can't be read. Export the .p12 again with its key."
                 return
             }
-            try FileManager.default.createDirectory(at: identityDirectory, withIntermediateDirectories: true)
-            try (SecCertificateCopyData(certificate) as Data).write(to: identityDirectory.appending(path: "certificate.der"))
-            try keyData.write(to: identityDirectory.appending(path: "key.der"))
-            certificateName = SecCertificateCopySubjectSummary(certificate) as String? ?? "Certificate"
-            UserDefaults.standard.set(certificateName, forKey: Self.certificateNameKey)
+            let certificateData = SecCertificateCopyData(certificate) as Data
+            guard Self.setKeychainData(certificateData, Self.certificateAccount), Self.setKeychainData(keyData, Self.keyAccount) else {
+                removeCertificate()
+                failure = "Couldn't save the certificate in the Keychain. Unlock your iPhone and try again."
+                return
+            }
+            certificateName = Self.subject(of: certificateData)
             failure = nil
         } catch {
             failure = "Couldn't import the certificate: \(error.localizedDescription)"
@@ -184,13 +241,13 @@ final class PadBuiltInSigner {
     }
 
     func removeCertificate() {
-        try? FileManager.default.removeItem(at: identityDirectory)
-        UserDefaults.standard.removeObject(forKey: Self.certificateNameKey)
+        Self.setKeychainData(nil, Self.certificateAccount)
+        Self.setKeychainData(nil, Self.keyAccount)
         certificateName = nil
     }
 
     /// Forgets the device registration Apple was sent, so the next run registers this phone afresh. A rejected
-    /// registration is otherwise sent again every time. The libraries, password and pairing file are kept.
+    /// registration is otherwise sent again every time. The libraries and everything in the Keychain are kept.
     func resetSignInData() {
         guard !isRunning else { return }
         try? FileManager.default.removeItem(at: directory.appending(path: "state"))
@@ -209,14 +266,6 @@ final class PadBuiltInSigner {
         return pairing
     }
 
-    /// A file imported before the importer did this would still be refused by the signer.
-    private func repairPairingFile() throws {
-        guard let stored = try PropertyListSerialization.propertyList(from: Data(contentsOf: pairingFile), options: 0, format: nil) as? [String: Any] else { return }
-        let fixed = Self.normalized(stored)
-        guard NSDictionary(dictionary: fixed) != NSDictionary(dictionary: stored) else { return }
-        try PropertyListSerialization.data(fromPropertyList: fixed, format: .xml, options: 0).write(to: pairingFile)
-    }
-
     func importPairingFile(from url: URL) {
         let scoped = url.startAccessingSecurityScopedResource()
         defer { if scoped { url.stopAccessingSecurityScopedResource() } }
@@ -233,8 +282,11 @@ final class PadBuiltInSigner {
                 failure = "This isn't a pairing file for an iPhone (missing \(missing.joined(separator: ", "))). Make one with a tool such as idevice_pair or JitterbugPair."
                 return
             }
-            try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
-            try PropertyListSerialization.data(fromPropertyList: pairing, format: .xml, options: 0).write(to: pairingFile)
+            let data = try PropertyListSerialization.data(fromPropertyList: pairing, format: .xml, options: 0)
+            guard Self.setKeychainData(data, Self.pairingAccount) else {
+                failure = "Couldn't save the pairing file in the Keychain. Unlock your iPhone and try again."
+                return
+            }
             hasPairingFile = true
             failure = nil
         } catch {
@@ -259,15 +311,21 @@ final class PadBuiltInSigner {
             } else if isAutomatic, PadSigning.isDue, let installedTag = PadRelease.installedTag {
                 // A build with no tag has no release to sign again, and signing the newest would update it.
                 UserDefaults.standard.set(Date.now, forKey: Self.attemptKey)
-                let current = hasUpdate ? try? await PadRelease.tagged(installedTag) : newest
-                await install(current ?? newest, purpose: .resign)
+                guard let current = hasUpdate ? try? await PadRelease.tagged(installedTag) : newest else { return }
+                await install(current, purpose: .resign)
             }
         }
     }
 
-    /// Signs `release` with the Apple ID and installs it over this app.
+    /// Signs `release` with the imported certificate and installs it over this app.
     func install(_ release: PadRelease, purpose: Purpose) async {
-        guard !isRunning, let password = password() else { return }
+        guard !isRunning else { return }
+        guard let password = password(), let pairing = Self.keychainData(Self.pairingAccount),
+              let certificate = Self.keychainData(Self.certificateAccount), let key = Self.keychainData(Self.keyAccount)
+        else {
+            failure = "Set up the Built-in Signer first: save your Apple ID password and import a pairing file and a .p12 certificate."
+            return
+        }
         isRunning = true
         self.purpose = purpose
         target = release
@@ -282,20 +340,17 @@ final class PadBuiltInSigner {
         }
         do {
             guard let source = release.ipa else { throw SignerError(message: "\(release.title) has no IPA to install.") }
-            if !usesPublicAnisette { try await fetchLibrariesIfNeeded() }
+            if anisetteURLs.isEmpty { try await fetchLibrariesIfNeeded() }
             status = "Downloading \(release.title)"
             let ipa = URL.temporaryDirectory.appending(path: "SakuraCord.ipa")
             try await download(source, to: ipa)
             defer { try? FileManager.default.removeItem(at: ipa) }
             step = .signIn
             status = "Signing in to Apple"
-            // Only tidies the file; if it can't be read, the signer explains what is wrong with it.
-            try? repairPairingFile()
             let request = SignerRequest(
-                appleID: appleID, password: password, ipaPath: ipa.path, pairingFile: pairingFile.path,
+                appleID: appleID, password: password, ipaPath: ipa.path, pairing: pairing, certificate: certificate, privateKey: key,
                 libraryDir: libraries.path, stateDir: directory.appending(path: "state").path,
-                deviceAddress: Self.deviceAddress, anisetteURL: usesPublicAnisette ? Self.publicAnisetteURL : nil,
-                identityDir: certificateName == nil ? nil : identityDirectory.path
+                deviceAddress: Self.deviceAddress, anisetteURLs: anisetteURLs
             )
             try await Signer.run(request) { [self] event in handle(event) }
             finished = purpose
@@ -344,21 +399,19 @@ final class PadBuiltInSigner {
 
     /// Runs on the signer's thread, which waits here while the user answers a question.
     private nonisolated func handle(_ event: SignerEvent) -> String? {
-        let question: Question
-        switch event {
-        case let .progress(message, _):
-            Task { @MainActor in
-                status = message
-                switch message {
-                case "Starting the anisette server", "Signing in to Apple": step = .signIn
-                case "Getting a certificate", "Registering the app", "Signing": step = .sign
-                case "Installing": step = .install
-                default: break
+        guard case let .twoFactor(sms, number, numbers, error) = event else {
+            if case let .progress(message, _) = event {
+                Task { @MainActor in
+                    status = message
+                    switch message {
+                    case "Signing in to Apple": step = .signIn
+                    case "Checking your certificate", "Registering the app", "Signing": step = .sign
+                    case "Installing": step = .install
+                    default: break
+                    }
                 }
             }
             return nil
-        case let .twoFactor(sms, number, numbers, error): question = .code(sms: sms, number: number, numbers: numbers, error: error)
-        case let .certificates(certificates): question = .certificates(certificates)
         }
         let done = DispatchSemaphore(value: 0)
         let reply = Mutex<String?>(nil)
@@ -367,7 +420,7 @@ final class PadBuiltInSigner {
                 reply.withLock { $0 = value }
                 done.signal()
             }
-            present(question)
+            askForCode(sms: sms, number: number, numbers: numbers, error: error)
         }
         done.wait()
         return reply.withLock { $0 }
@@ -380,43 +433,29 @@ final class PadBuiltInSigner {
 
     /// Asks over whatever is on screen: a run can start on opening the app, away from Settings,
     /// and the signer waits until it's answered.
-    private func present(_ question: Question) {
+    private func askForCode(sms: Bool, number: String?, numbers: [SignerEvent.PhoneNumber], error: String?) {
         guard var top = UIApplication.shared.connectedScenes.lazy
             .compactMap({ ($0 as? UIWindowScene)?.keyWindow?.rootViewController }).first
         else { return respond(nil) }
         while let next = top.presentedViewController { top = next }
-        let alert: UIAlertController
-        switch question {
-        case let .code(sms, number, numbers, error):
-            let prompt = sms ? "Enter the code Apple texted to \(number ?? "your phone")." : "Enter the code shown on your Apple devices."
-            alert = UIAlertController(
-                title: "Verification Code", message: [error, prompt].compactMap(\.self).joined(separator: "\n"), preferredStyle: .alert
-            )
-            alert.addTextField { field in
-                field.placeholder = "Code"
-                field.keyboardType = .numberPad
-                field.textContentType = .oneTimeCode
-            }
-            alert.addAction(UIAlertAction(title: "Submit", style: .default) { [weak alert] _ in
-                self.respond(alert?.textFields?.first?.text)
-            })
-            if sms {
-                alert.addAction(UIAlertAction(title: "Send to My Devices", style: .default) { _ in self.respond("devices") })
-            }
-            // Other trusted numbers, so a code can go to a phone the user has with them.
-            for phone in numbers where !sms || phone.number != number {
-                alert.addAction(UIAlertAction(title: "Text \(phone.number)", style: .default) { _ in self.respond("sms:\(phone.id)") })
-            }
-        case let .certificates(certificates):
-            alert = UIAlertController(
-                title: "Revoke a Certificate?",
-                message: "Your Apple ID has reached its certificate limit. Apps signed with the certificate you revoke stop opening until they are signed again.",
-                preferredStyle: .alert
-            )
-            for certificate in certificates {
-                let name = certificate.machine ?? certificate.name ?? "Certificate"
-                alert.addAction(UIAlertAction(title: "Revoke \(name)", style: .destructive) { _ in self.respond(certificate.serial) })
-            }
+        let prompt = sms ? "Enter the code Apple texted to \(number ?? "your phone")." : "Enter the code shown on your Apple devices."
+        let alert = UIAlertController(
+            title: "Verification Code", message: [error, prompt].compactMap(\.self).joined(separator: "\n"), preferredStyle: .alert
+        )
+        alert.addTextField { field in
+            field.placeholder = "Code"
+            field.keyboardType = .numberPad
+            field.textContentType = .oneTimeCode
+        }
+        alert.addAction(UIAlertAction(title: "Submit", style: .default) { [weak alert] _ in
+            self.respond(alert?.textFields?.first?.text)
+        })
+        if sms {
+            alert.addAction(UIAlertAction(title: "Send to My Devices", style: .default) { _ in self.respond("devices") })
+        }
+        // Other trusted numbers, so a code can go to a phone the user has with them.
+        for phone in numbers where !sms || phone.number != number {
+            alert.addAction(UIAlertAction(title: "Text \(phone.number)", style: .default) { _ in self.respond("sms:\(phone.id)") })
         }
         alert.addAction(UIAlertAction(title: "Cancel", style: .cancel) { _ in self.respond(nil) })
         top.present(alert, animated: true)
@@ -440,6 +479,13 @@ struct PadBuiltInSignerSection: View {
     @State private var certificateURL: URL?
     @State private var certificatePassword = ""
     @State private var didReset = false
+    @State private var customServer = ""
+
+    /// A server that isn't in the list or on this device is one the user typed.
+    private var isCustomServer: Bool {
+        signer.anisetteServer != PadBuiltInSigner.onDeviceAnisette
+            && !PadBuiltInSigner.publicAnisetteServers.contains { $0.1 == signer.anisetteServer }
+    }
 
     var body: some View {
         Section {
@@ -471,11 +517,26 @@ struct PadBuiltInSignerSection: View {
                 Button("Remove Certificate", role: .destructive) { signer.removeCertificate() }
             } else {
                 Button("Import Certificate (.p12)") { isImportingCertificate = true }
-                    .fileImporter(isPresented: $isImportingCertificate, allowedContentTypes: [.pkcs12, .data]) { result in
+                    .fileImporter(isPresented: $isImportingCertificate, allowedContentTypes: [.pkcs12]) { result in
                         if case let .success(url) = result { certificateURL = url }
                     }
             }
-            Toggle("Use Public Anisette Server", isOn: $signer.usesPublicAnisette)
+            Picker("Anisette Server", selection: Binding(
+                get: { isCustomServer ? "" : signer.anisetteServer },
+                set: { signer.anisetteServer = $0.isEmpty ? customServer : $0 }
+            )) {
+                ForEach(PadBuiltInSigner.publicAnisetteServers, id: \.1) { Text($0.0).tag($0.1) }
+                Text("Custom").tag("")
+                Text("On This Device").tag(PadBuiltInSigner.onDeviceAnisette)
+            }
+            if isCustomServer {
+                TextField("https://anisette.example.com", text: $customServer)
+                    .keyboardType(.URL)
+                    .textInputAutocapitalization(.never)
+                    .autocorrectionDisabled()
+                    .onAppear { customServer = signer.anisetteServer }
+                    .onChange(of: customServer) { signer.anisetteServer = customServer.trimmingCharacters(in: .whitespacesAndNewlines) }
+            }
             Button(didReset ? "Sign-in Data Reset" : "Reset Sign-in Data") {
                 signer.resetSignInData()
                 didReset = true
@@ -494,21 +555,18 @@ struct PadBuiltInSignerSection: View {
             Text("Built-in Signer (Beta)")
         } footer: {
             Text("""
-            Signs SakuraCord with your Apple ID and installs it over this copy. \
-            It needs a pairing file from a computer and a loopback VPN app such as StosVPN switched on. Your \
-            password is kept in this device's Keychain and sent only to Apple. The first run downloads Apple's \
-            sign-in library from Apple.
+            Signs SakuraCord with your Apple ID and your own Apple Development certificate, and installs it over \
+            this copy. It needs a pairing file from a computer, a .p12 certificate exported with its private key from \
+            the same Apple ID, and a loopback VPN app such as StosVPN switched on. Your password, pairing file, \
+            certificate and key are kept only in this device's Keychain; the password is sent only to Apple.
 
-            Apple currently refuses the sign-in registration the built-in signer makes on this device (error -29003). \
-            Use Public Anisette Server, on by default as in SideStore, sends that one step to SideStore's server, which \
-            sees a random device ID and your IP address, never your Apple ID or password.
-
-            Import Certificate signs with your own iOS Development certificate from a .p12 (exported with its \
-            private key, from a certificate on the same Apple ID) instead of asking Apple for one. The key stays \
-            on this device.
+            The anisette server gives Apple the sign-in data a Mac would. If the one you choose is down, the other \
+            public servers are tried in turn. A public server sees a random device ID and your IP address, never your \
+            Apple ID or password. On This Device runs Apple's own library here instead, which Apple currently refuses \
+            (error -29003); its first run downloads that library from Apple.
 
             Reset Sign-in Data makes the next run register this phone with Apple again, and keeps your password, \
-            pairing file and downloads. It doesn't help with error -29003.
+            pairing file, certificate and downloads.
 
             Signing is built on isideload by nab138, idevice by jkcoxson and apple-codesign-quick by Dadoum. \
             The approach follows SideStore and AltStore.

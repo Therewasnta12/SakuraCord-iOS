@@ -10,15 +10,21 @@ Sign**
 
 | Step | Where |
 | --- | --- |
-| Apple ID sign-in, certificate, app ID and profile, signing, install | the [`isideload`](https://github.com/nab138/isideload) crate, driven from `sakura_signer/src/lib.rs` |
-| Anisette data Apple requires at sign-in | a loopback anisette v3 server (`server.rs`) that starts for a run and stops when it ends |
-| Running Apple's anisette library | an AArch64 interpreter written for this project (`a64.rs`, `simd.rs`), an ELF loader (`elf.rs`) and C library stand-ins (`machine.rs`) |
+| Apple ID sign-in, app ID and profile, signing, install | the [`isideload`](https://github.com/nab138/isideload) crate, driven from `sakura_signer/src/lib.rs` |
+| Signing certificate | only the user's own Apple Development certificate, imported from a .p12; the team is the certificate's, and it must be a current development certificate of that team |
+| Anisette data Apple requires at sign-in | public anisette v3 servers (SideStore's, or one the user enters), tried in order until one answers |
+| Anisette on the device instead (Apple currently refuses it, error -29003) | a loopback anisette v3 server (`server.rs`) running Apple's library in an AArch64 interpreter written for this project (`a64.rs`, `simd.rs`), an ELF loader (`elf.rs`) and C library stand-ins (`machine.rs`) |
 
-Apple's library is not in this repository. On first use the app downloads Apple Music for Android from Apple
-and copies `libstoreservicescore.so` and `libCoreADI.so` out of it.
+Apple's library is not in this repository. When the on-device server is chosen, the first run downloads Apple
+Music for Android from Apple and copies `libstoreservicescore.so` and `libCoreADI.so` out of it.
 
-Installing over the running app needs two things from the user: a pairing file made on a computer, and a
-loopback VPN app such as StosVPN switched on, so the app can reach the device's install service at `10.7.0.1`.
+The Apple ID password, pairing file, certificate and private key are kept only in the app's Keychain
+(this device only, readable while unlocked) and reach the signer as bytes in the run's request, never as files.
+Only the anisette state persists on disk, under Application Support.
+
+Installing over the running app needs three things from the user: a pairing file made on a computer, a .p12
+exported with its private key from the same Apple ID, and a loopback VPN app such as StosVPN switched on, so the
+app can reach the device's install service at `10.7.0.1`.
 
 ## Build
 
