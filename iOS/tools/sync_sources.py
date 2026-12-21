@@ -1012,8 +1012,10 @@ FILE_RULES = {
                     .accessibilityLabel("Inbox")
                 }
             } trailing: {
-                // Discord's app searches from any server too, not only Messages.
-                Group {
+                // Messages searches its conversations in place; a server keeps the Quick Switcher.
+                if selectedGuild == nil {
+                    PadDirectMessageSearch(model: model)
+                } else {
                     Button { model.presentQuickSwitcher() } label: {
                         Image(systemName: "magnifyingglass")
                             .font(.title3)
