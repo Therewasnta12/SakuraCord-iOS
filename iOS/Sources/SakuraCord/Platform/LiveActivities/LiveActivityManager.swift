@@ -202,7 +202,7 @@ final class LiveActivityManager {
         if !ongoing.isEmpty { wakes.append(now + Self.callStaleAfter / 2) }
         for candidate in candidates {
             let showAt = snapshot.settings.prefs(for: candidate.guildID).leadTime.showAt(for: candidate.start)
-            wakes += [showAt, candidate.start, candidate.start + ActivityPriorityResolver.startingGrace]
+            wakes += [showAt, candidate.start]
         }
         wakes += snapshot.events.compactMap { $0.status == 2 ? $0.endTime : nil }
         scheduleWake(at: wakes.filter { $0 > now }.min())
@@ -211,14 +211,12 @@ final class LiveActivityManager {
     private func syncEvents(_ events: [String: Wanted<ScheduledEventAttributes>], snapshot: Snapshot, now: Date) async -> [Date] {
         await sync(events, now: now, id: \.eventID, restartsWhen: { $0.startDate != $1.startDate }) { attributes in
             let event = snapshot.events.first { $0.id.description == attributes.eventID }
-            let isOver = event.map {
-                $0.status == 3 || ($0.status == 1 && now >= $0.startTime + ActivityPriorityResolver.startingGrace)
-            } ?? false
+            let isOver = event?.status == 3
             let isFollowed = snapshot.settings.scheduledEventsEnabled && snapshot.settings.prefs(for: attributes.guildID).enabled
             // An event that simply finished stays on the Lock Screen briefly instead of vanishing.
             // A live event that ended is past its start, so the linger counts from now.
             return isOver && isFollowed
-                ? .after(max(now, attributes.startDate) + ActivityPriorityResolver.startingGrace) : .immediate
+                ? .after(max(now, attributes.startDate) + ActivityPriorityResolver.finishedLinger) : .immediate
         }
     }
 

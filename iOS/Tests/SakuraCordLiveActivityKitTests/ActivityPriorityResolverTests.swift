@@ -134,7 +134,7 @@ struct ActivityPriorityResolverTests {
         (-1 / 60, .upcoming), // one second before start
         (0, .startingNow), // at start, leaves the lead window
         (4.99, .startingNow),
-        (5, nil), // past the grace period
+        (60, .startingNow), // not yet started by the host
     ] as [(Double, EventStatus?)])
     func leadTimeWindow(minutesFromStart: Double, expected: EventStatus?) {
         let start = now
