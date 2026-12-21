@@ -992,9 +992,6 @@ FILE_RULES = {
         # A phone's principal toolbar slot is narrower than "Customize | Browse Channels", which clipped the switch.
         (re.compile(r'(                    Text\("Customize"\)[.]tag\(false\)\n                    )Text\("Browse Channels"\)'),
          lambda m: m.group(1) + 'Text(UIDevice.current.userInterfaceIdiom == .phone ? "Browse" : "Browse Channels")'),
-        # A phone sidebar has no column edge, so a hairline separates the server rail from the channels.
-        (re.compile(r"(                ServerRailContainer\(model: model, sidebarWidth: sidebarWidth\)\n                [.]zIndex\(200\)\n)"),
-         lambda m: m.group(1) + "                Rectangle().fill(.separator).frame(width: 1).ignoresSafeArea()\n"),
         (re.compile(r"(            [.]navigationTitle\(sidebarDisplayName\)\n)"),
          lambda m: m.group(1) + """            .padSidebarTitle(sidebarDisplayName) {
                 // The phone's conversation toolbar has no room for Inbox; Messages is where it belongs.
@@ -1012,8 +1009,10 @@ FILE_RULES = {
                     .accessibilityLabel("Inbox")
                 }
             } trailing: {
-                // Discord's app searches from any server too, not only Messages.
-                Group {
+                // Messages searches its conversations in place; a server keeps the Quick Switcher.
+                if selectedGuild == nil {
+                    PadDirectMessageSearch(model: model)
+                } else {
                     Button { model.presentQuickSwitcher() } label: {
                         Image(systemName: "magnifyingglass")
                             .font(.title3)
@@ -1065,6 +1064,10 @@ FILE_RULES = {
 }
 """),
     ],
+    # Staying connected in the background is what delivers notifications on iOS, and what they cost in battery.
+    "NotificationsSettingsPage.swift": [
+        (re.compile(r"^( +)NotificationSoundSettingsSection[(]$", re.M), lambda m: f"{m.group(1)}PadBackgroundConnectionSection()\n{m.group(0)}"),
+    ],
     "NativeTimelineModels.swift": [
         (re.compile(r"fullRate\(on screen: NSScreen[?]\)"), "fullRate(on screen: UIScreen?)"),
     ],
@@ -1079,6 +1082,9 @@ FILE_RULES = {
     ],
     # A UIScrollView is its own clip view, and vertical-only content has no sideways drift to pin.
     "NativeMessageTimelineView.swift": [
+        # The rows ride up and down with the composer as the keyboard moves, wherever the reader is.
+        (re.compile(r"( *)context[.]coordinator[.]update\(parent: self, scrollView: scrollView\)\n"),
+         lambda m: m.group(1) + "scrollView.holdsBottomEdge = conversation.composerDestination != nil\n" + m.group(0)),
         (re.compile(r"/// Keeps the timeline's horizontal scroll position at zero[.].*?final class NativeTimelineClipView: NSClipView [{].*?\n[}]\n", re.S), ""),
         (re.compile(r"\n *// The timeline only scrolls vertically, wherever it is placed[.]\n *scrollView[.]contentView = NativeTimelineClipView\(\)"), ""),
     ],
@@ -1172,6 +1178,9 @@ FILE_RULES = {
     # A foreground window is often not the one being read on iPadOS, and banners show over it.
     "AppModelNotifications.swift": [
         (re.compile(r"appIsActive: applicationIsActive\n"), "appIsActive: false\n"),
+        # The channel list leaves out channels the user can't see; their messages shouldn't notify either.
+        (re.compile(r"(        guard message[.]type != [.]call else [{] return [}]\n)"),
+         lambda m: m.group(1) + "        guard !hiddenChannelIDs.contains(message.channelID) else { return }\n"),
     ],
     "YouTubePlayerView.swift": [
         # Without this iOS takes the video fullscreen the moment it plays.
@@ -1864,7 +1873,12 @@ FILE_RULES = {
     ],
     "InboxPopoverView.swift": [
         # A large segmented control overfills a phone-width popover.
-        (re.compile(r"(        [.]pickerStyle\([.]tabs\)\n        )[.]controlSize\([.]large\)"), lambda m: m.group(1) + ".controlSize(.regular)"),
+        (re.compile(r"(        [.]pickerStyle\()[.]tabs\)\n        [.]controlSize\([.]large\)"), lambda m: m.group(1) + ".segmented)\n        .controlSize(.regular)\n        .glassEffect(.regular.interactive(), in: Capsule())"),
+        # A phone shows mentions as swipeable cards; Unread keeps the timeline for its events, forums and group headers.
+        (re.compile(r"(        [}] else [{]\n)(            NativeMessageTimelineView\(\n                model: model, conversation: [.]inbox)"),
+         lambda m: "        } else if inbox.tab == .mentions, UIDevice.current.userInterfaceIdiom == .phone {\n            PadInboxMentionCards(model: model)\n" + m.group(1) + m.group(2)),
+        (re.compile(r"                systemImage: inbox[.]tab == [.]mentions [?] \"at\" : \"tray\",\n                description: nil"),
+         '                systemImage: inbox.tab == .mentions ? "at" : "checkmark.circle",\n                description: Text(inbox.tab == .mentions ? "When someone mentions you, it shows up here." : "New messages in your servers and DMs show up here.")'),
         (re.compile(r"frame\(width: InterfaceScale[.]metric\(460\)"), "frame(width: min(InterfaceScale.metric(460), UIScreen.main.bounds.width - 24)"),
     ],
     "PinnedMessagesPopoverView.swift": [
@@ -1916,7 +1930,14 @@ FILE_RULES = {
                     // A scrim under the status bar keeps the clock and battery readable over a bright banner.
                     .overlay(alignment: .top) { LinearGradient(colors: [.black.opacity(0.45), .clear], startPoint: .top, endPoint: .bottom).frame(height: PadSafeArea.top + 24) }
                     .clipped()
-                    .mask(LinearGradient(stops: [.init(color: .black, location: 0), .init(color: .black, location: 0.55), .init(color: .clear, location: 1)], startPoint: .top, endPoint: .bottom))
+                    // Both edges fade, so the banner blends into the theme even when the list sits it lower than the screen's top.
+                    .mask(LinearGradient(stops: [.init(color: .clear, location: 0), .init(color: .black, location: 0.2), .init(color: .black, location: 0.55), .init(color: .clear, location: 1)], startPoint: .top, endPoint: .bottom))
+                    // Pulling the list past its top zooms the banner up from its bottom edge into the gap, as Discord does,
+                    // and only sideways is it held to its row, so it grows over the empty top but not over the rail.
+                    .visualEffect { content, proxy in
+                        content.scaleEffect(1 + max(0, proxy.frame(in: .scrollView).minY) / max(proxy.size.height, 1), anchor: .bottom)
+                    }
+                    .mask(alignment: .bottom) { Rectangle().padding(.top, -UIScreen.main.bounds.height) }
                     .listRowInsets(EdgeInsets())
                     .listRowSeparator(.hidden)
                     .listRowBackground(Color.clear)
@@ -1953,6 +1974,9 @@ FILE_RULES = {
         # The phone sidebar fills the screen, so the macOS content card's outline only draws a stray frame.
         (re.compile(r"(            [.]stroke\()Color\(nsColor: [.]separatorColor\)(, lineWidth: separatorLineWidth\))"),
          lambda m: m.group(1) + "Color.clear" + m.group(2)),
+        # The phone's account panel sits on its own glass, so spacing sets it apart from the channels without a line.
+        (re.compile(r"(        VStack\(spacing: InterfaceScale[.]metric\(4\)\) [{]\n)(            Divider\(\)\n                [.]padding\([.]horizontal, InterfaceScale[.]metric\(8\)\)\n                [.]padding\([.]bottom, InterfaceScale[.]metric\(4\)\)\n)"),
+         lambda m: m.group(1) + "            if UIDevice.current.userInterfaceIdiom != .phone {\n" + m.group(2) + "            }\n"),
         # The first category under the server's page rows isn't a list Section, so it takes the same pill itself.
         (re.compile(r"(            [}] else if followsPageDestinations [{]\n                categoryHeader\n                    [.]font\([.]interface\([.]subheadline\)[.]weight\([.]semibold\)\))"),
          lambda m: m.group(1) + "\n                    .padSectionHeaderPill()"),
@@ -1986,7 +2010,9 @@ FILE_RULES = {
         (re.compile(r"(measuredFooterHeight: floatingFooterHeight\n *\))"), lambda m: m.group(1) + " + 12"),
         (re.compile(r'"Accept this request to reply[.]"'), '"Accept to reply."'),
         (re.compile(r"(            [}] else [{]\n                composerSlot\n            [}]\n        [}])(\n    [}]\n\n    private var composerSlot)"),
-         lambda m: m.group(1) + "\n        .padding(.bottom, clearsHomeIndicator ? PadSafeArea.bottom * 0.1 + 8 : 0)\n        .modifier(PadKeyboardGap())" + m.group(2)),
+         lambda m: m.group(1) + "\n        .padding(.bottom, clearsHomeIndicator ? PadSafeArea.bottom * 0.1 + 8 : 0)" + m.group(2)),
+        (re.compile(r"(                        floatingFooterHeight = height\n                    [}]\n                [}]\n)"),
+         lambda m: m.group(1) + "                .modifier(PadKeyboardGap())\n"),
         (re.compile(r"(private struct ChatDetailFooter: View [{]\n)"),
          lambda m: m.group(1) + "    @Environment(\\.padFooterClearsHomeIndicator) private var clearsHomeIndicator\n"),
     ],
@@ -2155,8 +2181,9 @@ FILE_RULES = {
         # UIHostingController's view is opaque by default; NSHostingController's is transparent.
         (re.compile(r"^( *)host[.]sizingOptions = \[\]$", re.M), lambda m: f"{m.group(0)}\n{m.group(1)}host.view.backgroundColor = .clear"),
         (re.compile(r"translatesAutoresizingMaskIntoConstraints = false"), "translatesAutoresizingMaskIntoConstraints = true"),
-        # The footer's own padding already clears the screen edge; the host would add the home indicator's height again.
-        (re.compile(r"^( *)host[.]view[.]backgroundColor = [.]clear$", re.M), lambda m: f"{m.group(0)}\n{m.group(1)}host.safeAreaRegions = .keyboard"),
+        # The footer's own padding already clears the screen edge, and the conversation around it already makes room for the
+        # keyboard; the host would add either height again, and report a footer as tall as the keyboard.
+        (re.compile(r"^( *)host[.]view[.]backgroundColor = [.]clear$", re.M), lambda m: f"{m.group(0)}\n{m.group(1)}host.safeAreaRegions = []"),
     ],
     # A rail row's drag would otherwise claim every touch that moves, leaving none to scroll.
     "ServerRailDragging.swift": [
@@ -2184,6 +2211,9 @@ FILE_RULES = {
         # fades the topmost server icons out entirely while their badges stay drawn.
         (re.compile(r"[.]scrollEdgeEffectStyle\([.]hard, for: [.]top\)"),
          ".scrollEdgeEffectHidden(UIDevice.current.userInterfaceIdiom != .phone, for: .top)\n        .mask {\n            VStack(spacing: 0) {\n                if UIDevice.current.userInterfaceIdiom == .phone {\n                    LinearGradient(colors: [.clear, .black], startPoint: .top, endPoint: .bottom).frame(height: PadSafeArea.top)\n                }\n                Rectangle()\n            }\n            .ignoresSafeArea(.container, edges: .all)\n        }\n        // A scroll view clips at its own bounds, so on a phone it reaches up under the status bar,\n        // starting its icons below it; a soft edge and a fade take icons and their badges out beneath the clock.\n        // The drawer lays the rail out below the status bar, leaving it no inset to ignore there.\n        .contentMargins(.top, PadSafeArea.top, for: .scrollContent)\n        .padding(.top, -PadSafeArea.top)"),
+        # A rounded capsule, not a full-width hairline, sets the DMs apart from the servers below.
+        (re.compile(r"Divider\(\)[.]padding\([.]horizontal, InterfaceScale[.]metric\(12\)\)"),
+         "Capsule().fill(.quaternary).frame(height: 2).padding(.horizontal, InterfaceScale.metric(18))"),
         (re.compile(r"[.]onScrollPhaseChange [{] _, phase in\n\s+if drag[.]isScrolling"), lambda m: ".scrollDisabled(drag.draggedID != nil)\n        " + m.group(0)),
         # The rail runs under the home indicator and the display's rounded corner, so its last tile (Add Server) was cut off by them.
         (re.compile(r"(            [.]padding[(][.]bottom, InterfaceScale[.]metric[(]12[)])([)]\n            [.]animation[(]reduceMotion [?] nil : ServerRailAnimations[.]folderExpansion)"),
@@ -2418,6 +2448,13 @@ FILE_RULES = {
          lambda m: "if editor != nil && UIDevice.current.userInterfaceIdiom != .phone {\n" + m.group(1) + "profileScrollContent(width: width - surfaceInset * 2)"),
         (re.compile(r"profileContent[.]frame\(width: width, height: contentHeight [+] surfaceInset \* 2, alignment: [.]top\)"),
          "profileContent.frame(height: contentHeight + surfaceInset * 2, alignment: .top)"),
+        # Your own card edits your status in place, with an Add Status bubble when there is none.
+        (re.compile(r"if editor != nil [|][|] member[.]customStatus[?][.]isEmpty == false [{]"),
+         "if editor != nil || member.customStatus?.isEmpty == false || UIDevice.current.userInterfaceIdiom == .phone {"),
+        (re.compile(r"                        ProfileStatusBubble\(\n                            text: member[.]customStatus [?][?] \"\",\n"
+                    r"                            surfaceColor: avatarCutoutColor, width: statusBubbleWidth,\n"
+                    r"                            isExpandedProfile: isExpandedProfile\n                        \)\n"),
+         "                        PadOwnStatusControl(member: member, surfaceColor: avatarCutoutColor, width: statusBubbleWidth, isExpandedProfile: isExpandedProfile)\n"),
     ],
     # A phone stacks the tiles under their label, where a leading-pinned pair left the card's right side empty.
     "MessageAppearancePicker.swift": [
@@ -2501,13 +2538,16 @@ FILE_RULES = {
         # The empty state sits on the same translucent card as the other rows, not the list's blank white one.
         (re.compile(r"( +[.]foregroundStyle\([.]secondary\)\n)( +\} else \{\n +ForEach\(state[.]searchResults\))"),
          lambda m: m.group(1) + m.group(1).replace(".foregroundStyle(.secondary)", ".padSettingsRow()") + m.group(2)),
-        # A phone row is a line icon in the theme's bright accent with a disclosure chevron, like a system Settings row.
+        # A phone row is a white glyph on a tinted rounded square with a disclosure chevron, like a system Settings row.
+        (re.compile(r"([.]labelStyle\(SettingsSidebarLabelStyle\(isSelected: isSelected\)\))"), lambda m: m.group(1) + "\n            .tint(page.id.padSettingsTint)"),
         (re.compile(r"            configuration[.]icon\n                [.]symbolVariant\([.]fill\)\n                [.]foregroundStyle\(\n                    isSelected [?] Color[.]primary : SakuraCordAccentColor[.]color\n                \)\n                [.]frame\(width: InterfaceScale[.]metric\(16\)\)\n            configuration[.]title\n"),
          """            if UIDevice.current.userInterfaceIdiom == .phone {
                 configuration.icon
-                    .font(.system(size: 19))
-                    .foregroundStyle(PadAccent.vivid)
-                    .frame(width: 30)
+                    .symbolVariant(.fill)
+                    .font(.system(size: 16, weight: .medium))
+                    .foregroundStyle(.white)
+                    .frame(width: 30, height: 30)
+                    .background(.tint, in: .rect(cornerRadius: 7, style: .continuous))
                 configuration.title
                 Spacer(minLength: 0)
                 Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(.tertiary)
