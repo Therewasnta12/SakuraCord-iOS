@@ -11,12 +11,10 @@ mod simd;
 
 use isideload::anisette::remote_v3::RemoteV3AnisetteProvider;
 use isideload::auth::apple_account::{AppleAccount, TwoFactorCallbackParams, TwoFactorCallbackResponse};
-use isideload::dev::certificates::DevelopmentCertificate;
 use isideload::dev::developer_session::DeveloperSession;
-use isideload::sideload::builder::MaxCertsBehavior;
+use isideload::sideload::SideloaderBuilder;
 use isideload::sideload::cert_identity::CertificateIdentity;
-use isideload::sideload::{SideloaderBuilder, TeamSelection};
-use isideload::util::callbacks::ExtensionsBehaviorCallbackBox;
+use isideload::util::callbacks::{ExtensionsBehaviorCallbackBox, MaxCertsCallbackBox};
 use isideload::util::fs_storage::FsStorage;
 use serde_json::{Value, json};
 use std::ffi::{CStr, CString, c_char, c_void};
@@ -56,19 +54,22 @@ struct Request {
     apple_id: String,
     password: String,
     ipa_path: PathBuf,
-    pairing_file: PathBuf,
+    /// The pairing file, certificate (DER) and PKCS#1 private key, passed as bytes from the app's Keychain so none
+    /// of them is ever written to disk.
+    pairing: Vec<u8>,
+    certificate: Vec<u8>,
+    private_key: Vec<u8>,
     /// Holds libstoreservicescore.so and libCoreADI.so.
     library_dir: PathBuf,
-    /// Receives the anisette state and the signing certificate.
+    /// Receives the anisette state.
     state_dir: PathBuf,
+    /// The team the installed copy was signed for; the bundle ID carries it, so another team would install a second copy.
+    installed_team: Option<String>,
     /// The phone's own address as seen through the loopback VPN.
     device_address: std::net::IpAddr,
-    /// A public anisette v3 server to use instead of the loopback one, which Apple currently refuses.
+    /// Public anisette v3 servers, tried in order; empty runs the loopback one, which Apple currently refuses.
     #[serde(default)]
-    anisette_url: Option<String>,
-    /// Holds `certificate.der` and `key.der` (PKCS#1) read from the user's .p12, to sign with instead of a requested certificate.
-    #[serde(default)]
-    identity_dir: Option<PathBuf>,
+    anisette_urls: Vec<String>,
 }
 
 fn report(error: impl std::fmt::Display) -> String {
@@ -84,9 +85,9 @@ fn explain(cause: &str, error: impl std::fmt::Display) -> String {
 /// sent at all, and a connection failure says nothing about the password, so only the rest blames it.
 fn login_cause(error: &str) -> &'static str {
     if error.contains("-29003") {
-        "Apple refused this device's sign-in registration (error -29003, \"possible environment mismatch\"). Apple no longer accepts the library the built-in signer relies on, so retrying or resetting won't help. Turn on Use Public Anisette Server in the Built-in Signer settings, or install with SideStore or AltStore."
+        "Apple refused this device's sign-in registration (error -29003, \"possible environment mismatch\"). Apple no longer accepts the library the on-device anisette server relies on, so retrying or resetting won't help. Choose a public anisette server in the Built-in Signer settings."
     } else if error.contains("anisette") {
-        "Apple didn't accept this device's sign-in data, before your Apple ID was checked. Your password, VPN and pairing file aren't the cause. Try Reset Sign-in Data, or wait a few hours and try again."
+        "The anisette server didn't give sign-in data Apple accepts, before your Apple ID was checked. Your password, VPN and pairing file aren't the cause. Choose another anisette server, or try Reset Sign-in Data."
     } else if ["error sending request", "timed out", "dns error", "connection refused", "connection reset"].iter().any(|text| error.contains(text)) {
         "Couldn't reach Apple. Check your internet connection and try again."
     } else {
@@ -100,20 +101,30 @@ async fn resign(request: Request, host: Arc<Host>) -> Result<(), String> {
     let _ = rustls::crypto::ring::default_provider().install_default();
     let _ = isideload::init();
 
-    host.progress("Starting the anisette server", 0.0);
-    // Held until this function returns, which shuts the loopback server down.
-    let (_server, anisette_url) = match &request.anisette_url {
-        Some(url) => (None, url.clone()),
-        None => {
-            let adi = adi::Adi::new(&request.library_dir, &request.state_dir.join("anisette"))?;
-            let server = server::AnisetteServer::start(adi).await.map_err(|error| format!("cannot start the anisette server: {error}"))?;
-            let url = server.url.clone();
-            (Some(server), url)
-        }
-    };
-    let anisette = RemoteV3AnisetteProvider::new(&anisette_url, Box::new(FsStorage::new(request.state_dir.clone())), "0".to_string()).map_err(report)?;
+    // Checked first, so a bad file is reported before the user is asked for a code.
+    let identity = CertificateIdentity::from_imported(&request.certificate, &request.private_key)
+        .map_err(|error| explain("The imported certificate can't be used. Import the .p12 again.", error))?;
+    if let Some(installed) = &request.installed_team
+        && identity.team_id().as_ref() != Some(installed)
+    {
+        return Err(format!(
+            "This copy of SakuraCord was signed by team {installed}, but the .p12 belongs to team {}. Import a certificate from the Apple ID that signed it, or delete the app and install again.",
+            identity.team_id().unwrap_or_else(|| "unknown".to_string())
+        ));
+    }
+    let pairing_file = idevice::pairing_file::PairingFile::from_bytes(&request.pairing)
+        .map_err(|error| explain("The pairing file can't be read. Import it again.", error))?;
 
-    host.progress("Signing in to Apple", 0.05);
+    host.progress("Signing in to Apple", 0.0);
+    // Held until this function returns, which shuts the loopback server down.
+    let (_server, anisette_urls) = if request.anisette_urls.is_empty() {
+        let adi = adi::Adi::new(&request.library_dir, &request.state_dir.join("anisette"))?;
+        let server = server::AnisetteServer::start(adi).await.map_err(|error| format!("cannot start the anisette server: {error}"))?;
+        let url = server.url.clone();
+        (Some(server), vec![url])
+    } else {
+        (None, request.anisette_urls.clone())
+    };
     let two_factor_host = host.clone();
     let two_factor = move |params: TwoFactorCallbackParams| {
         let number = params.numbers.iter().find(|number| Some(number.id) == params.selected_number_id).map(|number| number.number_with_dial_code.clone());
@@ -127,41 +138,33 @@ async fn resign(request: Request, host: Arc<Host>) -> Result<(), String> {
             _ => TwoFactorCallbackResponse::Abort,
         }))
     };
-    let mut account = AppleAccount::builder(&request.apple_id).anisette_provider(anisette).login(&request.password, two_factor).await.map_err(|error| {
-        let error = error.to_string();
-        explain(login_cause(&error), error)
-    })?;
+    let mut account = None;
+    for (index, url) in anisette_urls.iter().enumerate() {
+        let anisette = RemoteV3AnisetteProvider::new(url, Box::new(FsStorage::new(request.state_dir.clone())), "0".to_string()).map_err(report)?;
+        match AppleAccount::builder(&request.apple_id).anisette_provider(anisette).login(&request.password, two_factor.clone()).await {
+            Ok(signed_in) => {
+                account = Some(signed_in);
+                break;
+            }
+            // Public servers go down often; one that can't be reached or is refused fails before the Apple ID is checked.
+            Err(error) if error.to_string().contains("anisette") && index + 1 < anisette_urls.len() => continue,
+            Err(error) => {
+                let error = error.to_string();
+                return Err(explain(login_cause(&error), error));
+            }
+        }
+    }
+    let mut account = account.ok_or("No anisette server is set.")?;
     let session = DeveloperSession::from_account(&mut account).await.map_err(report)?;
 
-    let pairing_file = idevice::pairing_file::PairingFile::read_from_file(&request.pairing_file)
-        .map_err(|error| explain("The pairing file can't be read. Import it again.", error))?;
     let device = idevice::provider::TcpProvider { addr: request.device_address, scope_id: None, pairing_file, label: "SakuraCord".to_string() };
-
-    // Revoking a certificate stops every app signed with it, so the user chooses which one, if any.
-    let certificate_host = host.clone();
-    let choose_certificate = move |certificates: Vec<DevelopmentCertificate>| {
-        let listed: Vec<Value> = certificates.iter().map(|certificate| json!({ "name": certificate.name, "machine": certificate.machine_name, "serial": certificate.serial_number })).collect();
-        let reply = certificate_host.send(json!({ "type": "certificates", "certificates": listed }));
-        std::future::ready(Ok(reply.filter(|serial| !serial.is_empty()).map(|serial| vec![serial])))
-    };
-    let storage = FsStorage::new(request.state_dir.clone());
-    let identity = match &request.identity_dir {
-        Some(directory) => {
-            let read = |name: &str| std::fs::read(directory.join(name)).map_err(|error| format!("Can't read the imported certificate ({name}): {error}"));
-            Some((read("certificate.der")?, read("key.der")?))
-        }
-        None => None,
-    };
-    CertificateIdentity::use_imported(&request.apple_id, &storage, identity.as_ref().map(|(certificate, key)| (certificate.as_slice(), key.as_slice())))
-        .map_err(|error| explain("The imported certificate can't be used. Import the .p12 again.", error))?;
-    let mut sideloader = SideloaderBuilder::<_, ExtensionsBehaviorCallbackBox>::new(session, request.apple_id.clone())
-        .team_selection(TeamSelection::First)
-        .max_certs_behavior(MaxCertsBehavior::Prompt(choose_certificate))
+    let mut sideloader = SideloaderBuilder::<MaxCertsCallbackBox, ExtensionsBehaviorCallbackBox>::new(session, request.apple_id.clone())
+        .identity(identity)
         .storage(Box::new(FsStorage::new(request.state_dir.clone())))
         .machine_name("SakuraCord".to_string())
         .build();
 
-    host.progress("Getting a certificate", 0.2);
+    host.progress("Checking your certificate", 0.2);
     let progress_host = host.clone();
     // isideload reports 0.1 with a certificate, 0.15 with app IDs, 0.2 with a profile and 0.3 once signed;
     // installing reports nothing further, so each value names the stage that starts next.
@@ -177,7 +180,9 @@ async fn resign(request: Request, host: Arc<Host>) -> Result<(), String> {
     sideloader.install_app(&device, request.ipa_path, false, Some(progress), None).await.map_err(|error| {
         let error = error.to_string();
         // isideload asks the phone for its name and UDID before anything else, then signs, then installs.
-        let cause = if error.contains("Failed to connect to device lockdown") {
+        let cause = if error.contains("The imported certificate") {
+            "Your .p12 certificate can't sign for this Apple ID."
+        } else if error.contains("Failed to connect to device lockdown") {
             "Couldn't reach this iPhone. Check that LocalDevVPN is connected."
         } else if error.contains("lockdown session") || error.contains("pairing file") {
             "This iPhone didn't accept the pairing file. Import one made for this iPhone."
@@ -257,8 +262,8 @@ mod tests {
 
     #[test]
     fn sign_in_failures_blame_the_right_thing() {
-        assert!(login_cause("Failed to get anisette data for login: 401").contains("Reset Sign-in Data"));
-        assert!(login_cause("Failed to get anisette data for login: HTTP 401 ... <integer>-29003</integer>").contains("SideStore"));
+        assert!(login_cause("Failed to get anisette data for login: 401").contains("another anisette server"));
+        assert!(login_cause("Failed to get anisette data for login: HTTP 401 ... <integer>-29003</integer>").contains("public anisette server"));
         assert!(login_cause("error sending request for url (https://gsa.apple.com)").contains("internet connection"));
         assert!(login_cause("Failed to log in to Apple ID: bad credentials").contains("email and password"));
     }

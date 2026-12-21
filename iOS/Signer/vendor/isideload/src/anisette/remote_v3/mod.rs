@@ -85,7 +85,10 @@ impl RemoteV3AnisetteProvider {
                 .with(WasmProxyMiddleware::new(websocket_proxy))
                 .build())
         } else {
-            let client = ClientBuilder::new().build()?;
+            // A public server that hangs would otherwise stall the run instead of moving on to the next one.
+            let client = ClientBuilder::new()
+                .timeout(std::time::Duration::from_secs(30))
+                .build()?;
 
             Ok(MwClientBuilder::new(client).build())
         }

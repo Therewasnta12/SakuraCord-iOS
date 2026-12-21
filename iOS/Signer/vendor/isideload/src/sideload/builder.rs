@@ -2,7 +2,7 @@ use std::fmt::Display;
 
 use crate::{
     dev::{developer_session::DeveloperSession, teams::DeveloperTeam},
-    sideload::{bundle::Bundle, sideloader::Sideloader},
+    sideload::{bundle::Bundle, cert_identity::CertificateIdentity, sideloader::Sideloader},
     util::{
         callbacks::{ExtensionsBehaviorCallback, MaxCertsCallback},
         storage::SideloadingStorage,
@@ -81,6 +81,7 @@ pub struct SideloaderBuilder<C: MaxCertsCallback, E: ExtensionsBehaviorCallback>
     storage: Option<Box<dyn SideloadingStorage>>,
     machine_name: Option<String>,
     delete_app_after_install: bool,
+    identity: Option<CertificateIdentity>,
 }
 
 impl<C: MaxCertsCallback, E: ExtensionsBehaviorCallback> SideloaderBuilder<C, E> {
@@ -95,6 +96,7 @@ impl<C: MaxCertsCallback, E: ExtensionsBehaviorCallback> SideloaderBuilder<C, E>
             max_certs_behavior: None,
             delete_app_after_install: true,
             extensions_behavior: None,
+            identity: None,
         }
     }
 
@@ -138,6 +140,13 @@ impl<C: MaxCertsCallback, E: ExtensionsBehaviorCallback> SideloaderBuilder<C, E>
         self
     }
 
+    /// Sign with this certificate, held only in memory, instead of one requested from Apple. The team is then the
+    /// certificate's, and the certificate must be a current development certificate of that team.
+    pub fn identity(mut self, identity: CertificateIdentity) -> Self {
+        self.identity = Some(identity);
+        self
+    }
+
     pub fn extensions_behavior(mut self, behavior: ExtensionsBehaviorSelection<E>) -> Self {
         self.extensions_behavior = Some(behavior);
         self
@@ -149,7 +158,7 @@ impl<C: MaxCertsCallback, E: ExtensionsBehaviorCallback> SideloaderBuilder<C, E>
         C: MaxCertsCallback,
         E: ExtensionsBehaviorCallback,
     {
-        Sideloader::new(
+        let mut sideloader = Sideloader::new(
             self.developer_session,
             self.apple_email,
             self.team_selection.unwrap_or(TeamSelection::First),
@@ -162,6 +171,8 @@ impl<C: MaxCertsCallback, E: ExtensionsBehaviorCallback> SideloaderBuilder<C, E>
                     ExtensionsBehavior::RegisterAll,
                 )),
             self.delete_app_after_install,
-        )
+        );
+        sideloader.identity = self.identity;
+        sideloader
     }
 }

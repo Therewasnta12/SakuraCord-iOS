@@ -2,7 +2,9 @@ use crate::{
     dev::{
         app_groups::AppGroupsApi,
         app_ids::{AppIdsApi, Profile},
+        certificates::CertificatesApi,
         developer_session::DeveloperSession,
+        device_type::DeveloperDeviceType,
         devices::DevicesApi,
         teams::{DeveloperTeam, TeamsApi},
     },
@@ -27,6 +29,7 @@ use idevice::provider::IdeviceProvider;
 use plist::Dictionary;
 use rootcause::{option_ext::OptionExt, prelude::*};
 use tracing::info;
+use x509_cert::der::Encode;
 
 pub struct Sideloader<C: MaxCertsCallback, E: ExtensionsBehaviorCallback> {
     team_selection: TeamSelection,
@@ -38,6 +41,8 @@ pub struct Sideloader<C: MaxCertsCallback, E: ExtensionsBehaviorCallback> {
     extensions_behavior: ExtensionsBehaviorSelection<E>,
     delete_app_after_install: bool,
     team: Option<DeveloperTeam>,
+    /// Signs with this instead of a certificate requested from Apple; see `SideloaderBuilder::identity`.
+    pub(crate) identity: Option<CertificateIdentity>,
 }
 
 impl<C: MaxCertsCallback, E: ExtensionsBehaviorCallback> Sideloader<C, E> {
@@ -65,6 +70,7 @@ impl<C: MaxCertsCallback, E: ExtensionsBehaviorCallback> Sideloader<C, E> {
             extensions_behavior,
             delete_app_after_install,
             team: None,
+            identity: None,
         }
     }
 
@@ -89,16 +95,19 @@ impl<C: MaxCertsCallback, E: ExtensionsBehaviorCallback> Sideloader<C, E> {
             Some(t) => t,
             None => self.get_team().await?,
         };
-        let cert_identity = CertificateIdentity::retrieve(
-            &self.machine_name,
-            &self.apple_email,
-            &mut self.dev_session,
-            &team,
-            self.storage.as_ref(),
-            &self.max_certs_behavior,
-        )
-        .await
-        .context("Failed to retrieve certificate identity")?;
+        let cert_identity = match &self.identity {
+            Some(identity) => identity.clone(),
+            None => CertificateIdentity::retrieve(
+                &self.machine_name,
+                &self.apple_email,
+                &mut self.dev_session,
+                &team,
+                self.storage.as_ref(),
+                &self.max_certs_behavior,
+            )
+            .await
+            .context("Failed to retrieve certificate identity")?,
+        };
 
         if let Some(callback) = &progress_callback {
             callback(0.1).await;
@@ -331,6 +340,11 @@ impl<C: MaxCertsCallback, E: ExtensionsBehaviorCallback> Sideloader<C, E> {
             return Ok(team.clone());
         }
         let teams = self.dev_session.list_teams().await?;
+        if let Some(identity) = &self.identity {
+            let team = Self::imported_identity_team(&mut self.dev_session, identity, teams).await?;
+            self.team = Some(team.clone());
+            return Ok(team);
+        }
         let team = match teams.len() {
             0 => {
                 bail!("No developer teams available")
@@ -357,6 +371,33 @@ impl<C: MaxCertsCallback, E: ExtensionsBehaviorCallback> Sideloader<C, E> {
         };
         if !matches!(&self.team_selection, TeamSelection::PromptAlways(_)) {
             self.team = Some(team.clone());
+        }
+        Ok(team)
+    }
+
+    /// The bundle ID is made from the team, so signing for another team than the certificate's would install a
+    /// second copy. Apple's profile only lists current development certificates, so anything else is refused here,
+    /// before the device is registered, rather than at install. The list is unfiltered because a universal Apple
+    /// Development certificate exported from a Mac isn't marked as iOS.
+    async fn imported_identity_team(
+        dev_session: &mut DeveloperSession,
+        identity: &CertificateIdentity,
+        teams: Vec<DeveloperTeam>,
+    ) -> Result<DeveloperTeam, Report> {
+        let team_id = identity.team_id().ok_or_else(|| {
+            report!("The imported certificate names no team. Export an Apple Development certificate as the .p12.")
+        })?;
+        let team = teams.into_iter().find(|team| team.team_id == team_id).ok_or_else(|| {
+            report!("The imported certificate belongs to team {team_id}, which this Apple ID isn't a member of. Sign in with the Apple ID the certificate was made for.")
+        })?;
+        let certificate = identity.certificate.to_der()?;
+        let listed = dev_session
+            .list_all_development_certs(&team, DeveloperDeviceType::Ios)
+            .await?.iter().any(|listed| {
+            listed.cert_content.as_ref().is_some_and(|content| AsRef::<[u8]>::as_ref(content) == certificate.as_slice())
+        });
+        if !listed {
+            bail!("The imported certificate is expired, revoked, or not an Apple Development certificate. Export a current one from this Apple ID as a .p12.");
         }
         Ok(team)
     }
