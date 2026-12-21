@@ -660,9 +660,6 @@ FILE_RULES = {
     ],
     # A compact window shows one column at a time; the overflow button can hold everything.
     "WorkspaceToolbarItems.swift": [
-        (re.compile(r"        Button [{]\n            presenter[.]show\(menu\)\n        [}] label: [{]\n            Label\(\"More\", systemImage: \"chevron[.]right[.]2\"\)\n        [}]\n"),
-         # The header redraws constantly in a call, and the native menu closed itself as it opened, so a call keeps the popup.
-         "        Group {\n            if model.activeVoiceChannel != nil {\n                Button { presenter.show(menu) } label: { Label(\"More\", systemImage: \"chevron.right.2\") }\n            } else {\n                PadThreadActionsMenu(menu: menu) { Label(\"More\", systemImage: \"chevron.right.2\") }\n            }\n        }\n"),
         # Touch targets, as Apple recommends for a finger.
         (re.compile(r"[.]frame\(minHeight: 36\)"), ".frame(minHeight: 44)"),
         (re.compile(r"[.]frame\(minWidth: 36\)"), ".frame(minWidth: 44)"),
@@ -684,9 +681,10 @@ FILE_RULES = {
         (re.compile(r"(    var presentsPanels = true\n)"),
          lambda m: m.group(1) + "    @State private var openSubmenuID: String?\n    var gathersEverything = false\n    var privateChannel: Channel?\n"),
         # A phone's menu grows out of its button, as a system menu does, rather than appearing beside it.
+        # The header redraws constantly in a call, and the native menu closed itself as it opened, so a call keeps the popup.
         (re.compile(r"(        )Button [{]\n            presenter[.]show\(menu\)\n        [}] label: [{]\n            Label\(\"More\", systemImage: \"chevron[.]right[.]2\"\)\n        [}]\n"),
          lambda m: m.group(1) + """Group {
-        if UIDevice.current.userInterfaceIdiom == .phone {
+        if UIDevice.current.userInterfaceIdiom == .phone, model.activeVoiceChannel == nil {
             // A system menu morphs out of its button and back into it, which a popover cannot.
             Menu {
                 // A phone's submenu opens over its parent, so the menu swaps to it in place and resizes.
