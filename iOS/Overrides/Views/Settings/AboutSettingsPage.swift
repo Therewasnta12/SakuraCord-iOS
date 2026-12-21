@@ -293,52 +293,91 @@ struct ExperimentalSettingsView: View {
     }
 }
 
-/// Found by tapping the About logo ten times: a pebble hard at work on its MacBook.
+/// Found by tapping the About logo ten times: a pebble hard at work in VS Code on its MacBook.
 private struct PebbleAtMacBook: View {
     private static let art = [
-        "........................................",
-        "........................................",
-        "......................kkkkkkkkkkkkkkkk..",
-        "......................ksssssssssssssssk.",
-        "......................ksbbbbbbbbbbbbbsk.",
-        "......................ksbbbbbbbbbbbbbsk.",
-        ".....kkkkkk...........ksbbaaabbbbbbbbsk.",
-        "...kkggggggkk.........ksbbbbbbbbbbbbbsk.",
-        "..kggwggggggggk.......ksbbaaaaabbbbbbsk.",
-        ".kgwgggggggggggk......ksbbbbbbbbbbbbbsk.",
-        ".kggggkgggkggggk......ksbbaaabbbbbbbbsk.",
-        "kgggggkgggkgggggk.....ksbbbbbbbbbbbbbsk.",
-        "kggpgggggggggpgggk....ksssssssssssssssk.",
-        "kgggggggkgggggggggk...kkkkkkkkkkkkkkkkk.",
-        "kdgggggggkkggggggggkkk..................",
-        ".kddggggggggggggggggkkkk................",
-        "..kkddddddddddddddddk..kkkkkkkkkkkkkkkkk",
-        "....kkkkkkkkkkkkkkkkk..ksssssssssssssssk",
-        ".......................kkkkkkkkkkkkkkkkk",
+        "................................................",
+        "................................................",
+        "................................................",
+        "........................mmmmmmmmmmmmmmmmmmmmmmm.",
+        "........................mnnnnnnnnnnnnnnnnnnnnnm.",
+        "........................mnvvvvvvvvvvvvvvvvvvvnm.",
+        "........................mnvvvvvvvvvvvvvvvvvvvnm.",
+        "........................mnvvvvvvvvvvvvvvvvvvvnm.",
+        "........................mnvvvvvvvvvvvvvvvvvvvnm.",
+        "........................mnvvvvvvvvvvvvvvvvvvvnm.",
+        ".........12211..........mnvvvvvvvvvvvvvvvvvvvnm.",
+        ".....1111162111232......mnvvvvvvvvvvvvvvvvvvvnm.",
+        "...11111112111233344....mnvvvvvvvvvvvvvvvvvvvnm.",
+        "..1211111111232232344...mnvvvvvvvvvvvvvvvvvvvnm.",
+        "..1111222112222233345...mnvvvvvvvvvvvvvvvvvvvnm.",
+        ".112126222232334363455..mnvvvvvvvvvvvvvvvvvvvnm.",
+        ".311222233234343435465..mnnnnnnnnnnnnnnnnnnnnnm.",
+        ".222222233336333445455..mmmmmmmmmmmmmmmmmmmmmmm.",
+        "..3333333444334545555mmmmmmmmmmmmmmmmmmmmmmmmmmm",
+        "..4333633434444555555nnnnnnnnnnnnnnnnnnnnnnnnnnn",
+        "...34334444445556655..mmmmmmmmmmmmmmmmmmmmmmmmm.",
+        ".....5544545555555....ooooooooooooooooooooooooo.",
+        ".........55555..................................",
+        "...ooooooooooooooooooo..........................",
     ]
 
+    /// The pebble's shades, lit from the top left, then the laptop's aluminium and the shadow beneath both.
     private static let colors: [Character: Color] = [
-        "k": Color(white: 0.12), "g": Color(white: 0.62), "w": Color(white: 0.85), "d": Color(white: 0.45),
-        "p": .pink.opacity(0.7), "s": Color(white: 0.78), "b": Color(red: 0.35, green: 0.55, blue: 0.95), "a": .white,
+        "1": Color(red: 0.74, green: 0.72, blue: 0.68), "2": Color(red: 0.62, green: 0.60, blue: 0.56),
+        "3": Color(red: 0.52, green: 0.50, blue: 0.47), "4": Color(red: 0.42, green: 0.40, blue: 0.38),
+        "5": Color(red: 0.32, green: 0.31, blue: 0.29), "6": Color(red: 0.26, green: 0.25, blue: 0.24),
+        "m": Color(white: 0.55), "n": Color(white: 0.75), "o": .black.opacity(0.18),
+    ]
+
+    /// Line lengths and syntax colors of the code being typed, one keystroke per tick.
+    private static let code: [(indent: Int, length: Int, color: Color)] = [
+        (0, 9, .purple), (1, 12, .cyan), (2, 10, .orange), (2, 13, .cyan), (1, 3, .purple), (1, 11, .green), (0, 2, .purple),
     ]
 
     var body: some View {
         VStack(spacing: 16) {
-            Canvas { context, size in
-                let pixel = floor(min(size.width / 40, size.height / CGFloat(Self.art.count)))
-                for (row, line) in Self.art.enumerated() {
-                    for (column, key) in line.enumerated() {
-                        guard let color = Self.colors[key] else { continue }
-                        context.fill(Path(CGRect(x: CGFloat(column) * pixel, y: CGFloat(row) * pixel, width: pixel, height: pixel)), with: .color(color))
+            TimelineView(.periodic(from: .now, by: 0.12)) { timeline in
+                let tick = Int(timeline.date.timeIntervalSinceReferenceDate / 0.12)
+                Canvas { context, size in
+                    let pixel = floor(min(size.width / 48, size.height / CGFloat(Self.art.count)))
+                    func fill(_ x: Int, _ y: Int, _ width: Int = 1, _ color: Color) {
+                        context.fill(Path(CGRect(x: CGFloat(x) * pixel, y: CGFloat(y) * pixel, width: CGFloat(width) * pixel, height: pixel)), with: .color(color))
                     }
+                    for (row, line) in Self.art.enumerated() {
+                        for (column, key) in line.enumerated() {
+                            if let color = Self.colors[key] { fill(column, row, 1, color) }
+                        }
+                    }
+                    drawEditor(fill, typed: tick % 110)
                 }
             }
-            .frame(width: 240, height: 114)
-            .accessibilityLabel("A pixel-art pebble using a MacBook")
+            .frame(width: 288, height: 144)
+            .accessibilityLabel("A pixel-art pebble writing code in VS Code on a MacBook")
             Text("You found Pebble. It's busy shipping SakuraCord.")
                 .font(.interface(.subheadline))
                 .foregroundStyle(.secondary)
         }
         .padding()
+    }
+
+    /// VS Code's dark theme on the laptop's screen: activity bar, editor, blue status bar and a blinking cursor.
+    private func drawEditor(_ fill: (Int, Int, Int, Color) -> Void, typed: Int) {
+        let (left, top, width) = (26, 5, 19)
+        for row in top..<top + 11 { fill(left, row, width, Color(red: 0.12, green: 0.12, blue: 0.12)) }
+        for row in top..<top + 10 { fill(left, row, 2, Color(red: 0.2, green: 0.2, blue: 0.2)) }
+        fill(left, top + 1, 1, .white.opacity(0.7))
+        fill(left, top + 10, width, Color(red: 0, green: 0.48, blue: 0.8))
+        var remaining = typed
+        for (index, line) in Self.code.enumerated() {
+            let shown = min(line.length, max(remaining, 0))
+            remaining -= line.length
+            let start = left + 3 + line.indent * 2
+            if shown > 0 { fill(start, top + 1 + index, shown, line.color) }
+            if remaining < 0 {
+                if typed % 8 < 5 { fill(start + shown, top + 1 + index, 1, .white) }
+                return
+            }
+        }
     }
 }
