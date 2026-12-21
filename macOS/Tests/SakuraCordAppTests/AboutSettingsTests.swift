@@ -34,6 +34,20 @@ func aboutVersionInformationIsSanitized() {
     #expect(unavailable.semanticVersion == nil)
     #expect(unavailable.semanticVersionDisplay == "Unavailable in this build")
     #expect(unavailable.prefixedDisplay == "Unavailable in this build")
+    #expect(available.displayWithBuild() == "v0.1.5 Beta 2")
+
+    let pullRequest = AboutVersionInformation(
+        infoDictionary: [
+            "CFBundleShortVersionString": "0.1.5",
+            "CFBundleVersion": "69",
+            "SakuraCordPullRequestBuildID": "1",
+            "SakuraCordPullRequestNumber": 470,
+            "SakuraCordBuildHeadSHA": "188564e9",
+        ]
+    )
+    #expect(pullRequest.displayVersion == "0.1.5 PR 470 188564e")
+    #expect(pullRequest.displayWithBuild() == "v0.1.5 (Build 69)")
+    #expect(pullRequest.displayWithBuild(release: "Beta 4") == "Beta 4 (Build 69)")
 }
 
 @Test("About acknowledgements resolve only an existing packaged file")

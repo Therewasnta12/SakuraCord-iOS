@@ -64,7 +64,7 @@ struct AboutSettingsPage: View {
         HStack(alignment: .top, spacing: InterfaceScale.metric(16)) {
             versionColumn(
                 Image("SakuraCordAboutLogo", bundle: .module),
-                name: "SakuraCord", version: versionInformation.prefixedDisplay
+                name: "SakuraCord", version: versionInformation.displayWithBuild()
             )
             versionColumn(
                 Image("SakuraKitAboutLogo", bundle: .module),

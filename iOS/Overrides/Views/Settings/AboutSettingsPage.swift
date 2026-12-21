@@ -79,7 +79,7 @@ struct AboutSettingsPage: View {
                 Image(uiImage: UIImage(named: "SakuraCordAboutLogo", in: .module, compatibleWith: nil)!),
                 name: "SakuraCord",
                 // The bundle's marketing version is never bumped, so the release this copy was installed from names it.
-                version: releaseTitle ?? PadRelease.installedTag ?? versionInformation.prefixedDisplay
+                version: versionInformation.displayWithBuild(release: releaseTitle ?? PadRelease.installedTag)
             ) {
                 logoTaps += 1
                 if logoTaps == 10 { (logoTaps, showsPebble) = (0, true) }
