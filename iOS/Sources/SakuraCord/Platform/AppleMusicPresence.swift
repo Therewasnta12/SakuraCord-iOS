@@ -44,7 +44,9 @@ final class AppleMusicPresence {
 
     private func currentSong() -> ProfileActivity? {
         guard player.playbackState == .playing, let item = player.nowPlayingItem, let title = item.title else { return nil }
-        let start = Date.now.addingTimeInterval(-player.currentPlaybackTime)
+        var start = Date.now.addingTimeInterval(-player.currentPlaybackTime)
+        // Recomputed from the clock, so it drifts by milliseconds; a new value each refresh sent a presence update for the same song.
+        if let shared = lastShared?.start, abs(shared.timeIntervalSince(start)) < 2 { start = shared }
         return ProfileActivity(
             type: 2, name: "Apple Music", details: title, state: item.artist, imageText: item.albumTitle,
             imageURL: nil, start: start,
