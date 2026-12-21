@@ -191,7 +191,11 @@ struct PadDrawerHost<Sidebar: View>: ViewModifier {
                 // The offset settles in the same animation as the drawer, not by snapping back first.
                 let isHorizontal = abs(value.translation.width) > abs(value.translation.height) * 1.5
                 let projected = (isOpen ? openOffset : 0) + value.predictedEndTranslation.width
-                setOpen(isHorizontal ? projected > openOffset / 2 : isOpen)
+                let opens = isHorizontal ? projected > openOffset / 2 : isOpen
+                // A released drag hands its speed to a spring, so the card carries on instead of restarting from rest.
+                let remaining = (opens ? openOffset : 0) - ((isOpen ? openOffset : 0) + dragOffset)
+                let velocity = isHorizontal && abs(remaining) > 1 ? min(10, max(0, value.velocity.width / remaining)) : 0
+                setOpen(opens, animation: .interpolatingSpring(duration: 0.4, bounce: 0, initialVelocity: velocity))
             }
     }
 
@@ -201,8 +205,8 @@ struct PadDrawerHost<Sidebar: View>: ViewModifier {
         UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
     }
 
-    private func setOpen(_ isOpen: Bool) {
-        withAnimation(PadNavigationStyle.drawerAnimation) {
+    private func setOpen(_ isOpen: Bool, animation: Animation = PadNavigationStyle.drawerAnimation) {
+        withAnimation(animation) {
             PadLayout.forModel(model).drawerIsOpen = isOpen
             dragOffset = 0
             syncToolbar(open: isOpen)

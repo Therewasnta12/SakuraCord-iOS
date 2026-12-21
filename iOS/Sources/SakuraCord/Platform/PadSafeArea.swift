@@ -245,7 +245,8 @@ struct PadModalKeyboardAvoidance: ViewModifier {
             .scrollDismissesKeyboard(.interactively)
             .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillChangeFrameNotification)) { note in
                 guard let frame = note.userInfo?[UIResponder.keyboardFrameEndUserInfoKey] as? CGRect else { return }
-                withAnimation(.easeOut(duration: 0.25)) {
+                // The keyboard's own curve, so the content rides its top edge instead of lagging behind it.
+                withAnimation(.interpolatingSpring(mass: 3, stiffness: 1000, damping: 500)) {
                     keyboardHeight = max(0, UIScreen.main.bounds.height - frame.minY)
                 }
             }
