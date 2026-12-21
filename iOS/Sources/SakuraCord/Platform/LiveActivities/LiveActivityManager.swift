@@ -36,6 +36,8 @@ final class LiveActivityManager {
     @ObservationIgnored private var live: Set<String> = []
     /// Whether the call's activity lists its participants; the island has no other way to hold a menu.
     @ObservationIgnored private var showsParticipants = false
+    /// The page each event activity shows, by its lead event; it wraps, so it is reduced when used.
+    @ObservationIgnored private var eventPages: [String: Int] = [:]
     /// Activities the user swiped away; not requested again until they stop being wanted.
     @ObservationIgnored private var dismissed: Set<String> = []
 
@@ -54,6 +56,11 @@ final class LiveActivityManager {
         callController = controller
         CallKitManager.shared.controller = controller
         LiveActivityIntentRouter.controller = controller
+        LiveActivityIntentRouter.turnEventPage = { id, offset in
+            let manager = LiveActivityManager.shared
+            manager.eventPages[id, default: 0] += offset
+            manager.reconcileForTap()
+        }
         didBecomeActiveToken = NotificationCenter.default.addObserver(of: UIApplication.self, for: .didBecomeActive) { _ in
             let manager = LiveActivityManager.shared
             // A network or permission change may have happened while away.
@@ -165,9 +172,15 @@ final class LiveActivityManager {
                 let guild = snapshot.guilds[guildID]
                 let others = alsoIDs.compactMap { otherID in
                     snapshot.events.first { $0.id.description == otherID }.map {
-                        EventSummary(name: $0.name, guildName: snapshot.guilds[$0.guildID.description]?.name ?? "", start: $0.startTime)
+                        EventSummary(
+                            id: otherID, name: $0.name, guildName: snapshot.guilds[$0.guildID.description]?.name ?? "",
+                            start: $0.startTime, end: $0.endTime, status: $0.status == 2 ? .live : now >= $0.startTime ? .startingNow : .upcoming,
+                            deepLink: LiveActivityDeepLink.channel(guildID: $0.guildID.description, channelID: $0.channelID?.description)
+                        )
                     }
                 }
+                let pageCount = others.count + 1
+                let page = ((eventPages[id] ?? 0) % pageCount + pageCount) % pageCount
                 let channelID = event.channelID?.description
                 events[id] = Wanted(ScheduledEventAttributes(
                     eventID: id, guildID: guildID, guildName: guild?.name ?? "",
@@ -175,13 +188,14 @@ final class LiveActivityManager {
                     startDate: start, channelID: channelID,
                     deepLink: LiveActivityDeepLink.channel(guildID: guildID, channelID: channelID)
                 ), ActivityContent(
-                    state: .init(status: status, others: others, endDate: event.endTime),
+                    state: .init(status: status, others: others, endDate: event.endTime, page: page),
                     // A live event is stale once it should have ended, in case the app missed the update that ends it.
                     staleDate: status == .live ? event.endTime : start, relevanceScore: item.relevanceScore
                 ))
             }
         }
 
+        eventPages = eventPages.filter { events[$0.key] != nil }
         var wakes = [Date]()
         // The alert expands the Dynamic Island, the way a ringing call should.
         wakes += await sync(incoming, now: now, id: \.callID, alertOnStart: { attributes in

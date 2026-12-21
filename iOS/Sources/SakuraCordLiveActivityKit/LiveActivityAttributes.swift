@@ -99,16 +99,24 @@ public struct IncomingCallAttributes: ActivityAttributes, Sendable {
     }
 }
 
-/// An event that starts together with the one the activity leads with, listed when it is expanded.
+/// An event that starts together with the one the activity leads with, shown on its own page.
 public struct EventSummary: Codable, Hashable, Sendable {
+    public var id: String
     public var name: String
     public var guildName: String
     public var start: Date
+    public var end: Date?
+    public var status: EventStatus
+    public var deepLink: URL
 
-    public init(name: String, guildName: String, start: Date) {
+    public init(id: String, name: String, guildName: String, start: Date, end: Date?, status: EventStatus, deepLink: URL) {
+        self.id = id
         self.name = name
         self.guildName = guildName
         self.start = start
+        self.end = end
+        self.status = status
+        self.deepLink = deepLink
     }
 }
 
@@ -118,10 +126,13 @@ public struct ScheduledEventAttributes: ActivityAttributes, Sendable {
         public var others: [EventSummary]
         /// Discord's optional `scheduled_end_time`; state rather than attributes, so an edited end updates in place.
         public var endDate: Date?
-        public init(status: EventStatus, others: [EventSummary] = [], endDate: Date? = nil) {
+        /// The page shown: 0 is the lead event, then `others` in order.
+        public var page: Int
+        public init(status: EventStatus, others: [EventSummary] = [], endDate: Date? = nil, page: Int = 0) {
             self.status = status
             self.others = others
             self.endDate = endDate
+            self.page = page
         }
     }
 
