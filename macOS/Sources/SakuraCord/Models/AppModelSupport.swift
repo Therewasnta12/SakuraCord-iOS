@@ -14,8 +14,9 @@ struct AppModelAccountSession {
     let allowsTransition: Bool
     let client: SakuraClient
 
-    var provider: any ChatProvider { client.provider }
-    var database: SakuraCordDatabase? { client.database }
+    // Child and detached tasks read these off the main actor.
+    nonisolated var provider: any ChatProvider { client.provider }
+    nonisolated var database: SakuraCordDatabase? { client.database }
 }
 
 struct BootstrapHistoryPrefetch {
