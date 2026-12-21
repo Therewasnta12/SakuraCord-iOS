@@ -1920,7 +1920,14 @@ FILE_RULES = {
                     // A scrim under the status bar keeps the clock and battery readable over a bright banner.
                     .overlay(alignment: .top) { LinearGradient(colors: [.black.opacity(0.45), .clear], startPoint: .top, endPoint: .bottom).frame(height: PadSafeArea.top + 24) }
                     .clipped()
-                    .mask(LinearGradient(stops: [.init(color: .black, location: 0), .init(color: .black, location: 0.55), .init(color: .clear, location: 1)], startPoint: .top, endPoint: .bottom))
+                    // Both edges fade, so the banner blends into the theme even when the list sits it lower than the screen's top.
+                    .mask(LinearGradient(stops: [.init(color: .clear, location: 0), .init(color: .black, location: 0.2), .init(color: .black, location: 0.55), .init(color: .clear, location: 1)], startPoint: .top, endPoint: .bottom))
+                    // Pulling the list past its top zooms the banner up from its bottom edge into the gap, as Discord does,
+                    // and only sideways is it held to its row, so it grows over the empty top but not over the rail.
+                    .visualEffect { content, proxy in
+                        content.scaleEffect(1 + max(0, proxy.frame(in: .scrollView).minY) / max(proxy.size.height, 1), anchor: .bottom)
+                    }
+                    .mask(alignment: .bottom) { Rectangle().padding(.top, -UIScreen.main.bounds.height) }
                     .listRowInsets(EdgeInsets())
                     .listRowSeparator(.hidden)
                     .listRowBackground(Color.clear)
