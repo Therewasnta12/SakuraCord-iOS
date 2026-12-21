@@ -975,7 +975,6 @@ struct VoiceParticipantNameCapsule: View {
         .foregroundStyle(.primary)
         .padding(.horizontal, 10 * scale)
         .frame(height: 28 * scale)
-        .fixedSize(horizontal: true, vertical: false)
         .glassEffect(.regular, in: Capsule())
     }
 }
