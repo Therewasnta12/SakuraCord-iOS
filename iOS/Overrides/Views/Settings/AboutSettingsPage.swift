@@ -16,7 +16,7 @@ struct AboutSettingsPage: View {
             aboutOverview
                 .sheet(isPresented: $showsPebble) {
                     PebbleAtMacBook()
-                        .presentationDetents([.height(260)])
+                        .presentationDetents([.height(340)])
                         .presentationBackground(.thinMaterial)
                 }
                 .navigationDestination(for: AboutDestination.self) { destination in
@@ -335,8 +335,21 @@ private struct PebbleAtMacBook: View {
         (0, 9, .purple), (1, 12, .cyan), (2, 10, .orange), (2, 13, .cyan), (1, 3, .purple), (1, 11, .green), (0, 2, .purple),
     ]
 
+    @Environment(\.dismiss) private var dismiss
+    /// Where the player's sword is, once Pebble has been tapped.
+    @State private var sword: CGPoint?
+    @State private var swordTilt = Angle.zero
+    @State private var pebbleArmed = false
+    @State private var pebbleSwing = Angle.degrees(-30)
+    @State private var jolt = 0
+    @State private var hits = 0
+
+    /// The canvas sits here in the arena; one art pixel is 6 points.
+    private static let canvasOrigin = CGPoint(x: 16, y: 72)
+    private static let pebble = CGRect(x: 16 + 6, y: 72 + 60, width: 132, height: 84)
+
     var body: some View {
-        VStack(spacing: 16) {
+        ZStack(alignment: .topLeading) {
             TimelineView(.periodic(from: .now, by: 0.12)) { timeline in
                 let tick = Int(timeline.date.timeIntervalSinceReferenceDate / 0.12)
                 Canvas { context, size in
@@ -346,19 +359,90 @@ private struct PebbleAtMacBook: View {
                     }
                     for (row, line) in Self.art.enumerated() {
                         for (column, key) in line.enumerated() {
-                            if let color = Self.colors[key] { fill(column, row, 1, color) }
+                            // Only the stone and its shadow move when it's hit.
+                            let shift = key.isNumber || key == "o" && column < 23 ? jolt : 0
+                            if let color = Self.colors[key] { fill(column + shift, row, 1, color) }
                         }
                     }
                     drawEditor(fill, typed: tick % 110)
                 }
             }
             .frame(width: 288, height: 144)
+            .offset(x: Self.canvasOrigin.x, y: Self.canvasOrigin.y)
             .accessibilityLabel("A pixel-art pebble writing code in VS Code on a MacBook")
-            Text("You found Pebble. It's busy shipping SakuraCord.")
+
+            Color.clear
+                .frame(width: Self.pebble.width, height: Self.pebble.height)
+                .contentShape(.rect)
+                .offset(x: Self.pebble.minX, y: Self.pebble.minY)
+                .onTapGesture { withAnimation(.spring(duration: 0.4, bounce: 0.5)) { sword = sword ?? CGPoint(x: 240, y: 50) } }
+                .accessibilityAddTraits(.isButton)
+                .accessibilityLabel("Pebble")
+
+            if pebbleArmed {
+                PixelSword(blade: Color(white: 0.6))
+                    .rotationEffect(pebbleSwing, anchor: .bottom)
+                    .position(x: Self.pebble.maxX - 14, y: Self.pebble.minY + 2)
+                    .transition(.scale(scale: 0.1, anchor: .bottom).combined(with: .opacity))
+            }
+
+            if let sword {
+                PixelSword(blade: Color(red: 0.75, green: 0.85, blue: 0.95))
+                    .rotationEffect(swordTilt, anchor: .bottom)
+                    .position(sword)
+                    .gesture(
+                        DragGesture(coordinateSpace: .named("arena"))
+                            .onChanged { value in
+                                self.sword = value.location
+                                swordTilt = .degrees(max(-70, min(70, value.velocity.width / 25)))
+                                let fast = hypot(value.velocity.width, value.velocity.height) > 700
+                                if fast, Self.pebble.insetBy(dx: -12, dy: -12).contains(value.location) { hit() }
+                            }
+                            .onEnded { _ in withAnimation(.spring(duration: 0.35, bounce: 0.6)) { swordTilt = .zero } }
+                    )
+                    .transition(.scale(scale: 0.1).combined(with: .opacity))
+                    .accessibilityLabel("Your sword")
+            }
+
+            Text(caption)
                 .font(.interface(.subheadline))
                 .foregroundStyle(.secondary)
+                .frame(width: 320)
+                .offset(y: 240)
+                .contentTransition(.numericText())
         }
+        .frame(width: 320, height: 280, alignment: .topLeading)
+        .coordinateSpace(.named("arena"))
         .padding()
+        // The easter egg runs for five minutes from when it was found.
+        .task {
+            try? await Task.sleep(for: .seconds(300))
+            dismiss()
+        }
+    }
+
+    private var caption: String {
+        switch (sword, hits) {
+        case (nil, _): "You found Pebble. It's busy shipping SakuraCord. Tap it."
+        case (_, 0): "Drag your sword anywhere. Swing it at Pebble."
+        default: "Pebble is fighting back! Hits: \(hits)"
+        }
+    }
+
+    /// Pebble rocks from the blow, draws its own sword if it hasn't, and swings back.
+    private func hit() {
+        guard jolt == 0 else { return }
+        hits += 1
+        withAnimation(.spring(duration: 0.3, bounce: 0.5)) { pebbleArmed = true }
+        jolt = 1
+        Task {
+            try? await Task.sleep(for: .milliseconds(90))
+            jolt = -1
+            withAnimation(.spring(duration: 0.25, bounce: 0.4)) { pebbleSwing = .degrees(55) }
+            try? await Task.sleep(for: .milliseconds(160))
+            jolt = 0
+            withAnimation(.spring(duration: 0.5, bounce: 0.5)) { pebbleSwing = .degrees(-30) }
+        }
     }
 
     /// VS Code's dark theme on the laptop's screen: activity bar, editor, blue status bar and a blinking cursor.
@@ -379,5 +463,29 @@ private struct PebbleAtMacBook: View {
                 return
             }
         }
+    }
+}
+
+/// A little pixel sword, hilt at the bottom so it swings from the hand.
+private struct PixelSword: View {
+    let blade: Color
+    private static let art = ["..b..", ".bbb.", ".bwb.", ".bwb.", ".bwb.", ".bwb.", ".bwb.", ".bwb.", "ggggg", "..h..", "..h..", ".ggg."]
+
+    var body: some View {
+        Canvas { context, _ in
+            for (row, line) in Self.art.enumerated() {
+                for (column, key) in line.enumerated() {
+                    let color: Color? = switch key {
+                    case "b": blade
+                    case "w": .white
+                    case "g": Color(red: 0.85, green: 0.65, blue: 0.2)
+                    case "h": Color(red: 0.45, green: 0.28, blue: 0.15)
+                    default: nil
+                    }
+                    if let color { context.fill(Path(CGRect(x: column * 4, y: row * 4, width: 4, height: 4)), with: .color(color)) }
+                }
+            }
+        }
+        .frame(width: 20, height: 48)
     }
 }
