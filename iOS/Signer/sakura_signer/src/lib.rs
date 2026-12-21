@@ -4,6 +4,7 @@
 
 pub mod a64;
 pub mod adi;
+mod download;
 mod elf;
 pub mod machine;
 pub mod server;
@@ -18,7 +19,7 @@ use isideload::util::callbacks::{ExtensionsBehaviorCallbackBox, MaxCertsCallback
 use isideload::util::fs_storage::FsStorage;
 use serde_json::{Value, json};
 use std::ffi::{CStr, CString, c_char, c_void};
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 use std::sync::Arc;
 
 /// Receives a JSON event and may answer with a `malloc`ed string (freed here), or NULL.
@@ -47,19 +48,27 @@ impl Host {
     fn progress(&self, message: &str, fraction: f32) {
         self.send(json!({ "type": "progress", "message": message, "fraction": fraction }));
     }
+
+    /// A download stage, with its bytes so the app can show how far along it is.
+    fn download(&self, message: &str, received: u64, total: Option<u64>) {
+        self.send(json!({ "type": "download", "message": message, "received": received, "total": total }));
+    }
 }
 
 #[derive(serde::Deserialize)]
 struct Request {
     apple_id: String,
     password: String,
-    ipa_path: PathBuf,
+    /// The release's IPA, downloaded here.
+    ipa_url: String,
+    /// Shown while the IPA downloads, such as the release's name.
+    title: String,
     /// The pairing file, certificate (DER) and PKCS#1 private key, passed as bytes from the app's Keychain so none
     /// of them is ever written to disk.
     pairing: Vec<u8>,
     certificate: Vec<u8>,
     private_key: Vec<u8>,
-    /// Holds libstoreservicescore.so and libCoreADI.so.
+    /// Holds libstoreservicescore.so and libCoreADI.so, downloaded on the first on-device anisette run.
     library_dir: PathBuf,
     /// Receives the anisette state.
     state_dir: PathBuf,
@@ -114,6 +123,12 @@ async fn resign(request: Request, host: Arc<Host>) -> Result<(), String> {
     }
     let pairing_file = idevice::pairing_file::PairingFile::from_bytes(&request.pairing)
         .map_err(|error| explain("The pairing file can't be read. Import it again.", error))?;
+
+    if request.anisette_urls.is_empty() {
+        download::libraries(&request.library_dir, &host).await?;
+    }
+    let ipa = Temporary(std::env::temp_dir().join("SakuraCord.ipa"));
+    download::fetch(&request.ipa_url, &ipa.0, &format!("Downloading {}", request.title), &host).await?;
 
     host.progress("Signing in to Apple", 0.0);
     // Held until this function returns, which shuts the loopback server down.
@@ -177,7 +192,7 @@ async fn resign(request: Request, host: Arc<Host>) -> Result<(), String> {
         progress_host.progress(stage, 0.2 + 0.8 * fraction);
         std::future::ready(())
     };
-    sideloader.install_app(&device, request.ipa_path, false, Some(progress), None).await.map_err(|error| {
+    sideloader.install_app(&device, ipa.0.clone(), false, Some(progress), None).await.map_err(|error| {
         let error = error.to_string();
         // isideload asks the phone for its name and UDID before anything else, then signs, then installs.
         let cause = if error.contains("The imported certificate") {
@@ -203,8 +218,17 @@ fn into_c(result: Result<(), String>) -> *mut c_char {
     }
 }
 
-/// Signs the IPA with the Apple ID and installs it. Blocks until done. Returns NULL on success, otherwise an
-/// error message to release with `sakura_signer_free`.
+/// The downloaded IPA, removed however the run ends.
+struct Temporary(PathBuf);
+
+impl Drop for Temporary {
+    fn drop(&mut self) {
+        let _ = std::fs::remove_file(&self.0);
+    }
+}
+
+/// Downloads the IPA, signs it with the imported certificate and installs it. Blocks until done. Returns NULL on
+/// success, otherwise an error message to release with `sakura_signer_free`.
 ///
 /// # Safety
 /// `request` must be a NUL-terminated JSON string; `callback` must be callable from any thread until this returns.
@@ -218,33 +242,6 @@ pub unsafe extern "C" fn sakura_signer_run(request: *const c_char, callback: Cal
         runtime.block_on(resign(request, host))
     });
     into_c(outcome.unwrap_or_else(|_| Err("the signer crashed".to_string())))
-}
-
-fn extract(apk: &Path, directory: &Path) -> Result<(), String> {
-    let file = std::fs::File::open(apk).map_err(|error| format!("cannot open the download: {error}"))?;
-    let mut archive = zip::ZipArchive::new(file).map_err(|error| format!("the download is not a valid archive: {error}"))?;
-    std::fs::create_dir_all(directory).map_err(|error| error.to_string())?;
-    for name in ["libstoreservicescore.so", "libCoreADI.so"] {
-        let mut entry = archive.by_name(&format!("lib/arm64-v8a/{name}")).map_err(|error| format!("{name} is not in the download: {error}"))?;
-        // Written under another name and moved into place, so a run cut short leaves no truncated library
-        // for the app to mistake for a complete one.
-        let partial = directory.join(format!("{name}.part"));
-        let mut output = std::fs::File::create(&partial).map_err(|error| error.to_string())?;
-        std::io::copy(&mut entry, &mut output).map_err(|error| error.to_string())?;
-        std::fs::rename(&partial, directory.join(name)).map_err(|error| error.to_string())?;
-    }
-    Ok(())
-}
-
-/// Copies Apple's two anisette libraries out of a downloaded Apple Music APK. Returns NULL on success,
-/// otherwise an error message to release with `sakura_signer_free`.
-///
-/// # Safety
-/// Both arguments must be NUL-terminated paths.
-#[unsafe(no_mangle)]
-pub unsafe extern "C" fn sakura_signer_extract_libraries(apk_path: *const c_char, directory: *const c_char) -> *mut c_char {
-    let (apk, directory) = unsafe { (CStr::from_ptr(apk_path), CStr::from_ptr(directory)) };
-    into_c(extract(Path::new(&*apk.to_string_lossy()), Path::new(&*directory.to_string_lossy())))
 }
 
 /// # Safety
