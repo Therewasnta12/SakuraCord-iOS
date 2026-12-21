@@ -160,6 +160,14 @@ Views → AppModel / feature state → ChatProvider → DiscordRESTProvider
                 prepared native presentation
 ```
 
+[`ChatProvider`](../Packages/DiscordProtocol/Sources/DiscordProtocol/ChatProvider.swift)
+composes focused protocols for the session, messaging, threads, guilds, inbox,
+relationships, profiles, expressions, commands and voice. Code that needs one
+domain can depend on that protocol; every one is served by the same provider
+instance, so transport, Gateway and rate limits stay shared. Fallback
+implementations belong to `ChatProvider`, so a type adopting only a focused
+protocol implements all of it.
+
 `GatewaySession` alone owns the main socket, compression, heartbeat, resume and
 reconnect generation. The provider owns authenticated REST scheduling, DTOs,
 capability gates and reconciliation. REST and Gateway share client metadata but
