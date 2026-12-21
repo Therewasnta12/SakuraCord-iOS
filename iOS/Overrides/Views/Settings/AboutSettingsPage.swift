@@ -67,7 +67,6 @@ struct AboutSettingsPage: View {
         }
     }
 
-    @State private var releaseTitle: String?
 
     private var versionInformation: AboutVersionInformation {
         AboutVersionInformation()
@@ -79,7 +78,9 @@ struct AboutSettingsPage: View {
                 Image(uiImage: UIImage(named: "SakuraCordAboutLogo", in: .module, compatibleWith: nil)!),
                 name: "SakuraCord",
                 // The bundle's marketing version is never bumped, so the release this copy was installed from names it.
-                version: versionInformation.displayWithBuild(release: releaseTitle ?? PadRelease.installedTag)
+                version: versionInformation.displayWithBuild(
+                    release: (PadRelease.installedTag ?? versionInformation.displayVersion).map(PadRelease.versionName)
+                )
             ) {
                 logoTaps += 1
                 if logoTaps == 10 { (logoTaps, showsPebble) = (0, true) }
@@ -88,10 +89,6 @@ struct AboutSettingsPage: View {
                 Image(uiImage: UIImage(named: "SakuraKitAboutLogo", in: .module, compatibleWith: nil)!),
                 name: "SakuraKit", version: "v\(SakuraClient.version)"
             )
-        }
-        .task {
-            guard let tag = PadRelease.installedTag else { return }
-            releaseTitle = try? await PadRelease.tagged(tag).title
         }
         .accessibilityElement(children: .combine)
         .settingsControlAnchor(.aboutVersionInformation, state: state)
