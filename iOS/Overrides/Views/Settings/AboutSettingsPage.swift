@@ -59,6 +59,8 @@ struct AboutSettingsPage: View {
         }
     }
 
+    @State private var releaseTitle: String?
+
     private var versionInformation: AboutVersionInformation {
         AboutVersionInformation()
     }
@@ -75,9 +77,14 @@ struct AboutSettingsPage: View {
                 .font(.interface(.title).bold())
                 .foregroundStyle(.primary.opacity(0.86))
 
-            Text(versionInformation.prefixedDisplay)
+            // The bundle's marketing version is never bumped, so the release this copy was installed from names it.
+            Text(releaseTitle ?? PadRelease.installedTag ?? versionInformation.prefixedDisplay)
                 .font(.interface(.subheadline).weight(.medium))
                 .foregroundStyle(.secondary)
+        }
+        .task {
+            guard let tag = PadRelease.installedTag else { return }
+            releaseTitle = try? await PadRelease.tagged(tag).title
         }
         .frame(maxWidth: .infinity)
         .accessibilityElement(children: .combine)
