@@ -23,7 +23,8 @@ struct PadChangelog {
     let compareURL: URL?
 
     init(body: String?) {
-        let lines = (body ?? "").split(separator: "\n", omittingEmptySubsequences: false).map(String.init)
+        // Notes edited on GitHub's website end lines with "\r\n", which Swift counts as one Character, not a "\n".
+        let lines = (body ?? "").split(omittingEmptySubsequences: false, whereSeparator: \.isNewline).map(String.init)
         compareURL = (body ?? "").firstMatch(of: #/https:\/\/github\.com\/\S+\/compare\/\S+/#).flatMap { URL(string: String($0.0)) }
 
         var written: [String: [String]] = [:]

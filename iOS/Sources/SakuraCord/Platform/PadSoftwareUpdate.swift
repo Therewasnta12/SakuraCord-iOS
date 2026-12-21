@@ -24,7 +24,7 @@ struct PadRelease: Decodable {
     /// The notes as inline Markdown: the HTML markers are dropped, and the headings and bullets GitHub
     /// generates, which inline parsing would show as raw "##" and "*", become bold lines and dots.
     var displayNotes: AttributedString? {
-        let lines = (body ?? "").split(separator: "\n", omittingEmptySubsequences: false).compactMap { line -> String? in
+        let lines = (body ?? "").split(omittingEmptySubsequences: false, whereSeparator: \.isNewline).compactMap { line -> String? in
             let text = line.trimmingCharacters(in: .whitespaces)
             if text.hasPrefix("<!--"), text.hasSuffix("-->") { return nil }
             if let heading = text.firstMatch(of: #/^#+\s+(.+)/#) { return "**\(heading.1)**" }
