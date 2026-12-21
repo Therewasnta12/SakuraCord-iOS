@@ -38,8 +38,11 @@ extension View {
     }
 
     /// The macOS sidebar card's mask would cut the channel list off at the navigation bar, where
-    /// a phone lets it scroll beneath the bar's soft edge and glass title.
-    func padSidebarContentClip<S: Shape>(_ shape: S) -> some View { self }
+    /// a phone lets it scroll beneath the bar's soft edge and glass title. Rounded leading corners
+    /// set the list apart from the server rail instead of a hairline.
+    func padSidebarContentClip<S: Shape>(_ shape: S) -> some View {
+        clipShape(UnevenRoundedRectangle(topLeadingRadius: 28, bottomLeadingRadius: 28, style: .continuous))
+    }
 
     /// On a phone the channel list reaches under the navigation bar, whose glass title floats over it.
     func padSidebarUnderBar() -> some View { ignoresSafeArea(.container, edges: .top) }

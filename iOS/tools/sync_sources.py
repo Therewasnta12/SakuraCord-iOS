@@ -992,9 +992,6 @@ FILE_RULES = {
         # A phone's principal toolbar slot is narrower than "Customize | Browse Channels", which clipped the switch.
         (re.compile(r'(                    Text\("Customize"\)[.]tag\(false\)\n                    )Text\("Browse Channels"\)'),
          lambda m: m.group(1) + 'Text(UIDevice.current.userInterfaceIdiom == .phone ? "Browse" : "Browse Channels")'),
-        # A phone sidebar has no column edge, so a hairline separates the server rail from the channels.
-        (re.compile(r"(                ServerRailContainer\(model: model, sidebarWidth: sidebarWidth\)\n                [.]zIndex\(200\)\n)"),
-         lambda m: m.group(1) + "                Rectangle().fill(.separator).frame(width: 1).ignoresSafeArea()\n"),
         (re.compile(r"(            [.]navigationTitle\(sidebarDisplayName\)\n)"),
          lambda m: m.group(1) + """            .padSidebarTitle(sidebarDisplayName) {
                 // The phone's conversation toolbar has no room for Inbox; Messages is where it belongs.
@@ -1960,6 +1957,9 @@ FILE_RULES = {
         # The phone sidebar fills the screen, so the macOS content card's outline only draws a stray frame.
         (re.compile(r"(            [.]stroke\()Color\(nsColor: [.]separatorColor\)(, lineWidth: separatorLineWidth\))"),
          lambda m: m.group(1) + "Color.clear" + m.group(2)),
+        # The phone's account panel sits on its own glass, so spacing sets it apart from the channels without a line.
+        (re.compile(r"(        VStack\(spacing: InterfaceScale[.]metric\(4\)\) [{]\n)(            Divider\(\)\n                [.]padding\([.]horizontal, InterfaceScale[.]metric\(8\)\)\n                [.]padding\([.]bottom, InterfaceScale[.]metric\(4\)\)\n)"),
+         lambda m: m.group(1) + "            if UIDevice.current.userInterfaceIdiom != .phone {\n" + m.group(2) + "            }\n"),
         # The first category under the server's page rows isn't a list Section, so it takes the same pill itself.
         (re.compile(r"(            [}] else if followsPageDestinations [{]\n                categoryHeader\n                    [.]font\([.]interface\([.]subheadline\)[.]weight\([.]semibold\)\))"),
          lambda m: m.group(1) + "\n                    .padSectionHeaderPill()"),
@@ -2191,6 +2191,9 @@ FILE_RULES = {
         # fades the topmost server icons out entirely while their badges stay drawn.
         (re.compile(r"[.]scrollEdgeEffectStyle\([.]hard, for: [.]top\)"),
          ".scrollEdgeEffectHidden(UIDevice.current.userInterfaceIdiom != .phone, for: .top)\n        .mask {\n            VStack(spacing: 0) {\n                if UIDevice.current.userInterfaceIdiom == .phone {\n                    LinearGradient(colors: [.clear, .black], startPoint: .top, endPoint: .bottom).frame(height: PadSafeArea.top)\n                }\n                Rectangle()\n            }\n            .ignoresSafeArea(.container, edges: .all)\n        }\n        // A scroll view clips at its own bounds, so on a phone it reaches up under the status bar,\n        // starting its icons below it; a soft edge and a fade take icons and their badges out beneath the clock.\n        // The drawer lays the rail out below the status bar, leaving it no inset to ignore there.\n        .contentMargins(.top, PadSafeArea.top, for: .scrollContent)\n        .padding(.top, -PadSafeArea.top)"),
+        # A rounded capsule, not a full-width hairline, sets the DMs apart from the servers below.
+        (re.compile(r"Divider\(\)[.]padding\([.]horizontal, InterfaceScale[.]metric\(12\)\)"),
+         "Capsule().fill(.quaternary).frame(height: 2).padding(.horizontal, InterfaceScale.metric(18))"),
         (re.compile(r"[.]onScrollPhaseChange [{] _, phase in\n\s+if drag[.]isScrolling"), lambda m: ".scrollDisabled(drag.draggedID != nil)\n        " + m.group(0)),
         # The rail runs under the home indicator and the display's rounded corner, so its last tile (Add Server) was cut off by them.
         (re.compile(r"(            [.]padding[(][.]bottom, InterfaceScale[.]metric[(]12[)])([)]\n            [.]animation[(]reduceMotion [?] nil : ServerRailAnimations[.]folderExpansion)"),
