@@ -89,6 +89,15 @@ final class FriendsState {
         return rowIndexes[id].map { sortedRows[$0] }
     }
 
+    /// Online friends playing, listening or showing a custom status.
+    var activeFriendRows: [FriendRow] {
+        _ = listRevision
+        return sortedRows.filter {
+            FriendsListPolicy.isOnline($0)
+                && ($0.presence.activityText != nil || $0.presence.customStatus != nil || $0.presence.isListeningToMusic)
+        }
+    }
+
     func revealRequest(_ id: UserID) {
         guard revealedRequestIDs.insert(id).inserted else { return }
         projections[.pending] = nil
