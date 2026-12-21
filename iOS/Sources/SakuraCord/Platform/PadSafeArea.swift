@@ -64,16 +64,18 @@ extension View {
         toolbarVisibility(.hidden, for: .navigationBar)
             .overlay(alignment: .top) {
                 HStack(spacing: 8) {
-                    leading()
-                    Text(title)
-                        .font(.title3.weight(.semibold))
-                        .lineLimit(1)
-                        .padding(.horizontal, 20)
-                        .frame(height: 44)
-                        .glassEffect(.regular.interactive(), in: Capsule())
-                        // Text alone takes no touches, so a drag on the title scrolled the list beneath it.
-                        .contentShape(Capsule())
-                        .gesture(DragGesture(minimumDistance: 0))
+                    if !PadDirectMessageSearchState.shared.isActive {
+                        leading()
+                        Text(title)
+                            .font(.title3.weight(.semibold))
+                            .lineLimit(1)
+                            .padding(.horizontal, 20)
+                            .frame(height: 44)
+                            .glassEffect(.regular.interactive(), in: Capsule())
+                            // Text alone takes no touches, so a drag on the title scrolled the list beneath it.
+                            .contentShape(Capsule())
+                            .gesture(DragGesture(minimumDistance: 0))
+                    }
                     trailing()
                 }
                 // Centred over the channel list, not the server rail beside it.
