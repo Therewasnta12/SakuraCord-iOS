@@ -8,6 +8,7 @@ struct ProfileFrameOverlay: View {
     let order: String
     @State private var images: [String: CGImage] = [:]
     @State private var isSettled = false
+    @State private var cardSize = CGSize.zero
 
     init(frame: ProfileFrame, order: String) {
         self.frame = frame
@@ -26,14 +27,15 @@ struct ProfileFrameOverlay: View {
     }
 
     var body: some View {
-        GeometryReader { geometry in
-            let scale = geometry.size.width / max(1, frame.innerWidth)
+        // The size alone, not a GeometryReader: its proxy changes every frame the card is dragged, and each change repaints the art.
+        Color.clear.onGeometryChange(for: CGSize.self) { $0.size } action: { cardSize = $0 }.overlay(alignment: .topLeading) {
+            let scale = cardSize.width / max(1, frame.innerWidth)
             let overflowX = frame.overflowHorizontal * scale
             let overflowTop = frame.overflowTop * scale
             let overflowBottom = frame.overflowBottom * scale
             ProfileFrameCanvas { size in
                 guard isSettled else { return [] }
-                let content = CGRect(x: 0, y: overflowTop, width: size.width, height: geometry.size.height)
+                let content = CGRect(x: 0, y: overflowTop, width: size.width, height: cardSize.height)
                 var placements: [ProfileFramePlacement] = []
                 for layer in frame.layers where layer.order == order {
                     guard let image = images[layer.id], image.width > 0 else { continue }
@@ -44,7 +46,7 @@ struct ProfileFrameOverlay: View {
                         let originY = layer.anchor == "bottom" ? size.height - height : 0
                         placements.append(.init(image: image, rect: CGRect(x: 0, y: originY, width: size.width, height: height), clip: nil))
                     case "rail":
-                        guard !layer.isResponsive || geometry.size.width / max(1, geometry.size.height) < 300.0 / 480 else { continue }
+                        guard !layer.isResponsive || cardSize.width / max(1, cardSize.height) < 300.0 / 480 else { continue }
                         let originY: CGFloat
                         switch layer.anchor {
                         case "bottom": originY = content.maxY - height
@@ -61,8 +63,8 @@ struct ProfileFrameOverlay: View {
                 }
                 return placements
             }
-            .frame(width: geometry.size.width + overflowX * 2,
-                   height: geometry.size.height + overflowTop + overflowBottom)
+            .frame(width: cardSize.width + overflowX * 2,
+                   height: cardSize.height + overflowTop + overflowBottom)
             .offset(x: -overflowX, y: -overflowTop)
         }
         .allowsHitTesting(false)

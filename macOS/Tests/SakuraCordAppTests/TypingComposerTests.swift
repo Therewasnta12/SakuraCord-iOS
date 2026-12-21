@@ -202,6 +202,20 @@ private actor AttachmentCompactionTestWorker: AttachmentCompacting {
     #expect(batch.urls.map { $0.deletingLastPathComponent().standardizedFileURL } == [batch.directory.standardizedFileURL])
 }
 
+/// An iPhone's temporary folder is under `/private`, unlike a Mac's.
+private nonisolated final class PrivateTemporaryFolderFileManager: FileManager, @unchecked Sendable {
+    override var temporaryDirectory: URL { URL(fileURLWithPath: "/private/tmp", isDirectory: true) }
+}
+
+@MainActor
+@Test func `created files are kept when the temporary folder is under private`() throws {
+    let fileManager = PrivateTemporaryFolderFileManager()
+    #expect(ComposerPromisedFileStorage.makeBatch(writing: Data("x".utf8), named: "../escaped.png", fileManager: fileManager) == nil)
+    let batch = try #require(ComposerPromisedFileStorage.makeBatch(writing: Data("x".utf8), named: "safe.png", fileManager: fileManager))
+    defer { batch.discard(fileManager: fileManager) }
+    #expect(ComposerPromisedFileStorage.approvedRegularFile(batch.urls[0], in: batch.directory, fileManager: fileManager) != nil)
+}
+
 @MainActor
 @Test func `instant attachment upload preserves the current draft and staged files`() async {
     let provider = TypingTestProvider()

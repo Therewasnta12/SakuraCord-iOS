@@ -93,7 +93,7 @@ struct VoiceVideoGrid: View {
 
         for state in statesByUserID.values {
             let userID = String(state.userID.rawValue)
-            let user = knownUsers[state.userID] ?? model.membersByID[state.userID]?.user
+            let user = knownUsers[state.userID] ?? model.profileMember(state.userID, in: activeChannel.guildID)?.user
             values[userID] = VoiceTileParticipant(
                 id: userID,
                 name: user?.displayName ?? "User \(userID)",
@@ -120,7 +120,7 @@ struct VoiceVideoGrid: View {
         for participant in localParticipants where values[participant.userID] == nil {
             let numericID = UserID(participant.userID)
             let user = numericID.flatMap { id in
-                id == currentUser?.id ? currentUser : model.membersByID[id]?.user
+                id == currentUser?.id ? currentUser : model.profileMember(id, in: activeChannel.guildID)?.user
             }
             values[participant.userID] = VoiceTileParticipant(
                 id: participant.userID,
@@ -706,7 +706,8 @@ private struct VoiceParticipantTile: View {
                             name: participant.name,
                             url: participant.avatarURL,
                             size: avatarSize,
-                            maximumPixelDimension: isAvatarOnly ? max(176, Int(avatarSize * 3)) : (isCompact ? 144 : 176)
+                            // Fixed, so resizing the call keeps hitting the same cached image instead of reloading.
+                            maximumPixelDimension: isAvatarOnly ? 1024 : (isCompact ? 144 : 176)
                         )
                         .overlay {
                             if isAvatarOnly, participant.isSpeaking {

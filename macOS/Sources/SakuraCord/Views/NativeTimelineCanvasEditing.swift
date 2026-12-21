@@ -581,7 +581,9 @@ extension NativeTimelineCanvasView {
         let originY: CGFloat
         if let bubble = layout.bubbleRegion {
             minX = InterfaceScale.metric(8)
-            originY = max(0, origin + bubble.frame.minY - size.height + InterfaceScale.metric(7))
+            // A bubble's reply reference sits right above it, so the capsule goes above that instead of covering it.
+            let top = min(bubble.frame.minY, layout.replyFrame?.minY ?? .infinity)
+            originY = max(0, origin + top - size.height + InterfaceScale.metric(7))
         } else {
             minX = 0
             originY = origin + (layout.highlightFrame?.minY ?? 0) - InterfaceScale.metric(13)

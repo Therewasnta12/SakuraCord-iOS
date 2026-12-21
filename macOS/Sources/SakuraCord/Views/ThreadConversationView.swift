@@ -385,8 +385,6 @@ private struct ThreadMessageTimelineView: View {
     let editRequest: MessageTimelineEditRequest?
     @State private var isNearBottom = false
     @State private var hasEstablishedInitialPosition = false
-    // The thread whose skeleton hold has elapsed; opening any other one shows the skeleton first.
-    @State private var revealedConversationID: ChannelID?
     @State private var historyPaging = TimelineHistoryPaging()
     @State private var latestScrollState = TimelineScrollState(isNearTop: false, isNearBottom: false)
     @State private var highlightedMessageID: MessageID?
@@ -410,7 +408,7 @@ private struct ThreadMessageTimelineView: View {
         let showsLoadingSkeleton = MessageTimelineLoadingPolicy.showsInitialPlaceholder(
             isLoading: model.isLoadingThread,
             messageCount: model.loadedThreadHistoryCount
-        ) || (conversationID != nil && revealedConversationID != conversationID)
+        )
         NativeMessageTimelineView(
             model: model,
             conversation: .thread(conversationID),
@@ -459,11 +457,6 @@ private struct ThreadMessageTimelineView: View {
         .opacity(showsLoadingSkeleton ? 0 : 1)
         .allowsHitTesting(!showsLoadingSkeleton)
         .accessibilityHidden(showsLoadingSkeleton)
-        .task(id: conversationID) {
-            try? await Task.sleep(for: .milliseconds(350))
-            guard !Task.isCancelled else { return }
-            revealedConversationID = conversationID
-        }
         .overlay {
             if showsLoadingSkeleton {
                 MessageTimelineLoadingSkeleton(

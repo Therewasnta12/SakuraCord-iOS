@@ -199,7 +199,7 @@ final class NativeTimelineCanvasView: NSView, WindowModalInputParticipant, NSVie
     var messageJumpHighlight: MessageJumpHighlight?
     var messageJumpHighlightTask: Task<Void, Never>?
     var sendTransitions: [NativeTimelineSendTransition] = []
-    var transcriptGlide: NativeTimelineTranscriptGlide?
+    var transcriptGlides: [NativeTimelineTranscriptGlide] = []
     var transcriptGlideFinishTask: Task<Void, Never>?
     var unreadDividerFades: [NativeMessageTimelineItem.Identifier: NativeTimelineUnreadDividerFade] = [:]
     var unreadDividerGap: NativeTimelineUnreadDividerGap?

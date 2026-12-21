@@ -39,8 +39,8 @@ public struct PrioritizedActivity: Equatable, Sendable {
 public enum ActivityPriorityResolver {
     /// iOS shows one activity in the Dynamic Island at a time; more than this crowds the lock screen.
     public static let activityCap = 3
-    /// A starting event keeps showing "Starting now" this long after its start time.
-    public static let startingGrace: TimeInterval = 5 * 60
+    /// A finished event lingers on the Lock Screen this long before it ends.
+    public static let finishedLinger: TimeInterval = 5 * 60
 
     /// An event this close to starting jumps ahead of the server order.
     public static let imminentWindow: TimeInterval = 30 * 60
@@ -112,12 +112,11 @@ public enum ActivityPriorityResolver {
         return (calls + events).sorted { $0.relevanceScore > $1.relevanceScore }
     }
 
-    /// An event shows from its lead time until a few minutes after it starts, or for as long as it is live.
+    /// An event shows from its lead time until it ends; Discord keeps it scheduled past its start until the host starts it.
     public static func status(of event: EventCandidate, leadTime: LeadTime, now: Date) -> EventStatus? {
         if event.isActive { return .live }
         if leadTime.isInWindow(start: event.start, now: now) { return .upcoming }
-        if now >= event.start, now < event.start.addingTimeInterval(startingGrace) { return .startingNow }
-        return nil
+        return now >= event.start ? .startingNow : nil
     }
 
     /// Position of a guild: its place in `serverOrder`, then servers missing from it in server-list order below those.

@@ -133,22 +133,23 @@ extension SakuraCordNotificationCenterDelegate: UNUserNotificationCenterDelegate
 
     nonisolated func userNotificationCenter(
         _ center: UNUserNotificationCenter,
-        didReceive response: UNNotificationResponse
-    ) async {
-        if response.notification.request.content.userInfo["liveActivityEventID"] != nil {
-            await LiveActivityManager.shared.reconcile()
-            return
-        }
-        if let release = response.notification.request.content.userInfo[PadReleaseWatcher.releaseURLKey] as? String,
-           let url = URL(string: release) {
-            await MainActor.run { UIApplication.shared.open(url) }
-            return
-        }
-        guard let link = NotificationDeepLink(
-            userInfo: response.notification.request.content.userInfo
-        ) else { return }
-        await MainActor.run {
-            NotificationCenter.default.post(name: .sakuracordNotificationDeepLink, object: link)
+        didReceive response: UNNotificationResponse,
+        withCompletionHandler completionHandler: @escaping @Sendable () -> Void
+    ) {
+        // The async form's thunk calls UIKit's completion handler off the main thread, which crashes the scene on iOS.
+        let userInfo = response.notification.request.content.userInfo
+        let isLiveActivity = userInfo["liveActivityEventID"] != nil
+        let release = (userInfo[PadReleaseWatcher.releaseURLKey] as? String).flatMap(URL.init(string:))
+        let link = NotificationDeepLink(userInfo: userInfo)
+        Task { @MainActor in
+            if isLiveActivity {
+                LiveActivityManager.shared.reconcile()
+            } else if let release {
+                await UIApplication.shared.open(release)
+            } else if let link {
+                NotificationCenter.default.post(name: .sakuracordNotificationDeepLink, object: link)
+            }
+            completionHandler()
         }
     }
 }

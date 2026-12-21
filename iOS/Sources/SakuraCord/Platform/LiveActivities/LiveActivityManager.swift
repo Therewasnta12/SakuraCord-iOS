@@ -36,6 +36,8 @@ final class LiveActivityManager {
     @ObservationIgnored private var live: Set<String> = []
     /// Whether the call's activity lists its participants; the island has no other way to hold a menu.
     @ObservationIgnored private var showsParticipants = false
+    /// The page each event activity shows, by its lead event; it wraps, so it is reduced when used.
+    @ObservationIgnored private var eventPages: [String: Int] = [:]
     /// Activities the user swiped away; not requested again until they stop being wanted.
     @ObservationIgnored private var dismissed: Set<String> = []
 
@@ -54,6 +56,11 @@ final class LiveActivityManager {
         callController = controller
         CallKitManager.shared.controller = controller
         LiveActivityIntentRouter.controller = controller
+        LiveActivityIntentRouter.turnEventPage = { id, offset in
+            let manager = LiveActivityManager.shared
+            manager.eventPages[id, default: 0] += offset
+            manager.reconcileForTap()
+        }
         didBecomeActiveToken = NotificationCenter.default.addObserver(of: UIApplication.self, for: .didBecomeActive) { _ in
             let manager = LiveActivityManager.shared
             // A network or permission change may have happened while away.
@@ -165,9 +172,15 @@ final class LiveActivityManager {
                 let guild = snapshot.guilds[guildID]
                 let others = alsoIDs.compactMap { otherID in
                     snapshot.events.first { $0.id.description == otherID }.map {
-                        EventSummary(name: $0.name, guildName: snapshot.guilds[$0.guildID.description]?.name ?? "", start: $0.startTime)
+                        EventSummary(
+                            id: otherID, name: $0.name, guildName: snapshot.guilds[$0.guildID.description]?.name ?? "",
+                            start: $0.startTime, end: $0.endTime, status: $0.status == 2 ? .live : now >= $0.startTime ? .startingNow : .upcoming,
+                            deepLink: LiveActivityDeepLink.channel(guildID: $0.guildID.description, channelID: $0.channelID?.description)
+                        )
                     }
                 }
+                let pageCount = others.count + 1
+                let page = ((eventPages[id] ?? 0) % pageCount + pageCount) % pageCount
                 let channelID = event.channelID?.description
                 events[id] = Wanted(ScheduledEventAttributes(
                     eventID: id, guildID: guildID, guildName: guild?.name ?? "",
@@ -175,13 +188,14 @@ final class LiveActivityManager {
                     startDate: start, channelID: channelID,
                     deepLink: LiveActivityDeepLink.channel(guildID: guildID, channelID: channelID)
                 ), ActivityContent(
-                    state: .init(status: status, others: others),
+                    state: .init(status: status, others: others, endDate: event.endTime, page: page),
                     // A live event is stale once it should have ended, in case the app missed the update that ends it.
                     staleDate: status == .live ? event.endTime : start, relevanceScore: item.relevanceScore
                 ))
             }
         }
 
+        eventPages = eventPages.filter { events[$0.key] != nil }
         var wakes = [Date]()
         // The alert expands the Dynamic Island, the way a ringing call should.
         wakes += await sync(incoming, now: now, id: \.callID, alertOnStart: { attributes in
@@ -202,7 +216,7 @@ final class LiveActivityManager {
         if !ongoing.isEmpty { wakes.append(now + Self.callStaleAfter / 2) }
         for candidate in candidates {
             let showAt = snapshot.settings.prefs(for: candidate.guildID).leadTime.showAt(for: candidate.start)
-            wakes += [showAt, candidate.start, candidate.start + ActivityPriorityResolver.startingGrace]
+            wakes += [showAt, candidate.start]
         }
         wakes += snapshot.events.compactMap { $0.status == 2 ? $0.endTime : nil }
         scheduleWake(at: wakes.filter { $0 > now }.min())
@@ -211,14 +225,12 @@ final class LiveActivityManager {
     private func syncEvents(_ events: [String: Wanted<ScheduledEventAttributes>], snapshot: Snapshot, now: Date) async -> [Date] {
         await sync(events, now: now, id: \.eventID, restartsWhen: { $0.startDate != $1.startDate }) { attributes in
             let event = snapshot.events.first { $0.id.description == attributes.eventID }
-            let isOver = event.map {
-                $0.status == 3 || ($0.status == 1 && now >= $0.startTime + ActivityPriorityResolver.startingGrace)
-            } ?? false
+            let isOver = event?.status == 3
             let isFollowed = snapshot.settings.scheduledEventsEnabled && snapshot.settings.prefs(for: attributes.guildID).enabled
             // An event that simply finished stays on the Lock Screen briefly instead of vanishing.
             // A live event that ended is past its start, so the linger counts from now.
             return isOver && isFollowed
-                ? .after(max(now, attributes.startDate) + ActivityPriorityResolver.startingGrace) : .immediate
+                ? .after(max(now, attributes.startDate) + ActivityPriorityResolver.finishedLinger) : .immediate
         }
     }
 
@@ -430,6 +442,10 @@ private struct Snapshot: Equatable, Sendable {
         }
         var speakingIDs = Set(model.voiceParticipants.filter(\.isSpeaking).map(\.userID))
         if model.isLocallySpeaking, let me { speakingIDs.insert(me.id.description) }
+        // The island is hidden while the app is on screen, so its level meter only updates away from it. The level is
+        // still read either way, which keeps it observed for when the app leaves the screen.
+        let inputLevel = model.voiceInputLevel
+        let showsLevel = !model.isVoiceMuted && UIApplication.shared.applicationState != .active
         call = Call(
             id: channel.id.description, guildID: channel.guildID?.description, channelName: channel.name,
             startedAt: startedAt,
@@ -439,7 +455,7 @@ private struct Snapshot: Equatable, Sendable {
             },
             speakingIDs: speakingIDs, isMuted: model.isVoiceMuted, isDeafened: model.isVoiceDeafened,
             isCameraOn: model.isCameraEnabled, isSpeakerOn: AppModelCallController.isSpeakerOn,
-            inputLevel: model.isVoiceMuted ? 0 : model.voiceInputLevel
+            inputLevel: showsLevel ? inputLevel : 0
         )
     }
 }

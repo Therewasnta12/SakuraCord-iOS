@@ -13,8 +13,15 @@ public struct ProfileActivity: Codable, Hashable, Sendable {
     public var imageURL: URL?
     public var start: Date?
     public var end: Date?
+    /// Where tapping the card goes, such as the song's Spotify or Apple Music page.
+    public var url: URL?
+    /// The Discord application the activity runs under, which owns its proxied images.
+    public var applicationID: String?
 
-    public init(type: Int, name: String, details: String?, state: String?, imageText: String?, imageURL: URL?, start: Date?, end: Date?) {
+    public init(
+        type: Int, name: String, details: String?, state: String?, imageText: String?, imageURL: URL?,
+        start: Date?, end: Date?, url: URL? = nil, applicationID: String? = nil
+    ) {
         self.type = type
         self.name = name
         self.details = details
@@ -23,6 +30,8 @@ public struct ProfileActivity: Codable, Hashable, Sendable {
         self.imageURL = imageURL
         self.start = start
         self.end = end
+        self.url = url
+        self.applicationID = applicationID
     }
 
     public var heading: String {

@@ -1,5 +1,4 @@
 import Metal
-import MetalKit
 import OSLog
 import UIKit
 
@@ -20,7 +19,6 @@ final class MetalFrameRenderer {
     let device: any MTLDevice
     let queue: any MTLCommandQueue
     let pipeline: any MTLRenderPipelineState
-    private let loader: MTKTextureLoader
 
     private static let source = """
     #include <metal_stdlib>
@@ -55,12 +53,24 @@ final class MetalFrameRenderer {
         }
         self.device = device
         self.queue = queue
-        loader = MTKTextureLoader(device: device)
     }
 
     func texture(for image: CGImage) -> (any MTLTexture)? {
-        // Premultiplied pixels are written as they are, and the layer composites them as such.
-        try? loader.newTexture(cgImage: image, options: [.SRGB: false, .origin: MTKTextureLoader.Origin.topLeft])
+        // MTKTextureLoader keeps the source's channel order, so ImageIO's little-endian BGRA frames came out
+        // red/blue-swapped (blue GIFs); redrawing into BGRA matches the layer's pixel format whatever the source.
+        let width = image.width, height = image.height, bytesPerRow = width * 4
+        let descriptor = MTLTextureDescriptor.texture2DDescriptor(pixelFormat: .bgra8Unorm, width: width, height: height, mipmapped: false)
+        guard let texture = device.makeTexture(descriptor: descriptor),
+              let context = CGContext(
+                  data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: bytesPerRow,
+                  space: CGColorSpace(name: CGColorSpace.sRGB)!,
+                  bitmapInfo: CGImageAlphaInfo.premultipliedFirst.rawValue | CGBitmapInfo.byteOrder32Little.rawValue
+              ),
+              let pixels = context.data
+        else { return nil }
+        context.draw(image, in: CGRect(x: 0, y: 0, width: width, height: height))
+        texture.replace(region: MTLRegionMake2D(0, 0, width, height), mipmapLevel: 0, withBytes: pixels, bytesPerRow: bytesPerRow)
+        return texture
     }
 }
 

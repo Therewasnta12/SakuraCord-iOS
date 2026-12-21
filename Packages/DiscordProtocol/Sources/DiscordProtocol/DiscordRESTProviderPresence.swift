@@ -107,11 +107,19 @@ extension DiscordRESTProvider {
         presenceSendWindowEnds.append(Date.now.addingTimeInterval(20))
         lastSentPresenceStatus = status
         lastSentActivity = activity
+        var imageKey: String?
+        if let activity, let imageURL = activity.imageURL {
+            imageKey = await activityImageKey(imageURL, applicationID: activity.applicationID)
+        }
+        // A newer send that ran during the image request already carries the latest presence.
+        guard lastSentPresenceStatus == status, lastSentActivity == activity else { return }
         do {
             try await sendGateway([
                 "op": 3,
-                "d": ["since": 0, "activities": activity.map { [Self.gatewayActivity($0)] } ?? [], "status": status.rawValue, "afk": false]
-                    as [String: Any],
+                "d": [
+                    "since": 0, "activities": activity.map { [Self.gatewayActivity($0, imageKey: imageKey)] } ?? [],
+                    "status": status.rawValue, "afk": false,
+                ] as [String: Any],
             ])
         } catch {
             if lastSentPresenceStatus == status { lastSentPresenceStatus = nil }
@@ -120,16 +128,51 @@ extension DiscordRESTProvider {
         }
     }
 
-    private static func gatewayActivity(_ activity: ProfileActivity) -> [String: Any] {
+    private static func gatewayActivity(_ activity: ProfileActivity, imageKey: String?) -> [String: Any] {
         var value: [String: Any] = ["type": activity.type, "name": activity.name]
         if let details = activity.details { value["details"] = details }
         if let state = activity.state { value["state"] = state }
-        if let album = activity.imageText { value["assets"] = ["large_text": album] }
+        if let url = activity.url { value["url"] = url.absoluteString }
+        if let applicationID = activity.applicationID { value["application_id"] = applicationID }
+        var assets: [String: Any] = [:]
+        if let album = activity.imageText { assets["large_text"] = album }
+        if let imageKey { assets["large_image"] = imageKey }
+        if !assets.isEmpty { value["assets"] = assets }
         var timestamps: [String: Any] = [:]
         if let start = activity.start { timestamps["start"] = Int(start.timeIntervalSince1970 * 1000) }
         if let end = activity.end { timestamps["end"] = Int(end.timeIntervalSince1970 * 1000) }
         if !timestamps.isEmpty { value["timestamps"] = timestamps }
         return value
+    }
+
+    private struct ExternalAssetDTO: Decodable {
+        let externalAssetPath: String
+
+        enum CodingKeys: String, CodingKey {
+            case externalAssetPath = "external_asset_path"
+        }
+    }
+
+    // Ported from DinanathDash/SakuraCord feat/rich-presence-rpc (GPL-3.0).
+    /// Discord shows only its own image keys: Spotify covers by hash, any other
+    /// address once the activity's application has proxied it as `mp:external/…`.
+    private func activityImageKey(_ url: URL, applicationID: String?) async -> String? {
+        if url.host() == "i.scdn.co" { return "spotify:\(url.lastPathComponent)" }
+        if let lastExternalAsset, lastExternalAsset.url == url { return lastExternalAsset.key }
+        guard let applicationID else { return nil }
+        do {
+            let assets: [ExternalAssetDTO] = try await request(
+                "/applications/\(applicationID)/external-assets", method: "POST",
+                body: ["urls": .array([.string(url.absoluteString)])]
+            )
+            guard let path = assets.first?.externalAssetPath else { return nil }
+            let key = path.hasPrefix("mp:") ? path : "mp:\(path)"
+            lastExternalAsset = (url, key)
+            return key
+        } catch {
+            gatewayLogger.error("Activity artwork proxy failed: \(error.localizedDescription, privacy: .public)")
+            return nil
+        }
     }
 }
 

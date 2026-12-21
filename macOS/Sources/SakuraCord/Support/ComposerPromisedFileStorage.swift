@@ -58,8 +58,9 @@ enum ComposerPromisedFileStorage {
     ) -> ComposerPromisedFileBatch? {
         guard let directory = try? makeReceivingDirectory(fileManager: fileManager) else { return nil }
         let url = directory.appendingPathComponent(filename)
-        // The file must stay a direct child of its batch directory.
-        guard url.standardizedFileURL.deletingLastPathComponent() == directory.standardizedFileURL else {
+        // The file must stay a direct child of its batch directory. `standardizedFileURL` drops `/private`,
+        // where a device's temporary folder is, only from paths that exist, and this file does not yet.
+        guard url.standardized.deletingLastPathComponent() == directory.standardized else {
             removeDirectory(directory, fileManager: fileManager)
             return nil
         }

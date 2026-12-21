@@ -13,7 +13,7 @@ struct PadMediaArrowKeys: ViewModifier {
         content
             .environment(\.padMediaMove, move)
             .environment(\.padMediaChromeHidden, chromeHidden)
-            .environment(\.padToggleMediaChrome) { withAnimation(.easeOut(duration: 0.2)) { chromeHidden.toggle() } }
+            .environment(\.padToggleMediaChrome) { withAnimation(.smooth(duration: 0.25)) { chromeHidden.toggle() } }
             .onAppear {
                 guard monitor == nil else { return }
                 monitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { event in

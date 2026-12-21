@@ -1304,7 +1304,7 @@ final class AnimatedImageCanvas: NSView {
     }
 
     private func applyPlaybackState(force: Bool) {
-        guard displayedImage != nil,
+        guard let image = displayedImage,
               let preference = displayedAnimationPreference,
               let layer
         else { return }
@@ -1328,11 +1328,16 @@ final class AnimatedImageCanvas: NSView {
             if playbackEnabled, window != nil {
                 if frameTicker.displayLink == nil {
                     frameTicker.start(on: self) { [weak self] in self?.updateBoundedFrame() }
+                    frameTicker.displayLink?.preferredFrameRateRange = frameRateRange(for: image)
                 }
             } else {
                 frameTicker.stop()
             }
         }
+    }
+
+    private func frameRateRange(for image: DecodedAnimatedImage) -> CAFrameRateRange {
+        .fullRate(on: window?.screen).limited(toFrameDurations: image.frameDurations)
     }
 
     private func updateBoundedFrame() {
@@ -1386,6 +1391,7 @@ final class AnimatedImageCanvas: NSView {
             ) + [1]
             frames.duration = AnimatedImageKeyframeSchedule.duration(for: image.frameDurations)
             frames.calculationMode = .discrete
+            frames.preferredFrameRateRange = frameRateRange(for: image)
             frames.repeatCount = isLooping ? .infinity : 1
             frames.isRemovedOnCompletion = !isLooping
             frames.fillMode = .forwards
