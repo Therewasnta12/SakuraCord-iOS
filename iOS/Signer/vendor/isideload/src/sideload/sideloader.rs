@@ -4,6 +4,7 @@ use crate::{
         app_ids::{AppIdsApi, Profile},
         certificates::CertificatesApi,
         developer_session::DeveloperSession,
+        device_type::DeveloperDeviceType,
         devices::DevicesApi,
         teams::{DeveloperTeam, TeamsApi},
     },
@@ -376,7 +377,8 @@ impl<C: MaxCertsCallback, E: ExtensionsBehaviorCallback> Sideloader<C, E> {
 
     /// The bundle ID is made from the team, so signing for another team than the certificate's would install a
     /// second copy. Apple's profile only lists current development certificates, so anything else is refused here,
-    /// before the device is registered, rather than at install.
+    /// before the device is registered, rather than at install. The list is unfiltered because a universal Apple
+    /// Development certificate exported from a Mac isn't marked as iOS.
     async fn imported_identity_team(
         dev_session: &mut DeveloperSession,
         identity: &CertificateIdentity,
@@ -389,7 +391,9 @@ impl<C: MaxCertsCallback, E: ExtensionsBehaviorCallback> Sideloader<C, E> {
             report!("The imported certificate belongs to team {team_id}, which this Apple ID isn't a member of. Sign in with the Apple ID the certificate was made for.")
         })?;
         let certificate = identity.certificate.to_der()?;
-        let listed = dev_session.list_ios_certs(&team).await?.iter().any(|listed| {
+        let listed = dev_session
+            .list_all_development_certs(&team, DeveloperDeviceType::Ios)
+            .await?.iter().any(|listed| {
             listed.cert_content.as_ref().is_some_and(|content| AsRef::<[u8]>::as_ref(content) == certificate.as_slice())
         });
         if !listed {

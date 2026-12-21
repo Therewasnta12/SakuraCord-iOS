@@ -55,7 +55,6 @@ final class PadBuiltInSigner {
         ("SideStore (.zip)", "https://ani.sidestore.zip"),
         ("SideStore (.xyz)", "https://ani.846969.xyz"),
         ("SideStore (New)", "https://new.ani.sidestore.io"),
-        ("jkcoxson", "https://mac-ani.jkcoxson.com"),
     ]
     /// The address StosVPN and LocalDevVPN give this device.
     private static let deviceAddress = "10.7.0.1"
@@ -100,12 +99,22 @@ final class PadBuiltInSigner {
 
     var isConfigured: Bool { !appleID.isEmpty && hasPassword && hasPairingFile && certificateName != nil }
 
-    /// The chosen server first, then the public ones, so a run gets past a server that is down.
-    private var anisetteURLs: [String] {
-        guard anisetteServer != Self.onDeviceAnisette else { return [] }
-        // A custom address still being typed is skipped rather than failing the run.
-        let chosen = URL(string: anisetteServer)?.scheme?.hasPrefix("http") == true ? [anisetteServer] : []
-        return chosen + Self.publicAnisetteServers.map(\.1).filter { $0 != anisetteServer }
+    private var stateDirectory: URL { directory.appending(path: "state") }
+
+    /// The servers to try, in order, and the folder their state lives in. The public servers share one backend and
+    /// so one device identity, kept apart from the on-device and custom ones, which another backend would reject.
+    private var anisette: (urls: [String], state: URL) {
+        let publicServers = Self.publicAnisetteServers.map(\.1)
+        if anisetteServer == Self.onDeviceAnisette { return ([], stateDirectory.appending(path: "device")) }
+        if publicServers.contains(anisetteServer) {
+            // The chosen one first, then the rest, so a run gets past a server that is down.
+            return ([anisetteServer] + publicServers.filter { $0 != anisetteServer }, stateDirectory.appending(path: "public"))
+        }
+        // A custom address still being typed falls back to the public servers rather than failing the run.
+        guard let url = URL(string: anisetteServer), url.scheme?.hasPrefix("http") == true, let host = url.host() else {
+            return (publicServers, stateDirectory.appending(path: "public"))
+        }
+        return ([anisetteServer], stateDirectory.appending(path: "custom").appending(path: host))
     }
 
     var automaticSummary: String {
@@ -163,8 +172,9 @@ final class PadBuiltInSigner {
             try? manager.removeItem(at: identity)
         }
         UserDefaults.standard.removeObject(forKey: "dev.sakuracord.signer.certificate-name")
-        guard let state = manager.enumerator(at: directory.appending(path: "state"), includingPropertiesForKeys: nil) else { return }
-        for case let file as URL in state where ["imported-key", "imported-certificate"].contains(file.lastPathComponent) {
+        // Older builds kept a shared anisette state and a private key per Apple ID at the top level.
+        for file in (try? manager.contentsOfDirectory(at: stateDirectory, includingPropertiesForKeys: nil)) ?? []
+        where !["public", "device", "custom"].contains(file.lastPathComponent) {
             try? manager.removeItem(at: file)
         }
     }
@@ -340,7 +350,8 @@ final class PadBuiltInSigner {
         }
         do {
             guard let source = release.ipa else { throw SignerError(message: "\(release.title) has no IPA to install.") }
-            if anisetteURLs.isEmpty { try await fetchLibrariesIfNeeded() }
+            let anisette = anisette
+            if anisette.urls.isEmpty { try await fetchLibrariesIfNeeded() }
             status = "Downloading \(release.title)"
             let ipa = URL.temporaryDirectory.appending(path: "SakuraCord.ipa")
             try await download(source, to: ipa)
@@ -349,8 +360,8 @@ final class PadBuiltInSigner {
             status = "Signing in to Apple"
             let request = SignerRequest(
                 appleID: appleID, password: password, ipaPath: ipa.path, pairing: pairing, certificate: certificate, privateKey: key,
-                libraryDir: libraries.path, stateDir: directory.appending(path: "state").path,
-                deviceAddress: Self.deviceAddress, anisetteURLs: anisetteURLs
+                libraryDir: libraries.path, stateDir: anisette.state.path, installedTeam: PadSigning.teamID,
+                deviceAddress: Self.deviceAddress, anisetteURLs: anisette.urls
             )
             try await Signer.run(request) { [self] event in handle(event) }
             finished = purpose
@@ -516,6 +527,10 @@ struct PadBuiltInSignerSection: View {
                 LabeledContent("Certificate", value: name)
                 Button("Remove Certificate", role: .destructive) { signer.removeCertificate() }
             } else {
+                if signer.hasPassword, signer.hasPairingFile {
+                    Text("The signer now signs only with your own .p12 certificate. Import one to keep re-signing.")
+                        .foregroundStyle(.orange)
+                }
                 Button("Import Certificate (.p12)") { isImportingCertificate = true }
                     .fileImporter(isPresented: $isImportingCertificate, allowedContentTypes: [.pkcs12]) { result in
                         if case let .success(url) = result { certificateURL = url }

@@ -15,6 +15,8 @@ public struct SignerRequest: Encodable, Sendable {
     public var libraryDir: String
     /// Receives the anisette state, and must persist between runs.
     public var stateDir: String
+    /// The team the installed copy was signed for, if known; a certificate from another team would install a second copy.
+    public var installedTeam: String?
     /// This device's own address through the loopback VPN.
     public var deviceAddress: String
     /// Public anisette v3 servers, tried in order; empty runs the signer's own on this device.
@@ -22,7 +24,7 @@ public struct SignerRequest: Encodable, Sendable {
 
     public init(
         appleID: String, password: String, ipaPath: String, pairing: Data, certificate: Data, privateKey: Data,
-        libraryDir: String, stateDir: String, deviceAddress: String, anisetteURLs: [String]
+        libraryDir: String, stateDir: String, installedTeam: String?, deviceAddress: String, anisetteURLs: [String]
     ) {
         self.appleID = appleID
         self.password = password
@@ -32,13 +34,14 @@ public struct SignerRequest: Encodable, Sendable {
         self.privateKey = Array(privateKey)
         self.libraryDir = libraryDir
         self.stateDir = stateDir
+        self.installedTeam = installedTeam
         self.deviceAddress = deviceAddress
         self.anisetteURLs = anisetteURLs
     }
 
     private enum CodingKeys: String, CodingKey {
         case appleID = "apple_id", password, ipaPath = "ipa_path", pairing, certificate, privateKey = "private_key"
-        case libraryDir = "library_dir", stateDir = "state_dir", deviceAddress = "device_address", anisetteURLs = "anisette_urls"
+        case libraryDir = "library_dir", stateDir = "state_dir", installedTeam = "installed_team", deviceAddress = "device_address", anisetteURLs = "anisette_urls"
     }
 }
 

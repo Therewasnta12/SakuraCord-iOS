@@ -63,6 +63,8 @@ struct Request {
     library_dir: PathBuf,
     /// Receives the anisette state.
     state_dir: PathBuf,
+    /// The team the installed copy was signed for; the bundle ID carries it, so another team would install a second copy.
+    installed_team: Option<String>,
     /// The phone's own address as seen through the loopback VPN.
     device_address: std::net::IpAddr,
     /// Public anisette v3 servers, tried in order; empty runs the loopback one, which Apple currently refuses.
@@ -102,6 +104,14 @@ async fn resign(request: Request, host: Arc<Host>) -> Result<(), String> {
     // Checked first, so a bad file is reported before the user is asked for a code.
     let identity = CertificateIdentity::from_imported(&request.certificate, &request.private_key)
         .map_err(|error| explain("The imported certificate can't be used. Import the .p12 again.", error))?;
+    if let Some(installed) = &request.installed_team
+        && identity.team_id().as_ref() != Some(installed)
+    {
+        return Err(format!(
+            "This copy of SakuraCord was signed by team {installed}, but the .p12 belongs to team {}. Import a certificate from the Apple ID that signed it, or delete the app and install again.",
+            identity.team_id().unwrap_or_else(|| "unknown".to_string())
+        ));
+    }
     let pairing_file = idevice::pairing_file::PairingFile::from_bytes(&request.pairing)
         .map_err(|error| explain("The pairing file can't be read. Import it again.", error))?;
 

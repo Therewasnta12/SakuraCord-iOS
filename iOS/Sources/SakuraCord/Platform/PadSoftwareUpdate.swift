@@ -128,14 +128,14 @@ enum PadReleaseWatcher {
     }
 }
 
-/// When this build's signature runs out, read from the provisioning profile its signer embedded.
+/// When this build's signature runs out and whose team signed it, read from the provisioning profile its signer embedded.
 /// A build with no profile, such as one in the simulator, has no date.
 enum PadSigning {
     private static let remindedKey = "dev.sakuracord.signing.reminded-expiration"
     /// A free Apple ID signs for seven days, so two days before the end is five days after signing.
     private static let lead: TimeInterval = 2 * 24 * 60 * 60
 
-    static let expiration: Date? = {
+    private static let profile: [String: Any]? = {
         guard let url = Bundle.main.url(forResource: "embedded", withExtension: "mobileprovision"),
               let data = try? Data(contentsOf: url),
               // The profile is a signed envelope around a plain property list.
@@ -145,8 +145,12 @@ enum PadSigning {
                   from: data[start.lowerBound ..< end.upperBound], options: .init(), format: nil
               ) as? [String: Any]
         else { return nil }
-        return profile["ExpirationDate"] as? Date
+        return profile
     }()
+
+    static let expiration = profile?["ExpirationDate"] as? Date
+    /// The team this build was signed for; its bundle ID carries it, so re-signing for another team installs a second copy.
+    static let teamID = (profile?["TeamIdentifier"] as? [String])?.first
 
     /// True from five days after signing.
     static var isDue: Bool { expiration.map { $0.addingTimeInterval(-lead) <= .now } ?? false }
