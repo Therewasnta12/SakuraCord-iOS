@@ -1065,6 +1065,10 @@ FILE_RULES = {
 }
 """),
     ],
+    # Staying connected in the background is what delivers notifications on iOS, and what they cost in battery.
+    "NotificationsSettingsPage.swift": [
+        (re.compile(r"^( +)NotificationSoundSettingsSection[(]$", re.M), lambda m: f"{m.group(1)}PadBackgroundConnectionSection()\n{m.group(0)}"),
+    ],
     "NativeTimelineModels.swift": [
         (re.compile(r"fullRate\(on screen: NSScreen[?]\)"), "fullRate(on screen: UIScreen?)"),
     ],

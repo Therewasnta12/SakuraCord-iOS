@@ -1,10 +1,12 @@
 import AVFAudio
+import SwiftUI
 
 /// iOS suspends a backgrounded app and the Gateway with it, so no message could post a
 /// notification. A silent looping player under the `audio` background mode keeps it running.
 @MainActor
 final class PadBackgroundKeepAlive {
     static let shared = PadBackgroundKeepAlive()
+    static let enabledKey = "dev.sakuracord.background-connection"
 
     private var player: AVAudioPlayer?
 
@@ -14,7 +16,7 @@ final class PadBackgroundKeepAlive {
             player = nil
             return
         }
-        guard player == nil else { return }
+        guard player == nil, UserDefaults.standard.object(forKey: Self.enabledKey) as? Bool ?? true else { return }
         let session = AVAudioSession.sharedInstance()
         // A call's playAndRecord session already keeps the app alive; don't replace it.
         guard session.category != .playAndRecord else { return }
@@ -40,4 +42,17 @@ final class PadBackgroundKeepAlive {
         wav.append(Data(count: samples * 2))
         return wav
     }()
+}
+
+/// Lets someone who would rather save battery have iOS suspend the app again.
+struct PadBackgroundConnectionSection: View {
+    @AppStorage(PadBackgroundKeepAlive.enabledKey) private var staysConnected = true
+
+    var body: some View {
+        Section {
+            Toggle("Stay connected in the background", isOn: $staysConnected)
+        } footer: {
+            Text("Keeps SakuraCord running after you leave it, so messages and calls can reach you. Turning this off saves battery, but they won't arrive until you open the app again. Calls you're already in keep going.")
+        }
+    }
 }
