@@ -145,6 +145,8 @@ private struct PadBottomCard<Content: View>: View {
                     .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { contentHeight = $0 }
             }
                 .scrollBounceBehavior(.basedOnSize)
+                // Once the pull carries the card, the content would also rubber-band under the same finger and drift from the card's back.
+                .scrollDisabled(dragOffset > 0)
                 // A profile's ideal height runs taller than what it draws, so the card takes the height
                 // its content was actually laid out at rather than the scroll view's ideal.
                 .frame(height: min(contentHeight, UIScreen.main.bounds.height * 0.8))
