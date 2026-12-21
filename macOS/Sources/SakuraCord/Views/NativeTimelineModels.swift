@@ -11,6 +11,13 @@ extension CAFrameRateRange {
         let rate = Float(screen?.maximumFramesPerSecond ?? 60)
         return CAFrameRateRange(minimum: min(rate, 80), maximum: rate, preferred: rate)
     }
+
+    /// Only as fast as an animated image's quickest frame, so a visible GIF doesn't hold
+    /// ProMotion at 120 Hz. The floor of 30 bounds how late a frame of a slow image appears.
+    func limited(toFrameDurations durations: [TimeInterval]) -> Self {
+        let rate = min(max(30, Float(1 / (durations.min() ?? 1))), maximum)
+        return CAFrameRateRange(minimum: rate, maximum: maximum, preferred: rate)
+    }
 }
 
 @MainActor

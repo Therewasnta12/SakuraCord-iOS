@@ -6,6 +6,7 @@ nonisolated enum SkeletonShimmerStyle {
     static let duration = 1.4
     static let minimumFrameInterval = 1.0 / 30.0
     static let idlePollInterval = 0.1
+    static let hiddenPollInterval = 1.0
     static let bandWidthFraction = 0.72
     static let startingOffsetFraction = -0.68
     static let travelFraction = 1.58

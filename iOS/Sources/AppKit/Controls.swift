@@ -471,7 +471,7 @@ open class NSPopover: NSObject {
             let frame = note.userInfo?[UIResponder.keyboardFrameEndUserInfoKey] as? CGRect ?? .null
             MainActor.assumeIsolated {
                 self?.keyboardFrame = frame
-                UIView.animate(withDuration: 0.25) { self?.reposition() }
+                UIView.animate(springDuration: 0.35, bounce: 0, options: [.beginFromCurrentState, .allowUserInteraction]) { self?.reposition() }
             }
         }
         reposition()
@@ -493,7 +493,7 @@ open class NSPopover: NSObject {
         }
         container.alpha = 0
         container.transform = CGAffineTransform(scaleX: 0.96, y: 0.96)
-        UIView.animate(withDuration: 0.16, delay: 0, options: [.curveEaseOut, .allowUserInteraction]) {
+        UIView.animate(springDuration: 0.3, bounce: 0.15, options: [.allowUserInteraction]) {
             container.alpha = 1
             container.transform = .identity
         } completion: { [self] _ in

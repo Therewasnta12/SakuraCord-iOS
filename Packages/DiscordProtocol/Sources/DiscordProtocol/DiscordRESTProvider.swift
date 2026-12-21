@@ -171,6 +171,8 @@ public actor DiscordRESTProvider: PendingCredentialChatProvider {
     /// The activity this device shares, such as the song playing in Apple Music.
     var sharedActivity: ProfileActivity?
     var lastSentActivity: ProfileActivity?
+    /// The last artwork address proxied for the shared activity, so resends need no request.
+    var lastExternalAsset: (url: URL, key: String)?
     var presenceSendWindowEnds: [Date] = []
     var deferredPresenceTask: Task<Void, Never>?
     var globalRateLimitDate: Date = .distantPast

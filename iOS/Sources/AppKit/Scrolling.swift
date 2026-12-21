@@ -33,9 +33,44 @@ open class NSScrollView: UIScrollView, UIScrollViewDelegate, @unchecked Sendable
     public var verticalScrollElasticity: Elasticity = .automatic { didSet { alwaysBounceVertical = verticalScrollElasticity == .allowed } }
     public var horizontalScrollElasticity: Elasticity = .automatic { didSet { bounces = horizontalScrollElasticity != .none || verticalScrollElasticity != .none } }
 
+    /// Whether a change in height alone keeps the content's place against the bottom edge, as a chat above a composer does.
+    public var holdsBottomEdge = false
+    private var isHoldingBottomEdge = false
+
     override open var frame: CGRect {
         get { super.frame }
-        set { super.frame = newValue.ak_validated(fallback: super.frame) }
+        set {
+            let oldSize = bounds.size, oldOffset = contentOffset.y, oldContentHeight = contentSize.height
+            isHoldingBottomEdge = holdsBottomEdge
+            super.frame = newValue.ak_validated(fallback: super.frame)
+            isHoldingBottomEdge = false
+            guard holdsBottomEdge else { return }
+            guard oldSize.height > 0, bounds.width == oldSize.width, bounds.height != oldSize.height else {
+                if contentOffset.y != oldOffset { scrollViewDidScroll(self) }
+                return
+            }
+            settleOnBottomEdge(oldHeight: oldSize.height, oldOffset: oldOffset, oldContentHeight: oldContentHeight)
+        }
+    }
+
+    /// The keyboard's animation covers only what changes while the frame is being set. An offset corrected in the
+    /// layout pass that follows snaps to its end while the composer is still moving, so it is settled here.
+    private func settleOnBottomEdge(oldHeight: CGFloat, oldOffset: CGFloat, oldContentHeight: CGFloat) {
+        // UIScrollView clamps the offset of a view that grew, and that step is already animating.
+        let clampedOffset = contentOffset.y
+        // Observers lay out the document and its tiles, none of which may ride the animation.
+        UIView.performWithoutAnimation {
+            contentOffset.y = max(0, oldOffset + oldHeight - bounds.height)
+            NotificationCenter.default.post(name: NSView.frameDidChangeNotification, object: self)
+        }
+        let offset = contentOffset.y
+        // Content shorter than the view rests on its bottom edge, so it moves by the document's change in height too.
+        let start = clampedOffset + contentSize.height - oldContentHeight
+        guard start != offset else { return }
+        isHoldingBottomEdge = true
+        UIView.performWithoutAnimation { contentOffset.y = start }
+        contentOffset.y = offset
+        isHoldingBottomEdge = false
     }
 
     public var contentView: NSClipView { self }
@@ -102,6 +137,7 @@ open class NSScrollView: UIScrollView, UIScrollViewDelegate, @unchecked Sendable
     }
 
     open func scrollViewDidScroll(_: UIScrollView) {
+        guard !isHoldingBottomEdge else { return }
         NotificationCenter.default.post(name: NSView.boundsDidChangeNotification, object: self)
         if isTracking || isDecelerating {
             NotificationCenter.default.post(name: Self.didLiveScrollNotification, object: self)
