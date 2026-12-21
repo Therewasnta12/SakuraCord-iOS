@@ -7,6 +7,14 @@ licensed under the GNU General Public License v3.0, and is distributed under
 the same licence (see [LICENSE](../LICENSE)). Upstream copyright and licence
 notices are retained; source is available in this repository.
 
+## Rich presence (Spotify and Apple Music)
+
+The listening-activity card, the Apple Music presence's Discord application,
+icon and iTunes artwork lookup, and the proxying of activity artwork through
+`/applications/{id}/external-assets` are ported from
+[DinanathDash/SakuraCord `feat/rich-presence-rpc`](https://github.com/DinanathDash/SakuraCord/tree/feat/rich-presence-rpc)
+by Dinanath Dash, licensed under the GNU General Public License v3.0.
+
 ## Discord client sound effects
 
 SakuraCord includes the classic Discord client sound effects for message

@@ -442,6 +442,10 @@ private struct Snapshot: Equatable, Sendable {
         }
         var speakingIDs = Set(model.voiceParticipants.filter(\.isSpeaking).map(\.userID))
         if model.isLocallySpeaking, let me { speakingIDs.insert(me.id.description) }
+        // The island is hidden while the app is on screen, so its level meter only updates away from it. The level is
+        // still read either way, which keeps it observed for when the app leaves the screen.
+        let inputLevel = model.voiceInputLevel
+        let showsLevel = !model.isVoiceMuted && UIApplication.shared.applicationState != .active
         call = Call(
             id: channel.id.description, guildID: channel.guildID?.description, channelName: channel.name,
             startedAt: startedAt,
@@ -451,7 +455,7 @@ private struct Snapshot: Equatable, Sendable {
             },
             speakingIDs: speakingIDs, isMuted: model.isVoiceMuted, isDeafened: model.isVoiceDeafened,
             isCameraOn: model.isCameraEnabled, isSpeakerOn: AppModelCallController.isSpeakerOn,
-            inputLevel: model.isVoiceMuted ? 0 : model.voiceInputLevel
+            inputLevel: showsLevel ? inputLevel : 0
         )
     }
 }

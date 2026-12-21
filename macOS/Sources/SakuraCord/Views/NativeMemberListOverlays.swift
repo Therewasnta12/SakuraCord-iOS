@@ -70,9 +70,9 @@ extension NativeMemberListCanvasView {
                 // Large guilds keep placeholder rows for unrequested ranges
                 // indefinitely, so only animate at frame rate while one is on
                 // screen in a visible window; otherwise poll slowly.
-                if self.window?.occlusionState.contains(.visible) == true,
-                   let rect = self.visiblePlaceholderInvalidationRect()
-                {
+                if self.window?.occlusionState.contains(.visible) != true {
+                    interval = SkeletonShimmerStyle.hiddenPollInterval
+                } else if let rect = self.visiblePlaceholderInvalidationRect() {
                     self.setNeedsDisplay(rect)
                     interval = SkeletonShimmerStyle.minimumFrameInterval
                 } else {
