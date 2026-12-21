@@ -23,7 +23,7 @@ struct AboutSettingsPage: View {
                             acknowledgements: AboutResources.packagedAcknowledgements
                         )
                     case .privacyPolicy:
-                        AboutDocumentDetailPage(document: LegalText.privacyPolicy)
+                        PrivacyPolicyPage()
                             .navigationTitle("Privacy Policy")
                             .containerBackground(for: .navigation) { SakuraCordThemeBackground() }
                     case .legal:
@@ -171,6 +171,66 @@ struct AboutSettingsPage: View {
         .settingsControlAnchor(.aboutDisclaimer, state: state)
     }
 
+}
+
+/// Read from the repository, so the policy shown is the published one rather than a copy built into this version.
+private struct PrivacyPolicyPage: View {
+    private static let source = URL(string: "https://raw.githubusercontent.com/\(PadRelease.repository)/HEAD/docs/PRIVACY.md")!
+    @State private var blocks: [String]?
+    @State private var failure: String?
+
+    var body: some View {
+        ScrollView {
+            if let blocks {
+                VStack(alignment: .leading, spacing: 12) {
+                    ForEach(blocks.indices, id: \.self) { block(blocks[$0]) }
+                }
+                .padding()
+                .frame(maxWidth: .infinity, alignment: .leading)
+            } else if let failure {
+                ContentUnavailableView {
+                    Label("Couldn't Load the Privacy Policy", systemImage: "wifi.exclamationmark")
+                } description: {
+                    Text(failure)
+                } actions: {
+                    Button("Try Again") { Task { await load() } }
+                }
+            } else {
+                ProgressView().padding(.top, 40)
+            }
+        }
+        .task { await load() }
+    }
+
+    private func load() async {
+        failure = nil
+        do {
+            let (data, response) = try await URLSession.shared.data(from: Self.source)
+            guard (response as? HTTPURLResponse)?.statusCode == 200, let text = String(data: data, encoding: .utf8) else {
+                throw URLError(.badServerResponse)
+            }
+            blocks = text.components(separatedBy: "\n\n").map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }.filter { !$0.isEmpty }
+        } catch {
+            failure = error.localizedDescription
+        }
+    }
+
+    /// The file is plain headings, paragraphs and one-level lists, with lines wrapped at 80 columns.
+    @ViewBuilder private func block(_ block: String) -> some View {
+        if block.hasPrefix("# ") {
+            Text(block.dropFirst(2)).font(.title2.bold())
+        } else if block.hasPrefix("## ") {
+            Text(block.dropFirst(3)).font(.headline).padding(.top, 8)
+        } else {
+            // Unwrap continuation lines, keeping a break only before each list item.
+            let lines = block.split(separator: "\n").map { $0.trimmingCharacters(in: .whitespaces) }
+            let text = lines.dropFirst().reduce(lines[0]) { joined, line in
+                joined + (line.hasPrefix("- ") ? "\n" : " ") + line
+            }.replacingOccurrences(of: "- ", with: "• ", options: .anchored)
+                .replacingOccurrences(of: "\n- ", with: "\n• ")
+            Text((try? AttributedString(markdown: text, options: .init(interpretedSyntax: .inlineOnlyPreservingWhitespace))) ?? AttributedString(text))
+        }
+    }
 }
 
 private enum AboutDestination: Hashable {
