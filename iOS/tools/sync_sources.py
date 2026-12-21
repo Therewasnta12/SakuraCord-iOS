@@ -1409,7 +1409,22 @@ FILE_RULES = {
         # repaints only what newly scrolls in; invalidating it all would redraw every screen on the main thread.
         (re.compile(r"(self[.]bounds = bounds\n)(?: *//[^\n]*\n)* *needsDisplay = true\n"), lambda m: m.group(1)),
         (re.compile(r"(        for index in displayedRows [{]\n            let rowFrame = rowFrame\(at: index\)\n)"),
-         lambda m: m.group(1) + "            let padSwipeContext = NSGraphicsContext.current?.cgContext\n            padSwipeContext?.saveGState()\n            padSwipeContext?.translateBy(x: padSwipe.offset(forRow: index), y: 0)\n            defer { padSwipeContext?.restoreGState() }\n"),
+         lambda m: m.group(1) + """            let padSwipeContext = NSGraphicsContext.current?.cgContext
+            padSwipeContext?.saveGState()
+            defer { padSwipeContext?.restoreGState() }
+            if let padSwipeContext, case let padSwipeOffset = padSwipe.offset(forRow: index), padSwipeOffset != 0 {
+                // The date and NEW dividers drawn atop a swiped message stay put; only the message slides.
+                let padDividerMaxY = rowFrame.minY + max(layouts[index].daySeparatorFrame?.maxY ?? 0, layouts[index].unreadSeparatorFrame?.maxY ?? 0)
+                if padDividerMaxY > rowFrame.minY {
+                    padSwipeContext.saveGState()
+                    padSwipeContext.clip(to: CGRect(x: rowFrame.minX, y: rowFrame.minY, width: rowFrame.width, height: padDividerMaxY - rowFrame.minY))
+                    drawTimelineRow(at: index, rowFrame: rowFrame, dirtyRect: dirtyRect, visibleMediaKeys: visibleMediaKeys)
+                    padSwipeContext.restoreGState()
+                    padSwipeContext.clip(to: CGRect(x: rowFrame.minX, y: padDividerMaxY, width: rowFrame.width, height: rowFrame.maxY - padDividerMaxY))
+                }
+                padSwipeContext.translateBy(x: padSwipeOffset, y: 0)
+            }
+"""),
     ],
     "NativeTimelineCanvasView.swift": [
         (re.compile(r"(    var actions: NativeTimelineRowActions[?]\n)"), lambda m: m.group(1) + "    let padSwipe = PadTimelineSwipe()\n    let padGIFStar = PadGIFFavoriteStar()\n    let padReactionPress = PadReactionPress()\n    lazy var viewportBacking: NSViewportBackingView = {\n        let backing = NSViewportBackingView(frame: .zero)\n        backing.drawContent = { [weak self] rect in self?.drawTimelineCanvas(rect) }\n        backing.drawsAsynchronously = { MetalFeature.timeline.isEnabled }\n        return backing\n    }()\n"),
