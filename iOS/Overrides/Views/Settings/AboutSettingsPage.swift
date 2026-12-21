@@ -8,10 +8,17 @@ struct AboutSettingsPage: View {
 
     @Environment(\.openURL) private var openURL
     @State private var navigationPath: [AboutDestination] = []
+    @State private var logoTaps = 0
+    @State private var showsPebble = false
 
     var body: some View {
         NavigationStack(path: $navigationPath) {
             aboutOverview
+                .sheet(isPresented: $showsPebble) {
+                    PebbleAtMacBook()
+                        .presentationDetents([.height(260)])
+                        .presentationBackground(.thinMaterial)
+                }
                 .navigationDestination(for: AboutDestination.self) { destination in
                     switch destination {
                     case .changelog:
@@ -70,6 +77,10 @@ struct AboutSettingsPage: View {
                 .scaledToFit()
                 .frame(width: InterfaceScale.metric(80), height: InterfaceScale.metric(80))
                 .accessibilityLabel("SakuraCord logo")
+                .onTapGesture {
+                    logoTaps += 1
+                    if logoTaps == 10 { (logoTaps, showsPebble) = (0, true) }
+                }
 
             Text("SakuraCord")
                 .font(.interface(.title).bold())
@@ -279,5 +290,55 @@ struct ExperimentalSettingsView: View {
             SpatialAudioSection()
             MetalTimelineSection(state: state)
         }
+    }
+}
+
+/// Found by tapping the About logo ten times: a pebble hard at work on its MacBook.
+private struct PebbleAtMacBook: View {
+    private static let art = [
+        "........................................",
+        "........................................",
+        "......................kkkkkkkkkkkkkkkk..",
+        "......................ksssssssssssssssk.",
+        "......................ksbbbbbbbbbbbbbsk.",
+        "......................ksbbbbbbbbbbbbbsk.",
+        ".....kkkkkk...........ksbbaaabbbbbbbbsk.",
+        "...kkggggggkk.........ksbbbbbbbbbbbbbsk.",
+        "..kggwggggggggk.......ksbbaaaaabbbbbbsk.",
+        ".kgwgggggggggggk......ksbbbbbbbbbbbbbsk.",
+        ".kggggkgggkggggk......ksbbaaabbbbbbbbsk.",
+        "kgggggkgggkgggggk.....ksbbbbbbbbbbbbbsk.",
+        "kggpgggggggggpgggk....ksssssssssssssssk.",
+        "kgggggggkgggggggggk...kkkkkkkkkkkkkkkkk.",
+        "kdgggggggkkggggggggkkk..................",
+        ".kddggggggggggggggggkkkk................",
+        "..kkddddddddddddddddk..kkkkkkkkkkkkkkkkk",
+        "....kkkkkkkkkkkkkkkkk..ksssssssssssssssk",
+        ".......................kkkkkkkkkkkkkkkkk",
+    ]
+
+    private static let colors: [Character: Color] = [
+        "k": Color(white: 0.12), "g": Color(white: 0.62), "w": Color(white: 0.85), "d": Color(white: 0.45),
+        "p": .pink.opacity(0.7), "s": Color(white: 0.78), "b": Color(red: 0.35, green: 0.55, blue: 0.95), "a": .white,
+    ]
+
+    var body: some View {
+        VStack(spacing: 16) {
+            Canvas { context, size in
+                let pixel = floor(min(size.width / 40, size.height / CGFloat(Self.art.count)))
+                for (row, line) in Self.art.enumerated() {
+                    for (column, key) in line.enumerated() {
+                        guard let color = Self.colors[key] else { continue }
+                        context.fill(Path(CGRect(x: CGFloat(column) * pixel, y: CGFloat(row) * pixel, width: pixel, height: pixel)), with: .color(color))
+                    }
+                }
+            }
+            .frame(width: 240, height: 114)
+            .accessibilityLabel("A pixel-art pebble using a MacBook")
+            Text("You found Pebble. It's busy shipping SakuraCord.")
+                .font(.interface(.subheadline))
+                .foregroundStyle(.secondary)
+        }
+        .padding()
     }
 }
