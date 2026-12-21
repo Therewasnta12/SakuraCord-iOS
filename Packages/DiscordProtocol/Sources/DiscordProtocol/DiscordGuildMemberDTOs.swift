@@ -71,6 +71,9 @@ struct GuildActivityDTO: Decodable {
     var assets: Assets?
     var timestamps: Timestamps?
     var applicationID: String?
+    var url: String?
+    /// Spotify's track ID.
+    var syncID: String?
 
     struct Assets: Decodable {
         var largeImage: String?
@@ -89,8 +92,9 @@ struct GuildActivityDTO: Decodable {
     }
 
     enum CodingKeys: String, CodingKey {
-        case name, type, state, details, emoji, assets, timestamps
+        case name, type, state, details, emoji, assets, timestamps, url
         case applicationID = "application_id"
+        case syncID = "sync_id"
     }
 
     var profileActivity: ProfileActivity? {
@@ -103,7 +107,9 @@ struct GuildActivityDTO: Decodable {
             imageText: assets?.largeText,
             imageURL: assets?.largeImage.flatMap(artworkURL),
             start: timestamps?.start.map { Date(timeIntervalSince1970: $0 / 1000) },
-            end: timestamps?.end.map { Date(timeIntervalSince1970: $0 / 1000) }
+            end: timestamps?.end.map { Date(timeIntervalSince1970: $0 / 1000) },
+            url: name == "Spotify" ? syncID.flatMap { URL(string: "https://open.spotify.com/track/\($0)") } : url.flatMap(URL.init),
+            applicationID: applicationID
         )
     }
 
