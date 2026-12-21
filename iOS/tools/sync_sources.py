@@ -1724,6 +1724,7 @@ FILE_RULES = {
         (re.compile(r"(                    [.]tag\(DirectMessageSidebarSelection[.]channel\(channel[.]id\)\)\n                    [.]pointerStyle\([.]link\)\n)"),
          lambda m: m.group(1) + "                    .listRowBackground(Color.clear)\n                    .padSelectedRow(false)\n"),
         (re.compile(r"(        [.]padding\([.]top, ChatChromeMetrics[.]channelListTopPadding\)\n        )[.]clipped\(\)"), lambda m: m.group(1) + ".padSidebarContentClip(Rectangle())"),
+        (re.compile(r"(        [.]padSidebarContentClip\(Rectangle\(\)\)\n)"), lambda m: m.group(1) + "        .padListEdgeBlur(bottom: bottomContentInset)\n"),
         (re.compile(r"[.]listStyle[(][.]sidebar[)]"), ".padSidebarListStyle()"),
     ],
     "FavoritesSidebarView.swift": [

@@ -66,25 +66,49 @@ extension View {
     @ViewBuilder func padSidebarTitle(_ title: String, @ViewBuilder leading: () -> some View = { EmptyView() }, @ViewBuilder trailing: () -> some View = { EmptyView() }) -> some View {
         toolbarVisibility(.hidden, for: .navigationBar)
             .overlay(alignment: .top) {
-                HStack(spacing: 8) {
-                    if !PadDirectMessageSearchState.shared.isActive {
-                        leading()
-                        Text(title)
-                            .font(.title3.weight(.semibold))
-                            .lineLimit(1)
-                            .padding(.horizontal, 20)
-                            .frame(height: 44)
-                            .glassEffect(.regular.interactive(), in: Capsule())
-                            // Text alone takes no touches, so a drag on the title scrolled the list beneath it.
-                            .contentShape(Capsule())
-                            .gesture(DragGesture(minimumDistance: 0))
+                // A container lets the buttons' glass grow out of and melt back into the title's as they come and go.
+                GlassEffectContainer(spacing: 8) {
+                    HStack(spacing: 8) {
+                        if !PadDirectMessageSearchState.shared.isActive {
+                            leading()
+                                .transition(.scale(scale: 0.6).combined(with: .opacity))
+                            Text(title)
+                                .font(.title3.weight(.semibold))
+                                .lineLimit(1)
+                                .padding(.horizontal, 20)
+                                .frame(height: 44)
+                                .glassEffect(.regular.interactive(), in: Capsule())
+                                // Text alone takes no touches, so a drag on the title scrolled the list beneath it.
+                                .contentShape(Capsule())
+                                .gesture(DragGesture(minimumDistance: 0))
+                        }
+                        trailing()
+                            .transition(.scale(scale: 0.6).combined(with: .opacity))
                     }
-                    trailing()
                 }
+                .animation(.spring(duration: 0.35, bounce: 0.2), value: title)
                 // Centred over the channel list, not the server rail beside it.
                 .padding(.leading, ChatChromeMetrics.serverRailWidth)
                 .padding(.top, 4)
             }
+    }
+
+    /// A list running under the floating title and the bottom controls blurs out at both edges instead of ending in a hard line,
+    /// as the chat timeline does under its toolbar.
+    func padListEdgeBlur(bottom: CGFloat) -> some View {
+        overlay {
+            VStack(spacing: 0) {
+                Rectangle().fill(.ultraThinMaterial)
+                    .mask(LinearGradient(colors: [.black, .black, .clear], startPoint: .top, endPoint: .bottom))
+                    .frame(height: PadSafeArea.top + 64)
+                Spacer(minLength: 0)
+                Rectangle().fill(.ultraThinMaterial)
+                    .mask(LinearGradient(colors: [.clear, .black, .black], startPoint: .top, endPoint: .bottom))
+                    .frame(height: PadSafeArea.bottom + bottom + 24)
+            }
+            .ignoresSafeArea()
+            .allowsHitTesting(false)
+        }
     }
 
     /// A phone opens a profile as a full sheet rather than an anchored preview card.
