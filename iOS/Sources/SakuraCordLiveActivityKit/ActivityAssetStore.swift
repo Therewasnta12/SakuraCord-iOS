@@ -45,14 +45,17 @@ public enum ActivityAssetStore {
         return CGImageDestinationFinalize(destination) ? file : nil
     }
 
-    /// A small JPEG of `remote` for an activity's attributes, or nil when it failed or would not leave the activity room under ActivityKit's 4 KB.
-    public static func compactIcon(_ remote: URL?) async -> Data? {
-        guard let remote, let image = await thumbnail(remote, pixels: 56) else { return nil }
-        let data = NSMutableData()
-        guard let destination = CGImageDestinationCreateWithData(data, UTType.jpeg.identifier as CFString, 1, nil) else { return nil }
-        CGImageDestinationAddImage(destination, image, [kCGImageDestinationLossyCompressionQuality: 0.5] as CFDictionary)
-        guard CGImageDestinationFinalize(destination), data.length <= 2_000 else { return nil }
-        return data as Data
+    /// A small JPEG of `remote` for an activity's attributes or state, or nil when it failed or would not leave the activity room under ActivityKit's 4 KB.
+    /// The quality drops until the picture fits `maxBytes`.
+    public static func compactIcon(_ remote: URL?, pixels: Int = 56, maxBytes: Int = 2_000) async -> Data? {
+        guard let remote, let image = await thumbnail(remote, pixels: pixels) else { return nil }
+        for quality in [0.5, 0.3, 0.15] {
+            let data = NSMutableData()
+            guard let destination = CGImageDestinationCreateWithData(data, UTType.jpeg.identifier as CFString, 1, nil) else { return nil }
+            CGImageDestinationAddImage(destination, image, [kCGImageDestinationLossyCompressionQuality: quality] as CFDictionary)
+            if CGImageDestinationFinalize(destination), data.length <= maxBytes { return data as Data }
+        }
+        return nil
     }
 
     public static func remove(_ files: some Sequence<String?>) {

@@ -30,6 +30,8 @@ final class LiveActivityManager {
     @ObservationIgnored private var ringStarts: [String: Date] = [:]
     @ObservationIgnored private var lastUpdates: [String: Date] = [:]
     @ObservationIgnored private var failedAssets: [String: Date] = [:]
+    /// Downloaded once per image; a call updates several times a second.
+    @ObservationIgnored private var inlineAvatars: [URL: Data] = [:]
     /// "Type/key" of each activity that was running after the last pass.
     @ObservationIgnored private var live: Set<String> = []
     /// Whether the call's activity lists its participants; the island has no other way to hold a menu.
@@ -143,9 +145,10 @@ final class LiveActivityManager {
             case .ongoingCall(let id):
                 guard let call = snapshot.call else { continue }
                 var participants: [CallParticipant] = []
-                for person in call.participants {
+                // Only the first four are drawn with a picture, and each one takes a share of the activity's 4 KB.
+                for (index, person) in call.participants.enumerated() {
                     participants.append(CallParticipant(
-                        id: person.id, avatarFile: await asset(person.avatarURL, owner: person.id), name: person.name
+                        id: person.id, avatar: index < 4 ? await inlineAvatar(person.avatarURL) : nil, name: person.name
                     ))
                 }
                 ongoing[id] = Wanted(OngoingCallAttributes(
@@ -193,8 +196,7 @@ final class LiveActivityManager {
             )
         }
 
-        removeUnreferencedAssets(keeping: incoming.values.map(\.attributes.callerAvatarFile)
-            + ongoing.values.flatMap { $0.content.state.participants.map(\.avatarFile) })
+        removeUnreferencedAssets(keeping: incoming.values.map(\.attributes.callerAvatarFile))
 
         wakes += ringStarts.values.map { $0 + Self.ringTimeout }
         if !ongoing.isEmpty { wakes.append(now + Self.callStaleAfter / 2) }
@@ -299,14 +301,29 @@ final class LiveActivityManager {
         return nil
     }
 
+    private func inlineAvatar(_ url: URL?) async -> Data? {
+        guard let url else { return nil }
+        if let cached = inlineAvatars[url] { return cached }
+        let key = url.absoluteString
+        if let failed = failedAssets[key], Date.now.timeIntervalSince(failed) < 10 { return nil }
+        guard let data = await ActivityAssetStore.compactIcon(url, pixels: 40, maxBytes: 500) else {
+            failedAssets[key] = .now
+            // Tried again rather than left out for good, such as when the network was not up yet at the start of a call.
+            Task {
+                try? await Task.sleep(for: .seconds(11))
+                reconcile()
+            }
+            return nil
+        }
+        inlineAvatars[url] = data
+        return data
+    }
+
     /// Activities that have ended stay on screen until dismissed, so their images are kept too.
     private func removeUnreferencedAssets(keeping wanted: [String?]) {
         var referenced = Set(wanted.compactMap(\.self))
         for activity in Activity<IncomingCallAttributes>.activities {
             referenced.formUnion([activity.attributes.callerAvatarFile].compactMap(\.self))
-        }
-        for activity in Activity<OngoingCallAttributes>.activities {
-            referenced.formUnion(activity.content.state.participants.compactMap(\.avatarFile))
         }
         let files = (try? FileManager.default.contentsOfDirectory(atPath: ActivityAssetStore.directory.path())) ?? []
         ActivityAssetStore.remove(files.filter { !referenced.contains($0) }.map(Optional.some))
