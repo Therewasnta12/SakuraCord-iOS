@@ -6,12 +6,15 @@ import Foundation
 public struct SignerRequest: Encodable, Sendable {
     public var appleID: String
     public var password: String
-    public var ipaPath: String
+    /// The release's IPA, which the signer downloads.
+    public var ipaURL: String
+    /// Shown while the IPA downloads, such as the release's name.
+    public var title: String
     public var pairing: [UInt8]
     /// The .p12's certificate (DER) and its RSA private key (PKCS#1).
     public var certificate: [UInt8]
     public var privateKey: [UInt8]
-    /// Holds Apple's two anisette libraries; see `Signer.extractLibraries`.
+    /// Holds Apple's two anisette libraries, which the signer downloads on its first on-device anisette run.
     public var libraryDir: String
     /// Receives the anisette state, and must persist between runs.
     public var stateDir: String
@@ -23,12 +26,13 @@ public struct SignerRequest: Encodable, Sendable {
     public var anisetteURLs: [String]
 
     public init(
-        appleID: String, password: String, ipaPath: String, pairing: Data, certificate: Data, privateKey: Data,
+        appleID: String, password: String, ipaURL: URL, title: String, pairing: Data, certificate: Data, privateKey: Data,
         libraryDir: String, stateDir: String, installedTeam: String?, deviceAddress: String, anisetteURLs: [String]
     ) {
         self.appleID = appleID
         self.password = password
-        self.ipaPath = ipaPath
+        self.ipaURL = ipaURL.absoluteString
+        self.title = title
         self.pairing = Array(pairing)
         self.certificate = Array(certificate)
         self.privateKey = Array(privateKey)
@@ -40,7 +44,7 @@ public struct SignerRequest: Encodable, Sendable {
     }
 
     private enum CodingKeys: String, CodingKey {
-        case appleID = "apple_id", password, ipaPath = "ipa_path", pairing, certificate, privateKey = "private_key"
+        case appleID = "apple_id", password, ipaURL = "ipa_url", title, pairing, certificate, privateKey = "private_key"
         case libraryDir = "library_dir", stateDir = "state_dir", installedTeam = "installed_team", deviceAddress = "device_address", anisetteURLs = "anisette_urls"
     }
 }
@@ -52,6 +56,8 @@ public enum SignerEvent: Sendable {
     }
 
     case progress(message: String, fraction: Double)
+    /// A download, with the bytes received and the total when the server gives one.
+    case download(message: String, received: Int64, total: Int64?)
     /// Answer with the verification code, "devices" or "sms:<id>" to have it sent elsewhere, or nil to cancel.
     case twoFactor(sms: Bool, number: String?, numbers: [PhoneNumber], error: String?)
 }
@@ -70,6 +76,8 @@ public enum Signer {
         let type: String
         let message: String?
         let fraction: Double?
+        let received: Int64?
+        let total: Int64?
         let sms: Bool?
         let number: String?
         let error: String?
@@ -81,7 +89,7 @@ public enum Signer {
         init(_ handle: @escaping @Sendable (SignerEvent) -> String?) { self.handle = handle }
     }
 
-    /// Signs and installs the IPA. `handler` runs on a background thread and may block while it asks the user.
+    /// Downloads, signs and installs the IPA. `handler` runs on a background thread and may block while it asks the user.
     /// On success the system replaces the running app, so this may never return.
     public static func run(_ request: SignerRequest, handler: @escaping @Sendable (SignerEvent) -> String?) async throws {
         let json = String(decoding: try JSONEncoder().encode(request), as: UTF8.self)
@@ -96,6 +104,7 @@ public enum Signer {
                     else { return nil }
                     let parsed: SignerEvent? = switch wire.type {
                     case "progress": .progress(message: wire.message ?? "", fraction: wire.fraction ?? 0)
+                    case "download": .download(message: wire.message ?? "", received: wire.received ?? 0, total: wire.total)
                     case "two_factor": .twoFactor(sms: wire.sms ?? false, number: wire.number, numbers: wire.numbers ?? [], error: wire.error)
                     default: nil
                     }
@@ -106,13 +115,6 @@ public enum Signer {
             }
         }
         if let failure { throw SignerError(message: failure) }
-    }
-
-    /// Copies Apple's anisette libraries out of a downloaded Apple Music for Android package.
-    public static func extractLibraries(apk: URL, to directory: URL) throws {
-        if let failure = take(sakura_signer_extract_libraries(apk.path, directory.path)) {
-            throw SignerError(message: failure)
-        }
     }
 
     private static func take(_ message: UnsafeMutablePointer<CChar>?) -> String? {

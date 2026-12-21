@@ -4,19 +4,21 @@ Signs a SakuraCord release with the user's Apple ID and installs it over the run
 installed version again to renew its signature. Everything, account setup included, is in **Settings › Update and
 Sign**
 (`iOS/Overrides/Views/Settings/SoftwareUpdatesSettingsPage.swift`). The model and the automatic run live in
-`iOS/Sources/SakuraCord/Platform/PadBuiltInSigner.swift`.
+`iOS/Sources/SakuraCord/Platform/PadBuiltInSigner.swift`; the release list comes from GitHub in
+`PadSoftwareUpdate.swift`, and every step after picking a release runs in Rust.
 
 ## How it works
 
 | Step | Where |
 | --- | --- |
+| Downloading the release's IPA, with progress | `sakura_signer/src/download.rs`; the app passes the release's IPA URL |
 | Apple ID sign-in, app ID and profile, signing, install | the [`isideload`](https://github.com/nab138/isideload) crate, driven from `sakura_signer/src/lib.rs` |
 | Signing certificate | only the user's own Apple Development certificate, imported from a .p12; the team is the certificate's, and it must be a current development certificate of that team |
 | Anisette data Apple requires at sign-in | public anisette v3 servers (SideStore's, or one the user enters), tried in order until one answers |
 | Anisette on the device instead (Apple currently refuses it, error -29003) | a loopback anisette v3 server (`server.rs`) running Apple's library in an AArch64 interpreter written for this project (`a64.rs`, `simd.rs`), an ELF loader (`elf.rs`) and C library stand-ins (`machine.rs`) |
 
 Apple's library is not in this repository. When the on-device server is chosen, the first run downloads Apple
-Music for Android from Apple and copies `libstoreservicescore.so` and `libCoreADI.so` out of it.
+Music for Android from Apple (`download.rs`) and copies `libstoreservicescore.so` and `libCoreADI.so` out of it.
 
 The Apple ID password, pairing file, certificate and private key are kept only in the app's Keychain
 (this device only, readable while unlocked) and reach the signer as bytes in the run's request, never as files.

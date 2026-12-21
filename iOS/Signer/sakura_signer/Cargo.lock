@@ -2414,6 +2414,7 @@ dependencies = [
  "idevice",
  "isideload",
  "libc",
+ "reqwest",
  "rustls",
  "serde",
  "serde_json",

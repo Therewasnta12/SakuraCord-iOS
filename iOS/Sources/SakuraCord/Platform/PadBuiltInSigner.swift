@@ -43,8 +43,6 @@ final class PadBuiltInSigner {
     private static let keychainService = "dev.sakuracord.signer"
     /// Keychain accounts for the imported files; an Apple ID, the password's account, never takes these forms.
     private static let pairingAccount = "pairing-file", certificateAccount = "certificate", keyAccount = "private-key"
-    /// Apple Music for Android carries the only copy of Apple's anisette library that can be run outside Apple's own systems.
-    private static let anisetteSource = URL(string: "https://apps.mzstatic.com/content/android-apple-music-apk/applemusic.apk")!
     /// Picks `anisetteServer` to run the signer's own anisette server, which Apple currently refuses (error -29003).
     static let onDeviceAnisette = "device"
     /// SideStore's anisette v3 servers (kind 2 in servers.sidestore.io/servers.json), in the order a run tries them.
@@ -351,90 +349,53 @@ final class PadBuiltInSigner {
         do {
             guard let source = release.ipa else { throw SignerError(message: "\(release.title) has no IPA to install.") }
             let anisette = anisette
-            if anisette.urls.isEmpty { try await fetchLibrariesIfNeeded() }
             status = "Downloading \(release.title)"
-            let ipa = URL.temporaryDirectory.appending(path: "SakuraCord.ipa")
-            try await download(source, to: ipa)
-            defer { try? FileManager.default.removeItem(at: ipa) }
-            step = .signIn
-            status = "Signing in to Apple"
             let request = SignerRequest(
-                appleID: appleID, password: password, ipaPath: ipa.path, pairing: pairing, certificate: certificate, privateKey: key,
+                appleID: appleID, password: password, ipaURL: source, title: release.title, pairing: pairing, certificate: certificate, privateKey: key,
                 libraryDir: libraries.path, stateDir: anisette.state.path, installedTeam: PadSigning.teamID,
                 deviceAddress: Self.deviceAddress, anisetteURLs: anisette.urls
             )
             try await Signer.run(request) { [self] event in handle(event) }
             finished = purpose
         } catch {
-            failure = PadSignerFailure.message(for: error, during: step)
+            failure = error.localizedDescription
         }
-    }
-
-    private func fetchLibrariesIfNeeded() async throws {
-        guard !["libCoreADI.so", "libstoreservicescore.so"].allSatisfy({ FileManager.default.fileExists(atPath: libraries.appending(path: $0).path) }) else { return }
-        status = "Downloading Apple's sign-in library (first run only)"
-        let package = URL.temporaryDirectory.appending(path: "applemusic.apk")
-        try await download(Self.anisetteSource, to: package)
-        defer { try? FileManager.default.removeItem(at: package) }
-        try Signer.extractLibraries(apk: package, to: libraries)
-    }
-
-    private func download(_ source: URL, to destination: URL) async throws {
-        let capture = TaskCapture()
-        fraction = 0
-        // The async download API reports no progress, so the task's own progress is sampled.
-        let sampler = Task {
-            while !Task.isCancelled {
-                try? await Task.sleep(for: .milliseconds(250))
-                guard let task = capture.task.withLock({ $0 }), task.countOfBytesExpectedToReceive > 0 else { continue }
-                let (done, total) = (task.countOfBytesReceived, task.countOfBytesExpectedToReceive)
-                fraction = Double(done) / Double(total)
-                detail = "\(done.formatted(.byteCount(style: .file))) of \(total.formatted(.byteCount(style: .file)))"
-            }
-        }
-        defer {
-            sampler.cancel()
-            fraction = nil
-            detail = nil
-        }
-        let (file, response): (URL, URLResponse)
-        do {
-            (file, response) = try await URLSession.shared.download(from: source, delegate: capture)
-        } catch where PadSignerFailure.isTransient(error) {
-            (file, response) = try await URLSession.shared.download(from: source, delegate: capture)
-        }
-        guard (response as? HTTPURLResponse)?.statusCode == 200 else { throw URLError(.badServerResponse) }
-        try? FileManager.default.removeItem(at: destination)
-        try FileManager.default.moveItem(at: file, to: destination)
     }
 
     /// Runs on the signer's thread, which waits here while the user answers a question.
     private nonisolated func handle(_ event: SignerEvent) -> String? {
-        guard case let .twoFactor(sms, number, numbers, error) = event else {
-            if case let .progress(message, _) = event {
-                Task { @MainActor in
-                    status = message
-                    switch message {
-                    case "Signing in to Apple": step = .signIn
-                    case "Checking your certificate", "Registering the app", "Signing": step = .sign
-                    case "Installing": step = .install
-                    default: break
-                    }
+        switch event {
+        case let .download(message, received, total):
+            Task { @MainActor in
+                (step, status) = (.download, message)
+                fraction = total.map { Double(received) / Double(max($0, 1)) }
+                detail = [received, total].compactMap { $0?.formatted(.byteCount(style: .file)) }.joined(separator: " of ")
+            }
+            return nil
+        case let .progress(message, _):
+            Task { @MainActor in
+                (status, fraction, detail) = (message, nil, nil)
+                switch message {
+                case "Signing in to Apple": step = .signIn
+                case "Checking your certificate", "Registering the app", "Signing": step = .sign
+                case "Installing": step = .install
+                default: break
                 }
             }
             return nil
-        }
-        let done = DispatchSemaphore(value: 0)
-        let reply = Mutex<String?>(nil)
-        Task { @MainActor in
-            answer = { value in
-                reply.withLock { $0 = value }
-                done.signal()
+        case let .twoFactor(sms, number, numbers, error):
+            let done = DispatchSemaphore(value: 0)
+            let reply = Mutex<String?>(nil)
+            Task { @MainActor in
+                answer = { value in
+                    reply.withLock { $0 = value }
+                    done.signal()
+                }
+                askForCode(sms: sms, number: number, numbers: numbers, error: error)
             }
-            askForCode(sms: sms, number: number, numbers: numbers, error: error)
+            done.wait()
+            return reply.withLock { $0 }
         }
-        done.wait()
-        return reply.withLock { $0 }
     }
 
     func respond(_ value: String?) {
@@ -470,15 +431,6 @@ final class PadBuiltInSigner {
         }
         alert.addAction(UIAlertAction(title: "Cancel", style: .cancel) { _ in self.respond(nil) })
         top.present(alert, animated: true)
-    }
-}
-
-/// Hands over the task behind an async download so its progress can be read.
-private final class TaskCapture: NSObject, URLSessionTaskDelegate, Sendable {
-    let task = Mutex<URLSessionTask?>(nil)
-
-    func urlSession(_ session: URLSession, didCreateTask task: URLSessionTask) {
-        self.task.withLock { $0 = task }
     }
 }
 
