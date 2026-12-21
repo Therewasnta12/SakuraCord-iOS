@@ -900,6 +900,26 @@ extension NativeTimelineCanvasView {
         if let embedRegion = layout.embedRegions.first(where: {
             $0.mediaFrame?.contains(point) == true
         }) {
+            // Discord proxies only video files it can serve; YouTube, Twitch and other iframe players have no proxy URL.
+            if embedRegion.mediaIsVideo, !embedRegion.mediaAutoplaysInline,
+               let url = embedRegion.mediaURL, let frame = embedRegion.mediaFrame,
+               row.message.embeds.first(where: { $0.id == embedRegion.embedID })?.video?.proxyURL != nil
+            {
+                playInline(url, mediaID: embedRegion.embedID, frame: frame, rowIndex: rowIndex) { [weak self, embedID = embedRegion.embedID] index, layout, message in
+                    guard let self, let region = layout.embedRegions.first(where: { $0.embedID == embedID }),
+                          let presentation = NativeTimelineMediaViewerPlan.embed(in: message, id: embedID)
+                    else { return }
+                    model?.mediaViewerPresentation = mediaViewerPresentation(
+                        presentation,
+                        sourceFrame: region.mediaFrame ?? .zero,
+                        rowIndex: index,
+                        mediaKey: region.mediaURL.map { NativeTimelineMediaKey.media($0) },
+                        cornerRadius: InterfaceScale.metric(8),
+                        fillsFrame: region.mediaFillsFrame
+                    )
+                }
+                return true
+            }
             if let presentation = NativeTimelineMediaViewerPlan.embed(
                 in: row.message,
                 id: embedRegion.embedID
