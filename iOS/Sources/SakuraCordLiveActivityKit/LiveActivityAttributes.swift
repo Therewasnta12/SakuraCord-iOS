@@ -116,9 +116,12 @@ public struct ScheduledEventAttributes: ActivityAttributes, Sendable {
     public struct ContentState: Codable, Hashable, Sendable {
         public var status: EventStatus
         public var others: [EventSummary]
-        public init(status: EventStatus, others: [EventSummary] = []) {
+        /// Discord's optional `scheduled_end_time`; state rather than attributes, so an edited end updates in place.
+        public var endDate: Date?
+        public init(status: EventStatus, others: [EventSummary] = [], endDate: Date? = nil) {
             self.status = status
             self.others = others
+            self.endDate = endDate
         }
     }
 

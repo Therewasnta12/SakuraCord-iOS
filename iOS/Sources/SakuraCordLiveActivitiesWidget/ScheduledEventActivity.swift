@@ -13,7 +13,7 @@ struct ScheduledEventActivity: Widget {
                     Spacer(minLength: 8)
                     EventCountdown(context: context).font(.title2.weight(.semibold)).foregroundStyle(Color.sakura)
                 }
-                EventDetails(attributes: context.attributes, others: context.state.others)
+                EventDetails(attributes: context.attributes, state: context.state)
             }
             .padding()
             .sakuraActivityStyle()
@@ -35,7 +35,7 @@ struct ScheduledEventActivity: Widget {
                     EventTitle(attributes: context.attributes)
                 }
                 DynamicIslandExpandedRegion(.bottom) {
-                    EventDetails(attributes: context.attributes, others: context.state.others)
+                    EventDetails(attributes: context.attributes, state: context.state)
                         .padding(.horizontal, 8).padding(.top, 8).padding(.bottom, 4)
                 }
             } compactLeading: {
@@ -65,18 +65,21 @@ private struct EventTitle: View {
     }
 }
 
-/// When the event starts, then any event that starts alongside it.
+/// When the event starts and ends, then any event that starts alongside it.
 private struct EventDetails: View {
     var attributes: ScheduledEventAttributes
-    var others: [EventSummary]
-    var showsTime = true
+    var state: ScheduledEventAttributes.ContentState
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
-            if showsTime {
-                Label(startText(attributes.startDate), systemImage: "clock")
+            // Once the start has passed, the header already says so; only the end is still news.
+            if state.status == .upcoming {
+                Label(state.endDate.map { "\(startText(attributes.startDate)) – \(startText($0))" } ?? startText(attributes.startDate),
+                      systemImage: "clock")
+            } else if let end = state.endDate {
+                Label("Ends \(startText(end))", systemImage: "clock")
             }
-            ForEach(others, id: \.self) { other in
+            ForEach(state.others, id: \.self) { other in
                 Label("\(other.name) · \(startText(other.start))", systemImage: "calendar.badge.plus")
                     .lineLimit(1)
                     .foregroundStyle(.secondary)

@@ -175,7 +175,7 @@ final class LiveActivityManager {
                     startDate: start, channelID: channelID,
                     deepLink: LiveActivityDeepLink.channel(guildID: guildID, channelID: channelID)
                 ), ActivityContent(
-                    state: .init(status: status, others: others),
+                    state: .init(status: status, others: others, endDate: event.endTime),
                     // A live event is stale once it should have ended, in case the app missed the update that ends it.
                     staleDate: status == .live ? event.endTime : start, relevanceScore: item.relevanceScore
                 ))
