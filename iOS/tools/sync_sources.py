@@ -2438,6 +2438,13 @@ FILE_RULES = {
          lambda m: "if editor != nil && UIDevice.current.userInterfaceIdiom != .phone {\n" + m.group(1) + "profileScrollContent(width: width - surfaceInset * 2)"),
         (re.compile(r"profileContent[.]frame\(width: width, height: contentHeight [+] surfaceInset \* 2, alignment: [.]top\)"),
          "profileContent.frame(height: contentHeight + surfaceInset * 2, alignment: .top)"),
+        # Your own card edits your status in place, with an Add Status bubble when there is none.
+        (re.compile(r"if editor != nil [|][|] member[.]customStatus[?][.]isEmpty == false [{]"),
+         "if editor != nil || member.customStatus?.isEmpty == false || UIDevice.current.userInterfaceIdiom == .phone {"),
+        (re.compile(r"                        ProfileStatusBubble\(\n                            text: member[.]customStatus [?][?] \"\",\n"
+                    r"                            surfaceColor: avatarCutoutColor, width: statusBubbleWidth,\n"
+                    r"                            isExpandedProfile: isExpandedProfile\n                        \)\n"),
+         "                        PadOwnStatusControl(member: member, surfaceColor: avatarCutoutColor, width: statusBubbleWidth, isExpandedProfile: isExpandedProfile)\n"),
     ],
     # A phone stacks the tiles under their label, where a leading-pinned pair left the card's right side empty.
     "MessageAppearancePicker.swift": [
