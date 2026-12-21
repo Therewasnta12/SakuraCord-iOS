@@ -360,7 +360,9 @@ FILE_RULES = {
         (re.compile(r"        guard let layoutManager = textView[.]layoutManager,\n.*?layoutManager[.]usedRect[(]for: textContainer[)][.]height[)]\n        [)]\n", re.S),
          """        let width = proposal.width ?? 720
         guard width.isFinite, width > 0 else { return nil }
-        let height = textView.textStorage.boundingRect(
+        // SwiftUI measures before updateNSView fills the text view, and the empty storage collapsed the page to no height.
+        let rendered = MarkdownDocumentText.make(document, codeBackground: context.environment.colorScheme == .light ? .light : .dark)
+        let height = rendered.boundingRect(
             with: CGSize(width: width, height: .greatestFiniteMagnitude),
             options: [.usesLineFragmentOrigin, .usesFontLeading],
             context: nil
