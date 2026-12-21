@@ -13,8 +13,6 @@ struct MessageTimelineView: View {
     @State private var historyPaging = TimelineHistoryPaging()
     @State private var highlightedMessageID: MessageID?
     @State private var hasEstablishedInitialPosition = false
-    // The conversation whose skeleton hold has elapsed; opening any other one shows the skeleton first.
-    @State private var revealedConversationID: ChannelID?
     @State private var scrollRequest: MessageTimelineScrollRequest?
     @State private var latestScrollState = TimelineScrollState(
         isNearTop: false,
@@ -29,7 +27,7 @@ struct MessageTimelineView: View {
         let showsLoadingSkeleton = MessageTimelineLoadingPolicy.showsInitialPlaceholder(
             isLoading: model.isLoadingMessages,
             messageCount: model.messages.count
-        ) || (conversationID != nil && revealedConversationID != conversationID)
+        )
         NativeMessageTimelineView(
             model: model,
             conversation: .channel(conversationID),
@@ -190,7 +188,6 @@ struct MessageTimelineView: View {
             historyPaging = TimelineHistoryPaging()
             try? await Task.sleep(for: .milliseconds(350))
             guard !Task.isCancelled else { return }
-            revealedConversationID = model.selectedChannelID
             allowsAutomaticHistoryLoading = true
             loadHistoryIfNeeded(for: latestScrollState)
         }
