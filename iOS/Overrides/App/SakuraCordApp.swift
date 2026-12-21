@@ -143,9 +143,9 @@ extension SakuraCordNotificationCenterDelegate: UNUserNotificationCenterDelegate
         let link = NotificationDeepLink(userInfo: userInfo)
         Task { @MainActor in
             if isLiveActivity {
-                await LiveActivityManager.shared.reconcile()
+                LiveActivityManager.shared.reconcile()
             } else if let release {
-                UIApplication.shared.open(release)
+                await UIApplication.shared.open(release)
             } else if let link {
                 NotificationCenter.default.post(name: .sakuracordNotificationDeepLink, object: link)
             }
