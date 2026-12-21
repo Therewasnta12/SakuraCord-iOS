@@ -135,7 +135,7 @@ nonisolated struct NotificationContentPresentation: Equatable, Sendable {
         return channel.name.isEmpty ? channel.recipients.map(\.displayName).joined(separator: ", ") : channel.name
     }
 
-    private static func previewText(
+    static func previewText(
         message: Message,
         mentionLabel: ((RenderedMention) -> String)?
     ) -> String {

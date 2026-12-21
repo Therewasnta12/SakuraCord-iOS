@@ -38,8 +38,11 @@ extension View {
     }
 
     /// The macOS sidebar card's mask would cut the channel list off at the navigation bar, where
-    /// a phone lets it scroll beneath the bar's soft edge and glass title.
-    func padSidebarContentClip<S: Shape>(_ shape: S) -> some View { self }
+    /// a phone lets it scroll beneath the bar's soft edge and glass title. Rounded leading corners
+    /// set the list apart from the server rail instead of a hairline.
+    func padSidebarContentClip<S: Shape>(_ shape: S) -> some View {
+        clipShape(UnevenRoundedRectangle(topLeadingRadius: 28, bottomLeadingRadius: 28, style: .continuous))
+    }
 
     /// On a phone the channel list reaches under the navigation bar, whose glass title floats over it.
     func padSidebarUnderBar() -> some View { ignoresSafeArea(.container, edges: .top) }
@@ -66,17 +69,19 @@ extension View {
                 // A container lets the buttons' glass grow out of and melt back into the title's as they come and go.
                 GlassEffectContainer(spacing: 8) {
                     HStack(spacing: 8) {
-                        leading()
-                            .transition(.scale(scale: 0.6).combined(with: .opacity))
-                        Text(title)
-                            .font(.title3.weight(.semibold))
-                            .lineLimit(1)
-                            .padding(.horizontal, 20)
-                            .frame(height: 44)
-                            .glassEffect(.regular.interactive(), in: Capsule())
-                            // Text alone takes no touches, so a drag on the title scrolled the list beneath it.
-                            .contentShape(Capsule())
-                            .gesture(DragGesture(minimumDistance: 0))
+                        if !PadDirectMessageSearchState.shared.isActive {
+                            leading()
+                                .transition(.scale(scale: 0.6).combined(with: .opacity))
+                            Text(title)
+                                .font(.title3.weight(.semibold))
+                                .lineLimit(1)
+                                .padding(.horizontal, 20)
+                                .frame(height: 44)
+                                .glassEffect(.regular.interactive(), in: Capsule())
+                                // Text alone takes no touches, so a drag on the title scrolled the list beneath it.
+                                .contentShape(Capsule())
+                                .gesture(DragGesture(minimumDistance: 0))
+                        }
                         trailing()
                             .transition(.scale(scale: 0.6).combined(with: .opacity))
                     }
@@ -164,6 +169,8 @@ private struct PadBottomCard<Content: View>: View {
                     .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { contentHeight = $0 }
             }
                 .scrollBounceBehavior(.basedOnSize)
+                // Once the pull carries the card, the content would also rubber-band under the same finger and drift from the card's back.
+                .scrollDisabled(dragOffset > 0)
                 // A profile's ideal height runs taller than what it draws, so the card takes the height
                 // its content was actually laid out at rather than the scroll view's ideal.
                 .frame(height: min(contentHeight, UIScreen.main.bounds.height * 0.8))
@@ -229,16 +236,17 @@ private struct PadSettingsSidebarChrome: ViewModifier {
     }
 }
 
-/// The keyboard's safe area already clears the home indicator, so a footer above it closes the gap that leaves,
+/// The keyboard's safe area already clears the home indicator, so a conversation above it closes the gap that leaves,
 /// and trims the composer's own window inset, which looks too loose against the keyboard.
+/// The messages and the composer move together, so the footer's height, and the timeline's inset with it, never changes.
 struct PadKeyboardGap: ViewModifier {
-    @State private var isKeyboardUp = false
-
     func body(content: Content) -> some View {
-        content
-            .padding(.bottom, isKeyboardUp ? -(PadSafeArea.bottom + ChatChromeMetrics.composerWindowInset * 0.6 - 15) : 0)
-            .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillShowNotification)) { _ in isKeyboardUp = true }
-            .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillHideNotification)) { _ in isKeyboardUp = false }
+        // Read in the layout pass that makes room for the keyboard, so both land in its one animated resize.
+        GeometryReader { geometry in
+            let isKeyboardUp = geometry.safeAreaInsets.bottom > PadSafeArea.bottom * 1.5
+            let overlap = isKeyboardUp ? PadSafeArea.bottom + ChatChromeMetrics.composerWindowInset * 0.6 - 15 : 0
+            content.frame(width: geometry.size.width, height: geometry.size.height + overlap)
+        }
     }
 }
 
@@ -264,9 +272,33 @@ struct PadModalKeyboardAvoidance: ViewModifier {
             .scrollDismissesKeyboard(.interactively)
             .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillChangeFrameNotification)) { note in
                 guard let frame = note.userInfo?[UIResponder.keyboardFrameEndUserInfoKey] as? CGRect else { return }
-                withAnimation(.easeOut(duration: 0.25)) {
+                // The keyboard's own curve, so the content rides its top edge instead of lagging behind it.
+                withAnimation(.interpolatingSpring(mass: 3, stiffness: 1000, damping: 500)) {
                     keyboardHeight = max(0, UIScreen.main.bounds.height - frame.minY)
                 }
             }
+    }
+}
+
+extension SettingsPageID {
+    /// The tile colour behind a page's icon in the phone's Settings list, after the system Settings app's palette.
+    var padSettingsTint: Color {
+        switch self {
+        case .profiles, .myAccount: .gray
+        case .general, .keyboardShortcuts, .importExport: .gray
+        case .interface, .appearance: .blue
+        case .notifications: .red
+        case .voiceVideo: .green
+        case .accessibility: .blue
+        case .features, .experiments, .experimental: .purple
+        case .privacySafety: .indigo
+        case .storageDownloads: .gray
+        case .diagnostics: .orange
+        case .softwareUpdates: .gray
+        case .extensions: .teal
+        case .liveActivities: .pink
+        case .appIntents: .indigo
+        case .about: .pink
+        }
     }
 }

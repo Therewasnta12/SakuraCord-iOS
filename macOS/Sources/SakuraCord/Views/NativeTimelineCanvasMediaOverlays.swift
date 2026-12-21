@@ -1043,8 +1043,8 @@ extension NativeTimelineCanvasView {
         for (key, player) in inlinePlayers {
             guard let index = rowIndex(forIdentifier: key.row),
                   layouts.indices.contains(index),
-                  let messageID = items[index].messageID, messageID != editingMessageID,
-                  let frame = inlinePlayerFrame(key.mediaID, url: player.url, in: layouts[index], messageID: messageID)
+                  let message = items[index].messageRow?.message, message.id != editingMessageID,
+                  let frame = inlinePlayerFrame(key.mediaID, url: player.url, in: layouts[index], message: message)
             else {
                 player.stop()
                 player.removeFromSuperview()
@@ -1056,12 +1056,13 @@ extension NativeTimelineCanvasView {
         }
     }
 
-    /// The tile still showing the player's video, unless a spoiler now
+    /// The tile or embed still showing the player's video, unless a spoiler now
     /// hides it. Signed URLs refresh their query, so the host and path
     /// identify the media.
     private func inlinePlayerFrame(
-        _ mediaID: String, url: URL, in layout: NativeTimelineRowLayout, messageID: MessageID
+        _ mediaID: String, url: URL, in layout: NativeTimelineRowLayout, message: Message
     ) -> CGRect? {
+        let messageID = message.id
         func isSameMedia(_ other: URL) -> Bool { other.host == url.host && other.path == url.path }
         func isConcealed(_ contentID: String, isSpoiler: Bool) -> Bool {
             NativeTimelineSpoilerConcealmentPolicy.isConcealed(
@@ -1073,6 +1074,10 @@ extension NativeTimelineCanvasView {
             let contentID = NativeTimelineComponentRevealKey.attachmentComponentID(attachment.id)
             return attachment.mediaKind == .video && isSameMedia(attachment.proxyURL ?? attachment.url)
                 && !isConcealed(contentID, isSpoiler: attachment.isSpoiler) ? region.frame : nil
+        }
+        if let region = layout.embedRegions.first(where: { $0.embedID == mediaID }) {
+            let concealed = NativeTimelineSpoilerConcealmentPolicy.concealedEmbeds(in: message, store: spoilerRevealStore)
+            return region.mediaURL.map(isSameMedia) == true && concealed[mediaID] == nil ? region.mediaFrame : nil
         }
         for component in layout.componentLayouts {
             guard let media = component.media.first(where: {
