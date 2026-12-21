@@ -706,7 +706,8 @@ private struct VoiceParticipantTile: View {
                             name: participant.name,
                             url: participant.avatarURL,
                             size: avatarSize,
-                            maximumPixelDimension: isAvatarOnly ? max(176, Int(avatarSize * 3)) : (isCompact ? 144 : 176)
+                            // Fixed, so resizing the call keeps hitting the same cached image instead of reloading.
+                            maximumPixelDimension: isAvatarOnly ? 1024 : (isCompact ? 144 : 176)
                         )
                         .overlay {
                             if isAvatarOnly, participant.isSpeaking {
