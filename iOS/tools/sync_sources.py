@@ -1706,6 +1706,7 @@ FILE_RULES = {
 """),
     ],
     "DirectMessageInboxView.swift": [
+        (re.compile(r"(        List\(selection: [$]selection\) [{]\n)"), lambda m: m.group(1) + "            PadFriendActivityRow(model: model)\n"),
         (re.compile(r"(\n( +)[.]tag\(DirectMessageSidebarSelection[.](?:friends|messageRequests)\)\n +[.]pointerStyle\([.]link\)\n)"),
          lambda m: m.group(1) + m.group(2) + ".listRowBackground(Color.clear)\n"),
         # The special rows mark selection by weight and colour alone; the capsule is for channels.
