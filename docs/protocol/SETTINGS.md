@@ -307,6 +307,16 @@ picks are not implemented; custom-status expiry is supported. Custom-status save
 preserve surrounding settings and start relative expiry at submission. A failed
 profile-stage status write keeps its draft without replaying prior profile stages.
 
+### Shared activity
+
+Opcode 3 carries at most the one activity this device shares (the Apple Music
+song), with its `url`, `application_id` and album as `large_text`. Discord shows
+only its own image keys, so a Spotify cover becomes `spotify:<hash>` and any other
+artwork address is proxied once through `POST /applications/{id}/external-assets`
+under the activity's application, sent as the returned `mp:` path. A failed proxy
+sends the activity without an image. Received Spotify activities link their
+`sync_id` track.
+
 ## Server folders and DM pins
 
 Rail edits PATCH type-1 settings field 14 (`GuildFolders`). Encode one top-level
