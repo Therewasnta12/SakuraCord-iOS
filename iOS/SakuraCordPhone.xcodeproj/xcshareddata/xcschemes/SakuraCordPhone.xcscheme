@@ -15,6 +15,20 @@
             buildForAnalyzing = "NO">
             <BuildableReference
                BuildableIdentifier = "primary"
+               BlueprintIdentifier = "E8586D18AA8CF2455FFD06BE"
+               BuildableName = "SakuraCordAppKitShimTests.xctest"
+               BlueprintName = "SakuraCordAppKitShimTests"
+               ReferencedContainer = "container:SakuraCordPhone.xcodeproj">
+            </BuildableReference>
+         </BuildActionEntry>
+         <BuildActionEntry
+            buildForTesting = "YES"
+            buildForRunning = "NO"
+            buildForProfiling = "NO"
+            buildForArchiving = "NO"
+            buildForAnalyzing = "NO">
+            <BuildableReference
+               BuildableIdentifier = "primary"
                BlueprintIdentifier = "2FC7A6D3EA13FA1FCA1248F2"
                BuildableName = "SakuraCordLiveActivityKitTests.xctest"
                BlueprintName = "SakuraCordLiveActivityKitTests"
@@ -61,6 +75,17 @@
                BlueprintIdentifier = "2FC7A6D3EA13FA1FCA1248F2"
                BuildableName = "SakuraCordLiveActivityKitTests.xctest"
                BlueprintName = "SakuraCordLiveActivityKitTests"
+               ReferencedContainer = "container:SakuraCordPhone.xcodeproj">
+            </BuildableReference>
+         </TestableReference>
+         <TestableReference
+            skipped = "NO"
+            parallelizable = "NO">
+            <BuildableReference
+               BuildableIdentifier = "primary"
+               BlueprintIdentifier = "E8586D18AA8CF2455FFD06BE"
+               BuildableName = "SakuraCordAppKitShimTests.xctest"
+               BlueprintName = "SakuraCordAppKitShimTests"
                ReferencedContainer = "container:SakuraCordPhone.xcodeproj">
             </BuildableReference>
          </TestableReference>

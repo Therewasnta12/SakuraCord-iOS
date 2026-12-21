@@ -1,6 +1,7 @@
 import DiscordProtocol
 import Foundation
 import SakuraCordModels
+import SakuraKit
 
 extension AppModel {
     func connectPendingAuthenticatedAccount(
@@ -26,7 +27,7 @@ extension AppModel {
             return false
         }
         let nextProvider = AppPerformanceSignposts.measureSync("ProviderCreation") {
-            pendingAuthenticatedProviderFactory(credential, installationID)
+            clientFactory.provider(for: credential, installationID: installationID)
         }
         await nextProvider.updateClientAppState(isFocused: mainWindowIsActive)
         await nextProvider.setCaptchaHandler { [weak self] in await self?.solveCaptcha($0) }
@@ -98,7 +99,7 @@ extension AppModel {
             }
             credentialHandlesByAccountID[handle.accountID] = handle
             database = AppPerformanceSignposts.measureSync("AccountDatabaseOpen") {
-                AccountID(handle.accountID).flatMap(accountDatabaseFactory)
+                AccountID(handle.accountID).flatMap { clientFactory.database(for: $0) }
             }
             resetForAccountConnection(handle)
             await refreshSupportedCapabilities(for: session)
@@ -198,7 +199,7 @@ extension AppModel {
         await eventTask?.value
         guard isCurrentAccountSession(session) else { return }
         eventTask = nil
-        installAccountSession(provider: SignedOutChatProvider(), database: nil)
+        installAccountSession(.disconnected(offline: false))
         credentialHandle = nil
         activeAccountID = nil
         handleSessionStartFailure(error, account: accountSession())

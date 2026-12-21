@@ -1,6 +1,7 @@
 import DiscordProtocol
 import Foundation
 import SakuraCordModels
+import SakuraKit
 
 extension AppModel {
     func consumeInboxEvent(_ event: ClientEvent) -> Bool {
@@ -35,7 +36,7 @@ extension AppModel {
 
     func loadInboxEvents(_ group: InboxUnreadGroup, session: AppModelAccountSession, generation: UInt64) async throws {
         guard let guildID = group.guildID else { return }
-        let interests = try await session.provider.inboxEventInterests(in: guildID)
+        let interests = try await session.client.inbox.inboxEventInterests(in: guildID)
         guard !Task.isCancelled, isCurrentAccountSession(session), inbox.generation == generation,
               let index = inbox.groups.firstIndex(where: { $0.id == group.id }) else { return }
         for eventIndex in inbox.scheduledEvents.events.indices where inbox.scheduledEvents.events[eventIndex].guildID == guildID {
@@ -117,7 +118,7 @@ extension AppModel {
             await previousTask?.value
             guard let self, !Task.isCancelled, isCurrentAccountSession(session) else { return }
             do {
-                try await session.provider.acknowledgeInboxEvents(in: guildID, through: boundary)
+                try await session.client.inbox.acknowledgeInboxEvents(in: guildID, through: boundary)
             } catch {
                 guard isCurrentAccountSession(session), inbox.pendingEventAcknowledgements[guildID] == boundary else { return }
                 inbox.scheduledEvents.readStates[guildID] = previousState
@@ -138,7 +139,7 @@ extension AppModel {
         inbox.eventInterestTasks[event.id] = Task { [weak self] in
             guard let self else { return }
             do {
-                try await session.provider.setInboxEventInterested(interested, event: event)
+                try await session.client.inbox.setInboxEventInterested(interested, event: event)
                 guard isCurrentAccountSession(session) else { return }
                 if let index = inbox.scheduledEvents.events.firstIndex(where: { $0.id == event.id }) {
                     inbox.scheduledEvents.events[index].isInterested = interested

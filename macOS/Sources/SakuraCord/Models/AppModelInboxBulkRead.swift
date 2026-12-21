@@ -1,6 +1,7 @@
 import DiscordProtocol
 import Foundation
 import SakuraCordModels
+import SakuraKit
 
 extension AppModel {
     func markAllInboxRead() {
@@ -48,7 +49,7 @@ extension AppModel {
             for task in previousEventTasks { await task.value }
             guard !Task.isCancelled, isCurrentAccountSession(session) else { return }
             // As in Discord, a failed batch is dropped silently.
-            try? await session.provider.acknowledgeBulk(targets)
+            try? await session.client.inbox.acknowledgeBulk(targets)
             guard isCurrentAccountSession(session) else { return }
             for target in targets where target.readStateType == 0 && readState[target.channelID]?.isUnread != true {
                 cancelNativeNotifications(channelID: target.channelID)

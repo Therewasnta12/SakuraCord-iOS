@@ -1,6 +1,7 @@
 import DiscordProtocol
 import Foundation
 import SakuraCordModels
+import SakuraKit
 
 extension AppModel {
     var hasUnreadServers: Bool {
@@ -31,7 +32,7 @@ extension AppModel {
             guard !Task.isCancelled, self?.isCurrentAccountSession(session) == true,
                   self?.acknowledgementGeneration == generation else { return }
             // As in Discord, a failed batch is dropped silently.
-            try? await session.provider.acknowledgeBulk(targets)
+            try? await session.client.inbox.acknowledgeBulk(targets)
             guard let self, isCurrentAccountSession(session), generation == acknowledgementGeneration else { return }
             for target in targets where readState[target.channelID]?.isUnread == false {
                 cancelNativeNotifications(channelID: target.channelID)

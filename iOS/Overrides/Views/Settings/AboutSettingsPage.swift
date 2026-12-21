@@ -1,5 +1,6 @@
 import AppKitShim
 import DiscordProtocol
+import SakuraKit
 import SwiftUI
 
 struct AboutSettingsPage: View {
@@ -73,33 +74,50 @@ struct AboutSettingsPage: View {
     }
 
     private var aboutHeader: some View {
-        VStack(spacing: InterfaceScale.metric(6)) {
-            Image(uiImage: UIImage(named: "SakuraCordAboutLogo", in: .module, compatibleWith: nil)!)
-                .resizable()
-                .scaledToFit()
-                .frame(width: InterfaceScale.metric(80), height: InterfaceScale.metric(80))
-                .accessibilityLabel("SakuraCord logo")
-                .onTapGesture {
-                    logoTaps += 1
-                    if logoTaps == 10 { (logoTaps, showsPebble) = (0, true) }
-                }
-
-            Text("SakuraCord")
-                .font(.interface(.title).bold())
-                .foregroundStyle(.primary.opacity(0.86))
-
-            // The bundle's marketing version is never bumped, so the release this copy was installed from names it.
-            Text(releaseTitle ?? PadRelease.installedTag ?? versionInformation.prefixedDisplay)
-                .font(.interface(.subheadline).weight(.medium))
-                .foregroundStyle(.secondary)
+        HStack(alignment: .top, spacing: InterfaceScale.metric(16)) {
+            versionColumn(
+                Image(uiImage: UIImage(named: "SakuraCordAboutLogo", in: .module, compatibleWith: nil)!),
+                name: "SakuraCord",
+                // The bundle's marketing version is never bumped, so the release this copy was installed from names it.
+                version: releaseTitle ?? PadRelease.installedTag ?? versionInformation.prefixedDisplay
+            ) {
+                logoTaps += 1
+                if logoTaps == 10 { (logoTaps, showsPebble) = (0, true) }
+            }
+            versionColumn(
+                Image(uiImage: UIImage(named: "SakuraKitAboutLogo", in: .module, compatibleWith: nil)!),
+                name: "SakuraKit", version: "v\(SakuraClient.version)"
+            )
         }
         .task {
             guard let tag = PadRelease.installedTag else { return }
             releaseTitle = try? await PadRelease.tagged(tag).title
         }
-        .frame(maxWidth: .infinity)
         .accessibilityElement(children: .combine)
         .settingsControlAnchor(.aboutVersionInformation, state: state)
+    }
+
+    private func versionColumn(_ logo: Image, name: String, version: String, onLogoTap: @escaping () -> Void = {}) -> some View {
+        VStack(spacing: InterfaceScale.metric(6)) {
+            logo
+                .resizable()
+                .scaledToFit()
+                .frame(width: InterfaceScale.metric(80), height: InterfaceScale.metric(80))
+                .accessibilityHidden(true)
+                .onTapGesture(perform: onLogoTap)
+
+            Text(name)
+                .font(.interface(.title2).bold())
+                .foregroundStyle(.primary.opacity(0.86))
+                .lineLimit(1)
+                .minimumScaleFactor(0.6)
+
+            Text(version)
+                .font(.interface(.subheadline).weight(.medium))
+                .foregroundStyle(.secondary)
+                .multilineTextAlignment(.center)
+        }
+        .frame(maxWidth: .infinity)
     }
 
     @ViewBuilder

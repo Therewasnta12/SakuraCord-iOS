@@ -27,6 +27,7 @@ let package = Package(
         .package(path: "../Packages/MessageRendering"),
         .package(path: "../Packages/MediaPipeline"),
         .package(path: "../Packages/SakuraCordPluginSDK"),
+        .package(path: "../Packages/SakuraKit"),
         .package(url: "https://github.com/airbnb/lottie-ios.git", exact: "4.6.1"),
         sparkleDependency,
         .package(
@@ -39,7 +40,7 @@ let package = Package(
             name: "SakuraCord",
             dependencies: [
                 "SakuraCordModels", "DiscordProtocol", "SakuraCordPersistence",
-                "MessageRendering", "MediaPipeline", "SakuraCordPluginSDK",
+                "MessageRendering", "MediaPipeline", "SakuraCordPluginSDK", "SakuraKit",
                 .product(name: "Lottie", package: "lottie-ios"),
                 .product(name: "HCaptcha", package: "hcaptcha"),
                 .product(name: "Sparkle", package: "Sparkle")
@@ -59,7 +60,7 @@ let package = Package(
         .executableTarget(name: "SakuraCordPluginHost", dependencies: ["SakuraCordPluginSDK"]),
         .testTarget(
             name: "SakuraCordAppTests",
-            dependencies: ["SakuraCord", "DiscordProtocol", "MediaPipeline"],
+            dependencies: ["SakuraCord", "DiscordProtocol", "MediaPipeline", "SakuraKit"],
             swiftSettings: [.interoperabilityMode(.Cxx)]
         )
     ]

@@ -9,6 +9,7 @@ import OSLog
 import Observation
 import SakuraCordModels
 import SakuraCordPersistence
+import SakuraKit
 import UniformTypeIdentifiers
 import UserNotifications
 
@@ -890,8 +891,15 @@ final class AppModel {
     var inspectorVisibility = InspectorVisibility()
     var errorMessage: String?
 
-    @ObservationIgnored var provider: any ChatProvider
-    @ObservationIgnored var database: SakuraCordDatabase?
+    @ObservationIgnored var client: SakuraClient
+    var provider: any ChatProvider {
+        get { client.provider }
+        set { client.provider = newValue }
+    }
+    var database: SakuraCordDatabase? {
+        get { client.database }
+        set { client.database = newValue }
+    }
     @ObservationIgnored var accountSessionGeneration: UInt64 = 0
     @ObservationIgnored var installedAccountSessionRevision: UInt64 = 0
     @ObservationIgnored let accountTransitionCoordinator = AccountTransitionCoordinator()
@@ -1047,12 +1055,7 @@ final class AppModel {
     @ObservationIgnored let restoresStoredSession: Bool
     @ObservationIgnored let credentialStore: any CredentialStore
     @ObservationIgnored let savedAccountStore: any SavedAccountStoring
-    @ObservationIgnored let authenticatedProviderFactory:
-        (CredentialHandle, String?) -> any ChatProvider
-    @ObservationIgnored let pendingAuthenticatedProviderFactory:
-        (PendingDiscordCredential, String?) -> any PendingCredentialChatProvider
-    @ObservationIgnored let accountDatabaseFactory:
-        (AccountID) -> SakuraCordDatabase?
+    @ObservationIgnored let clientFactory: SakuraClientFactory
     @ObservationIgnored let persistsEmojiPreferences: Bool
     @ObservationIgnored var didAttemptSessionRestore = false
     @ObservationIgnored var credentialHandle: CredentialHandle?
@@ -1165,9 +1168,9 @@ final class AppModel {
         self.accessibilityMessageAnnouncer = accessibilityMessageAnnouncer ?? AccessibilityMessageAnnouncer()
         selectedCameraUID = resolvedVoicePreferences.remembersCamera && !resolvedVoicePreferences.cameraUID.isEmpty ? resolvedVoicePreferences.cameraUID : nil
         screenShareSettings = resolvedVoicePreferences.screenShareDefaults
-        self.provider =
-            provider
-                ?? (launchMode == .offlineTesting ? MockChatProvider() : SignedOutChatProvider())
+        // A normal launch does not know the account yet, so it opens no database
+        // until credential restore supplies one.
+        client = .disconnected(offline: launchMode == .offlineTesting, provider: provider)
         hasPendingLaunchWelcome = includesOfflineSignIn
         typingState = TypingStateModel()
         self.localTypingTiming = localTypingTiming
@@ -1200,34 +1203,20 @@ final class AppModel {
                     && Bundle.main.object(
                         forInfoDictionaryKey: "SakuraCordInsecureDebugCredentialsEnabled"
                     ) as? Bool == true)
-        let resolvedCredentialStore = credentialStore ?? Self.defaultCredentialStore(
-            launchMode: launchMode, usesInsecureDebugCredentials: usesInsecureDebugCredentials
+        let resolvedCredentialStore = credentialStore ?? SakuraClientFactory.credentialStore(
+            offline: launchMode == .offlineTesting, usesInsecureDebugCredentials: usesInsecureDebugCredentials
         )
         self.credentialStore = resolvedCredentialStore
         self.savedAccountStore = savedAccountStore ?? UserDefaultsSavedAccountStore.shared
-        self.authenticatedProviderFactory =
-            authenticatedProviderFactory ?? { handle, installationID in
-                DiscordRESTProvider(
-                    credentials: resolvedCredentialStore, handle: handle,
-                    installationID: installationID, anonymisesUploadFilenames: anonymisesUploadFilenames, prepareUploadFile: prepareUploadFile
-                )
-            }
-        self.pendingAuthenticatedProviderFactory =
-            pendingAuthenticatedProviderFactory ?? { credential, installationID in
-                DiscordRESTProvider(
-                    pendingCredential: credential, installationID: installationID, anonymisesUploadFilenames: anonymisesUploadFilenames, prepareUploadFile: prepareUploadFile
-                )
-            }
-        self.accountDatabaseFactory = accountDatabaseFactory ?? { accountID in
-            try? SakuraCordDatabase(accountID: accountID)
-        }
+        clientFactory = SakuraClientFactory(
+            credentialStore: resolvedCredentialStore,
+            anonymisesUploadFilenames: anonymisesUploadFilenames,
+            prepareUploadFile: prepareUploadFile,
+            storedProvider: authenticatedProviderFactory,
+            pendingProvider: pendingAuthenticatedProviderFactory,
+            accountDatabase: accountDatabaseFactory
+        )
         persistsEmojiPreferences = launchMode == .normal
-        // A normal launch does not know the account yet. Opening the historical
-        // account-1 fallback here only to replace it during credential restore
-        // duplicates filesystem and SQLite work on every startup.
-        database = launchMode == .offlineTesting
-            ? try? SakuraCordDatabase(inMemory: true)
-            : nil
         commandComposer.configureFrecencyScope(
             launchMode == .offlineTesting ? "offline" : "signed-out"
         )
@@ -1247,12 +1236,6 @@ extension AppModel {
         subsystem: "dev.sakuracord.SakuraCord",
         category: "MessageSend"
     )
-
-    private static func defaultCredentialStore(launchMode: AppLaunchMode, usesInsecureDebugCredentials: Bool) -> any CredentialStore {
-        if launchMode == .offlineTesting { return OfflineCredentialStore() }
-        if usesInsecureDebugCredentials { return InsecureDebugMigratingCredentialStore() }
-        return KeychainCredentialStore()
-    }
 
     var snapshot: BootstrapSnapshot? {
         get {

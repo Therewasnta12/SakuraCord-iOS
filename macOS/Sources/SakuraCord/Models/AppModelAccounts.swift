@@ -2,6 +2,7 @@ import DiscordProtocol
 import Foundation
 import SakuraCordModels
 import SakuraCordPersistence
+import SakuraKit
 
 nonisolated enum RestoredCredentialSelectionPolicy {
     static func handle(
@@ -120,7 +121,7 @@ extension AppModel {
             return false
         }
         let nextProvider = AppPerformanceSignposts.measureSync("ProviderCreation") {
-            authenticatedProviderFactory(handle, installationID)
+            clientFactory.provider(for: handle, installationID: installationID)
         }
         await nextProvider.updateClientAppState(isFocused: applicationIsActive)
         await nextProvider.setCaptchaHandler { [weak self] in await self?.solveCaptcha($0) }
@@ -201,7 +202,7 @@ extension AppModel {
         }
         let nextDatabase = AppPerformanceSignposts.measureSync("AccountDatabaseOpen") {
             AccountID(handle.accountID).flatMap {
-                accountDatabaseFactory($0)
+                clientFactory.database(for: $0)
             }
         }
         installAccountSession(provider: nextProvider, database: nextDatabase)
@@ -421,17 +422,12 @@ extension AppModel {
             launchMode == .offlineTesting ? "offline" : "signed-out"
         )
         configureEmojiFrecency(scope: launchMode == .offlineTesting ? "offline" : "signed-out")
-        let signedOutProvider: any ChatProvider =
-            launchMode == .offlineTesting ? MockChatProvider() : SignedOutChatProvider()
         supportedCapabilities = []
         componentInteractionPresentation = .init()
         pendingInteractions = [:]
         pendingInteractionOrder = []
         interactionModalForm = nil
-        let signedOutDatabase = launchMode == .offlineTesting
-            ? try? SakuraCordDatabase(inMemory: true)
-            : nil
-        installAccountSession(provider: signedOutProvider, database: signedOutDatabase)
+        installAccountSession(.disconnected(offline: launchMode == .offlineTesting))
         accountTransitionIsActive = false
         resetAccountPresentationState()
         connectionState = .disconnected

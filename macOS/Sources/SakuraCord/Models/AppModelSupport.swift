@@ -5,14 +5,18 @@ import MediaPipeline
 import MessageRendering
 import SakuraCordModels
 import SakuraCordPersistence
+import SakuraKit
 import UniformTypeIdentifiers
 
 struct AppModelAccountSession {
     let generation: UInt64
     let installedRevision: UInt64
     let allowsTransition: Bool
-    let provider: any ChatProvider
-    let database: SakuraCordDatabase?
+    let client: SakuraClient
+
+    // Child and detached tasks read these off the main actor.
+    nonisolated var provider: any ChatProvider { client.provider }
+    nonisolated var database: SakuraCordDatabase? { client.database }
 }
 
 struct BootstrapHistoryPrefetch {
@@ -71,8 +75,7 @@ extension AppModel {
             generation: accountSessionGeneration,
             installedRevision: installedAccountSessionRevision,
             allowsTransition: allowsTransition,
-            provider: isBlockedTransition ? SignedOutChatProvider() : provider,
-            database: isBlockedTransition ? nil : database
+            client: isBlockedTransition ? .disconnected(offline: false) : client
         )
     }
 
@@ -110,8 +113,11 @@ extension AppModel {
         provider: any ChatProvider,
         database: SakuraCordDatabase?
     ) {
-        self.provider = provider
-        self.database = database
+        installAccountSession(SakuraClient(provider: provider, database: database))
+    }
+
+    func installAccountSession(_ client: SakuraClient) {
+        self.client = client
         installedAccountSessionRevision &+= 1
     }
 
