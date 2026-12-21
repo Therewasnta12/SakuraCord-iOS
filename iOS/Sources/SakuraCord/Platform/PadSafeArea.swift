@@ -246,3 +246,26 @@ struct PadModalKeyboardAvoidance: ViewModifier {
             }
     }
 }
+
+extension SettingsPageID {
+    /// The tile colour behind a page's icon in the phone's Settings list, after the system Settings app's palette.
+    var padSettingsTint: Color {
+        switch self {
+        case .profiles, .myAccount: .gray
+        case .general, .keyboardShortcuts, .importExport: .gray
+        case .interface, .appearance: .blue
+        case .notifications: .red
+        case .voiceVideo: .green
+        case .accessibility: .blue
+        case .features, .experiments, .experimental: .purple
+        case .privacySafety: .indigo
+        case .storageDownloads: .gray
+        case .diagnostics: .orange
+        case .softwareUpdates: .gray
+        case .extensions: .teal
+        case .liveActivities: .pink
+        case .appIntents: .indigo
+        case .about: .pink
+        }
+    }
+}

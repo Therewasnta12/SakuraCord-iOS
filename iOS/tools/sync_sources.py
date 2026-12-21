@@ -2501,13 +2501,16 @@ FILE_RULES = {
         # The empty state sits on the same translucent card as the other rows, not the list's blank white one.
         (re.compile(r"( +[.]foregroundStyle\([.]secondary\)\n)( +\} else \{\n +ForEach\(state[.]searchResults\))"),
          lambda m: m.group(1) + m.group(1).replace(".foregroundStyle(.secondary)", ".padSettingsRow()") + m.group(2)),
-        # A phone row is a line icon in the theme's bright accent with a disclosure chevron, like a system Settings row.
+        # A phone row is a white glyph on a tinted rounded square with a disclosure chevron, like a system Settings row.
+        (re.compile(r"([.]labelStyle\(SettingsSidebarLabelStyle\(isSelected: isSelected\)\))"), lambda m: m.group(1) + "\n            .tint(page.id.padSettingsTint)"),
         (re.compile(r"            configuration[.]icon\n                [.]symbolVariant\([.]fill\)\n                [.]foregroundStyle\(\n                    isSelected [?] Color[.]primary : SakuraCordAccentColor[.]color\n                \)\n                [.]frame\(width: InterfaceScale[.]metric\(16\)\)\n            configuration[.]title\n"),
          """            if UIDevice.current.userInterfaceIdiom == .phone {
                 configuration.icon
-                    .font(.system(size: 19))
-                    .foregroundStyle(PadAccent.vivid)
-                    .frame(width: 30)
+                    .symbolVariant(.fill)
+                    .font(.system(size: 16, weight: .medium))
+                    .foregroundStyle(.white)
+                    .frame(width: 30, height: 30)
+                    .background(.tint, in: .rect(cornerRadius: 7, style: .continuous))
                 configuration.title
                 Spacer(minLength: 0)
                 Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(.tertiary)
