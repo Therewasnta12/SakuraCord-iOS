@@ -1864,7 +1864,12 @@ FILE_RULES = {
     ],
     "InboxPopoverView.swift": [
         # A large segmented control overfills a phone-width popover.
-        (re.compile(r"(        [.]pickerStyle\([.]tabs\)\n        )[.]controlSize\([.]large\)"), lambda m: m.group(1) + ".controlSize(.regular)"),
+        (re.compile(r"(        [.]pickerStyle\()[.]tabs\)\n        [.]controlSize\([.]large\)"), lambda m: m.group(1) + ".segmented)\n        .controlSize(.regular)\n        .glassEffect(.regular.interactive(), in: Capsule())"),
+        # A phone shows mentions as swipeable cards; Unread keeps the timeline for its events, forums and group headers.
+        (re.compile(r"(        [}] else [{]\n)(            NativeMessageTimelineView\(\n                model: model, conversation: [.]inbox)"),
+         lambda m: "        } else if inbox.tab == .mentions, UIDevice.current.userInterfaceIdiom == .phone {\n            PadInboxMentionCards(model: model)\n" + m.group(1) + m.group(2)),
+        (re.compile(r"                systemImage: inbox[.]tab == [.]mentions [?] \"at\" : \"tray\",\n                description: nil"),
+         '                systemImage: inbox.tab == .mentions ? "at" : "checkmark.circle",\n                description: Text(inbox.tab == .mentions ? "When someone mentions you, it shows up here." : "New messages in your servers and DMs show up here.")'),
         (re.compile(r"frame\(width: InterfaceScale[.]metric\(460\)"), "frame(width: min(InterfaceScale.metric(460), UIScreen.main.bounds.width - 24)"),
     ],
     "PinnedMessagesPopoverView.swift": [
