@@ -517,6 +517,7 @@
 		84652748BA2F82212C4DEF8C /* ForumBoardAccessibility.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1128EF855C2C4A96F5FAB73 /* ForumBoardAccessibility.swift */; };
 		8495E5510A367F050650C139 /* ProfileMembershipSection.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1B6E1A848F83CFA3D5D0840C /* ProfileMembershipSection.swift */; };
 		84F0A6E3FE4ACC05A7EC62DB /* MediaViewerWindowOverlay.swift in Sources */ = {isa = PBXBuildFile; fileRef = C77D360D9A9F38024273356E /* MediaViewerWindowOverlay.swift */; };
+		8500EA5AFC6FCF2AF174145E /* SakuraKitAboutLogo@2x.png in Resources */ = {isa = PBXBuildFile; fileRef = E0D81BC2BD6B6F4C7412C4C1 /* SakuraKitAboutLogo@2x.png */; };
 		851A75513B73B23858C2EFCF /* call_calling.mp3 in Resources */ = {isa = PBXBuildFile; fileRef = AB7BCB59A8CB7973FE07A13C /* call_calling.mp3 */; };
 		851DA26D3DE86231D46D9BCD /* ComposerMarkdownShortcuts.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8FFF443EE30F2C0E5A70E818 /* ComposerMarkdownShortcuts.swift */; };
 		8575B416B4FA5FA399D1F35B /* AppModelPrivacyActions.swift in Sources */ = {isa = PBXBuildFile; fileRef = BC0C6FDC44F03CB67B170999 /* AppModelPrivacyActions.swift */; };
@@ -684,6 +685,7 @@
 		B16ABC4EFEE3F17F435AAF17 /* pad-c05dded52023ed43.png in Resources */ = {isa = PBXBuildFile; fileRef = 8D8F6ABDB6EA4C1FFB066E91 /* pad-c05dded52023ed43.png */; };
 		B1BEE33400AA4CD7758BC962 /* OfflineSignInService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 78EC4C152FF591BFCF63F2C3 /* OfflineSignInService.swift */; };
 		B1E08FA0DCFA28438495D510 /* AboutSettingsServices.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2CC4DCB38AD341BE7183BB47 /* AboutSettingsServices.swift */; };
+		B222BD6362648DE8338C04DD /* SakuraKitAboutLogo.png in Resources */ = {isa = PBXBuildFile; fileRef = 60F2179721A41BF6A6D1F8BC /* SakuraKitAboutLogo.png */; };
 		B26C92CEE89608D7E99226B8 /* DiscordVideoPosterURL.swift in Sources */ = {isa = PBXBuildFile; fileRef = EF02EBB922B8EE0C78AD99D5 /* DiscordVideoPosterURL.swift */; };
 		B35B98E6B7503113B23D2CE8 /* pad-1f7ec18f3695d4cf.png in Resources */ = {isa = PBXBuildFile; fileRef = C236F52C3C9344E8D0683783 /* pad-1f7ec18f3695d4cf.png */; };
 		B3B5209A20B73E76E8C4CC30 /* LiveActivitySettingsStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = D18124A5882D135A39C1B586 /* LiveActivitySettingsStore.swift */; };
@@ -1418,6 +1420,7 @@
 		5F558309A7CD6A6B6A0CB956 /* NativeTimelineRowActions.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NativeTimelineRowActions.swift; sourceTree = "<group>"; };
 		5F735B31D2B75F0CEF7EB31D /* SettingsDeepLinkDestination.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsDeepLinkDestination.swift; sourceTree = "<group>"; };
 		607E9832085626765499824B /* ChatWallpaperViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChatWallpaperViews.swift; sourceTree = "<group>"; };
+		60F2179721A41BF6A6D1F8BC /* SakuraKitAboutLogo.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = SakuraKitAboutLogo.png; sourceTree = "<group>"; };
 		60F5E820A3B7C07E547A08B0 /* NativeMemberListViewBridge.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NativeMemberListViewBridge.swift; sourceTree = "<group>"; };
 		613330010603339446944286 /* SkeletonShimmer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SkeletonShimmer.swift; sourceTree = "<group>"; };
 		61566C3145ABF69FADECBA0F /* NativeTimelineThreadCardPainter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NativeTimelineThreadCardPainter.swift; sourceTree = "<group>"; };
@@ -1901,6 +1904,7 @@
 		E049937D961553B37BA08839 /* PadSafeArea.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PadSafeArea.swift; sourceTree = "<group>"; };
 		E057DEEF8EE353CE71B2EBC6 /* ForumViewMemory.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ForumViewMemory.swift; sourceTree = "<group>"; };
 		E05FD0C60D94FDA84C7B099E /* pad-5b0c8422db0e5507.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "pad-5b0c8422db0e5507.png"; sourceTree = "<group>"; };
+		E0D81BC2BD6B6F4C7412C4C1 /* SakuraKitAboutLogo@2x.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "SakuraKitAboutLogo@2x.png"; sourceTree = "<group>"; };
 		E0E038ED09E5C3E27C01EEBB /* ProfileEditorPersonalWidgets.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProfileEditorPersonalWidgets.swift; sourceTree = "<group>"; };
 		E0E3C9ED2BC1455F91F2932F /* ProfileInlineTextEditor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProfileInlineTextEditor.swift; sourceTree = "<group>"; };
 		E1325A937E94128FD64E88F0 /* LiveActivitySettings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LiveActivitySettings.swift; sourceTree = "<group>"; };
@@ -2556,6 +2560,8 @@
 				FBBC5055B63A3CED136E9829 /* SakuraCordAboutLogo.png */,
 				0774544AEB6FAD03BC07F1A6 /* SakuraCordAboutLogo@2x.png */,
 				3E6F15FD2CE759DA72E12B9D /* SakuraCordSponsorBadge.png */,
+				60F2179721A41BF6A6D1F8BC /* SakuraKitAboutLogo.png */,
+				E0D81BC2BD6B6F4C7412C4C1 /* SakuraKitAboutLogo@2x.png */,
 				5B89FEF21D02863E0131C84D /* thread@2x.png */,
 				29D7CC976563502737CAB387 /* thread@3x.png */,
 				C02E3212B4C4ACB83CE46113 /* trusted-domains.json */,
@@ -3609,6 +3615,8 @@
 				BA3E9ED12835C5DCCBAF06C1 /* SakuraCordAboutLogo.png in Resources */,
 				8DCE7BA87E571A790820B330 /* SakuraCordAboutLogo@2x.png in Resources */,
 				A50A9409F658F417902B9352 /* SakuraCordSponsorBadge.png in Resources */,
+				B222BD6362648DE8338C04DD /* SakuraKitAboutLogo.png in Resources */,
+				8500EA5AFC6FCF2AF174145E /* SakuraKitAboutLogo@2x.png in Resources */,
 				7835AE3F5818D446FCD06587 /* a303feb844769624.svg in Resources */,
 				73BE2F0ADAA942BF73337107 /* a35ff3e86ffa1eb2.svg in Resources */,
 				52935831F52F952936341B2A /* a4d8e9b0404a2d00.svg in Resources */,

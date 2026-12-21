@@ -1,5 +1,6 @@
 import AppKitShim
 import DiscordProtocol
+import SakuraKit
 import SwiftUI
 
 struct AboutSettingsPage: View {
@@ -64,24 +65,40 @@ struct AboutSettingsPage: View {
     }
 
     private var aboutHeader: some View {
+        HStack(alignment: .top, spacing: InterfaceScale.metric(16)) {
+            versionColumn(
+                Image(uiImage: UIImage(named: "SakuraCordAboutLogo", in: .module, compatibleWith: nil)!),
+                name: "SakuraCord", version: versionInformation.prefixedDisplay
+            )
+            versionColumn(
+                Image(uiImage: UIImage(named: "SakuraKitAboutLogo", in: .module, compatibleWith: nil)!),
+                name: "SakuraKit", version: "v\(SakuraClient.version)"
+            )
+        }
+        .accessibilityElement(children: .combine)
+        .settingsControlAnchor(.aboutVersionInformation, state: state)
+    }
+
+    private func versionColumn(_ logo: Image, name: String, version: String) -> some View {
         VStack(spacing: InterfaceScale.metric(6)) {
-            Image(uiImage: UIImage(named: "SakuraCordAboutLogo", in: .module, compatibleWith: nil)!)
+            logo
                 .resizable()
                 .scaledToFit()
                 .frame(width: InterfaceScale.metric(80), height: InterfaceScale.metric(80))
-                .accessibilityLabel("SakuraCord logo")
+                .accessibilityHidden(true)
 
-            Text("SakuraCord")
-                .font(.interface(.title).bold())
+            Text(name)
+                .font(.interface(.title2).bold())
                 .foregroundStyle(.primary.opacity(0.86))
+                .lineLimit(1)
+                .minimumScaleFactor(0.6)
 
-            Text(versionInformation.prefixedDisplay)
+            Text(version)
                 .font(.interface(.subheadline).weight(.medium))
                 .foregroundStyle(.secondary)
+                .multilineTextAlignment(.center)
         }
         .frame(maxWidth: .infinity)
-        .accessibilityElement(children: .combine)
-        .settingsControlAnchor(.aboutVersionInformation, state: state)
     }
 
     @ViewBuilder

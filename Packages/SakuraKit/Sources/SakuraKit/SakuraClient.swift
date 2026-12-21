@@ -3,6 +3,9 @@ import SakuraCordPersistence
 
 /// One account's provider and local storage, replaced together when the account changes.
 public struct SakuraClient: Sendable {
+    /// SakuraKit's own version, shown in About. Raise it by hand when the kit changes.
+    public static let version = "1.0"
+
     public var provider: any ChatProvider
     public var database: SakuraCordDatabase?
 
