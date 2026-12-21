@@ -212,16 +212,17 @@ private struct PadSettingsSidebarChrome: ViewModifier {
     }
 }
 
-/// The keyboard's safe area already clears the home indicator, so a footer above it closes the gap that leaves,
+/// The keyboard's safe area already clears the home indicator, so a conversation above it closes the gap that leaves,
 /// and trims the composer's own window inset, which looks too loose against the keyboard.
+/// The messages and the composer move together, so the footer's height, and the timeline's inset with it, never changes.
 struct PadKeyboardGap: ViewModifier {
-    @State private var isKeyboardUp = false
-
     func body(content: Content) -> some View {
-        content
-            .padding(.bottom, isKeyboardUp ? -(PadSafeArea.bottom + ChatChromeMetrics.composerWindowInset * 0.6 - 15) : 0)
-            .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillShowNotification)) { _ in isKeyboardUp = true }
-            .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillHideNotification)) { _ in isKeyboardUp = false }
+        // Read in the layout pass that makes room for the keyboard, so both land in its one animated resize.
+        GeometryReader { geometry in
+            let isKeyboardUp = geometry.safeAreaInsets.bottom > PadSafeArea.bottom * 1.5
+            let overlap = isKeyboardUp ? PadSafeArea.bottom + ChatChromeMetrics.composerWindowInset * 0.6 - 15 : 0
+            content.frame(width: geometry.size.width, height: geometry.size.height + overlap)
+        }
     }
 }
 

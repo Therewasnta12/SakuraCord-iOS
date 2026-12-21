@@ -1082,6 +1082,9 @@ FILE_RULES = {
     ],
     # A UIScrollView is its own clip view, and vertical-only content has no sideways drift to pin.
     "NativeMessageTimelineView.swift": [
+        # The rows ride up and down with the composer as the keyboard moves, wherever the reader is.
+        (re.compile(r"( *)context[.]coordinator[.]update\(parent: self, scrollView: scrollView\)\n"),
+         lambda m: m.group(1) + "scrollView.holdsBottomEdge = conversation.composerDestination != nil\n" + m.group(0)),
         (re.compile(r"/// Keeps the timeline's horizontal scroll position at zero[.].*?final class NativeTimelineClipView: NSClipView [{].*?\n[}]\n", re.S), ""),
         (re.compile(r"\n *// The timeline only scrolls vertically, wherever it is placed[.]\n *scrollView[.]contentView = NativeTimelineClipView\(\)"), ""),
     ],
@@ -2007,7 +2010,9 @@ FILE_RULES = {
         (re.compile(r"(measuredFooterHeight: floatingFooterHeight\n *\))"), lambda m: m.group(1) + " + 12"),
         (re.compile(r'"Accept this request to reply[.]"'), '"Accept to reply."'),
         (re.compile(r"(            [}] else [{]\n                composerSlot\n            [}]\n        [}])(\n    [}]\n\n    private var composerSlot)"),
-         lambda m: m.group(1) + "\n        .padding(.bottom, clearsHomeIndicator ? PadSafeArea.bottom * 0.1 + 8 : 0)\n        .modifier(PadKeyboardGap())" + m.group(2)),
+         lambda m: m.group(1) + "\n        .padding(.bottom, clearsHomeIndicator ? PadSafeArea.bottom * 0.1 + 8 : 0)" + m.group(2)),
+        (re.compile(r"(                        floatingFooterHeight = height\n                    [}]\n                [}]\n)"),
+         lambda m: m.group(1) + "                .modifier(PadKeyboardGap())\n"),
         (re.compile(r"(private struct ChatDetailFooter: View [{]\n)"),
          lambda m: m.group(1) + "    @Environment(\\.padFooterClearsHomeIndicator) private var clearsHomeIndicator\n"),
     ],
@@ -2176,8 +2181,9 @@ FILE_RULES = {
         # UIHostingController's view is opaque by default; NSHostingController's is transparent.
         (re.compile(r"^( *)host[.]sizingOptions = \[\]$", re.M), lambda m: f"{m.group(0)}\n{m.group(1)}host.view.backgroundColor = .clear"),
         (re.compile(r"translatesAutoresizingMaskIntoConstraints = false"), "translatesAutoresizingMaskIntoConstraints = true"),
-        # The footer's own padding already clears the screen edge; the host would add the home indicator's height again.
-        (re.compile(r"^( *)host[.]view[.]backgroundColor = [.]clear$", re.M), lambda m: f"{m.group(0)}\n{m.group(1)}host.safeAreaRegions = .keyboard"),
+        # The footer's own padding already clears the screen edge, and the conversation around it already makes room for the
+        # keyboard; the host would add either height again, and report a footer as tall as the keyboard.
+        (re.compile(r"^( *)host[.]view[.]backgroundColor = [.]clear$", re.M), lambda m: f"{m.group(0)}\n{m.group(1)}host.safeAreaRegions = []"),
     ],
     # A rail row's drag would otherwise claim every touch that moves, leaving none to scroll.
     "ServerRailDragging.swift": [
