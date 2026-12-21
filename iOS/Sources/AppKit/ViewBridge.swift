@@ -951,17 +951,32 @@ public final class NSViewportBackingView: UIView {
 
     public func invalidate(_ rect: CGRect?) {
         let visible = visibleArea
+        let reach = rect.map(extendedPastVisibleEdges)
         for (row, tile) in tiles {
-            guard let rect else {
+            guard let rect, let reach else {
                 if tile.frame.intersects(visible) { display(row) } else { deferred.insert(row) }
                 continue
             }
             // A tile owing a full draw repaints this part with the rest.
             if deferred.contains(row) { continue }
-            let dirty = rect.intersection(tile.frame)
-            if !dirty.isEmpty { tile.setNeedsDisplay(dirty.offsetBy(dx: -tile.frame.minX, dy: -tile.frame.minY)) }
+            let dirty = reach.intersection(tile.frame)
+            if dirty.isEmpty { continue }
+            if tile.frame.intersects(visible) || tile.frame.intersects(rect) {
+                tile.setNeedsDisplay(dirty.offsetBy(dx: -tile.frame.minX, dy: -tile.frame.minY))
+            } else {
+                deferred.insert(row)
+            }
         }
         scheduleDrain()
+    }
+
+    /// Owners clamp what changed to their visible rect, but the tiles past that edge are already drawn and
+    /// would scroll in with their old pixels, cutting a moved row in two.
+    private func extendedPastVisibleEdges(_ rect: CGRect) -> CGRect {
+        guard let shown = owner?.visibleRect, !rect.isEmpty else { return rect }
+        let minY = rect.minY <= shown.minY ? min(rect.minY, bounds.minY) : rect.minY
+        let maxY = rect.maxY >= shown.maxY ? max(rect.maxY, bounds.maxY) : rect.maxY
+        return CGRect(x: rect.minX, y: minY, width: rect.width, height: maxY - minY)
     }
 
     private func display(_ row: Int) {
