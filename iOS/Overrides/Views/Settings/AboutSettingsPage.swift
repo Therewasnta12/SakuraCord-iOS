@@ -25,6 +25,7 @@ struct AboutSettingsPage: View {
                     case .privacyPolicy:
                         AboutDocumentDetailPage(document: LegalText.privacyPolicy)
                             .navigationTitle("Privacy Policy")
+                            .containerBackground(for: .navigation) { SakuraCordThemeBackground() }
                     case .legal:
                         LegalNoticeView()
                             .navigationTitle("Terms & Agreement")
