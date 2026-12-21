@@ -872,6 +872,11 @@ struct NativeTimelineTranscriptGlide {
         beganAt + hold + curve.duration
     }
 
+    /// Glides run side by side, each as its own additive animation.
+    var key: String {
+        "sakuraCordSendTransitionGlide.\(beganAt)"
+    }
+
     func remaining(at time: CFTimeInterval) -> CGFloat {
         let fraction = (time - beganAt - hold) / curve.duration
         return offset * CGFloat(1 - curve.progress(at: fraction))
@@ -905,8 +910,6 @@ final class NativeTimelineSendTransition {
 }
 
 extension NativeTimelineCanvasView {
-    private static let transcriptGlideKey = "sakuraCordSendTransitionGlide"
-
     /// Starts the held content leaving the composer for its row as a bubble.
     /// `transcriptShift` is how far the earlier rows just moved in window
     /// coordinates, so they can glide there with the bubble instead of
@@ -1216,8 +1219,10 @@ extension NativeTimelineCanvasView {
     func cancelTranscriptGlide() {
         transcriptGlideFinishTask?.cancel()
         transcriptGlideFinishTask = nil
-        transcriptGlide = nil
-        layer?.removeAnimation(forKey: Self.transcriptGlideKey)
+        for glide in transcriptGlides {
+            layer?.removeAnimation(forKey: glide.key)
+        }
+        transcriptGlides.removeAll()
     }
 
     private func restoreSendTransitionInteractions() {
@@ -1246,7 +1251,7 @@ extension NativeTimelineCanvasView {
     }
 
     var isTranscriptGliding: Bool {
-        transcriptGlide.map { CACurrentMediaTime() < $0.endsAt } ?? false
+        transcriptGlides.contains { CACurrentMediaTime() < $0.endsAt }
     }
 
     /// The destination bubble, or a plain row's body, stays transparent while
@@ -1284,41 +1289,56 @@ extension NativeTimelineCanvasView {
         on curve: NativeTimelineGlideCurve = NativeTimelineSendTransitionTiming.verticalCurve
     ) {
         guard abs(shift) >= 0.5, let layer else { return }
-        // A send can move the rows twice in quick succession, once as the
-        // composer collapses and again as the message arrives. Continue
-        // from where the rows are drawn now so they travel only the net
-        // distance.
+        // A send can move the rows twice in quick succession: as the message
+        // arrives and again a layout pass later as the composer collapses,
+        // or the other way round. A glide already moving keeps its pace and
+        // this one adds to it, as the bubble's retarget does; restarting it
+        // would stall the rows mid-flight and part them from the bubble. A
+        // glide still holding has not moved yet, so this one takes over its
+        // distance and the rows move once, with the bubble.
         let now = CACurrentMediaTime()
+        transcriptGlides.removeAll { now >= $0.endsAt }
+        let held = transcriptGlides.filter { now < $0.beganAt + $0.hold }
+        let moving = transcriptGlides.filter { now >= $0.beganAt + $0.hold }
+            .reduce(0) { $0 + $1.remaining(at: now) }
         // Layer geometry follows the superview's coordinate space.
         let isFlippedSuperlayer = superview?.isFlipped == true
-        var translation = (transcriptGlide?.remaining(at: now) ?? 0)
+        var translation = held.reduce(0) { $0 + $1.remaining(at: now) }
             + (isFlippedSuperlayer ? shift : -shift)
         // Only rows inside the bounded canvas backing can be drawn, so never
         // glide further than the backing extends past the viewport, unless
         // that edge is the document's own, which is empty beyond it.
         let visible = visibleRect
         let documentHeight = max(displayedContentHeight, minimumHeight)
+        let total = moving + translation
         // Positive moves the drawn rows down, exposing rows above the viewport.
-        let displacement = isFlippedSuperlayer ? translation : -translation
+        let displacement = isFlippedSuperlayer ? total : -total
         let coverage = if displacement > 0 {
             bounds.minY <= 0.5 ? CGFloat.greatestFiniteMagnitude : visible.minY - bounds.minY
         } else {
             bounds.maxY >= documentHeight - 0.5 ? CGFloat.greatestFiniteMagnitude : bounds.maxY - visible.maxY
         }
         if abs(displacement) > coverage {
-            translation = (translation < 0 ? -1 : 1) * max(0, coverage)
+            translation = (total < 0 ? -1 : 1) * max(0, coverage) - moving
         }
+        for glide in held {
+            layer.removeAnimation(forKey: glide.key)
+        }
+        transcriptGlides.removeAll { now < $0.beganAt + $0.hold }
         guard abs(translation) >= 0.5 else {
-            cancelTranscriptGlide()
-            restoreSendTransitionInteractions()
+            if transcriptGlides.isEmpty {
+                cancelTranscriptGlide()
+                restoreSendTransitionInteractions()
+            }
             return
         }
-        transcriptGlide = NativeTimelineTranscriptGlide(
+        let transcriptGlide = NativeTimelineTranscriptGlide(
             offset: translation, beganAt: now, hold: hold, curve: curve
         )
+        transcriptGlides.append(transcriptGlide)
         suppressSendTransitionInteractions()
         // Rows outside the viewport become visible during the glide.
-        setNeedsDisplay(visible.insetBy(dx: 0, dy: -abs(translation)))
+        setNeedsDisplay(visible.insetBy(dx: 0, dy: -abs(moving + translation)))
         let animation: CAAnimation
         if hold > 0 {
             let held = CAKeyframeAnimation(keyPath: "transform.translation.y")
@@ -1336,17 +1356,18 @@ extension NativeTimelineCanvasView {
             animation = glide
         }
         animation.duration = hold + curve.duration
-        layer.add(animation, forKey: Self.transcriptGlideKey)
+        layer.add(animation, forKey: transcriptGlide.key)
+        let settles = transcriptGlides.map(\.endsAt).max() ?? transcriptGlide.endsAt
         transcriptGlideFinishTask?.cancel()
         transcriptGlideFinishTask = Task { @MainActor [weak self] in
             do {
-                try await Task.sleep(for: .seconds(hold + curve.duration))
+                try await Task.sleep(for: .seconds(settles - now))
             } catch {
                 return
             }
             guard !Task.isCancelled, let self else { return }
             self.transcriptGlideFinishTask = nil
-            self.transcriptGlide = nil
+            self.transcriptGlides.removeAll()
             self.restoreSendTransitionInteractions()
         }
     }
@@ -1357,7 +1378,7 @@ extension NativeTimelineCanvasView {
             // Hand off only once the transcript has also settled, so the
             // landed row cannot appear offset by a glide still in progress.
             while let transition, let self {
-                let settles = max(transition.endUptime, self.transcriptGlide?.endsAt ?? 0)
+                let settles = max(transition.endUptime, self.transcriptGlides.map(\.endsAt).max() ?? 0)
                 let remaining = settles - CACurrentMediaTime()
                 guard remaining > 0 else { break }
                 do {
