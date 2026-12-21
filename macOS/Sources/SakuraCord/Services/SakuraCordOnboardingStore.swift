@@ -32,7 +32,9 @@ enum SakuraCordOnboardingStore {
         let info = Bundle.main.infoDictionary
         let builtAt = Bundle.main.executableURL
             .flatMap { try? $0.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate }
-        return "\(info?["CFBundleShortVersionString"] ?? "")+\(info?["CFBundleVersion"] ?? "")+\(builtAt?.timeIntervalSince1970 ?? 0)"
+        // Release builds all report version 1.0 (1); only the stamped tag tells them apart.
+        let tag = info?["SakuraCordReleaseTag"] ?? ""
+        return "\(info?["CFBundleShortVersionString"] ?? "")+\(info?["CFBundleVersion"] ?? "")+\(tag)+\(builtAt?.timeIntervalSince1970 ?? 0)"
     }
 
     static var needsLegalAcknowledgement: Bool {
