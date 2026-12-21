@@ -2,7 +2,10 @@ import Foundation
 
 nonisolated struct AboutVersionInformation: Equatable, Sendable {
     let semanticVersion: String?
+    /// Names the pull request and commit in PR builds, for diagnostics.
     let displayVersion: String?
+    private let releaseVersion: String?
+    private let buildNumber: String?
 
     init(infoDictionary: [String: Any]) {
         semanticVersion = Self.sanitizedBundleValue(
@@ -13,6 +16,8 @@ nonisolated struct AboutVersionInformation: Equatable, Sendable {
             infoDictionary["SakuraCordReleaseDisplayVersion"],
             allowsSpaces: true
         ) ?? semanticVersion
+        releaseVersion = releaseDisplay
+        buildNumber = Self.sanitizedBundleValue(infoDictionary["CFBundleVersion"], allowsSpaces: false)
         if infoDictionary["SakuraCordPullRequestBuildID"] != nil,
            let number = infoDictionary["SakuraCordPullRequestNumber"] as? Int,
            let sha = Self.sanitizedBundleValue(infoDictionary["SakuraCordBuildHeadSHA"], allowsSpaces: false) {
@@ -31,7 +36,12 @@ nonisolated struct AboutVersionInformation: Equatable, Sendable {
     }
 
     var prefixedDisplay: String {
-        displayVersion.map { "v\($0)" } ?? semanticVersionDisplay
+        releaseVersion.map { "v\($0)" } ?? "Unavailable in this build"
+    }
+
+    func displayWithBuild(release: String? = nil) -> String {
+        let version = release ?? prefixedDisplay
+        return buildNumber.map { "\(version) (Build \($0))" } ?? version
     }
 
     private static func sanitizedBundleValue(

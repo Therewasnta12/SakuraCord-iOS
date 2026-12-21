@@ -49,6 +49,12 @@ struct PadRelease: Decodable {
     /// Stamped into the IPA by the release workflows; nil for local and per-commit builds.
     static let installedTag = Bundle.main.object(forInfoDictionaryKey: "SakuraCordReleaseTag") as? String
 
+    /// "Beta-5-preview-3" as "Beta 5 Preview 3"; tags are typed by hand, so their case and dashes vary.
+    static func versionName(_ tag: String) -> String {
+        guard let match = tag.wholeMatch(of: #/beta[- ]?(\d+)(.*)/#.ignoresCase()) else { return tag }
+        return "Beta \(match.1)" + match.2.replacing("-", with: " ").capitalized
+    }
+
     /// Recent releases, newest first.
     static func recent() async throws -> [PadRelease] {
         try await fetch([PadRelease].self, from: newestURL).sorted { ($0.publishedAt ?? .distantPast) > ($1.publishedAt ?? .distantPast) }
