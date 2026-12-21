@@ -343,6 +343,7 @@ private struct PebbleAtMacBook: View {
     @State private var pebbleSwing = Angle.degrees(-30)
     @State private var jolt = 0
     @State private var hits = 0
+    @State private var snowDay = false
 
     /// The canvas sits here in the arena; one art pixel is 6 points.
     private static let canvasOrigin = CGPoint(x: 16, y: 72)
@@ -350,59 +351,73 @@ private struct PebbleAtMacBook: View {
 
     var body: some View {
         ZStack(alignment: .topLeading) {
-            TimelineView(.periodic(from: .now, by: 0.12)) { timeline in
-                let tick = Int(timeline.date.timeIntervalSinceReferenceDate / 0.12)
-                Canvas { context, size in
-                    let pixel = floor(min(size.width / 48, size.height / CGFloat(Self.art.count)))
-                    func fill(_ x: Int, _ y: Int, _ width: Int = 1, _ color: Color) {
-                        context.fill(Path(CGRect(x: CGFloat(x) * pixel, y: CGFloat(y) * pixel, width: CGFloat(width) * pixel, height: pixel)), with: .color(color))
-                    }
-                    for (row, line) in Self.art.enumerated() {
-                        for (column, key) in line.enumerated() {
-                            // Only the stone and its shadow move when it's hit.
-                            let shift = key.isNumber || key == "o" && column < 23 ? jolt : 0
-                            if let color = Self.colors[key] { fill(column + shift, row, 1, color) }
+            if snowDay {
+                SnowmanScene()
+                    .frame(width: 288, height: 144)
+                    .offset(x: Self.canvasOrigin.x, y: Self.canvasOrigin.y)
+                    .transition(.opacity)
+            } else {
+                TimelineView(.periodic(from: .now, by: 0.12)) { timeline in
+                    let tick = Int(timeline.date.timeIntervalSinceReferenceDate / 0.12)
+                    Canvas { context, size in
+                        let pixel = floor(min(size.width / 48, size.height / CGFloat(Self.art.count)))
+                        func fill(_ x: Int, _ y: Int, _ width: Int = 1, _ color: Color) {
+                            context.fill(Path(CGRect(x: CGFloat(x) * pixel, y: CGFloat(y) * pixel, width: CGFloat(width) * pixel, height: pixel)), with: .color(color))
                         }
+                        for (row, line) in Self.art.enumerated() {
+                            for (column, key) in line.enumerated() {
+                                // Only the stone and its shadow move when it's hit.
+                                let shift = key.isNumber || key == "o" && column < 23 ? jolt : 0
+                                if let color = Self.colors[key] { fill(column + shift, row, 1, color) }
+                            }
+                        }
+                        drawEditor(fill, typed: tick % 110)
                     }
-                    drawEditor(fill, typed: tick % 110)
+                }
+                .frame(width: 288, height: 144)
+                .offset(x: Self.canvasOrigin.x, y: Self.canvasOrigin.y)
+                .accessibilityLabel("A pixel-art pebble writing code in VS Code on a MacBook")
+
+                Color.clear
+                    .frame(width: Self.pebble.width, height: Self.pebble.height)
+                    .contentShape(.rect)
+                    .offset(x: Self.pebble.minX, y: Self.pebble.minY)
+                    .onTapGesture { withAnimation(.spring(duration: 0.4, bounce: 0.5)) { sword = sword ?? CGPoint(x: 240, y: 50) } }
+                    .accessibilityAddTraits(.isButton)
+                    .accessibilityLabel("Pebble")
+
+                if pebbleArmed {
+                    PixelSword(blade: Color(white: 0.6))
+                        .rotationEffect(pebbleSwing, anchor: .bottom)
+                        .position(x: Self.pebble.maxX - 14, y: Self.pebble.minY + 2)
+                        .transition(.scale(scale: 0.1, anchor: .bottom).combined(with: .opacity))
+                }
+
+                if let sword {
+                    PixelSword(blade: Color(red: 0.75, green: 0.85, blue: 0.95))
+                        .rotationEffect(swordTilt, anchor: .bottom)
+                        .position(sword)
+                        .gesture(
+                            DragGesture(coordinateSpace: .named("arena"))
+                                .onChanged { value in
+                                    self.sword = value.location
+                                    swordTilt = .degrees(max(-70, min(70, value.velocity.width / 25)))
+                                    let fast = hypot(value.velocity.width, value.velocity.height) > 700
+                                    if fast, Self.pebble.insetBy(dx: -12, dy: -12).contains(value.location) { hit() }
+                                }
+                                .onEnded { _ in withAnimation(.spring(duration: 0.35, bounce: 0.6)) { swordTilt = .zero } }
+                        )
+                        .transition(.scale(scale: 0.1).combined(with: .opacity))
+                        .accessibilityLabel("Your sword")
                 }
             }
-            .frame(width: 288, height: 144)
-            .offset(x: Self.canvasOrigin.x, y: Self.canvasOrigin.y)
-            .accessibilityLabel("A pixel-art pebble writing code in VS Code on a MacBook")
 
-            Color.clear
-                .frame(width: Self.pebble.width, height: Self.pebble.height)
-                .contentShape(.rect)
-                .offset(x: Self.pebble.minX, y: Self.pebble.minY)
-                .onTapGesture { withAnimation(.spring(duration: 0.4, bounce: 0.5)) { sword = sword ?? CGPoint(x: 240, y: 50) } }
-                .accessibilityAddTraits(.isButton)
-                .accessibilityLabel("Pebble")
-
-            if pebbleArmed {
-                PixelSword(blade: Color(white: 0.6))
-                    .rotationEffect(pebbleSwing, anchor: .bottom)
-                    .position(x: Self.pebble.maxX - 14, y: Self.pebble.minY + 2)
-                    .transition(.scale(scale: 0.1, anchor: .bottom).combined(with: .opacity))
+            Button(snowDay ? "Back to Work" : "Snow Day", systemImage: snowDay ? "laptopcomputer" : "snowflake") {
+                withAnimation(.smooth) { snowDay.toggle() }
             }
-
-            if let sword {
-                PixelSword(blade: Color(red: 0.75, green: 0.85, blue: 0.95))
-                    .rotationEffect(swordTilt, anchor: .bottom)
-                    .position(sword)
-                    .gesture(
-                        DragGesture(coordinateSpace: .named("arena"))
-                            .onChanged { value in
-                                self.sword = value.location
-                                swordTilt = .degrees(max(-70, min(70, value.velocity.width / 25)))
-                                let fast = hypot(value.velocity.width, value.velocity.height) > 700
-                                if fast, Self.pebble.insetBy(dx: -12, dy: -12).contains(value.location) { hit() }
-                            }
-                            .onEnded { _ in withAnimation(.spring(duration: 0.35, bounce: 0.6)) { swordTilt = .zero } }
-                    )
-                    .transition(.scale(scale: 0.1).combined(with: .opacity))
-                    .accessibilityLabel("Your sword")
-            }
+            .buttonStyle(.glass)
+            .controlSize(.small)
+            .frame(width: 320, alignment: .trailing)
 
             Text(caption)
                 .font(.interface(.subheadline))
@@ -422,6 +437,7 @@ private struct PebbleAtMacBook: View {
     }
 
     private var caption: String {
+        if snowDay { return "Pebble is building a snowman." }
         switch (sword, hits) {
         case (nil, _): "You found Pebble. It's busy shipping SakuraCord. Tap it."
         case (_, 0): "Drag your sword anywhere. Swing it at Pebble."
@@ -487,5 +503,109 @@ private struct PixelSword: View {
             }
         }
         .frame(width: 20, height: 48)
+    }
+}
+
+/// Pebble's snow day: it rolls a snowball across the ground, stacks three, then hops up to decorate the snowman.
+private struct SnowmanScene: View {
+    @State private var start = Date.now
+
+    /// When each decoration lands, in seconds from the start; Pebble's hops are timed to these.
+    private static let decorations: [Double] = [6.2, 7.2, 8.2, 9.2]
+    private static let ground = 21
+    private static let snowmanX = 33.0
+
+    var body: some View {
+        TimelineView(.animation) { timeline in
+            let time = timeline.date.timeIntervalSince(start)
+            Canvas { context, size in
+                let pixel = floor(min(size.width / 48, size.height / 24))
+                func fill(_ x: Int, _ y: Int, _ color: Color) {
+                    context.fill(Path(CGRect(x: CGFloat(x) * pixel, y: CGFloat(y) * pixel, width: pixel, height: pixel)), with: .color(color))
+                }
+                func ball(_ centerX: Double, _ centerY: Double, _ radius: Double) {
+                    for y in Int(centerY - radius)...Int(centerY + radius) {
+                        for x in Int(centerX - radius)...Int(centerX + radius) {
+                            let (dx, dy) = ((Double(x) + 0.5 - centerX) / radius, (Double(y) + 0.5 - centerY) / radius)
+                            guard dx * dx + dy * dy <= 1 else { continue }
+                            fill(x, y, dx + dy > 0.6 ? Color(red: 0.8, green: 0.86, blue: 0.95) : .white)
+                        }
+                    }
+                }
+                drawSky(fill, time: time)
+                for x in 0..<48 { for y in Self.ground...23 { fill(x, y, y == Self.ground ? .white : Color(red: 0.88, green: 0.92, blue: 0.98)) } }
+
+                // The bottom ball grows as Pebble rolls it into place, then the middle and head drop on.
+                let rolled = min(time / 3, 1)
+                let bottomRadius = 1.5 + 2.5 * rolled
+                let bottomX = 6 + (Self.snowmanX - 6) * rolled
+                ball(bottomX, Double(Self.ground) - bottomRadius, bottomRadius)
+                let groundTop = Double(Self.ground) - 2 * bottomRadius
+                if time > 3.8 { ball(Self.snowmanX, groundTop - 3 + drop(time - 3.8), 3) }
+                if time > 4.8 { ball(Self.snowmanX, groundTop - 8 + drop(time - 4.8), 2) }
+                drawDecorations(fill, time: time, headY: Int(groundTop - 8))
+
+                let pebble = pebblePosition(time: time, ballX: bottomX - bottomRadius)
+                drawPebble(fill, x: pebble.x, y: pebble.y)
+            }
+        }
+        .accessibilityLabel("Pebble rolling and decorating a snowman")
+        .onTapGesture { start = .now }
+    }
+
+    /// A ball dropped onto the stack falls the last few pixels.
+    private func drop(_ elapsed: Double) -> Double {
+        -max(0, 4 * (1 - elapsed / 0.3))
+    }
+
+    /// Pebble pushes from behind the rolling ball, waits beside the snowman, then hops up for each decoration.
+    private func pebblePosition(time: Double, ballX: Double) -> (x: Int, y: Int) {
+        let baseY = Self.ground - 4
+        if time < 3 { return (Int(ballX) - 9, baseY) }
+        for landing in Self.decorations where abs(time - (landing - 0.4)) < 0.4 {
+            let phase = (time - (landing - 0.8)) / 0.8
+            return (22, baseY - Int(10 * sin(phase * .pi)))
+        }
+        return (22, baseY)
+    }
+
+    private func drawPebble(_ fill: (Int, Int, Color) -> Void, x: Int, y: Int) {
+        let shades = [0.74, 0.62, 0.52, 0.42, 0.32]
+        for row in 0..<4 {
+            for column in 0..<9 {
+                let (dx, dy) = ((Double(column) + 0.5 - 4.5) / 4.5, (Double(row) + 0.5 - 2.5) / 2.5)
+                guard dx * dx + dy * dy <= 1 else { continue }
+                let shade = shades[min(4, max(0, Int((dx * 0.7 + dy * 0.9 + 1) * 2.2)))]
+                fill(x + column, y + row, Color(red: shade, green: shade * 0.97, blue: shade * 0.92))
+            }
+        }
+    }
+
+    private func drawDecorations(_ fill: (Int, Int, Color) -> Void, time: Double, headY: Int) {
+        let x = Int(Self.snowmanX)
+        let coal = Color(white: 0.12)
+        if time > Self.decorations[0] {
+            fill(x - 1, headY - 1, coal); fill(x + 1, headY - 1, coal)
+            for row in [headY + 4, headY + 6, headY + 11, headY + 13] { fill(x, row, coal) }
+        }
+        if time > Self.decorations[1] { fill(x + 1, headY, .orange); fill(x + 2, headY, .orange) }
+        if time > Self.decorations[2] {
+            for column in (x - 3)...(x + 3) { fill(column, headY + 2, .red) }
+            fill(x + 2, headY + 3, .red); fill(x + 2, headY + 4, .red)
+        }
+        if time > Self.decorations[3] {
+            for column in (x - 3)...(x + 3) { fill(column, headY - 2, coal) }
+            for row in (headY - 5)...(headY - 3) { for column in (x - 2)...(x + 2) { fill(column, row, coal) } }
+        }
+    }
+
+    /// Snow keeps falling over a night sky.
+    private func drawSky(_ fill: (Int, Int, Color) -> Void, time: Double) {
+        for y in 0..<Self.ground { for x in 0..<48 { fill(x, y, Color(red: 0.12, green: 0.16, blue: 0.3)) } }
+        for flake in 0..<18 {
+            let x = (flake * 17 + Int(time * 3 + Double(flake))) % 48
+            let y = (flake * 7 + Int(time * 4)) % Self.ground
+            fill(x, y, .white.opacity(0.8))
+        }
     }
 }
