@@ -6,17 +6,30 @@ struct PadCameraCapture: ViewModifier {
     let model: AppModel
     let destination: MessageComposerDestination
     @Binding var isPresented: Bool
+    @State private var photo: UIImage?
 
     func body(content: Content) -> some View {
-        content.fullScreenCover(isPresented: $isPresented) {
-            CameraPicker { photo in
+        // Attaches after the camera has closed, when an error alert can show.
+        content.fullScreenCover(isPresented: $isPresented, onDismiss: attachPhoto) {
+            CameraPicker {
+                photo = $0
                 isPresented = false
-                guard let photo, let data = photo.jpegData(compressionQuality: 0.9),
-                      let batch = ComposerPromisedFileStorage.makeBatch(writing: data, named: "Photo-\(Int(Date.now.timeIntervalSince1970)).jpg")
-                else { return }
-                Task { _ = await model.addPromisedComposerAttachments(batch, to: destination) }
             }
             .ignoresSafeArea()
+        }
+    }
+
+    private func attachPhoto() {
+        guard let photo else { return }
+        self.photo = nil
+        Task {
+            guard let data = photo.jpegData(compressionQuality: 0.9),
+                  let batch = ComposerPromisedFileStorage.makeBatch(writing: data, named: "Photo-\(Int(Date.now.timeIntervalSince1970)).jpg"),
+                  await model.addPromisedComposerAttachments(batch, to: destination)
+            else {
+                model.errorMessage = String(localized: "Couldn’t attach the photo. Please try again.", bundle: #bundle)
+                return
+            }
         }
     }
 
