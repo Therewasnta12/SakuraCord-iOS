@@ -7,5 +7,6 @@
    <FileRef location="group:Packages/MessageRendering"></FileRef>
    <FileRef location="group:Packages/MediaPipeline"></FileRef>
    <FileRef location="group:Packages/SakuraCordPluginSDK"></FileRef>
+   <FileRef location="group:Packages/SakuraKit"></FileRef>
 </Workspace>
 

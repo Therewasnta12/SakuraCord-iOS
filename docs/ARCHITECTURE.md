@@ -13,6 +13,7 @@ For commands, use [Development](DEVELOPMENT.md). For wire behaviour, use the
 | [iOS](../iOS/project.yml) | iOS build of the macOS app: the UIKit-backed AppKit layer, generated sources and iOS-only overrides. |
 | [SakuraCordModels](../Packages/SakuraCordModels/Package.swift) | Domain values, typed IDs, messages, commands, interactions, provider events. |
 | [DiscordProtocol](../Packages/DiscordProtocol/Package.swift) | Provider boundary, REST/Gateway, DTOs, scheduling, credentials, offline fixtures. |
+| [SakuraKit](../Packages/SakuraKit/Package.swift) | `SakuraClient`, which pairs an account's provider and database, the factory that creates them, and the signed-out provider. Internal to this repository. |
 | [SakuraCordPersistence](../Packages/SakuraCordPersistence/Package.swift) | Account-scoped GRDB storage and migrations for user-authored drafts and created invite links. |
 | [MessageRendering](../Packages/MessageRendering/Package.swift) | Message parsing, Discord Markdown, attributed-content planning. |
 | [MediaPipeline](../Packages/MediaPipeline/Package.swift) | Media caching/processing; voice/video capture, playback, signaling, transport and codecs. |
@@ -69,6 +70,11 @@ Closing the workspace window with Command-W or the close button keeps the app
 and account session running. Reopening the app restores its single workspace.
 Command-Q and the Quit menu item terminate the app through the existing active-work
 confirmation policy.
+
+`AppModel` holds one `SakuraClient` and replaces it whole on account changes, so a
+provider is never paired with another account's database. A new sign-in has no
+database until Discord confirms the account. SakuraKit creates
+clients; the order of sign-in, bootstrap and teardown stays in `AppModel`.
 
 Account/session identity guards asynchronous publication. Switching accounts,
 logout and failed startup cancel old work and clear its presentation. Draft
@@ -163,7 +169,8 @@ Views → AppModel / feature state → ChatProvider → DiscordRESTProvider
 [`ChatProvider`](../Packages/DiscordProtocol/Sources/DiscordProtocol/ChatProvider.swift)
 composes focused protocols for the session, messaging, threads, guilds, inbox,
 relationships, profiles, expressions, commands and voice. Code that needs one
-domain can depend on that protocol; every one is served by the same provider
+domain can depend on that protocol, as Inbox does through `SakuraClient.inbox`;
+every one is served by the same provider
 instance, so transport, Gateway and rate limits stay shared. Fallback
 implementations belong to `ChatProvider`, so a type adopting only a focused
 protocol implements all of it.

@@ -1,6 +1,7 @@
 import DiscordProtocol
 import Foundation
 import SakuraCordModels
+import SakuraKit
 
 extension AppModel {
     func publishInbox() {
@@ -289,7 +290,7 @@ extension AppModel {
             if let tab = inbox.pendingTab {
                 if tab != inbox.settings.tab {
                     // A failed tab save only affects the next launch; keep the local choice.
-                    try? await session.provider.updateInboxTab(tab)
+                    try? await session.client.inbox.updateInboxTab(tab)
                     guard isCurrentAccountSession(session) else { return }
                 }
                 if inbox.pendingTab == tab { inbox.pendingTab = nil }
@@ -301,7 +302,7 @@ extension AppModel {
                 var failure: (any Error)?
                 if saved != intent.isCollapsed {
                     do {
-                        try await session.provider.updateInboxCollapsed(
+                        try await session.client.inbox.updateInboxCollapsed(
                             intent.isCollapsed,
                             channelID: intent.isEvents ? ChannelID(rawValue: 1_539_033_557_786_173_450) : id,
                             guildID: intent.guildID
@@ -325,7 +326,7 @@ extension AppModel {
         inbox.mutationTasks[message.id] = Task { [weak self] in
             guard let self else { return }
             do {
-                try await session.provider.dismissInboxMention(message.id)
+                try await session.client.inbox.dismissInboxMention(message.id)
                 guard isCurrentAccountSession(session) else { return }
                 removeInboxMessage(message.id)
             } catch {

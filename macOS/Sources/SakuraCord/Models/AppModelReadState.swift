@@ -2,6 +2,7 @@ import DiscordProtocol
 import Foundation
 import OSLog
 import SakuraCordModels
+import SakuraKit
 import UserNotifications
 
 extension AppModel {
@@ -248,7 +249,7 @@ extension AppModel {
             }
             guard model.isCurrentAccountSession(account) else { return }
             do {
-                _ = try await account.provider.acknowledge(
+                _ = try await account.client.inbox.acknowledge(
                     channelID: channelID, messageID: target, token: nil,
                     manual: true, mentionCount: mentionCount, flags: nil, lastViewed: nil
                 )
@@ -407,7 +408,7 @@ extension AppModel {
             let token = readState.acknowledgementToken
             do {
                 logReadAcknowledgementSending(channelID: channelID, mutation: mutation)
-                let response = try await session.provider.acknowledge(
+                let response = try await session.client.inbox.acknowledge(
                     channelID: channelID,
                     messageID: mutation.messageID,
                     token: token,

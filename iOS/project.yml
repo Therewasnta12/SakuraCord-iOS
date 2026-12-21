@@ -23,6 +23,7 @@ packages:
   MessageRendering: {path: ../Packages/MessageRendering}
   MediaPipeline: {path: ../Packages/MediaPipeline}
   SakuraCordPluginSDK: {path: ../Packages/SakuraCordPluginSDK}
+  SakuraKit: {path: ../Packages/SakuraKit}
   SakuraSigner: {path: Signer}
   Lottie:
     url: https://github.com/airbnb/lottie-ios.git
@@ -127,6 +128,7 @@ targets:
       - package: MessageRendering
       - package: MediaPipeline
       - package: SakuraCordPluginSDK
+      - package: SakuraKit
       - package: Lottie
       - package: HCaptcha
     entitlements:

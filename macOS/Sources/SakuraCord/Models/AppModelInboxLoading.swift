@@ -1,5 +1,6 @@
 import DiscordProtocol
 import SakuraCordModels
+import SakuraKit
 
 extension AppModel {
     private func inboxMessagesPreservingRefreshMutations(_ messages: [Message]) -> [Message] {
@@ -17,7 +18,7 @@ extension AppModel {
     }
 
     func loadInboxMentionPage(query: InboxMentionQuery, before: MessageID?, session: AppModelAccountSession, generation: UInt64) async throws {
-        let page = try await session.provider.inboxMentions(query, before: before)
+        let page = try await session.client.inbox.inboxMentions(query, before: before)
         guard !Task.isCancelled, isCurrentAccountSession(session), inbox.generation == generation else { return }
         for thread in page.threads { inbox.threads[thread.id] = thread }
         var combined = Dictionary(uniqueKeysWithValues: inbox.mentions.map { ($0.id, $0) })
@@ -32,7 +33,7 @@ extension AppModel {
 
     /// Replaces the retained head with Discord's newest page, keeping older pages already loaded.
     func revalidateInboxMentions(query: InboxMentionQuery, session: AppModelAccountSession, generation: UInt64) async throws {
-        let page = try await session.provider.inboxMentions(query, before: nil)
+        let page = try await session.client.inbox.inboxMentions(query, before: nil)
         guard !Task.isCancelled, isCurrentAccountSession(session), inbox.generation == generation else { return }
         inbox.needsMentionRevalidation = false
         for thread in page.threads { inbox.threads[thread.id] = thread }

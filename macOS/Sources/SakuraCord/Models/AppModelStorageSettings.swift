@@ -1,6 +1,7 @@
 import Foundation
 import SakuraCordModels
 import SakuraCordPersistence
+import SakuraKit
 
 nonisolated struct LocalDraftStorageSummary: Equatable, Sendable {
     let allAccounts: DraftStorageSummary
@@ -63,7 +64,7 @@ extension AppModel {
         }
         for account in savedAccounts where databases[account.accountID] == nil {
             guard let accountID = AccountID(account.accountID),
-                  let database = accountDatabaseFactory(accountID)
+                  let database = clientFactory.database(for: accountID)
             else { continue }
             databases[account.accountID] = database
         }
