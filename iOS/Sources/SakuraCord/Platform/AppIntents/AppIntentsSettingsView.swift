@@ -2,15 +2,16 @@ import SwiftUI
 
 /// What Siri, Spotlight and Shortcuts may do with the account, each switched on or off in Settings.
 enum AppIntentsCapability: String, CaseIterable, Identifiable {
-    case spotlight, readMessages, markRead, sendMessages, calls, status, joinServers, friendRequests, addEvents
+    case spotlight, readMessages, indexMessages, markRead, sendMessages, editMessages, calls, status, joinServers, friendRequests, addEvents
 
     static let confirmsSendKey = "dev.sakuracord.app-intents.confirm-send"
-    // Unset keys read as on, matching the toggles' defaults.
     static var confirmsSend: Bool { UserDefaults.standard.object(forKey: confirmsSendKey) as? Bool ?? true }
 
     var id: Self { self }
     var key: String { "dev.sakuracord.app-intents.\(rawValue)" }
-    var isAllowed: Bool { UserDefaults.standard.object(forKey: key) as? Bool ?? true }
+    /// Copying private message text out of the app is the user's choice to make; the rest starts on.
+    var isOnByDefault: Bool { self != .indexMessages }
+    var isAllowed: Bool { UserDefaults.standard.object(forKey: key) as? Bool ?? isOnByDefault }
 
     /// Refuses the intent while its switch is off.
     func check() throws {
@@ -21,8 +22,10 @@ enum AppIntentsCapability: String, CaseIterable, Identifiable {
         switch self {
         case .spotlight: String(localized: "Show in Spotlight")
         case .readMessages: String(localized: "Read Messages")
+        case .indexMessages: String(localized: "Search Messages in Spotlight")
         case .markRead: String(localized: "Mark as Read")
         case .sendMessages: String(localized: "Send Messages")
+        case .editMessages: String(localized: "Edit and Unsend Messages")
         case .calls: String(localized: "Join and Start Calls")
         case .status: String(localized: "Change Status")
         case .joinServers: String(localized: "Join Servers")
@@ -34,9 +37,11 @@ enum AppIntentsCapability: String, CaseIterable, Identifiable {
     var detail: String {
         switch self {
         case .spotlight: String(localized: "List your DMs, channels and friends in Spotlight, and let Siri find them by name.")
-        case .readMessages: String(localized: "Find the latest message or file someone sent you, and see which conversations are unread.")
-        case .markRead: String(localized: "Clear a DM or channel’s unread badge.")
-        case .sendMessages: String(localized: "Send a message, with a file if you like, to a DM or channel.")
+        case .readMessages: String(localized: "Search your messages, find the latest one someone sent you, and see which conversations are unread.")
+        case .indexMessages: String(localized: "Find messages by what they’re about. Keeps the text of recently loaded messages, DMs included, in this iPhone’s search index. Needs Read Messages.")
+        case .markRead: String(localized: "Mark a DM or channel read, or unread from a message onward.")
+        case .sendMessages: String(localized: "Send, schedule or draft a message, with files if you like, to a DM or channel.")
+        case .editMessages: String(localized: "Change or delete a message you sent. Siri always asks before deleting.")
         case .calls: String(localized: "Join, start or leave a call, and mute or deafen yourself in it.")
         case .status: String(localized: "Switch between Online, Idle, Do Not Disturb and Invisible.")
         case .joinServers: String(localized: "Join a server from an invite code or link.")
@@ -60,13 +65,13 @@ struct AppIntentsSettingsView: View {
             } header: {
                 Text("Allow Siri and Apple Intelligence To")
             } footer: {
-                Text("Ask things like “What was sent to me in General on SakuraCord” or “Join call in Alex on SakuraCord”. When one is off, Siri can't do it and tells you why.")
+                Text("Ask in your own words, like “Tell Alex on SakuraCord I’m running late”, then “Unsend that”. When one is off, Siri can't do it and tells you why.")
             }
 
             Section {
                 Toggle(isOn: $confirmsSend) {
                     Text("Confirm Before Sending")
-                    Text("Siri asks before sending a message for you. Shortcuts that send without asking need this off.")
+                    Text("Siri asks before sending or editing a message for you. Shortcuts that send without asking need this off.")
                 }
             }
             .disabled(!sendsMessages)
@@ -83,7 +88,7 @@ private struct CapabilityToggle: View {
     init(capability: AppIntentsCapability, model: AppModel) {
         self.capability = capability
         self.model = model
-        _isOn = AppStorage(wrappedValue: true, capability.key)
+        _isOn = AppStorage(wrappedValue: capability.isOnByDefault, capability.key)
     }
 
     var body: some View {
@@ -92,7 +97,11 @@ private struct CapabilityToggle: View {
             Text(capability.detail)
         }
         .onChange(of: isOn) {
-            if capability == .spotlight { Task { await ConversationSpotlightIndex.update(model.intentConversations()) } }
+            switch capability {
+            case .spotlight: Task { await ConversationSpotlightIndex.update(model.intentConversations()) }
+            case .readMessages, .indexMessages: Task { await MessageSpotlightIndex.update(model: model) }
+            default: break
+            }
         }
     }
 }

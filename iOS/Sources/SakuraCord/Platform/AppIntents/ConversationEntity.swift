@@ -2,8 +2,8 @@ import AppIntents
 import SakuraCordModels
 
 /// A DM, group DM, server channel, or a friend with no DM open yet, as Siri, Spotlight and Shortcuts see it.
-struct ConversationEntity: AppEntity, Hashable {
-    static let typeDisplayRepresentation: TypeDisplayRepresentation = "Conversation"
+@AppEntity(schema: .messages.conversation)
+struct ConversationEntity {
     static let defaultQuery = ConversationQuery()
 
     /// A channel ID, or `user:` and the other person's user ID for a one-to-one DM, so a saved
@@ -14,9 +14,33 @@ struct ConversationEntity: AppEntity, Hashable {
     let place: String
     /// Usernames and nicknames a spoken request may use instead of the display name.
     let aliases: [String]
+    var recipients: [MessagePersonEntity]
+    var displayName: String
+    var previewText: AttributedString
+    var conversationName: String?
+    var isRead: Bool
+    var attributes: Set<ConversationAttribute>
+    var dateLastActive: Date?
 
     var displayRepresentation: DisplayRepresentation {
         DisplayRepresentation(title: "\(name)", subtitle: "\(place)")
+    }
+
+    init(
+        id: String, name: String, place: String, aliases: [String], recipients: [MessagePersonEntity],
+        preview: String = "", isGroup: Bool = false, isRead: Bool = true, isMuted: Bool = false, lastActive: Date? = nil
+    ) {
+        self.id = id
+        self.name = name
+        self.place = place
+        self.aliases = aliases
+        self.recipients = recipients
+        displayName = name
+        previewText = AttributedString(preview)
+        conversationName = isGroup ? name : nil
+        self.isRead = isRead
+        attributes = isMuted ? [.muted] : []
+        dateLastActive = lastActive
     }
 
     func matches(_ text: String) -> Bool {
@@ -26,7 +50,7 @@ struct ConversationEntity: AppEntity, Hashable {
 }
 
 struct ConversationQuery: EntityStringQuery {
-    @Dependency private var model: AppModel
+    @Dependency var model: AppModel
 
     func entities(for identifiers: [String]) async throws -> [ConversationEntity] {
         let wanted = Set(identifiers)
@@ -57,7 +81,8 @@ extension AppModel {
     private static let friendPrefix = "user:"
 
     /// Most recently active first, so Siri's suggestions start with the conversations in use; then friends without a DM.
-    func intentConversations() -> [ConversationEntity] {
+    /// `includesActivity` is off for Spotlight, which would otherwise observe, and rebuild on, every new message.
+    func intentConversations(includesActivity: Bool = true) -> [ConversationEntity] {
         guard let snapshot else { return [] }
         let guildNames = Dictionary(snapshot.guilds.map { ($0.id, $0.name) }, uniquingKeysWith: { first, _ in first })
         let channels = snapshot.channels.filter { channel in
@@ -70,27 +95,47 @@ extension AppModel {
         let directMessageUserIDs = Set(channels.filter { $0.kind == .directMessage }.flatMap { $0.recipients.map(\.id) })
         let conversations = channels
             .sorted { $0.lastActivityDate > $1.lastActivityDate }
-            .map { channel in
-                ConversationEntity(
-                    id: Self.intentID(for: channel),
-                    name: channel.name,
-                    place: channel.guildID.flatMap { guildNames[$0] } ?? String(localized: "Direct Messages"),
-                    aliases: channel.recipients.flatMap { [$0.username] + [friendNickname(for: $0.id)].compactMap(\.self) }
-                )
-            }
+            .map { intentConversation(for: $0, guildNames: guildNames, includesActivity: includesActivity) }
         let friends = relationships
             .filter { $0.type == .friend && !directMessageUserIDs.contains($0.id) }
-            .compactMap { relationship in
-                relationship.user.map { user in
-                    ConversationEntity(
-                        id: Self.friendPrefix + user.id.description,
-                        name: relationship.nickname ?? user.displayName,
-                        place: String(localized: "Friends"),
-                        aliases: [user.username, user.displayName]
-                    )
-                }
-            }
+            .compactMap(\.user)
+            .map(intentConversation(with:))
         return conversations + friends
+    }
+
+    /// A person with no DM open yet; `intentChannel` finds or opens it.
+    func intentConversation(with user: User) -> ConversationEntity {
+        let nickname = friendNickname(for: user.id)
+        return ConversationEntity(
+            id: Self.friendPrefix + user.id.description,
+            name: nickname ?? user.displayName,
+            place: String(localized: "Friends"),
+            aliases: [user.username, user.displayName],
+            recipients: [MessagePersonEntity(user, nickname: nickname)]
+        )
+    }
+
+    func intentConversation(for channel: Channel) -> ConversationEntity {
+        let guildNames = snapshot?.guilds.first { $0.id == channel.guildID }.map { [$0.id: $0.name] } ?? [:]
+        return intentConversation(for: channel, guildNames: guildNames, includesActivity: true)
+    }
+
+    private func intentConversation(for channel: Channel, guildNames: [GuildID: String], includesActivity: Bool) -> ConversationEntity {
+        // Siri may show the preview without asking, so it follows the switch for reading messages.
+        let showsPreview = includesActivity && AppIntentsCapability.readMessages.isAllowed
+        let latest = showsPreview ? (channel.id == selectedChannelID ? messages.last : messageCache[channel.id]?.last) : nil
+        return ConversationEntity(
+            id: Self.intentID(for: channel),
+            name: channel.name,
+            place: channel.guildID.flatMap { guildNames[$0] } ?? String(localized: "Direct Messages"),
+            aliases: channel.recipients.flatMap { [$0.username] + [friendNickname(for: $0.id)].compactMap(\.self) },
+            recipients: channel.recipients.map { MessagePersonEntity($0, nickname: friendNickname(for: $0.id)) },
+            preview: latest?.content ?? "",
+            isGroup: channel.kind == .groupDirectMessage,
+            isRead: !includesActivity || !readState.unread(channelID: channel.id),
+            isMuted: includesActivity && isChannelMuted(channel),
+            lastActive: channel.lastActivityDate
+        )
     }
 
     static func intentID(for channel: Channel) -> String {
