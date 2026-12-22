@@ -471,6 +471,8 @@ struct ServerRailContextMenuActions {
     let unmute: (Guild) -> Void
     let setNotificationLevel: (Guild, MessageNotificationLevel) -> Void
     let setNotificationToggle: (Guild, GuildNotificationToggle, Bool) -> Void
+    /// Nil where the platform has no About page.
+    var showAbout: ((Guild) -> Void)?
     var leaveServer: (Guild) -> Void = { _ in }
     var showsAllChannels: (Guild) -> Bool? = { _ in nil }
     var setShowsAllChannels: (Guild, Bool) -> Void = { _, _ in }
@@ -613,6 +615,7 @@ struct GuildRailButton: View {
                 copyServerID: {
                     ChannelContextMenuValue.copy(guild.id.description)
                 },
+                showAbout: contextMenuActions.showAbout.map { show in { show(guild) } },
                 leaveServer: guild.isOwnedByCurrentUser == false && !guild.isUnavailable
                     ? { contextMenuActions.leaveServer(guild) } : nil,
                 showsAllChannels: { contextMenuActions.showsAllChannels(guild) },

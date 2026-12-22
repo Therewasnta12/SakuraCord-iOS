@@ -355,6 +355,7 @@
 		526146AD88CC834791BE2DF4 /* ProfileEditorFocusDismissal.swift in Sources */ = {isa = PBXBuildFile; fileRef = F3F6A915AA5C8CDC2808BCF7 /* ProfileEditorFocusDismissal.swift */; };
 		52935831F52F952936341B2A /* a4d8e9b0404a2d00.svg in Resources */ = {isa = PBXBuildFile; fileRef = AB76DF3A411986D8A2E799E6 /* a4d8e9b0404a2d00.svg */; };
 		538491EAE804C28F44E217DA /* PadProfileCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = 91A27356DE62AB7CF1A026D6 /* PadProfileCard.swift */; };
+		53B8070984117C9E947C081E /* PadServerAboutLoader.swift in Sources */ = {isa = PBXBuildFile; fileRef = EC3B1D763623A55726A0C73C /* PadServerAboutLoader.swift */; };
 		53CE1E94E7D68E21DBA0770E /* ProfileNameStylePicker.swift in Sources */ = {isa = PBXBuildFile; fileRef = C8F6D0888A3EC181CA3C89E2 /* ProfileNameStylePicker.swift */; };
 		53D9156415017C5DC8EB6A26 /* ProfileGameAnnouncementCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = 50CAE2510EEB405ADF3D7989 /* ProfileGameAnnouncementCard.swift */; };
 		53E936F6ACDED80E655938C6 /* ComposerTextView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0B23D9C2AEA00891AF89850D /* ComposerTextView.swift */; };
@@ -476,6 +477,7 @@
 		72E62CB92D114562C8746456 /* 302a27a2e5cc3fb6.svg in Resources */ = {isa = PBXBuildFile; fileRef = D986B0E8F7F1E7562AE0F96E /* 302a27a2e5cc3fb6.svg */; };
 		72F29C2B3C05F4AE71EBEAF1 /* AppLaunchMode.swift in Sources */ = {isa = PBXBuildFile; fileRef = CEA67D07B9134EE090D0AE2D /* AppLaunchMode.swift */; };
 		73707CCFC3048F3D84FE8FB9 /* ForumAttachmentViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1C91FB647E5D9D1526FC8D60 /* ForumAttachmentViews.swift */; };
+		737774176C2858ADF411D1D0 /* PadServerAbout.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4ABE4F8D4C282F0F7DA228FD /* PadServerAbout.swift */; };
 		73971CFDFC63D3E3CD259096 /* MentionRed.swift in Sources */ = {isa = PBXBuildFile; fileRef = E52F676B1B6087D4B2A51E75 /* MentionRed.swift */; };
 		73BE2F0ADAA942BF73337107 /* a35ff3e86ffa1eb2.svg in Resources */ = {isa = PBXBuildFile; fileRef = F563A49FFEC615C2148163D4 /* a35ff3e86ffa1eb2.svg */; };
 		73D4314057A5A874ECEE9BF2 /* PopoverRowButtonStyle.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3091DB1EBD671113FB0C489E /* PopoverRowButtonStyle.swift */; };
@@ -1434,6 +1436,7 @@
 		494E880003FF5FE1DE745CD5 /* DiscordHistoryFetchLimit.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DiscordHistoryFetchLimit.swift; sourceTree = "<group>"; };
 		49FD92425F8573A249DA1450 /* ProfileFrameDecoration.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProfileFrameDecoration.swift; sourceTree = "<group>"; };
 		4A702C96543CD8494F8835F3 /* AccountDevicesSettingsPage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AccountDevicesSettingsPage.swift; sourceTree = "<group>"; };
+		4ABE4F8D4C282F0F7DA228FD /* PadServerAbout.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PadServerAbout.swift; sourceTree = "<group>"; };
 		4BBBA7C2DAC73FD9D1B40A04 /* NativeInvitePreview.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NativeInvitePreview.swift; sourceTree = "<group>"; };
 		4BD82B43B245EC96CFD00818 /* 4db64e0649c64e7e.svg */ = {isa = PBXFileReference; path = 4db64e0649c64e7e.svg; sourceTree = "<group>"; };
 		4C2F90314A34575F4ADFB59A /* UserMenuActions.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UserMenuActions.swift; sourceTree = "<group>"; };
@@ -2069,6 +2072,7 @@
 		EBEB5ECA687210AD1E763628 /* AppModelCommandContexts.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppModelCommandContexts.swift; sourceTree = "<group>"; };
 		EC1F45A8EE7A16B15D862E8A /* github@3x.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "github@3x.png"; sourceTree = "<group>"; };
 		EC2916A4DF13C6A306391C2D /* ApplicationCommandPickerEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ApplicationCommandPickerEngine.swift; sourceTree = "<group>"; };
+		EC3B1D763623A55726A0C73C /* PadServerAboutLoader.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PadServerAboutLoader.swift; sourceTree = "<group>"; };
 		EC57679F80064F4A8E8E314A /* AppModelEvents.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppModelEvents.swift; sourceTree = "<group>"; };
 		ED30FF0470EEB223CA09637A /* MetalFrameView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MetalFrameView.swift; sourceTree = "<group>"; };
 		ED45B8B7341BB73A8AD5D701 /* PadWhatsNew.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PadWhatsNew.swift; sourceTree = "<group>"; };
@@ -2384,6 +2388,8 @@
 				A4030AE553CC2545BCF5669A /* PadInviteMenu.swift */,
 				5ACE51B9B071FE128408701B /* PadMediaPickerTabs.swift */,
 				72472B5029B2E6E20940FC4B /* PadMemberRowAccessories.swift */,
+				4ABE4F8D4C282F0F7DA228FD /* PadServerAbout.swift */,
+				EC3B1D763623A55726A0C73C /* PadServerAboutLoader.swift */,
 				909BCF4369E720F72E28BD46 /* PadServerRailReorder.swift */,
 				B4E0C74962378EBD2D41A3D3 /* PadSettingsLayout.swift */,
 				75C07135C58DBA573318B234 /* PadSoftwareUpdate.swift */,
@@ -4208,6 +4214,8 @@
 				4036396074871D68FA99C6D1 /* PadInviteMenu.swift in Sources */,
 				BAB3DBF58DF7851FD409DE8F /* PadMediaPickerTabs.swift in Sources */,
 				4C022350B2093F2FE0E3245F /* PadMemberRowAccessories.swift in Sources */,
+				737774176C2858ADF411D1D0 /* PadServerAbout.swift in Sources */,
+				53B8070984117C9E947C081E /* PadServerAboutLoader.swift in Sources */,
 				809D23A249C82316D6F44611 /* PadServerRailReorder.swift in Sources */,
 				967EA288EB97A7D946043C4E /* PadSettingsLayout.swift in Sources */,
 				61CA2DD2FEFA2775FB6B0CEC /* PadSoftwareUpdate.swift in Sources */,

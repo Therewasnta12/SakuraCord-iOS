@@ -14,6 +14,7 @@ struct ServerContextMenuBridge: NSViewRepresentable {
     let setNotificationLevel: (MessageNotificationLevel) -> Void
     let setNotificationToggle: (GuildNotificationToggle, Bool) -> Void
     let copyServerID: () -> Void
+    var showAbout: (() -> Void)?
     var leaveServer: (() -> Void)?
     var showsAllChannels: () -> Bool? = { nil }
     var setShowsAllChannels: (Bool) -> Void = { _ in }
@@ -50,6 +51,7 @@ struct ServerContextMenuBridge: NSViewRepresentable {
         private var setNotificationLevel: (MessageNotificationLevel) -> Void
         private var setNotificationToggle: (GuildNotificationToggle, Bool) -> Void
         private var copyServerID: () -> Void
+        private var showAbout: (() -> Void)?
         private var leaveServer: (() -> Void)?
         private var showsAllChannels: () -> Bool?
         private var setShowsAllChannels: (Bool) -> Void
@@ -66,6 +68,7 @@ struct ServerContextMenuBridge: NSViewRepresentable {
             setNotificationLevel = bridge.setNotificationLevel
             setNotificationToggle = bridge.setNotificationToggle
             copyServerID = bridge.copyServerID
+            showAbout = bridge.showAbout
             leaveServer = bridge.leaveServer
             showsAllChannels = bridge.showsAllChannels
             setShowsAllChannels = bridge.setShowsAllChannels
@@ -83,6 +86,7 @@ struct ServerContextMenuBridge: NSViewRepresentable {
             setNotificationLevel = bridge.setNotificationLevel
             setNotificationToggle = bridge.setNotificationToggle
             copyServerID = bridge.copyServerID
+            showAbout = bridge.showAbout
             leaveServer = bridge.leaveServer
             showsAllChannels = bridge.showsAllChannels
             setShowsAllChannels = bridge.setShowsAllChannels
@@ -100,6 +104,10 @@ struct ServerContextMenuBridge: NSViewRepresentable {
                 )
             )
             menu.addItem(.separator())
+            if showAbout != nil {
+                menu.addItem(menuItem("About This Server", systemImage: "info.circle.fill",
+                                      action: #selector(showAboutFromMenu)))
+            }
             menu.addItem(menuItem("Invite to Server", systemImage: "person.badge.plus.fill",
                                   action: #selector(inviteFromMenu), isEnabled: canInvite()))
             menu.addItem(.separator())
@@ -190,6 +198,8 @@ struct ServerContextMenuBridge: NSViewRepresentable {
         }
 
         @objc private func leaveServerFromMenu() { leaveServer?() }
+
+        @objc private func showAboutFromMenu() { showAbout?() }
 
         @objc private func inviteFromMenu() { invite() }
 
