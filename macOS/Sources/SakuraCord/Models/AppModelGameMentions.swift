@@ -58,6 +58,18 @@ extension AppModel {
         timelinePresentationRevision &+= 1
     }
 
+    /// An activity's own art, else its game's icon: a game Discord only detected sends no image.
+    func activityArtworkURL(_ activity: ProfileActivity) -> URL? {
+        if let url = activity.imageURL { return url }
+        _ = timelinePresentationRevision
+        return activity.applicationID.flatMap { gameMentions.gamesByID[$0]?.artworkURL }
+    }
+
+    func requestActivityArtwork(_ activity: ProfileActivity?) {
+        guard let activity, activity.imageURL == nil, let id = activity.applicationID else { return }
+        requestGameMentionDetails(id: id)
+    }
+
     func requestGameMentionDetails(id: String) {
         guard isGameMentionLookupEligible(id) else { return }
         gameMentions.pendingIDs.insert(id)

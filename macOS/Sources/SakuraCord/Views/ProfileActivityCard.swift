@@ -7,6 +7,7 @@ import SwiftUI
 struct ProfileActivityCard: View {
     let activity: ProfileActivity
     @Environment(\.openURL) private var openURL
+    @Environment(\.serverTagCardModel) private var model
 
     private var isMusic: Bool { activity.type == 2 }
 
@@ -22,7 +23,7 @@ struct ProfileActivityCard: View {
                         .foregroundStyle(.secondary)
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
                         .background(.quaternary)
-                    if let url = activity.imageURL {
+                    if let url = model?.activityArtworkURL(activity) ?? activity.imageURL {
                         StaticRemoteImage(url: url, maximumPixelDimension: 256, contentMode: .fill, retriesFailedLoads: true)
                     }
                 }
@@ -38,6 +39,7 @@ struct ProfileActivityCard: View {
             RoundedRectangle(cornerRadius: InterfaceScale.metric(18)).stroke(Color.primary.opacity(0.08), lineWidth: 1)
         }
         .contentShape(.rect(cornerRadius: InterfaceScale.metric(18)))
+        .task(id: activity.applicationID) { model?.requestActivityArtwork(activity) }
         .onTapGesture { if let url = activity.url { openURL(url) } }
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(activity.url == nil ? [] : .isLink)
