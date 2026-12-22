@@ -200,7 +200,6 @@ final class TypingBubble {
             let loop = CAKeyframeAnimation(keyPath: keyPath)
             loop.values = values
             loop.keyTimes = [0, 0.22, 0.44, 1]
-            loop.preferredFrameRateRange = Self.loopFrameRate
             loop.repeatOnMediaClock(cycle: Self.cycle, lead: -Self.dotStagger * CFTimeInterval(index))
             dot.add(loop, forKey: "wave")
         }
