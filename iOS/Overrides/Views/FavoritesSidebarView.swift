@@ -73,7 +73,7 @@ private struct FavoriteRow: View {
             VStack(alignment: .leading, spacing: InterfaceScale.metric(2)) {
                 Text(title)
                     .fontWeight(channel.unreadCount > 0 && !isMuted ? .semibold : .regular)
-                    .foregroundStyle(isMuted ? .primary.opacity(0.3) : channel.unreadCount > 0 ? .primary : .secondary)
+                    .foregroundStyle(isMuted ? Color.primary.opacity(0.3) : channel.unreadCount > 0 ? .primary : .secondary)
                     .lineLimit(1)
                 if let server = model.snapshot?.guilds.first(where: { $0.id == channel.guildID })?.name {
                     Text(server)
