@@ -28,6 +28,8 @@ struct PadOwnStatusControl: View {
                     keepsExpanded: isEditing, isExpandedProfile: isExpandedProfile
                 )
                 .opacity(current == nil ? 0.7 : 1)
+                // The bubble's selectable text view would otherwise swallow taps on the words.
+                .allowsHitTesting(false)
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
@@ -114,46 +116,34 @@ private struct PadStatusEditorSheet: View {
 
     var body: some View {
         NavigationStack {
-            VStack(alignment: .leading, spacing: 22) {
-                inputCard
-                VStack(alignment: .leading, spacing: 10) {
-                    Text("Clear after").font(.subheadline.weight(.semibold)).foregroundStyle(.secondary)
-                    ScrollView(.horizontal) {
-                        GlassEffectContainer(spacing: 8) {
-                            HStack(spacing: 8) {
-                                ForEach(PadStatusClearAfter.allCases, id: \.self) { option in
-                                    Button { clearAfter = option } label: {
-                                        Text(option.label).font(.subheadline.weight(.medium))
-                                            .padding(.horizontal, 14).padding(.vertical, 9)
-                                    }
-                                    .buttonStyle(.plain)
-                                    .foregroundStyle(clearAfter == option ? Color.white : Color.primary)
-                                    .glassEffect(clearAfter == option ? .regular.tint(.accentColor).interactive() : .regular.interactive(), in: Capsule())
-                                }
-                            }
-                        }
-                        .padding(.vertical, 2)
+            Form {
+                Section {
+                    inputRow
+                } footer: {
+                    let remaining = Self.characterLimit - status.text.utf16.count
+                    if remaining <= 20 { Text("\(remaining) characters left") }
+                }
+                Section {
+                    Picker("Clear after", selection: $clearAfter) {
+                        ForEach(PadStatusClearAfter.allCases, id: \.self) { Text($0.label).tag(Optional($0)) }
                     }
-                    .scrollIndicators(.hidden)
+                    .pickerStyle(.inline)
+                    .labelsHidden()
+                } header: {
+                    Text("Clear after")
+                } footer: {
                     if clearAfter == nil, let date = initial?.expiresAt {
-                        Text("Clears \(date.formatted(date: .omitted, time: .shortened))").font(.caption).foregroundStyle(.secondary)
+                        Text("Clears \(date.formatted(date: .omitted, time: .shortened))")
                     }
                 }
                 if initial != nil {
-                    Button(role: .destructive) {
+                    Button("Clear Status", role: .destructive) {
                         save(nil)
                         dismiss()
-                    } label: {
-                        Label("Clear Status", systemImage: "xmark.circle.fill")
-                            .font(.body.weight(.semibold)).frame(maxWidth: .infinity).padding(.vertical, 6)
                     }
-                    .buttonStyle(.glass)
-                    .tint(.red)
+                    .frame(maxWidth: .infinity)
                 }
-                Spacer(minLength: 0)
             }
-            .padding(.horizontal, 20)
-            .padding(.top, 8)
             .navigationTitle("Set Status")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -171,7 +161,7 @@ private struct PadStatusEditorSheet: View {
                 }
             }
         }
-        .presentationDetents([.medium])
+        .presentationDetents([.large])
         .presentationDragIndicator(.visible)
         .task { isTextFocused = true }
         .sheet(isPresented: $showsEmojiPicker) {
@@ -185,44 +175,33 @@ private struct PadStatusEditorSheet: View {
         }
     }
 
-    private var inputCard: some View {
+    private var inputRow: some View {
         HStack(spacing: 12) {
             Button { showsEmojiPicker = true } label: {
-                emojiLabel.frame(width: 44, height: 44).contentShape(Circle())
+                emojiLabel.frame(width: 32, height: 32).contentShape(Rectangle())
             }
-            .buttonStyle(.plain)
-            .glassEffect(.regular.interactive(), in: Circle())
+            .buttonStyle(.borderless)
             .accessibilityLabel("Status emoji: \(status.emojiName ?? String(localized: "not set", bundle: #bundle))")
 
             TextField("What’s happening?", text: $status.text, axis: .vertical)
-                .font(.body)
                 .lineLimit(1 ... 3)
                 .focused($isTextFocused)
                 .onChange(of: status.text) { _, _ in
                     while status.text.utf16.count > Self.characterLimit { status.text.removeLast() }
                 }
 
-            VStack(alignment: .trailing, spacing: 6) {
-                if !isEmpty {
-                    Button {
-                        status.text = ""
-                        status.emojiID = nil
-                        status.emojiName = nil
-                    } label: {
-                        Image(systemName: "xmark.circle.fill").font(.title3).symbolRenderingMode(.hierarchical)
-                    }
-                    .buttonStyle(.plain)
-                    .foregroundStyle(.secondary)
-                    .accessibilityLabel("Clear text")
+            if !isEmpty {
+                Button {
+                    status.text = ""
+                    status.emojiID = nil
+                    status.emojiName = nil
+                } label: {
+                    Image(systemName: "xmark.circle.fill").foregroundStyle(.secondary)
                 }
-                Text("\(Self.characterLimit - status.text.utf16.count)")
-                    .font(.caption.monospacedDigit())
-                    .foregroundStyle(status.text.utf16.count > Self.characterLimit - 10 ? .orange : .secondary)
-                    .contentTransition(.numericText())
+                .buttonStyle(.borderless)
+                .accessibilityLabel("Clear text")
             }
         }
-        .padding(12)
-        .glassEffect(.regular, in: .rect(cornerRadius: 26))
     }
 
     @ViewBuilder private var emojiLabel: some View {
