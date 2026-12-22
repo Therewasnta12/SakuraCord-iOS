@@ -99,7 +99,7 @@ public struct IncomingCallAttributes: ActivityAttributes, Sendable {
     }
 }
 
-/// An event that starts together with the one the activity leads with, shown on its own page.
+/// An event that starts together with the one the activity leads with, listed with it.
 public struct EventSummary: Codable, Hashable, Sendable {
     public var id: String
     public var name: String
@@ -126,13 +126,10 @@ public struct ScheduledEventAttributes: ActivityAttributes, Sendable {
         public var others: [EventSummary]
         /// Discord's optional `scheduled_end_time`; state rather than attributes, so an edited end updates in place.
         public var endDate: Date?
-        /// The page shown: 0 is the lead event, then `others` in order.
-        public var page: Int
-        public init(status: EventStatus, others: [EventSummary] = [], endDate: Date? = nil, page: Int = 0) {
+        public init(status: EventStatus, others: [EventSummary] = [], endDate: Date? = nil) {
             self.status = status
             self.others = others
             self.endDate = endDate
-            self.page = page
         }
     }
 
