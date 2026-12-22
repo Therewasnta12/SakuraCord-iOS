@@ -6,6 +6,8 @@ private struct DiscordRESTRequestContext {
     let method: String
     let query: [URLQueryItem]
     let body: [String: JSONValue]?
+    /// A body whose top level is a list, as the position routes take.
+    let arrayBody: [JSONValue]?
     let headers: [String: String]
     let majorParameter: String
     let rateLimitKey: String
@@ -388,6 +390,7 @@ extension DiscordRESTProvider {
         _ body: [String: JSONValue]?,
         _ headers: [String: String],
         _ requestedMaximumAttempts: Int?,
+        arrayBody: [JSONValue]? = nil,
         statusSave: StatusSettingsSaveContext? = nil
     ) async throws -> (Data, HTTPURLResponse) {
         guard !requestSafetyCircuitIsOpen else {
@@ -409,6 +412,7 @@ extension DiscordRESTProvider {
             method: method,
             query: query,
             body: body,
+            arrayBody: arrayBody,
             headers: headers,
             majorParameter: majorParameter,
             rateLimitKey: requestRateLimitKey,
@@ -485,8 +489,8 @@ extension DiscordRESTProvider {
             for (name, value) in headers {
                 request.setValue(value, forHTTPHeaderField: name)
             }
-            if let body {
-                request.httpBody = try JSONEncoder().encode(JSONValue.object(body))
+            if let body = body.map(JSONValue.object) ?? context.arrayBody.map(JSONValue.array) {
+                request.httpBody = try JSONEncoder().encode(body)
                 request.setValue("application/json", forHTTPHeaderField: "Content-Type")
             }
             let rateLimitReservation: RESTRateLimitReservation
@@ -705,11 +709,12 @@ extension DiscordRESTProvider {
         body: [String: JSONValue]?,
         headers: [String: String] = [:],
         maximumAttempts requestedMaximumAttempts: Int? = nil,
+        arrayBody: [JSONValue]? = nil,
         statusSave: StatusSettingsSaveContext? = nil
     ) async throws -> (Data, HTTPURLResponse) {
         try await performAnsweringChallenge(
             path, method: method, query: query, body: body, headers: headers,
-            maximumAttempts: requestedMaximumAttempts, statusSave: statusSave
+            maximumAttempts: requestedMaximumAttempts, arrayBody: arrayBody, statusSave: statusSave
         ).response
     }
 
@@ -722,11 +727,12 @@ extension DiscordRESTProvider {
         body: [String: JSONValue]?,
         headers: [String: String] = [:],
         maximumAttempts requestedMaximumAttempts: Int? = nil,
+        arrayBody: [JSONValue]? = nil,
         statusSave: StatusSettingsSaveContext? = nil
     ) async throws -> (response: (Data, HTTPURLResponse), challengeDismissed: Bool) {
         let account = currentUser?.id
         let response = try await requestPerformance(
-            path, method, query, body, headers, requestedMaximumAttempts, statusSave: statusSave
+            path, method, query, body, headers, requestedMaximumAttempts, arrayBody: arrayBody, statusSave: statusSave
         )
         // Discord can challenge any route. The identical request is replayed
         // once; a dismissed or repeated challenge reaches the route's own
@@ -738,7 +744,7 @@ extension DiscordRESTProvider {
         guard case let .solved(solution) = outcome else { return (response, outcome == .dismissed) }
         let replay = try await requestPerformance(
             path, method, query, body, headers.merging(challenge.replayHeaders(solution: solution)) { $1 }, 1,
-            statusSave: statusSave
+            arrayBody: arrayBody, statusSave: statusSave
         )
         return (replay, false)
     }
@@ -1013,8 +1019,9 @@ extension DiscordRESTProvider {
         return (object["code"] as? NSNumber)?.intValue
     }
 
+    /// Code 60003 asks a signed-in account to confirm one sensitive change, so it leaves the session valid.
     static func isAuthenticationFailure(status: Int, discordCode: Int?) -> Bool {
-        status == 401 || discordCode == 40001 || discordCode == 50014
+        (status == 401 && discordCode != 60003) || discordCode == 40001 || discordCode == 50014
     }
 
     static func routeTemplate(method: String, path: String) -> String {

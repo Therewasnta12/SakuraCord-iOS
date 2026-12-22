@@ -1582,7 +1582,8 @@ pub const FILE_RULES: &[(&str, &[Rule])] = &[
         ),
         text(
             r"(            [.]navigationTitle\(sidebarDisplayName\)\n)",
-            r#"\g<1>            .padSidebarTitle(sidebarDisplayName) {
+            r#"\g<1>            .modifier(PadServerAdminHost(model: model))
+            .padSidebarTitle(sidebarDisplayName, isServer: selectedGuild != nil) {
                 // The phone's conversation toolbar has no room for Inbox; Messages is where it belongs.
                 if selectedGuild == nil {
                     Button {
@@ -1612,6 +1613,8 @@ pub const FILE_RULES: &[(&str, &[Rule])] = &[
                     .glassEffect(.regular.interactive(), in: Circle())
                     .accessibilityLabel("Quick Search")
                 }
+            } actions: {
+                PadServerAdminButtons(model: model)
             }
             .modifier(PadInviteMenuHost(model: model))
 "#,

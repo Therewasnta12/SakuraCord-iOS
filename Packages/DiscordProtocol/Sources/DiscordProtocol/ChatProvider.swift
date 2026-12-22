@@ -165,6 +165,19 @@ public protocol GuildProviding: Sendable {
     func joinDiscoverableGuild(_ guildID: GuildID) async throws -> Bool
     func createServerInvite(in channelID: ChannelID, guildID: GuildID, settings: ServerInviteSettings) async throws -> CreatedServerInvite
     func leaveGuild(_ guildID: GuildID) async throws
+    func serverSettings(in guildID: GuildID) async throws -> ServerSettings
+    func serverWelcomeSettings(in guildID: GuildID) async throws -> ServerWelcomeSettings
+    /// The server's categories, empty ones included, as channels of an unknown kind.
+    func serverCategories(in guildID: GuildID) async throws -> [Channel]
+    /// Banned users in ascending ID order, after `userID`.
+    func serverBans(in guildID: GuildID, after userID: UserID?) async throws -> [ServerBan]
+    func serverInvites(in guildID: GuildID) async throws -> [ServerActiveInvite]
+    func serverAutoModRules(in guildID: GuildID) async throws -> [ServerAutoModRule]
+    func serverAuditLog(in guildID: GuildID, query: ServerAuditLogQuery) async throws -> ServerAuditLogPage
+    /// Sends one administrative change once. `verification` is the token from `verifyServerAdmin`.
+    func performServerAdmin(_ action: ServerAdminAction, in guildID: GuildID, reason: String?, verification: String?) async throws
+    /// Confirms the account for a change that threw `verificationRequired`.
+    func verifyServerAdmin(ticket: String, method: ServerAdminVerification.Method, code: String) async throws -> String
     func channels(in guildID: GuildID?) async throws -> [Channel]
     func members(in guildID: GuildID?) async throws -> [Member]
     func updateMemberListViewport(
@@ -472,6 +485,42 @@ public extension ChatProvider {
 
     func leaveGuild(_ guildID: GuildID) async throws {
         throw ServerInviteError.unsupported("Leaving servers is unavailable for this session.")
+    }
+
+    func serverSettings(in guildID: GuildID) async throws -> ServerSettings {
+        throw ServerAdminError.failed("Server management is unavailable for this session.")
+    }
+
+    func serverWelcomeSettings(in guildID: GuildID) async throws -> ServerWelcomeSettings {
+        throw ServerAdminError.failed("Server management is unavailable for this session.")
+    }
+
+    func serverCategories(in guildID: GuildID) async throws -> [Channel] {
+        throw ServerAdminError.failed("Server management is unavailable for this session.")
+    }
+
+    func serverBans(in guildID: GuildID, after userID: UserID?) async throws -> [ServerBan] {
+        throw ServerAdminError.failed("Server management is unavailable for this session.")
+    }
+
+    func serverInvites(in guildID: GuildID) async throws -> [ServerActiveInvite] {
+        throw ServerAdminError.failed("Server management is unavailable for this session.")
+    }
+
+    func serverAutoModRules(in guildID: GuildID) async throws -> [ServerAutoModRule] {
+        throw ServerAdminError.failed("Server management is unavailable for this session.")
+    }
+
+    func serverAuditLog(in guildID: GuildID, query: ServerAuditLogQuery) async throws -> ServerAuditLogPage {
+        throw ServerAdminError.failed("Server management is unavailable for this session.")
+    }
+
+    func performServerAdmin(_ action: ServerAdminAction, in guildID: GuildID, reason: String?, verification: String?) async throws {
+        throw ServerAdminError.failed("Server management is unavailable for this session.")
+    }
+
+    func verifyServerAdmin(ticket: String, method: ServerAdminVerification.Method, code: String) async throws -> String {
+        throw ServerAdminError.failed("Server management is unavailable for this session.")
     }
 
     func typingStyle() async throws -> TypingStyle? {

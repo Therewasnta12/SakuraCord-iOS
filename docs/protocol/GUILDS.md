@@ -7,6 +7,7 @@
 | Contract | Source | Representative checks |
 | --- | --- | --- |
 | Invite preview/join/leave | [DiscordRESTServerInvites.swift](../../Packages/DiscordProtocol/Sources/DiscordProtocol/DiscordRESTServerInvites.swift) | [ServerInviteContractTests.swift](../../Packages/DiscordProtocol/Tests/DiscordProtocolTests/ServerInviteContractTests.swift); [HumanCaptchaTests.swift](../../macOS/Tests/SakuraCordAppTests/HumanCaptchaTests.swift) |
+| Server administration | [DiscordRESTServerAdmin.swift](../../Packages/DiscordProtocol/Sources/DiscordProtocol/DiscordRESTServerAdmin.swift) | [ServerAdminContractTests.swift](../../Packages/DiscordProtocol/Tests/DiscordProtocolTests/ServerAdminContractTests.swift) |
 | Onboarding/customization | [DiscordRESTOnboarding.swift](../../Packages/DiscordProtocol/Sources/DiscordProtocol/DiscordRESTOnboarding.swift); [AppModelGuildCustomization.swift](../../macOS/Sources/SakuraCord/Models/AppModelGuildCustomization.swift) | [OnboardingContractTests.swift](../../Packages/DiscordProtocol/Tests/DiscordProtocolTests/OnboardingContractTests.swift); [GuildCustomizationTests.swift](../../macOS/Tests/SakuraCordAppTests/GuildCustomizationTests.swift) |
 | Guide | [DiscordRESTGuildGuide.swift](../../Packages/DiscordProtocol/Sources/DiscordProtocol/DiscordRESTGuildGuide.swift); [AppModelGuildGuide.swift](../../macOS/Sources/SakuraCord/Models/AppModelGuildGuide.swift) | [OnboardingContractTests.swift](../../Packages/DiscordProtocol/Tests/DiscordProtocolTests/OnboardingContractTests.swift) |
 | Catalogues and members | [Gateway request builders](../../Packages/DiscordProtocol/Sources/DiscordProtocol/DiscordGatewaySupport.swift) | [ServerProviderContractTests.swift](../../Packages/DiscordProtocol/Tests/DiscordProtocolTests/ServerProviderContractTests.swift); [GatewayLifecycleEventTests.swift](../../Packages/DiscordProtocol/Tests/DiscordProtocolTests/GatewayLifecycleEventTests.swift) |
@@ -38,6 +39,29 @@ Created invite links are user-requested mutations with explicit options. Cached
 links are account-scoped, expire locally and are checked before reuse; they are
 not evidence of membership or authorization. Use the provider request builders
 for exact create/delete fields rather than extending preview behaviour implicitly.
+
+## Server administration
+
+Every change is one `ServerAdminAction`, sent once by `performServerAdmin` and
+never replayed on failure. Discord decides whether the account may make it; the
+app's own permission checks only choose what to offer. REST results change no
+local state, because the Gateway publishes the accepted server, role and channel.
+
+- A reason goes in `X-Audit-Log-Reason`, URL-encoded and at most 512 characters.
+- `401` / `60003` asks the person to confirm it's them. It is not a signed-out
+  session. `POST /mfa/finish` turns the ticket and code into a token, and the
+  same change is sent once more with it in `X-Discord-MFA-Authorization`.
+  SakuraCord completes authenticator codes, backup codes and passwords.
+- `features`, a role's `permissions` and the screening `form_fields` replace the
+  whole value. Each is merged into the current value right before the write.
+- Role and channel positions are sent as a top-level array.
+- Discord has no warnings, member notes or list of active timeouts. The audit log,
+  kept for 45 days, is the only record of past moderation.
+
+Routes and fields follow Discord's published API documentation and, for
+confirmation, ownership transfer, deletion and member screening, the community
+[userdoccers](https://docs.discord.food) reference, read on 22 December 2026. None
+has been compared with first-party traffic, and no live change was made.
 
 ## Server tag cards
 
