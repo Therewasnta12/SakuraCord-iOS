@@ -12,7 +12,7 @@ struct PadFriendActivityRow: View {
                 GlassEffectContainer(spacing: 10) {
                     LazyHStack(spacing: 10) {
                         ForEach(rows) { row in
-                            Button { model.openDirectMessage(with: row.user) } label: { PadFriendActivityCard(model: model, row: row) }
+                            Button { showProfile(row) } label: { PadFriendActivityCard(model: model, row: row) }
                                 .buttonStyle(.plain)
                         }
                     }
@@ -26,6 +26,15 @@ struct PadFriendActivityRow: View {
             .listRowSeparator(.hidden)
             .selectionDisabled()
         }
+    }
+
+    /// Friends are not in the member store here, so the profile takes its presence from the row.
+    private func showProfile(_ row: FriendRow) {
+        var member = Member(user: row.user, roleName: "", status: row.presence.status)
+        member.customStatus = row.presence.customStatus
+        member.isMobileOnly = row.presence.isMobileOnly
+        member.activities = row.presence.activities
+        PadLayout.forModel(model).profileRequestID = model.presentProfile(for: member, in: nil, destination: .contextual)
     }
 }
 
