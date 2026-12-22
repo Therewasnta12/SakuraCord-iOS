@@ -36,6 +36,7 @@ extension AppModel {
         if pages.contains(.privacySafety), !privacySafetySettings.sendsTypingIndicators {
             stopLocalTyping(clearThrottle: false)
         }
+        if pages.contains(.contentSocial) { timelinePresentationRevision &+= 1 }
         if pages.contains(.diagnostics) { DiagnosticsPreferences.restore() }
         if pages.contains(.storageDownloads) { await applyConfiguredLocalStorageLimit() }
         if pages.contains(.voiceVideo) { await reloadImportedVoiceSettings(ids) }

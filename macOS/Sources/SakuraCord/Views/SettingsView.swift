@@ -276,6 +276,8 @@ private struct SettingsDetailRouter: View {
             KeyboardShortcutsSettingsPage(state: state)
         case .privacySafety:
             PrivacySafetySettingsPage(model: model, state: state)
+        case .contentSocial:
+            ContentSocialSettingsPage(model: model, state: state)
         case .storageDownloads:
             StorageDownloadsSettingsPage(model: model, state: state)
         case .diagnostics:

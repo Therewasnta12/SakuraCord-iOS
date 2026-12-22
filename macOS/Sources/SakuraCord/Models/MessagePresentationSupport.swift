@@ -224,6 +224,21 @@ final class MessageRowPresentation: Identifiable, Equatable, Sendable {
         self.pinnedAt = pinnedAt
     }
 
+    /// The row showing a display copy of its message.
+    nonisolated func replacingMessage(_ message: Message) -> MessageRowPresentation {
+        MessageRowPresentation(
+            message: message,
+            startsGroup: startsGroup,
+            endsGroup: endsGroup,
+            startsDay: startsDay,
+            replyPreview: replyPreview,
+            isReplyAvailable: isReplyAvailable,
+            searchContext: searchContext,
+            pinnedAt: pinnedAt,
+            isResource: isResource
+        )
+    }
+
     /// The row with its own author header, as after a NEW divider, which
     /// breaks a group like Discord's.
     nonisolated func startingGroup() -> MessageRowPresentation {

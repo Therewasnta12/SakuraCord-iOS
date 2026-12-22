@@ -67,6 +67,7 @@ nonisolated struct PrivacySafetySettingsSnapshot: Equatable, Sendable {
     var sendsTypingIndicators: Bool
     var externalLinkConfirmationPolicy: ExternalLinkConfirmationPolicy
     var trustedDomains: [String]
+    var sensitiveContent = SensitiveContentFilters()
 }
 
 @MainActor
@@ -99,12 +100,18 @@ final class PrivacySafetySettingsStore {
         if case let .strings(domains) = preferences.value(for: .trustedDomains) {
             value.trustedDomains = ExternalLinkTrustedDomain.normalizedList(domains)
         }
+        if case let .strings(modes) = preferences.value(for: .sensitiveContentFilters),
+           let filters = SensitiveContentFilters(storedValues: modes)
+        {
+            value.sensitiveContent = filters
+        }
         return value
     }
 
     func save(_ value: PrivacySafetySettingsSnapshot) {
         preferences.set(.bool(value.removesMediaMetadata), for: .removeMediaMetadata)
         preferences.set(.bool(value.anonymisesFileNames), for: .anonymiseFileNames)
+        preferences.set(.strings(value.sensitiveContent.storedValues), for: .sensitiveContentFilters)
         preferences.set(.bool(value.sendsTypingIndicators), for: .privacyTypingIndicators)
         preferences.set(
             .string(value.externalLinkConfirmationPolicy.rawValue),
@@ -345,9 +352,12 @@ extension AppModel {
     }
 
     func applyPrivacySafetySettings(_ value: PrivacySafetySettingsSnapshot) {
-        let wasSendingTypingIndicators = privacySafetySettings.sendsTypingIndicators
+        let previous = privacySafetySettings
         privacySafetySettings = value
-        if wasSendingTypingIndicators, !value.sendsTypingIndicators {
+        if previous.sensitiveContent != value.sensitiveContent {
+            timelinePresentationRevision &+= 1
+        }
+        if previous.sendsTypingIndicators, !value.sendsTypingIndicators {
             stopLocalTyping(clearThrottle: false)
         }
     }

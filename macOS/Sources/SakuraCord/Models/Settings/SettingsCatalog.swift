@@ -12,6 +12,7 @@ nonisolated enum SettingsPageID: String, CaseIterable, Codable, Identifiable, Se
     case keyboardShortcuts
     case features
     case privacySafety
+    case contentSocial
     case storageDownloads
     case diagnostics
     case softwareUpdates
@@ -222,6 +223,9 @@ nonisolated extension SettingsSectionID {
     static let privacyLinksServices = Self(rawValue: "privacy-links-services")
     static let privacyRelationships = Self(rawValue: "privacy-relationships")
     static let privacyLocalData = Self(rawValue: "privacy-local-data")
+    static let contentSensitiveMedia = Self(rawValue: "content-sensitive-media")
+    static let contentDirectMessageSpam = Self(rawValue: "content-dm-spam")
+    static let contentActivitySharing = Self(rawValue: "content-activity-sharing")
     static let localStorage = Self(rawValue: "local-storage")
     static let storageDownloads = Self(rawValue: "storage-downloads")
     static let diagnosticsStatus = Self(rawValue: "diagnostics-status")
@@ -395,6 +399,9 @@ nonisolated extension SettingsControlID {
     static let shortcutReset = Self(rawValue: "keyboard-shortcuts.reset")
     static let removeMediaMetadata = Self(rawValue: "privacy.remove-media-metadata")
     static let anonymiseFileNames = Self(rawValue: "privacy.anonymise-file-names")
+    static let sensitiveContentFilters = Self(rawValue: "privacy.sensitive-content-filters")
+    static let directMessageSpamFilter = Self(rawValue: "content.dm-spam-filter")
+    static let shareActivity = Self(rawValue: "content.share-activity")
     static let privacyTypingIndicators = Self(rawValue: "privacy.typing-indicators")
     static let externalLinkProtection = Self(rawValue: "privacy.external-link-protection")
     static let blockedAccounts = Self(rawValue: "privacy.blocked-accounts")
@@ -430,6 +437,7 @@ nonisolated extension SettingsCatalog {
         keyboardShortcutsPage,
         featuresPage,
         privacySafetyPage,
+        contentSocialPage,
         storageDownloadsPage,
         diagnosticsPage,
         softwareUpdatesPage,
@@ -458,6 +466,7 @@ nonisolated extension SettingsCatalog {
         + aboutControls
         + keyboardShortcutsControls
         + privacySafetyControls
+        + contentSocialControls
 
     static func page(
         _ id: SettingsPageID,

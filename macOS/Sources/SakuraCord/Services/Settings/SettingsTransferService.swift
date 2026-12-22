@@ -4,7 +4,8 @@ import Foundation
 final class SettingsTransferService {
     nonisolated static let pages: [SettingsPageID] = [
         .general, .features, .interface, .appearance, .notifications, .voiceVideo, .accessibility,
-        .keyboardShortcuts, .privacySafety, .storageDownloads, .diagnostics, .softwareUpdates,
+        .keyboardShortcuts, .privacySafety, .contentSocial,
+        .storageDownloads, .diagnostics, .softwareUpdates,
     ]
 
     private let preferences: SettingsPreferenceStore
