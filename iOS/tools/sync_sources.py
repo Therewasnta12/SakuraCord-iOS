@@ -1596,17 +1596,9 @@ FILE_RULES = {
                     UIView.animate(withDuration: 0.15, delay: 0, options: [.beginFromCurrentState, .allowUserInteraction]) { self.overlay.alpha = self.targetAlpha }
                 }
             }
-            // Over the window the items take the touches; only while a phone's search field is open do they
-            // move beneath the navigation bar's controls, so the field's glass draws above them.
-            let bar = PadToolbarSearch.shared.isExpanded
-                ? sequence(first: self as UIResponder, next: \\.next).lazy.compactMap { $0 as? UINavigationController }.first : nil
-            let host: UIView = bar?.view ?? window ?? content // not the root controller's view: subviews there detach it, which breaks pickers
-            if let bar {
-                let order = host.subviews
-                if overlay.superview !== host || (order.firstIndex(of: overlay) ?? 0) > (order.firstIndex(of: bar.navigationBar) ?? 0) {
-                    host.insertSubview(overlay, belowSubview: bar.navigationBar)
-                }
-            } else if let rootView = window?.rootViewController?.view, rootView.superview === host {
+            let host: UIView = window ?? content // not the root controller's view: subviews there detach it, which breaks pickers
+            // Never a navigation controller's view: inserting there mid-transition throws a hierarchy exception.
+            if let rootView = window?.rootViewController?.view, rootView.superview === host {
                 // Directly above the app's own views: a picker or sheet, which UIKit adds to the window later, then draws over the items.
                 let order = host.subviews
                 if order.firstIndex(of: overlay) != (order.firstIndex(of: rootView) ?? -2) + 1 { host.insertSubview(overlay, aboveSubview: rootView) }
