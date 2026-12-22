@@ -1755,26 +1755,6 @@ FILE_RULES = {
         (re.compile(r"(        [.]padSidebarContentClip\(Rectangle\(\)\)\n)"), lambda m: m.group(1) + "        .padListEdgeBlur(bottom: bottomContentInset)\n"),
         (re.compile(r"[.]listStyle[(][.]sidebar[)]"), ".padSidebarListStyle()"),
     ],
-    "FavoritesSidebarView.swift": [
-        (re.compile(r"(                        if let guildID = favorite[.]channel[.]guildID [{]\n                            model[.]navigate\(to: guildID, linkedChannelID: favorite[.]channel[.]id\)\n)(                        [}]\n)"),
-         lambda m: m.group(1) + "                        } else {\n                            model.navigate(to: favorite.channel.id)\n" + m.group(2)),
-        # A favourited DM shows the person's picture, not a channel glyph, and the rows have no divider lines.
-        (re.compile(r"                        Label\(favorite[.]title, systemImage: (favorite[.]channel[.]kind == [.]announcement [?] \"megaphone[.]fill\" : \"number\")\)\n"),
-         lambda m: """                        Label {
-                            Text(favorite.title)
-                        } icon: {
-                            if favorite.channel.kind == .directMessage || favorite.channel.kind == .groupDirectMessage {
-                                DirectMessageAvatar(channel: favorite.channel, size: 24, status: nil, animates: false)
-                            } else {
-                                Image(systemName: """ + m.group(1) + """)
-                            }
-                        }
-"""),
-        (re.compile(r"[.]scrollContentBackground\([.]hidden\)\n"), ".scrollContentBackground(.hidden)\n        .listRowSeparator(.hidden)\n        .listSectionSeparator(.hidden)\n"),
-        (re.compile(r"([}] header: [{]\n\s+Label\(\"Favorites\", systemImage: \"star[.]fill\"\))"), lambda m: m.group(1) + ".padSectionHeaderPill()"),
-        (re.compile(r"(\n( +)[.]pointerStyle\([.]link\)\n)"), lambda m: m.group(1) + m.group(2) + ".listRowBackground(Color.clear)\n"),
-        (re.compile(r"[.]listStyle[(][.]sidebar[)]"), ".padSidebarListStyle()"),
-    ],
     "SettingsViewState.swift": [
         (re.compile(r"(        [}]\n)        return entries\n"), lambda m: m.group(1) + "        return entries.filter { $0.result.destination.page != .keyboardShortcuts }\n"),
     ],
