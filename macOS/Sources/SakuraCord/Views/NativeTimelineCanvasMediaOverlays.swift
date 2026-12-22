@@ -893,7 +893,7 @@ extension NativeTimelineCanvasView {
     struct DesiredInlineVideoOverlay {
         let key: InlineVideoOverlayKey
         let frame: CGRect
-        let placeholder: NativeTimelineMediaPlaceholder?
+        let placeholder: NSImage?
     }
 
     func reconcileInlineVideoOverlays(plays: Bool) {
@@ -932,7 +932,9 @@ extension NativeTimelineCanvasView {
                             dx: 0,
                             dy: displayedRowOrigin(at: index)
                         ),
-                        placeholder: region.mediaPlaceholder
+                        placeholder: region.mediaPreviewURL.flatMap {
+                            NativeTimelineRowPainter.mediaImage(for: .media($0))
+                        } ?? region.mediaPlaceholder?.image
                     ))
                     if desired.count == Self.maximumInlineVideoOverlayCount {
                         break
@@ -969,7 +971,7 @@ extension NativeTimelineCanvasView {
                 inlineVideoOverlays[key] = overlay
             }
             overlay.frame = frame
-            overlay.placeholder = item.placeholder?.image
+            overlay.placeholder = item.placeholder
             overlay.display(key.url, plays: plays)
         }
     }
