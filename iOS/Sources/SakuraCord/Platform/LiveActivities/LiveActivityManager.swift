@@ -264,6 +264,10 @@ final class LiveActivityManager {
         dismissed = dismissed.filter { !$0.hasPrefix(prefix) || wanted[String($0.dropFirst(prefix.count))] != nil }
         for key in missing.keys where live.contains(prefix + key) && !restarted.contains(key) { dismissed.insert(prefix + key) }
         for (key, target) in missing where !dismissed.contains(prefix + key) {
+            // One iOS ended (the 8-hour limit) stays on the Lock Screen, where it would double its replacement.
+            for old in Activity<A>.activities where old.activityState == .ended && id(old.attributes) == key {
+                await old.end(nil, dismissalPolicy: .immediate)
+            }
             do {
                 let activity = try Activity.request(attributes: target.attributes, content: target.content)
                 live.insert(prefix + key)
