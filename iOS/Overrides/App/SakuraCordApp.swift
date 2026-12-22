@@ -12,7 +12,6 @@ import UserNotifications
 @main
 struct SakuraCordApp: App {
     @Environment(\.scenePhase) private var scenePhase
-    @UIApplicationDelegateAdaptor private var siriDelegate: SiriAppDelegate
     @State private var model: AppModel
     private let appDelegate: AppDelegate
 
@@ -51,12 +50,10 @@ struct SakuraCordApp: App {
         CallKitController.shared.start(model: appModel)
         // Siri and Shortcuts can launch the app with no window, and a window is what otherwise starts the session.
         let delegate = appDelegate
-        let startedModel: @MainActor @Sendable () async -> AppModel = {
+        AppDependencyManager.shared.add(dependency: { @MainActor in
             await delegate.startSession(for: appModel)
             return appModel
-        }
-        AppDependencyManager.shared.add(dependency: startedModel)
-        SiriAppDelegate.model = startedModel
+        })
         ConversationSpotlightIndex.start(model: appModel)
         MessageSpotlightIndex.start(model: appModel)
         AppleMusicPresence.shared.start(model: appModel)

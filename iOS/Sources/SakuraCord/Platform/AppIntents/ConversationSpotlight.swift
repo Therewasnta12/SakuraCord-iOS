@@ -66,7 +66,6 @@ enum ConversationSpotlightIndex {
         let keys = Set(wanted.map { [$0.id, $0.name, $0.place] + $0.aliases })
         guard rebuilds || keys != indexed else { return }
         indexed = keys
-        SiriAccess.teach(wanted)
         // Spotlight is best effort: a failed write is replaced by the next change.
         try? await CSSearchableIndex.default().deleteAppEntities(ofType: ConversationEntity.self)
         if !wanted.isEmpty { try? await CSSearchableIndex.default().indexAppEntities(wanted) }

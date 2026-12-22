@@ -75,8 +75,6 @@ struct AppIntentsSettingsView: View {
                 }
             }
             .disabled(!sendsMessages)
-
-            SiriAccessSection(model: model)
         }
         .tint(PadAccent.vivid)
     }
