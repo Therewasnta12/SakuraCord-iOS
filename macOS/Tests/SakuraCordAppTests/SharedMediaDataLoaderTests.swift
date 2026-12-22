@@ -324,9 +324,9 @@ import Testing
         URL(string: "https://cdn.example/fallback-static.png")
     )
     let probe = ControlledDecodedImageLoad()
-    let store = NativeTimelineMediaStore { url, dimension, priority in
+    let store = NativeTimelineMediaStore(decodedImageLoad: { url, dimension, priority in
         await probe.load(url: url, dimension: dimension, priority: priority)
-    }
+    }, retry: MediaLoadRetry(remaining: []))
     let key = NativeTimelineMediaKey.media(
         primaryURL,
         fallbackURL: fallbackURL,
@@ -470,10 +470,10 @@ import Testing
     ))
     let image = try #require(NativeTimelineMediaDecoder.decode(encoded, maximumPixelDimension: 32))
     var loadCount = 0
-    let store = NativeTimelineMediaStore { _, _, _ in
+    let store = NativeTimelineMediaStore(decodedImageLoad: { _, _, _ in
         loadCount += 1
         return loadCount == 1 ? nil : image
-    }
+    }, retry: MediaLoadRetry(remaining: []))
     let firstOwner = UUID()
     let secondOwner = UUID()
     let row = NativeMessageTimelineItem.Identifier.message(.server(
@@ -495,6 +495,32 @@ import Testing
     store.retainVisibleImages(for: [], owner: secondOwner)
     store.retainVisibleImages(for: [key], owner: firstOwner)
     #expect(await request(firstOwner) == .ready)
+    #expect(loadCount == 2)
+    #expect(store.image(for: key) != nil)
+}
+
+@MainActor
+@Test(.timeLimit(.minutes(1))) func `visible media that fails to load is retried without leaving the viewport`() async throws {
+    let key = NativeTimelineMediaKey.media(try #require(URL(string: "https://cdn.example/slow.png")))
+    let image = try #require(NativeTimelineMediaDecoder.decode(
+        try #require(Data(base64Encoded:
+            "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M/wHwAF/gL+3vYjWQAAAABJRU5ErkJggg=="
+        )),
+        maximumPixelDimension: 32
+    ))
+    var loadCount = 0
+    let store = NativeTimelineMediaStore(decodedImageLoad: { _, _, _ in
+        loadCount += 1
+        return loadCount == 1 ? nil : image
+    }, retry: MediaLoadRetry(remaining: [.zero]))
+    let owner = UUID()
+    store.retainVisibleImages(for: [key], owner: owner)
+    let outcome = await withCheckedContinuation { continuation in
+        store.request(key, owner: owner, subscriber: .message(.server(
+            channelID: ChannelID(rawValue: 1), messageID: MessageID(rawValue: 1)
+        ))) { continuation.resume(returning: $0) }
+    }
+    #expect(outcome == .ready)
     #expect(loadCount == 2)
     #expect(store.image(for: key) != nil)
 }

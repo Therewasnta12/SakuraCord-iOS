@@ -475,6 +475,7 @@ extension AppModel {
         if state == .disconnected, previousState == .ready { flushCommandFrecencyNow() }
         if state == .ready, previousState != .ready, inbox.isPresented { refreshInbox() }
         if state == .ready, previousState != .ready { friendsConnectionChanged() }
+        if state == .ready, previousState != .ready { NativeTimelineMediaStore.shared.retryFailedLoads() }
         if state != .ready {
             if previousState == .ready {
                 // A resumed session can reconcile missed messages through the

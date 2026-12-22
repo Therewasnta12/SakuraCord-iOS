@@ -437,7 +437,7 @@ extension NativeTimelineCanvasView {
         for overlay in animatedMediaOverlays.values {
             overlay.setPlaybackSuppressed(false)
         }
-        refreshVisibleMediaPins()
+        requestMissingVisibleMedia()
         reconcileVisibleReactionPreviewLoads()
         restoreEditingRowAfterScroll()
         reconcileAnimatedMedia()

@@ -405,6 +405,7 @@ final class NativeTimelineAnimatedMedia {
 @MainActor
 final class NativeTimelineMediaStore {
     static let shared = NativeTimelineMediaStore()
+    static let shouldRetryFailedLoads = Notification.Name("NativeTimelineMediaStore.shouldRetryFailedLoads")
 
     typealias DecodedImageLoad = (
         URL,
@@ -451,8 +452,8 @@ final class NativeTimelineMediaStore {
     var visibleKeysByOwner:
         [UUID: Set<NativeTimelineMediaKey>] = [:]
     // Keep failures only while visible, so redraws cannot repeatedly fetch a
-    // broken resource. Leaving and re-entering the viewport allows a retry,
-    // as does a URL the key offers later, such as a fallback: each key keeps
+    // broken resource once its retries run out. Leaving and re-entering the
+    // viewport or reconnecting allows another try, as does a URL the key offers later, such as a fallback: each key keeps
     // every URL that failed for it.
     private var failedKeys: [NativeTimelineMediaKey: Set<URL>] = [:]
     var loading: Set<NativeTimelineMediaKey> = []
@@ -487,18 +488,22 @@ final class NativeTimelineMediaStore {
     var pinnedImageCost = 0
     private let decodedImageLoad: DecodedImageLoad
     private let decodedImagePromotion: DecodedImagePromotion
+    private let retry: MediaLoadRetry
 
     init() {
         decodedImageLoad = Self.loadDecodedImage
         decodedImagePromotion = Self.promoteDecodedImageLoad
+        retry = MediaLoadRetry()
     }
 
     init(
         decodedImageLoad: @escaping DecodedImageLoad,
-        decodedImagePromotion: @escaping DecodedImagePromotion = { _, _ in }
+        decodedImagePromotion: @escaping DecodedImagePromotion = { _, _ in },
+        retry: MediaLoadRetry = MediaLoadRetry()
     ) {
         self.decodedImageLoad = decodedImageLoad
         self.decodedImagePromotion = decodedImagePromotion
+        self.retry = retry
     }
 
     private nonisolated static func loadDecodedImage(
@@ -588,22 +593,26 @@ final class NativeTimelineMediaStore {
 
         let loadID = UUID()
         animatedLoadingTaskIDs[key] = loadID
-        let task = Task { [weak self] in
+        let task = Task { [weak self, retry] in
             let decoded: DecodedAnimatedImage?
             var loaded: DecodedAnimatedImage?
-            for url in key.loadURLs where loaded == nil {
-                guard !Task.isCancelled else { break }
-                do {
-                    loaded = try await SharedAnimatedImageLoader.shared.image(
-                        for: url,
-                        maximumPixelDimension: key.maximumPixelDimension
-                    )
-                } catch is CancellationError {
-                    break
-                } catch {
-                    continue
+            var retry = retry
+            repeat {
+                for url in key.loadURLs where loaded == nil {
+                    guard !Task.isCancelled else { break }
+                    do {
+                        loaded = try await SharedAnimatedImageLoader.shared.image(
+                            for: url,
+                            maximumPixelDimension: key.maximumPixelDimension
+                        )
+                    } catch is CancellationError {
+                        break
+                    } catch {
+                        continue
+                    }
                 }
-            }
+                if loaded != nil { break }
+            } while await retry.wait()
             decoded = loaded
             guard !Task.isCancelled else { return }
             guard let self else { return }
@@ -648,9 +657,16 @@ final class NativeTimelineMediaStore {
         }
     }
 
+    /// Failures outlast a lost connection while their tiles stay visible, so
+    /// reconnecting asks each canvas for its missing media again.
+    func retryFailedLoads() {
+        failedKeys.removeAll()
+        NotificationCenter.default.post(name: Self.shouldRetryFailedLoads, object: self)
+    }
+
     /// Whether every URL `key` offers has failed; one it gained since, such
     /// as a fallback, is tried.
-    private func hasFailed(_ key: NativeTimelineMediaKey) -> Bool {
+    func hasFailed(_ key: NativeTimelineMediaKey) -> Bool {
         failedKeys[key].map { Set(key.loadURLs).isSubset(of: $0) } ?? false
     }
 
@@ -690,19 +706,23 @@ final class NativeTimelineMediaStore {
         let loadID = UUID()
         loadingPriorities[key] = priority
         loadingTaskIDs[key] = loadID
-        let task = Task { [weak self] in
+        let task = Task { [weak self, retry] in
             guard let decodedImageLoad = self?.decodedImageLoad else { return }
             let image: NSImage?
             var decoded: CGImage?
-            for url in key.loadURLs where decoded == nil {
-                guard !Task.isCancelled else { break }
-                let effectivePriority = self?.loadingPriorities[key] ?? priority
-                decoded = await decodedImageLoad(
-                    url,
-                    key.maximumPixelDimension,
-                    effectivePriority
-                )
-            }
+            var retry = retry
+            repeat {
+                for url in key.loadURLs where decoded == nil {
+                    guard !Task.isCancelled else { break }
+                    let effectivePriority = self?.loadingPriorities[key] ?? priority
+                    decoded = await decodedImageLoad(
+                        url,
+                        key.maximumPixelDimension,
+                        effectivePriority
+                    )
+                }
+                if decoded != nil { break }
+            } while await retry.wait()
             guard !Task.isCancelled else { return }
             image = decoded.map {
                 NSImage(

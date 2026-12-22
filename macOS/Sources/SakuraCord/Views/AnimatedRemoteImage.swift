@@ -318,28 +318,32 @@ struct AnimatedRemoteImage: View {
             }
             didFail = false
             NSLog("[ProfileAssetDebug] load %@", url.absoluteString)
-            do {
-                let image = try await SharedAnimatedImageLoader.shared.image(
-                    for: url,
-                    maximumPixelDimension: maximumPixelDimension
-                )
-                guard !Task.isCancelled else { return }
-                AnimatedRemoteImageDisplayCache.shared.insert(
-                    image,
-                    for: url,
-                    maximumPixelDimension: maximumPixelDimension
-                )
-                decodedImage = image
-                cachedPoster = image.frames.first
-                displayedLoadID = loadID
-            } catch {
-                guard !Task.isCancelled else { return }
-                NSLog("[ProfileAssetDebug] FAILED %@ error=%@", url.absoluteString, String(describing: error))
-                decodedImage = nil
-                displayedLoadID = nil
-                didFail = true
-                onFailure?()
-            }
+            var retry = MediaLoadRetry()
+            repeat {
+                do {
+                    let image = try await SharedAnimatedImageLoader.shared.image(
+                        for: url,
+                        maximumPixelDimension: maximumPixelDimension
+                    )
+                    guard !Task.isCancelled else { return }
+                    AnimatedRemoteImageDisplayCache.shared.insert(
+                        image,
+                        for: url,
+                        maximumPixelDimension: maximumPixelDimension
+                    )
+                    decodedImage = image
+                    cachedPoster = image.frames.first
+                    displayedLoadID = loadID
+                    return
+                } catch {
+                    guard !Task.isCancelled else { return }
+                    NSLog("[ProfileAssetDebug] FAILED %@ error=%@", url.absoluteString, String(describing: error))
+                    decodedImage = nil
+                    displayedLoadID = nil
+                    didFail = true
+                    onFailure?()
+                }
+            } while await retry.wait()
         }
     }
 
@@ -1078,6 +1082,19 @@ nonisolated struct AnimatedImageDecodeSchedulerState: Equatable, Sendable {
 nonisolated enum MediaLoadPriority: Int, Sendable {
     case prefetch
     case visible
+}
+
+/// Bounded backoff for media still wanted on screen after a load fails, so a
+/// timeout or lost connection doesn't leave its placeholder up for good.
+nonisolated struct MediaLoadRetry: Sendable {
+    static let delays: [Duration] = [.seconds(2), .seconds(8), .seconds(20)]
+    var remaining = Self.delays[...]
+
+    /// Waits for the next attempt; false once none remain or the load is cancelled.
+    mutating func wait() async -> Bool {
+        guard let delay = remaining.popFirst() else { return false }
+        return (try? await Task.sleep(for: delay)) != nil
+    }
 }
 
 nonisolated enum SharedMediaRequestSchedulingPolicy {

@@ -551,7 +551,11 @@ extension NativeTimelineRowPainter {
             } else if isVideo {
                 systemSymbol("film", in: region.frame, color: .secondaryLabelColor, inset: InterfaceScale.metric(30))
             }
-            if isVideo { mediaPlayGlyph(in: region.frame) }
+            if isVideo {
+                mediaPlayGlyph(in: region.frame)
+            } else if let key = region.previewKey {
+                failedMediaGlyph(for: key, in: region.frame)
+            }
         case .audio, .file:
             fileCard(
                 .init(
@@ -692,7 +696,11 @@ extension NativeTimelineRowPainter {
         } else if region.mediaIsVideo {
             systemSymbol("film", in: frame, color: .secondaryLabelColor, inset: InterfaceScale.metric(30))
         }
-        if region.mediaIsVideo { mediaPlayGlyph(in: frame) }
+        if region.mediaIsVideo {
+            mediaPlayGlyph(in: frame)
+        } else {
+            failedMediaGlyph(for: .media(region.mediaPreviewURL ?? url), in: frame)
+        }
     }
 
     private static func drawMessageComponentsAndStickers(

@@ -79,7 +79,8 @@ final class NativeTimelineInlineVideoOverlay: NSView {
     }
 
     func display(_ url: URL, plays: Bool) {
-        if self.url != url {
+        // A failed looper never recovers, so its video is prepared afresh.
+        if self.url != url || looper?.status == .failed {
             stop()
             self.url = url
             requestedPlayback = plays

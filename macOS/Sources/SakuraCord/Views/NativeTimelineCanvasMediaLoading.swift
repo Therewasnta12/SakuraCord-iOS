@@ -18,16 +18,32 @@ extension NativeTimelineCanvasView {
                 scheduleMediaInvalidation(identifier)
                 continue
             }
+            // Its row already shows the failure; repainting for it again
+            // would request it again on every draw.
+            guard !NativeTimelineMediaStore.shared.hasFailed(key) else { continue }
             NativeTimelineMediaStore.shared.request(
                 key,
                 owner: requestOwner,
                 subscriber: identifier,
                 priority: priority
             ) { [weak self] outcome in
-                guard outcome == .ready else { return }
+                guard outcome != .cancelled else { return }
                 self?.scheduleMediaInvalidation(identifier)
             }
         }
+    }
+
+    /// Requests what visible rows still lack without waiting for a redraw,
+    /// raising loads that began at scrolling's prefetch priority.
+    func requestMissingVisibleMedia() {
+        for (identifier, keys) in refreshVisibleMediaPins() {
+            enqueueVisibleMediaRequests(identifier: identifier, keys: keys)
+        }
+    }
+
+    @objc func retryFailedMedia(_: Notification) {
+        requestMissingVisibleMedia()
+        reconcileAnimatedMedia()
     }
 
     func enqueueVisibleMediaRequests(
