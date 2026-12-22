@@ -321,6 +321,22 @@ struct StackedTypingAvatarsSection: View {
     }
 }
 
+struct StackedAttachmentsSection: View {
+    let state: SettingsViewState
+    @AppStorage("settings.experiments.attachmentStack") private var stacksAttachments = false
+
+    var body: some View {
+        Section {
+            Toggle("Stack Attachments", isOn: $stacksAttachments)
+                .settingsControlAnchor(.attachmentStack, state: state)
+        } header: {
+            Text("Attachments")
+        } footer: {
+            Text("Shows a message's photos and videos as a swipeable stack with a button to expand them all. Reopen a chat to apply.")
+        }
+    }
+}
+
 struct SpatialAudioSection: View {
     @AppStorage("dev.sakuracord.audio.spatial-airpods") private var spatializesOnAirPods = false
 
@@ -369,6 +385,7 @@ struct ExperimentalSettingsView: View {
             RustNetworkingSection()
             FocusSyncSection()
             StackedTypingAvatarsSection()
+            StackedAttachmentsSection(state: state)
             SpatialAudioSection()
             MetalTimelineSection(state: state)
         }
