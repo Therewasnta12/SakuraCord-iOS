@@ -8,15 +8,15 @@ struct PadServerModerationPage: View {
 
     var body: some View {
         PadServerAdminForm {
-            Section {
-                PadServerAdminLink("Members", symbol: "person.2.fill", tint: .blue, to: .members, in: session)
-                PadServerAdminLink("Timeouts", symbol: "clock.fill", tint: .orange, to: .timeouts, in: session)
-                PadServerAdminLink("Bans", symbol: "nosign", tint: .red, to: .bans, in: session)
+            PadServerAdminTiles {
+                PadServerAdminLink("Members", symbol: "person.2.fill", tint: .green, to: .members, in: session, isTile: true)
+                PadServerAdminLink("Timeouts", symbol: "clock.fill", tint: .orange, to: .timeouts, in: session, isTile: true)
+                PadServerAdminLink("Bans", symbol: "nosign", tint: .red, to: .bans, in: session, isTile: true)
+                PadServerAdminLink("Audit Log", symbol: "list.bullet.clipboard.fill", tint: .teal, to: .auditLog(nil), in: session, isTile: true)
             }
             Section {
                 PadServerAdminLink("AutoMod & Safety", symbol: "shield.lefthalf.filled", tint: .indigo, to: .safety, in: session)
-                PadServerAdminLink("Channels & Slow Mode", symbol: "number", tint: .gray, to: .channels, in: session)
-                PadServerAdminLink("Audit Log", symbol: "list.bullet.clipboard.fill", tint: .teal, to: .auditLog(nil), in: session)
+                PadServerAdminLink("Channels & Slow Mode", symbol: "number", tint: .blue, to: .channels, in: session)
             } footer: {
                 Text("To delete a message, touch and hold it in its channel.")
             }

@@ -20,20 +20,20 @@ struct PadServerSettingsPage: View {
                     .listRowBackground(Color.clear)
                 }
             }
+            PadServerAdminTiles {
+                PadServerAdminLink("Overview", symbol: "info", tint: .gray, to: .overview, in: session, isTile: true)
+                PadServerAdminLink("Channels", symbol: "number", tint: .blue, to: .channels, in: session, isTile: true)
+                PadServerAdminLink("Members", symbol: "person.2.fill", tint: .green, to: .members, in: session, isTile: true)
+                PadServerAdminLink("Roles", symbol: "person.badge.key.fill", tint: .orange, to: .roles, in: session, isTile: true)
+            }
             Section {
-                PadServerAdminLink("Overview", symbol: "info", tint: .gray, to: .overview, in: session)
-                PadServerAdminLink("Privacy & Discovery", symbol: "eye.fill", tint: .indigo, to: .privacy, in: session)
-                PadServerAdminLink("Channels", symbol: "number", tint: .blue, to: .channels, in: session)
                 PadServerAdminLink("Invites", symbol: "link", tint: .green, to: .invites, in: session)
-            }
-            Section("People") {
-                PadServerAdminLink("Members", symbol: "person.2.fill", tint: .blue, to: .members, in: session)
-                PadServerAdminLink("Roles & Permissions", symbol: "person.badge.key.fill", tint: .orange, to: .roles, in: session)
-                PadServerAdminLink("Bans", symbol: "nosign", tint: .red, to: .bans, in: session)
+                PadServerAdminLink("Privacy & Discovery", symbol: "eye.fill", tint: .indigo, to: .privacy, in: session)
+                PadServerAdminLink("Community", symbol: "building.2.fill", tint: .teal, to: .community, in: session)
             }
             Section {
-                PadServerAdminLink("Community", symbol: "building.2.fill", tint: .teal, to: .community, in: session)
                 PadServerAdminLink("Safety & Moderation", symbol: "shield.lefthalf.filled", tint: .indigo, to: .safety, in: session)
+                PadServerAdminLink("Bans", symbol: "nosign", tint: .red, to: .bans, in: session)
                 PadServerAdminLink("Audit Log", symbol: "list.bullet.clipboard.fill", tint: .teal, to: .auditLog(nil), in: session)
             }
             if session.isOwner {

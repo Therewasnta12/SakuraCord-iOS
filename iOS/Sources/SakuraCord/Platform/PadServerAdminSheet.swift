@@ -220,36 +220,72 @@ struct PadServerAdminForm<Content: View>: View {
     }
 }
 
-/// A row that opens a page, shown only to people allowed there.
+/// The main pages of a menu, as glass tiles two across.
+struct PadServerAdminTiles<Content: View>: View {
+    @Environment(\.dynamicTypeSize) private var typeSize
+    @ViewBuilder let content: Content
+
+    var body: some View {
+        Section {
+            GlassEffectContainer(spacing: 12) {
+                LazyVGrid(
+                    columns: Array(repeating: GridItem(.flexible(), spacing: 12), count: typeSize.isAccessibilitySize ? 1 : 2), spacing: 12
+                ) { content }
+            }
+            .listRowInsets(EdgeInsets())
+            .listRowBackground(Color.clear)
+        }
+    }
+}
+
+/// Opens a page, shown only to people allowed there: a row, or a tile inside `PadServerAdminTiles`.
 struct PadServerAdminLink: View {
     let session: PadServerAdmin
     let title: String
     let symbol: String
     let tint: Color
     let route: PadServerAdminRoute
+    let isTile: Bool
 
-    init(_ title: String, symbol: String, tint: Color, to route: PadServerAdminRoute, in session: PadServerAdmin) {
+    init(
+        _ title: String, symbol: String, tint: Color, to route: PadServerAdminRoute, in session: PadServerAdmin, isTile: Bool = false
+    ) {
         self.title = title
         self.symbol = symbol
         self.tint = tint
         self.route = route
         self.session = session
+        self.isTile = isTile
     }
 
     var body: some View {
         if route.permission.map(session.can) ?? true {
-            NavigationLink(value: route) {
-                Label {
-                    Text(title)
-                } icon: {
-                    Image(systemName: symbol)
-                        .font(.footnote.weight(.semibold))
-                        .foregroundStyle(.white)
-                        .frame(width: 28, height: 28)
-                        .background(tint.gradient, in: .rect(cornerRadius: 7))
+            if isTile {
+                // Links sharing one form row would each claim the whole row's taps.
+                Button { session.path.append(route) } label: {
+                    VStack(alignment: .leading, spacing: 14) {
+                        icon(size: 38)
+                        Text(title).font(.headline)
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(16)
+                    .contentShape(.rect(cornerRadius: 24))
                 }
+                .buttonStyle(.plain)
+                .glassEffect(.regular.interactive(), in: .rect(cornerRadius: 24))
+            } else {
+                NavigationLink(value: route) { Label { Text(title) } icon: { icon(size: 28) } }
             }
         }
+    }
+
+    private func icon(size: CGFloat) -> some View {
+        Image(systemName: symbol)
+            .font(.system(size: size * 0.46, weight: .semibold))
+            .foregroundStyle(.white)
+            .frame(width: size, height: size)
+            .background(tint.gradient, in: .rect(cornerRadius: size / 4))
+            .accessibilityHidden(true)
     }
 }
 
