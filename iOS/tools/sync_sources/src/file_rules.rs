@@ -2930,6 +2930,34 @@ import AppKit
             r"contentWidth: CGFloat [{] InterfaceScale[.]metric\(464\) [}]",
             "contentWidth: CGFloat { min(InterfaceScale.metric(464), UIScreen.appBounds.width - 24) }",
         ),
+        // The page controls float over the results as a glass pill; the Mac's opaque bar cut the last message off in a hard line.
+        text(
+            r"\n            MessageSearchPagination\(model: model, search: search\)",
+            r"
+            .overlay(alignment: .bottom) { MessageSearchPagination(model: model, search: search) }",
+        ),
+        text(
+            r"bottomContentInset: 0,",
+            "bottomContentInset: PadSafeArea.bottom + ((search.page?.totalResults ?? 0) > MessageSearchQuery.pageSize ? InterfaceScale.metric(46) : 0),",
+        ),
+        text(
+            r"( +)[.]scrollEdgeEffectStyle\([.]soft, for: [.]top\)\n",
+            r"\g<0>\g<1>.ignoresSafeArea(.container, edges: .bottom)
+",
+        ),
+        text(r"ControlGroup [{]", "HStack(spacing: 0) {"),
+        text(
+            r#"systemImage: "chevron[.](?:left|right)"\)\n +[.]labelStyle\([.]iconOnly\)"#,
+            r"\g<0>
+                            .frame(width: 44, height: 44)
+                            .contentShape(.rect)",
+        ),
+        text(
+            r"[.]controlSize\([.]regular\)",
+            r".buttonStyle(.plain)
+                .glassEffect(.regular.interactive(), in: Capsule())",
+        ),
+        text(r"\n +[.]background\([.]bar\)", ""),
     ]),
     // On a phone the results cover the conversation, so a jump landed out of sight; backing out through
     // the sidebar then reopened the channel at its newest messages instead of the result (#175).
