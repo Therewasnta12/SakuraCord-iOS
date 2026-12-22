@@ -44,10 +44,14 @@ struct PadInviteFriendsSheet: View {
             .filter { !memberIDs.contains($0.id) || invitedIDs.contains($0.id) }
         NavigationStack {
             List {
-                if let error { Text(error).font(.callout).foregroundStyle(.red) }
-                ForEach(friends) { friend in row(friend) }
+                Group {
+                    if let error { Text(error).font(.callout).foregroundStyle(.red) }
+                    ForEach(friends) { friend in row(friend) }
+                }
+                .listRowBackground(Color.clear)
             }
             .listStyle(.plain)
+            .padThemedPage()
             .overlay {
                 if friends.isEmpty {
                     if query.isEmpty {

@@ -144,6 +144,7 @@ private struct PadServerDiscoveryView: View {
                 if !isSearching { visibleHeight = height }
             }
             .scrollDismissesKeyboard(.immediately)
+            .padThemedPage()
             .navigationTitle("Discover Servers")
             .navigationSubtitle(discovery.term.isEmpty ? "Popular" : "Search Results")
             .navigationBarTitleDisplayMode(.inline)
@@ -291,6 +292,7 @@ private struct PadServerPreview: View {
             .padding(InterfaceScale.metric(20))
         }
         .safeAreaInset(edge: .bottom) { footer(entry) }
+        .padThemedPage()
         .navigationBarTitleDisplayMode(.inline)
         .task { model.loadServerTagCard(server.id) }
     }

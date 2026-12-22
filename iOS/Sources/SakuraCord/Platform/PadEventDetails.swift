@@ -46,6 +46,7 @@ struct InboxEventDetailsView: View {
                 .padding(.bottom, 20)
             }
             .safeAreaInset(edge: .bottom) { actions(for: event) }
+            .padThemedPage()
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 if let guild = model.presentationGuild(event.guildID) {

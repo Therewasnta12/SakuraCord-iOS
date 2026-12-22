@@ -24,7 +24,6 @@ struct PadServerCreationFlow: View {
                 }
         }
         .tint(PadAccent.vivid)
-        .presentationBackground { Color.clear.glassEffect(.regular, in: .rect).ignoresSafeArea() }
         .disabled(creation.isCreating)
         .interactiveDismissDisabled(creation.hasChanges || creation.isCreating)
         .confirmationDialog("Discard this server?", isPresented: $confirmsExit, titleVisibility: .visible) {
@@ -61,7 +60,7 @@ struct PadServerCreationFlow: View {
     private func create() { creation.create(in: model, finish: finish) }
 }
 
-/// A form whose rows let the sheet's glass through.
+/// A form whose rows let the theme through.
 private struct ServerCreationForm<Content: View>: View {
     @ViewBuilder let content: Content
 
@@ -69,8 +68,7 @@ private struct ServerCreationForm<Content: View>: View {
         Form {
             Group { content }.padSettingsRow()
         }
-        .scrollContentBackground(.hidden)
-        .containerBackground(.clear, for: .navigation)
+        .padThemedPage()
     }
 }
 

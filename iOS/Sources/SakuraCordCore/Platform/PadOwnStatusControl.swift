@@ -117,33 +117,37 @@ private struct PadStatusEditorSheet: View {
     var body: some View {
         NavigationStack {
             Form {
-                Section {
-                    inputRow
-                } footer: {
-                    let remaining = Self.characterLimit - status.text.utf16.count
-                    if remaining <= 20 { Text("\(remaining) characters left") }
-                }
-                Section {
-                    Picker("Clear after", selection: $clearAfter) {
-                        ForEach(PadStatusClearAfter.allCases, id: \.self) { Text($0.label).tag(Optional($0)) }
+                Group {
+                    Section {
+                        inputRow
+                    } footer: {
+                        let remaining = Self.characterLimit - status.text.utf16.count
+                        if remaining <= 20 { Text("\(remaining) characters left") }
                     }
-                    .pickerStyle(.inline)
-                    .labelsHidden()
-                } header: {
-                    Text("Clear after")
-                } footer: {
-                    if clearAfter == nil, let date = initial?.expiresAt {
-                        Text("Clears \(date.formatted(date: .omitted, time: .shortened))")
+                    Section {
+                        Picker("Clear after", selection: $clearAfter) {
+                            ForEach(PadStatusClearAfter.allCases, id: \.self) { Text($0.label).tag(Optional($0)) }
+                        }
+                        .pickerStyle(.inline)
+                        .labelsHidden()
+                    } header: {
+                        Text("Clear after")
+                    } footer: {
+                        if clearAfter == nil, let date = initial?.expiresAt {
+                            Text("Clears \(date.formatted(date: .omitted, time: .shortened))")
+                        }
+                    }
+                    if initial != nil {
+                        Button("Clear Status", role: .destructive) {
+                            save(nil)
+                            dismiss()
+                        }
+                        .frame(maxWidth: .infinity)
                     }
                 }
-                if initial != nil {
-                    Button("Clear Status", role: .destructive) {
-                        save(nil)
-                        dismiss()
-                    }
-                    .frame(maxWidth: .infinity)
-                }
+                .padSettingsRow()
             }
+            .padThemedPage()
             .navigationTitle("Set Status")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

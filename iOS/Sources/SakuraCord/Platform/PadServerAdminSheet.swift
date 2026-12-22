@@ -60,7 +60,6 @@ struct PadServerAdminSheet: View {
             }
         }
         .tint(PadAccent.vivid)
-        .presentationBackground { Color.clear.glassEffect(.regular, in: .rect).ignoresSafeArea() }
         .overlay(alignment: .bottom) { status }
         .sensoryFeedback(.success, trigger: session.revision)
         .interactiveDismissDisabled(session.isBusy)
@@ -83,8 +82,7 @@ struct PadServerAdminSheet: View {
     private func page(@ViewBuilder _ content: () -> some View) -> some View {
         content()
             .disabled(session.isBusy)
-            .scrollContentBackground(.hidden)
-            .containerBackground(.clear, for: .navigation)
+            .padThemedPage()
             .navigationBarTitleDisplayMode(.inline)
             .navigationBarBackButtonHidden(session.isBusy)
             .toolbar {
@@ -185,8 +183,7 @@ private struct PadServerAdminVerificationPage: View {
                         .disabled(code.isEmpty || session.isBusy)
                 }
             }
-            .scrollContentBackground(.hidden)
-            .containerBackground(.clear, for: .navigation)
+            .padThemedPage()
             .navigationTitle("Confirm It’s You")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -211,7 +208,7 @@ private extension ServerAdminVerification.Method {
 
 // MARK: Shared pieces
 
-/// A form whose rows let the sheet's glass through.
+/// A form whose rows let the theme through.
 struct PadServerAdminForm<Content: View>: View {
     @ViewBuilder let content: Content
 
