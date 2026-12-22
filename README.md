@@ -170,3 +170,5 @@ The iOS app is `iOS/SakuraCordPhone.xcodeproj`, generated from `iOS/project.yml`
 <div align="center">
   <sub>Made for iOS with Swift, SwiftUI, and a little sakura pink(and a pebble).</sub>
 </div>
+
+Used some partical code from @DinanathDash 's RPC fork for Sakuracord
