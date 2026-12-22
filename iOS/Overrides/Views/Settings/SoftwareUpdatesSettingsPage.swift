@@ -15,6 +15,8 @@ struct SoftwareUpdatesSettingsPage: View {
     @State private var failure: String?
     @State private var downgradeTarget: PadRelease?
     @State private var isChecking = false
+    @State private var offersSignerSetup = false
+    @State private var showsSigner = false
     private let installedTag = PadRelease.installedTag
 
     var body: some View {
@@ -34,8 +36,7 @@ struct SoftwareUpdatesSettingsPage: View {
                     }
                     // Stays after setup so the Apple ID and pairing file can be changed.
                     NavigationLink {
-                        Form { PadBuiltInSignerSection() }
-                            .navigationTitle("Built-in Signer")
+                        signerPage
                     } label: {
                         LabeledContent("Built-in Signer", value: signer.isConfigured ? signer.appleID : "Set Up")
                     }
@@ -102,6 +103,13 @@ struct SoftwareUpdatesSettingsPage: View {
                 Automatic updates will be turned off so the older version stays installed.
                 """)
             }
+            .alert("Set Up In-App Updates?", isPresented: $offersSignerSetup) {
+                Button("Not Now", role: .cancel) {}
+                Button("Set Up") { showsSigner = true }
+            } message: {
+                Text("SideStore and AltStore couldn't be opened. SakuraCord can install updates itself once its built-in signer is set up.")
+            }
+            .navigationDestination(isPresented: $showsSigner) { signerPage }
             .refreshable { await check() }
             .task { await check() }
             .onChange(of: signer.finished) { _, finished in
@@ -109,6 +117,11 @@ struct SoftwareUpdatesSettingsPage: View {
                 if finished != nil { Task { await check() } }
             }
         }
+    }
+
+    private var signerPage: some View {
+        Form { PadBuiltInSignerSection() }
+            .navigationTitle("Built-in Signer")
     }
 
     @ViewBuilder
@@ -158,7 +171,7 @@ struct SoftwareUpdatesSettingsPage: View {
             }
         }
         if signer.isConfigured, let ipa = release.ipa, !isCurrent {
-            Button("Install with SideStore or AltStore") { sideload(ipa, page: release.htmlUrl) }
+            Button("Install with SideStore or AltStore") { sideload(ipa) }
         }
     }
 
@@ -204,9 +217,9 @@ struct SoftwareUpdatesSettingsPage: View {
         if signer.isConfigured {
             Task { await signer.install(release, purpose: purpose) }
         } else if let ipa = release.ipa {
-            sideload(ipa, page: release.htmlUrl)
+            sideload(ipa)
         } else {
-            openURL(release.htmlUrl)
+            failure = "\(release.title) has no IPA to install."
         }
     }
 
@@ -226,15 +239,22 @@ struct SoftwareUpdatesSettingsPage: View {
         _ = await minimumSpinner
     }
 
-    /// Tries each sideloader's install link in turn, then falls back to the release page.
-    private func sideload(_ ipa: URL, page: URL, remaining: ArraySlice<String> = ["sidestore", "altstore"]) {
-        guard let scheme = remaining.first else { return openURL(page) }
+    /// Tries each sideloader's install link in turn, then points to the built-in signer.
+    private func sideload(_ ipa: URL, remaining: ArraySlice<String> = ["sidestore", "altstore"]) {
+        guard let scheme = remaining.first else {
+            if signer.isConfigured {
+                failure = "SideStore and AltStore couldn't be opened. Use Update Now to install it here."
+            } else {
+                offersSignerSetup = true
+            }
+            return
+        }
         var link = URLComponents()
         link.scheme = scheme
         link.host = "install"
         link.queryItems = [URLQueryItem(name: "url", value: ipa.absoluteString)]
         openURL(link.url!) { accepted in
-            if !accepted { sideload(ipa, page: page, remaining: remaining.dropFirst()) }
+            if !accepted { sideload(ipa, remaining: remaining.dropFirst()) }
         }
     }
 }

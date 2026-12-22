@@ -100,7 +100,7 @@ enum UpdateCheckError: LocalizedError {
 /// activation and in background app refresh. Without a server there is no remote push to wait for.
 enum PadReleaseWatcher {
     static let taskIdentifier = "dev.sakuracord.SakuraCordPad.release-check"
-    nonisolated static let releaseURLKey = "releaseURL"
+    nonisolated static let notificationPrefix = "release-"
     private static let notifiedTagKey = "dev.sakuracord.release-check.notified-tag"
 
     static func schedule() async {
@@ -114,7 +114,7 @@ enum PadReleaseWatcher {
         guard let installedTag = PadRelease.installedTag, let release = try? await PadRelease.newest() else { return }
         if release.tagName == installedTag {
             // Updated since the alert went out: take it out of Notification Center.
-            UNUserNotificationCenter.current().removeDeliveredNotifications(withIdentifiers: ["release-\(installedTag)"])
+            UNUserNotificationCenter.current().removeDeliveredNotifications(withIdentifiers: [notificationPrefix + installedTag])
             return
         }
         guard release.tagName != UserDefaults.standard.string(forKey: notifiedTagKey) else { return }
@@ -125,10 +125,9 @@ enum PadReleaseWatcher {
             content.body = "\(version) fixes a security vulnerability. Please update as soon as possible."
         } else {
             content.title = "SakuraCord update available"
-            content.body = "\(version) is out. Tap to get it."
+            content.body = "\(version) is out. Tap to update."
         }
-        content.userInfo = [releaseURLKey: release.htmlUrl.absoluteString]
-        let request = UNNotificationRequest(identifier: "release-\(release.tagName)", content: content, trigger: nil)
+        let request = UNNotificationRequest(identifier: notificationPrefix + release.tagName, content: content, trigger: nil)
         guard (try? await UNUserNotificationCenter.current().add(request)) != nil else { return }
         UserDefaults.standard.set(release.tagName, forKey: notifiedTagKey)
     }

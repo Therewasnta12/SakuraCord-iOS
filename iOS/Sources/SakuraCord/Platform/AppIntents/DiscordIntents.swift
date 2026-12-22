@@ -3,6 +3,7 @@ import EventKit
 import Foundation
 import SakuraCordModels
 
+/// Sends to a channel or a named group, which Siri's own `.messages.sendMessage` schema has no destination for.
 struct SendMessageIntent: AppIntent {
     static let title: LocalizedStringResource = "Send Message"
     static let description = IntentDescription("Sends a message, with an optional file, to a DM or channel.")
@@ -23,16 +24,7 @@ struct SendMessageIntent: AppIntent {
             try await requestConfirmation(actionName: .send, dialog: "Send “\(message)” to \(conversation.name)?")
         }
         let channel = try await model.intentChannel(conversation)
-        let attachments = try file.map { [ForumPostAttachment(url: try $0.uploadableCopy())] } ?? []
-        let sent = await model.sendChannelMessage(
-            channelID: channel.id,
-            content: message,
-            replyTo: nil,
-            replyPreview: nil,
-            attachments: attachments,
-            clearsComposer: false
-        )
-        guard sent else { throw SakuraCordIntentError("Discord didn’t accept the message.") }
+        _ = try await model.intentSend(message, files: [file].compactMap(\.self), in: channel)
         return .result(dialog: "Sent to \(conversation.name).")
     }
 }
@@ -50,19 +42,7 @@ struct JoinCallIntent: AppIntent {
         // Siri can mishear a name, and starting a call rings the other person at once.
         try await requestConfirmation(actionName: .call, dialog: "Call \(conversation.name)?")
         let channel = try await model.intentChannel(conversation)
-        guard model.canJoinVoice(channel) else { throw SakuraCordIntentError("You can’t call in \(conversation.name).") }
-        // The model reports a failed or declined join through state, not a thrown error.
-        model.voiceErrorMessage = nil
-        if channel.kind == .voice {
-            await model.joinVoice(channel)
-        } else if model.joinablePrivateCall(in: channel.id) != nil {
-            await model.joinPrivateCall(in: channel)
-        } else {
-            await model.startPrivateCall(in: channel)
-        }
-        guard model.activeVoiceChannel?.id == channel.id, model.voiceErrorMessage == nil else {
-            throw SakuraCordIntentError("\(model.voiceErrorMessage ?? String(localized: "Couldn’t join the call in \(conversation.name)."))")
-        }
+        try await model.intentCall(channel)
         return .result()
     }
 }
@@ -130,7 +110,7 @@ struct FindLatestMessageIntent: AppIntent {
         }
     }
 
-    @MainActor func perform() async throws -> some IntentResult & ReturnsValue<String> & ProvidesDialog {
+    @MainActor func perform() async throws -> some IntentResult & ReturnsValue<MessageEntity> & ProvidesDialog {
         try AppIntentsCapability.readMessages.check()
         let channel = try await model.intentChannel(conversation, opensDirectMessage: false)
         let page = try await model.accountSession().provider.messages(in: channel.id, before: nil, limit: 50)
@@ -141,11 +121,10 @@ struct FindLatestMessageIntent: AppIntent {
         else {
             throw SakuraCordIntentError("No matching message in \(conversation.name).")
         }
-        let links = message.attachments.map { "\($0.filename): \($0.url.absoluteString)" }
-        let summary = ([message.content] + links).filter { !$0.isEmpty }.joined(separator: "\n")
-        // Siri reads the dialog aloud, so it names files instead of reading their long CDN links.
+        // The message itself, so "mark that as unread" or a later shortcut step can act on it.
+        guard let entity = model.intentEntities([message]).first else { throw SakuraCordIntentError.messageUnavailable }
         let spoken = ([message.content] + message.attachments.map(\.filename)).filter { !$0.isEmpty }.joined(separator: ", ")
-        return .result(value: summary, dialog: "\(message.author.displayName) sent: \(spoken)")
+        return .result(value: entity, dialog: "\(message.author.displayName) sent: \(spoken)")
     }
 
     /// Without a sender, "what was sent to me" means anyone but the user.
@@ -222,16 +201,5 @@ struct AddMessageEventIntent: AppIntent {
         let calendar = Calendar.current
         let days = calendar.dateComponents([.day], from: calendar.startOfDay(for: .now), to: calendar.startOfDay(for: message.timestamp)).day ?? 0
         return calendar.date(byAdding: .day, value: days, to: date)
-    }
-}
-
-private extension IntentFile {
-    /// The uploader reads from disk after `perform` returns, when the system may have removed the original.
-    func uploadableCopy() throws -> URL {
-        let folder = URL.temporaryDirectory.appending(path: UUID().uuidString, directoryHint: .isDirectory)
-        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-        let url = folder.appending(path: filename)
-        try data.write(to: url)
-        return url
     }
 }

@@ -5,7 +5,7 @@ struct SakuraCordShortcuts: AppShortcutsProvider {
     static var appShortcuts: [AppShortcut] {
         AppShortcut(
             intent: OpenConversationIntent(),
-            phrases: ["Open \(\.$target) in \(.applicationName)"],
+            phrases: ["Open \(\.$target) in \(.applicationName)", "Show \(\.$target) on \(.applicationName)"],
             shortTitle: "Open Conversation",
             systemImageName: "bubble.left.and.bubble.right"
         )
@@ -44,7 +44,13 @@ struct SakuraCordShortcuts: AppShortcutsProvider {
         )
         AppShortcut(
             intent: SetStatusIntent(),
-            phrases: ["Set my \(.applicationName) status to \(\.$status)"],
+            phrases: [
+                "Set my \(.applicationName) status to \(\.$status)",
+                "Change my \(.applicationName) status to \(\.$status)",
+                "Set my status to \(\.$status) on \(.applicationName)",
+                "Go \(\.$status) on \(.applicationName)",
+                "Change my \(.applicationName) status",
+            ],
             shortTitle: "Set Status",
             systemImageName: "circle.lefthalf.filled"
         )
@@ -56,19 +62,23 @@ struct SakuraCordShortcuts: AppShortcutsProvider {
         )
         AppShortcut(
             intent: AddMessageEventIntent(),
-            phrases: ["Add the event from \(\.$conversation) with \(.applicationName)"],
+            phrases: [
+                "Add the event from \(\.$conversation) with \(.applicationName)",
+                "Add the \(.applicationName) event from \(\.$conversation) to my calendar",
+                "Add an event from \(.applicationName)",
+            ],
             shortTitle: "Add Event",
             systemImageName: "calendar.badge.plus"
         )
         AppShortcut(
             intent: SendFriendRequestIntent(),
-            phrases: ["Add a friend on \(.applicationName)"],
+            phrases: ["Add a friend on \(.applicationName)", "Send a friend request on \(.applicationName)", "Send a \(.applicationName) friend request"],
             shortTitle: "Add Friend",
             systemImageName: "person.badge.plus"
         )
         AppShortcut(
             intent: JoinServerIntent(),
-            phrases: ["Join a server on \(.applicationName)"],
+            phrases: ["Join a server on \(.applicationName)", "Join a \(.applicationName) server", "Accept a \(.applicationName) invite"],
             shortTitle: "Join Server",
             systemImageName: "server.rack"
         )

@@ -79,12 +79,13 @@ struct ComposerGameMentionPicker: View {
     }
 
     private func gameIcon(for game: ProfileGame) -> some View {
-        ZStack {
-            Image(systemName: "gamecontroller.fill")
-                .font(.system(size: 13, weight: .semibold))
-                .foregroundStyle(.secondary)
+        Group {
             if let url = game.artworkURL {
                 StaticRemoteImage(url: url, maximumPixelDimension: 96, contentMode: .fill)
+            } else {
+                Image(systemName: "gamecontroller.fill")
+                    .font(.system(size: 13, weight: .semibold))
+                    .foregroundStyle(.secondary)
             }
         }
         .frame(width: InterfaceScale.metric(22), height: InterfaceScale.metric(22))
