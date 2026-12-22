@@ -96,7 +96,15 @@ final class PadBuiltInSigner {
     private let directory = URL.applicationSupportDirectory.appending(path: "Signer")
     private var libraries: URL { directory.appending(path: "lib") }
 
-    var isConfigured: Bool { !appleID.isEmpty && hasPassword && hasPairingFile && certificateName != nil }
+    /// The first thing setup still lacks, named so the settings row doesn't read as being signed out.
+    var missingItem: String? {
+        if appleID.isEmpty { return "Apple ID" }
+        if !hasPassword { return "Password" }
+        if !hasPairingFile { return "Pairing File" }
+        return certificateName == nil ? "Certificate" : nil
+    }
+
+    var isConfigured: Bool { missingItem == nil }
 
     private var stateDirectory: URL { directory.appending(path: "state") }
 
