@@ -29,6 +29,8 @@ final class PadLayout {
     /// How far the conversation card has slid right, and the fraction of its full travel.
     var drawerOffset: CGFloat = 0
     var drawerProgress: CGFloat = 0
+    /// Set while a swipe pages through stacked attachments, so the same drag doesn't also slide the drawer.
+    @ObservationIgnored var isPagingAttachments = false
     /// The channel a server switch restored, which the drawer leaves open over rather than closing as for a pick.
     @ObservationIgnored var restoredChannelID: ChannelID?
     /// The profile the phone's one profile card is showing.
