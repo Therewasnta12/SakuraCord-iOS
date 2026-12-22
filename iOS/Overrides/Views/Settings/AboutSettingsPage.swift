@@ -521,7 +521,7 @@ private struct PebbleAtMacBook: View {
     private var caption: String {
         if snowDay { return "Pebble is building a snowman." }
         switch (sword, hits) {
-        case (nil, _): return "You found Pebble. It's busy shipping SakuraCord. Tap it."
+        case (nil, _): return "You found Pebble. Pebbles is busy shipping Metalrender. Tap it."
         case (_, 0): return "Drag your sword anywhere. Swing it at Pebble."
         default: return "Pebble is fighting back! Hits: \(hits)"
         }
