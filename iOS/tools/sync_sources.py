@@ -328,8 +328,9 @@ FILE_RULES = {
         (re.compile(r"(        [.]frame\(maxWidth: [.]infinity, maxHeight: [.]infinity\)\n)(        [.]onAppear [{] model[.]loadRelationshipsIfNeeded)"),
          lambda m: m.group(1) + "        .safeAreaInset(edge: .top, spacing: 0) { PadFriendsSectionBar(model: model) }\n        .overlay(alignment: .bottom) { if UIDevice.current.userInterfaceIdiom == .phone { PadEdgeBlur(edge: .bottom).frame(height: 44).ignoresSafeArea(edges: .bottom) } }\n" + m.group(2)),
         # The list insets itself below the toolbar only, so under the phone's section bar its first rows were hidden.
+        # It still runs to the screen's bottom edge, where rows blur out instead of being cut above the home indicator.
         (re.compile(r"        [.]ignoresSafeArea\([.]container, edges: [.]top\)\n(        [.]overlay [{]\n            if projection[.]count == 0)"),
-         lambda m: "        .ignoresSafeArea(.container, edges: [])\n" + m.group(1)),
+         lambda m: "        .ignoresSafeArea(.container, edges: UIDevice.current.userInterfaceIdiom == .phone ? .bottom : [])\n" + m.group(1)),
     ],
     # Interactive glass lights up the whole field under any tap, so the reply header's X flashed the entire composer.
     "ComposerChromeLayout.swift": [
@@ -2152,12 +2153,9 @@ FILE_RULES = {
          lambda m: m.group(0) + """        .scrollEdgeEffectHidden(UIDevice.current.userInterfaceIdiom == .phone, for: .top)
         .overlay(alignment: .top) {
             if UIDevice.current.userInterfaceIdiom == .phone {
-                Rectangle()
-                    .fill(.ultraThinMaterial)
-                    .mask(LinearGradient(colors: [.black, .clear], startPoint: .top, endPoint: .bottom))
+                PadEdgeBlur(edge: .top)
                     .frame(height: max(0, PadSafeArea.top * 0.5 - 10))
                     .ignoresSafeArea(edges: .top)
-                    .allowsHitTesting(false)
             }
         }
 """),
