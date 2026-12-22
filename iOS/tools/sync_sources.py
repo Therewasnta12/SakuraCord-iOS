@@ -646,6 +646,9 @@ FILE_RULES = {
         # The compact stack is told outright to show the page a result chose, since it can lose the push to the search that is closing.
         (re.compile(r"onSearchResultActivated: dismissSearchFocus"),
          "onSearchResultActivated: { compactColumn = .detail; dismissSearchFocus() }"),
+        # A page asked for from outside Settings, such as by an update notification, would otherwise stay behind the list of pages.
+        (re.compile(r"(            guard let request = navigationRouter[.]request else [{] return [}]\n)"),
+         lambda m: m.group(1) + "            compactColumn = .detail\n"),
         # A phone shows one column at a time, and starts on the list of pages rather than the first page.
         (re.compile(r"(    @State private var columnVisibility: NavigationSplitViewVisibility = [.]all\n)"),
          lambda m: m.group(1) + "    @State private var compactColumn: NavigationSplitViewColumn = .sidebar\n"),
