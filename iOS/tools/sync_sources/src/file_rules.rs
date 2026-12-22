@@ -3500,8 +3500,18 @@ import AppKit
         // A phone's column covers the conversation with the theme itself, not a flat tint of it.
         text(
             r"content: AnyView\(columnContent\(column\)\)",
-            "content: AnyView(columnContent(column).background { SakuraCordThemeBackground().ignoresSafeArea() })",
+            r#"content: AnyView(columnContent(column).background {
+                        SakuraCordThemeBackground().ignoresSafeArea()
+                        // Opaque, so side chats need the wallpaper here: the card's is underneath. A thread takes its channel's.
+                        if case .sideConversation = column.content, let channelID = model.selectedChannelID {
+                            ChatWallpaperLayer(model: model, channelID: channelID)
+                        }
+                    })"#,
         ),
+    ]),
+    // The side column draws the channel's wallpaper; a layer looked up by the thread's ID would hide it.
+    ("ThreadConversationView.swift", &[
+        text(r"\n *[.]background [{] ChatWallpaperLayer[(]model: model, channelID: thread[.]id[)] [}]", ""),
     ]),
     // A touch menu ends at the point it is given; from a toolbar button's leading corner it hung off to the button's left.
     // A phone's typing bubble carries the typist's picture beside it, where an incoming bubble's avatar sits,
