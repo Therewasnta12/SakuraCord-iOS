@@ -1,18 +1,18 @@
 import SakuraCordModels
 import SwiftUI
 
-/// Friends' current activities as a scrolling row of glass cards above the conversations.
+/// Online friends and their current activities as a scrolling row of glass cards above the conversations.
 struct PadFriendActivityRow: View {
     let model: AppModel
 
     var body: some View {
-        let rows = model.friends.activeFriendRows
+        let rows = model.friends.onlineFriendRows
         if !rows.isEmpty {
             ScrollView(.horizontal) {
                 GlassEffectContainer(spacing: 10) {
-                    HStack(spacing: 10) {
+                    LazyHStack(spacing: 10) {
                         ForEach(rows) { row in
-                            Button { model.openDirectMessage(with: row.user) } label: { PadFriendActivityCard(model: model, row: row) }
+                            Button { showProfile(row) } label: { PadFriendActivityCard(model: model, row: row) }
                                 .buttonStyle(.plain)
                         }
                     }
@@ -27,6 +27,15 @@ struct PadFriendActivityRow: View {
             .selectionDisabled()
         }
     }
+
+    /// Friends are not in the member store here, so the profile takes its presence from the row.
+    private func showProfile(_ row: FriendRow) {
+        var member = Member(user: row.user, roleName: "", status: row.presence.status)
+        member.customStatus = row.presence.customStatus
+        member.isMobileOnly = row.presence.isMobileOnly
+        member.activities = row.presence.activities
+        PadLayout.forModel(model).profileRequestID = model.presentProfile(for: member, in: nil, destination: .contextual)
+    }
 }
 
 private struct PadFriendActivityCard: View {
@@ -35,10 +44,11 @@ private struct PadFriendActivityCard: View {
 
     private var presence: UserPresence { row.presence }
     private var activity: ProfileActivity? { presence.activities.first }
-    /// Custom-status-only friends get the compact avatar card; activities get the wide art card.
+    /// Activities get the wide art card, a custom status the compact avatar card, neither the avatar alone.
     private var activitySymbol: String? {
-        if presence.isListeningToMusic { return "music.note" }
-        return presence.activityText == nil ? nil : "gamecontroller.fill"
+        // activityText falls back to the custom status, so it cannot tell a game from a status.
+        guard let activity else { return nil }
+        return activity.type == 2 ? "music.note" : "gamecontroller.fill"
     }
 
     /// A song reads as title and artist, a game as its name, as Discord's activity cards do.
@@ -68,15 +78,15 @@ private struct PadFriendActivityCard: View {
             } else {
                 avatar(size: 52)
             }
-            VStack(alignment: .leading, spacing: 2) {
-                if activitySymbol != nil { avatar(size: 24) }
-                Text(row.name).font(.headline).foregroundStyle(.primary)
-                if let line {
+            if let line {
+                VStack(alignment: .leading, spacing: 2) {
+                    if activitySymbol != nil { avatar(size: 24) }
+                    Text(row.name).font(.headline).foregroundStyle(.primary)
                     Text(line).font(.subheadline).foregroundStyle(.secondary)
                 }
+                .lineLimit(1)
+                .frame(maxWidth: 140, alignment: .leading)
             }
-            .lineLimit(1)
-            .frame(maxWidth: 140, alignment: .leading)
         }
         .padding(10)
         .frame(height: 84)
