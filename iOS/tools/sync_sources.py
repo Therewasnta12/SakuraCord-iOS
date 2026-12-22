@@ -2548,6 +2548,14 @@ FILE_RULES = {
         # The empty state sits on the same translucent card as the other rows, not the list's blank white one.
         (re.compile(r"( +[.]foregroundStyle\([.]secondary\)\n)( +\} else \{\n +ForEach\(state[.]searchResults\))"),
          lambda m: m.group(1) + m.group(1).replace(".foregroundStyle(.secondary)", ".padSettingsRow()") + m.group(2)),
+        (re.compile(r"ForEach\(SettingsSidebarGroupID[.]allCases.*?(?=\n                [}] else [{])", re.S),
+         lambda m: """ForEach(PadSettingsLayout.sections(of: state.catalog), id: \\.first?.id) { pages in
+                        Section {
+                            ForEach(pages) { page in
+                                SettingsSidebarPageRow(page: page, isSelected: state.selectedPage == page.id)
+                            }
+                        }
+                    }"""),
         # A phone row is a white glyph on a tinted rounded square with a disclosure chevron, like a system Settings row.
         (re.compile(r"([.]labelStyle\(SettingsSidebarLabelStyle\(isSelected: isSelected\)\))"), lambda m: m.group(1) + "\n            .tint(page.id.padSettingsTint)"),
         (re.compile(r"            configuration[.]icon\n                [.]symbolVariant\([.]fill\)\n                [.]foregroundStyle\(\n                    isSelected [?] Color[.]primary : SakuraCordAccentColor[.]color\n                \)\n                [.]frame\(width: InterfaceScale[.]metric\(16\)\)\n            configuration[.]title\n"),
@@ -2574,6 +2582,9 @@ FILE_RULES = {
          lambda m: "size: InterfaceScale.metric(56),\n" + m.group(1) + "// Reuse the current profile"),
         (re.compile(r'(Text\(account[.]resolvedDisplayName\)\n +[.]font\()[.]interface\([.]headline\)'), lambda m: m.group(1) + ".interface(.title3)"),
         (re.compile(r'(Text\("Manage Account", bundle: #bundle\)\n +[.]font\()[.]interface\([.]caption\)'), lambda m: m.group(1) + ".interface(.subheadline)"),
+        # The account card opens a page too, so it carries the same chevron.
+        (re.compile(r"(            [.]lineLimit\(1\)\n)(        [}]\n        [.]padding[(][.]vertical)"),
+         lambda m: m.group(1) + "            Spacer(minLength: 0)\n            Image(systemName: \"chevron.right\").font(.footnote.weight(.semibold)).foregroundStyle(.tertiary)\n" + m.group(2)),
         (re.compile(r"[.]padding[(][.]vertical, InterfaceScale[.]metric\(2\)[)]\n( +[.]accessibilityElement\(children: [.]combine\)\n +\}\n\}\n\nprivate struct SettingsSidebarLabelStyle)"),
          lambda m: ".padding(.vertical, InterfaceScale.metric(10))\n" + m.group(1)),
         (re.compile(r"(\n +[.]tag\((?:SettingsPageID[.]myAccount|page[.]id)\))"), lambda m: m.group(1) + ".padSettingsRow()"),
