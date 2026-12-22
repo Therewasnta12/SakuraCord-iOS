@@ -751,6 +751,7 @@ pub const FILE_RULES: &[(&str, &[Rule])] = &[
 \g<4>    composerMediaPicker
 \g<4>        .presentationDetents([.medium, .belowBar])
 \g<4>        .presentationDragIndicator(.visible)
+\g<4>        .padGlassSheet()
 \g<4>}
 ",
         ),
@@ -813,6 +814,7 @@ pub const FILE_RULES: &[(&str, &[Rule])] = &[
 \g<4>                    .padding(.top, 16)
                     .presentationDetents([.medium, .large])
                     .presentationDragIndicator(.visible)
+                    .padGlassSheet()
         }
 ",
         ),
