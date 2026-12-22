@@ -262,7 +262,7 @@ FILE_RULES = {
     # A screen-tall layer hangs from the timeline's top and runs on beneath the keyboard; its size no longer changes with it either.
     "ChatWallpaperViews.swift": [
         (re.compile(r"(\n        [.]ignoresSafeArea\(\)\n)(        [.]accessibilityHidden\(true\)\n    [}]\n[}]\n\n/// Decoded wallpapers)"),
-         lambda m: m.group(1) + "        .frame(height: UIScreen.main.bounds.height)\n" + m.group(2)),
+         lambda m: m.group(1) + "        .frame(height: UIScreen.appBounds.height)\n" + m.group(2)),
         # A background is centred on its view, so a layer taller than a short chat spilled up over a call above it.
         # The layer is the chat's own size, with the screen-tall wallpaper pinned to its top and hanging below.
         (re.compile(r"(    var body: some View [{]\n)(        if let wallpaper = model[.]chatWallpaperSettings[.]resolvedWallpaper[(]for: channelID[)] [{]\n.*?\n        [}]\n)(    [}]\n[}]\n\n/// Fills the space)", re.S),
@@ -455,7 +455,7 @@ FILE_RULES = {
          """.popover(isPresented: Binding(get: { isExpanded }, set: { if !$0 { close(.dismissed) } })) {
             menu(height: resultHeight)
                 .disabled(!isEnabled)
-                .frame(width: min(UIScreen.main.bounds.width - 48, 340), height: resultHeight)
+                .frame(width: min(UIScreen.appBounds.width - 48, 340), height: resultHeight)
                 .presentationCompactAdaptation(.popover)
         }
 """),
@@ -1029,7 +1029,7 @@ FILE_RULES = {
     # Quick Look's macOS view does not exist on iPadOS; its controller is the equivalent.
     "MediaViewerFile.swift": [
         # Fixed widths from the Mac overflow a phone-width screen.
-        (re.compile(r"frame\(width: InterfaceScale[.]metric\(400\)\)"), "frame(width: min(InterfaceScale.metric(400), UIScreen.main.bounds.width - 24))"),
+        (re.compile(r"frame\(width: InterfaceScale[.]metric\(400\)\)"), "frame(width: min(InterfaceScale.metric(400), UIScreen.appBounds.width - 24))"),
         (re.compile(r"^import QuickLookUI$", re.M), "import QuickLook"),
         (re.compile(r"private struct MediaViewerQuickLook: NSViewRepresentable [{].*?\n[}]\n", re.S),
          """private struct MediaViewerQuickLook: UIViewControllerRepresentable {
@@ -1120,7 +1120,7 @@ FILE_RULES = {
              "            .padding(.horizontal, InterfaceScale.metric(14))\n"
              "        } else {\n" + m.group(2) + "        }\n" + m.group(3)),
         # Fixed widths from the Mac overflow a phone-width screen.
-        (re.compile(r"frame\(minWidth: InterfaceScale[.]metric\(480\), minHeight: InterfaceScale[.]metric\(300\)\)"), "frame(minWidth: min(InterfaceScale.metric(480), UIScreen.main.bounds.width - 24), minHeight: InterfaceScale.metric(300))"),
+        (re.compile(r"frame\(minWidth: InterfaceScale[.]metric\(480\), minHeight: InterfaceScale[.]metric\(300\)\)"), "frame(minWidth: min(InterfaceScale.metric(480), UIScreen.appBounds.width - 24), minHeight: InterfaceScale.metric(300))"),
         # At a phone's width the full search field leaves the tag strip a sliver.
         (re.compile(r"[.]frame\(minWidth: InterfaceScale[.]metric\(100\), maxWidth: InterfaceScale[.]metric\(220\)\)"),
          ".frame(minWidth: InterfaceScale.metric(100), maxWidth: InterfaceScale.metric(150))"),
@@ -1550,7 +1550,7 @@ FILE_RULES = {
         # A phone DM's call buttons and "»" need the room the title's reserve would take; the title truncates instead.
         # A phone centres the conversation's title on the screen, as far as the controls either side allow.
         (re.compile(r"(        let titleWidth = fills [?] filled [*] \(1 - widening\) [+] natural [*] widening : natural\n        setFrame\(of: views[.]title[.]container, CGRect\(\n            x: )inset,"),
-         lambda m: m.group(1) + "!fills\n                ? min(max(inset, (views.title.container.superview?.convert(CGPoint(x: UIScreen.main.bounds.midX, y: 0), from: nil).x ?? 0) - titleWidth / 2), width - actionsWidth - inset * 2 - titleWidth)\n                : inset,"),
+         lambda m: m.group(1) + "!fills\n                ? min(max(inset, (views.title.container.superview?.convert(CGPoint(x: UIScreen.appBounds.midX, y: 0), from: nil).x ?? 0) - titleWidth / 2), width - actionsWidth - inset * 2 - titleWidth)\n                : inset,"),
         # A phone's pane is always full width: its title fills the room beside the actions, not the width it first had sliding in.
         (re.compile(r"let filled = isFullWidth [?] min\(available, views[.]paneTitleWidth [?][?] available\) : available\n"),
          "let filled = available\n"),
@@ -1779,10 +1779,10 @@ FILE_RULES = {
 {m.group(1)}    QuickSwitcherView(model: model, animationState: animationState)
 {m.group(1)}}}
 """),
-        (re.compile(r"frame\(width: InterfaceScale[.]metric\(570\)"), "frame(width: min(InterfaceScale.metric(570), UIScreen.main.bounds.width - 24)"),
+        (re.compile(r"frame\(width: InterfaceScale[.]metric\(570\)"), "frame(width: min(InterfaceScale.metric(570), UIScreen.appBounds.width - 24)"),
     ],
     "MessagePeoplePopover.swift": [
-        (re.compile(r"CGSize\(width: InterfaceScale[.]metric\(540\)"), "CGSize(width: min(InterfaceScale.metric(540), UIScreen.main.bounds.width - 24)"),
+        (re.compile(r"CGSize\(width: InterfaceScale[.]metric\(540\)"), "CGSize(width: min(InterfaceScale.metric(540), UIScreen.appBounds.width - 24)"),
         # A sidebar wider than the people column beside it, like a poll's answers on a phone, sits above
         # them instead; a reaction's narrow emoji sidebar stays beside them at every Interface size (#172).
         (re.compile(r"(\n    var sidebarWidth: CGFloat = 220\n)"),
@@ -1798,11 +1798,11 @@ FILE_RULES = {
     ],
     "ForwardDestinationModels.swift": [
         # Fixed widths from the Mac overflow a phone-width screen.
-        (re.compile(r"static var width: CGFloat [{] InterfaceScale[.]metric\(480\) [}]"), "static var width: CGFloat { min(InterfaceScale.metric(480), UIScreen.main.bounds.width - 24) }"),
+        (re.compile(r"static var width: CGFloat [{] InterfaceScale[.]metric\(480\) [}]"), "static var width: CGFloat { min(InterfaceScale.metric(480), UIScreen.appBounds.width - 24) }"),
     ],
     "MessageSearchPanelView.swift": [
         # Fixed widths from the Mac overflow a phone-width screen.
-        (re.compile(r"contentWidth: CGFloat [{] InterfaceScale[.]metric\(464\) [}]"), "contentWidth: CGFloat { min(InterfaceScale.metric(464), UIScreen.main.bounds.width - 24) }"),
+        (re.compile(r"contentWidth: CGFloat [{] InterfaceScale[.]metric\(464\) [}]"), "contentWidth: CGFloat { min(InterfaceScale.metric(464), UIScreen.appBounds.width - 24) }"),
     ],
     # On a phone the results cover the conversation, so a jump landed out of sight; backing out through
     # the sidebar then reopened the channel at its newest messages instead of the result (#175).
@@ -1817,11 +1817,11 @@ FILE_RULES = {
         # The current account has no button, and its reserved width left the name no room on a phone.
         (re.compile(r"(            [}] else if isActive [{]\n)                Color[.]clear\n                    [.]frame\(width: InterfaceScale[.]metric\(78\), height: 1\)\n                    [.]accessibilityHidden\(true\)\n"), lambda m: m.group(1) + "                EmptyView()\n"),
         # Fixed widths from the Mac overflow a phone-width screen.
-        (re.compile(r"frame\(minWidth: InterfaceScale[.]metric\(860\), minHeight: InterfaceScale[.]metric\(600\)\)"), "frame(minWidth: min(InterfaceScale.metric(860), UIScreen.main.bounds.width - 24), minHeight: min(InterfaceScale.metric(600), UIScreen.main.bounds.height))"),
+        (re.compile(r"frame\(minWidth: InterfaceScale[.]metric\(860\), minHeight: InterfaceScale[.]metric\(600\)\)"), "frame(minWidth: min(InterfaceScale.metric(860), UIScreen.appBounds.width - 24), minHeight: min(InterfaceScale.metric(600), UIScreen.appBounds.height))"),
     ],
     "MediaViewerAudio.swift": [
         # Fixed widths from the Mac overflow a phone-width screen.
-        (re.compile(r"frame\(width: InterfaceScale[.]metric\(540\)\)"), "frame(width: min(InterfaceScale.metric(540), UIScreen.main.bounds.width - 24))"),
+        (re.compile(r"frame\(width: InterfaceScale[.]metric\(540\)\)"), "frame(width: min(InterfaceScale.metric(540), UIScreen.appBounds.width - 24))"),
     ],
     "VoiceAudioSettingsSection.swift": [
         # Fixed widths from the Mac overflow a phone-width screen; the meter takes the row's width and the test button sits under it.
@@ -1848,7 +1848,7 @@ FILE_RULES = {
     ],
     "ProfileNameStylePicker.swift": [
         # Fixed widths from the Mac overflow a phone-width screen.
-        (re.compile(r"CGSize\(width: InterfaceScale[.]metric\(380\)"), "CGSize(width: min(InterfaceScale.metric(380), UIScreen.main.bounds.width - 24)"),
+        (re.compile(r"CGSize\(width: InterfaceScale[.]metric\(380\)"), "CGSize(width: min(InterfaceScale.metric(380), UIScreen.appBounds.width - 24)"),
     ],
     "SkeletonShimmer.swift": [
         # Every placeholder shape masks its own sweeping layer; on a phone those offscreen passes over the glass stutter.
@@ -1892,10 +1892,10 @@ FILE_RULES = {
          lambda m: "        } else if inbox.tab == .mentions, UIDevice.current.userInterfaceIdiom == .phone {\n            PadInboxMentionCards(model: model)\n" + m.group(1) + m.group(2)),
         (re.compile(r"                systemImage: inbox[.]tab == [.]mentions [?] \"at\" : \"tray\",\n                description: nil"),
          '                systemImage: inbox.tab == .mentions ? "at" : "checkmark.circle",\n                description: Text(inbox.tab == .mentions ? "When someone mentions you, it shows up here." : "New messages in your servers and DMs show up here.")'),
-        (re.compile(r"frame\(width: InterfaceScale[.]metric\(460\)"), "frame(width: min(InterfaceScale.metric(460), UIScreen.main.bounds.width - 24)"),
+        (re.compile(r"frame\(width: InterfaceScale[.]metric\(460\)"), "frame(width: min(InterfaceScale.metric(460), UIScreen.appBounds.width - 24)"),
     ],
     "PinnedMessagesPopoverView.swift": [
-        (re.compile(r"frame\(width: InterfaceScale[.]metric\(440\)"), "frame(width: min(InterfaceScale.metric(440), UIScreen.main.bounds.width - 24)"),
+        (re.compile(r"frame\(width: InterfaceScale[.]metric\(440\)"), "frame(width: min(InterfaceScale.metric(440), UIScreen.appBounds.width - 24)"),
     ],
     "ThreadBrowserPopoverView.swift": [
         # On a phone it fills its sheet; a fixed height taller than the sheet pushes the search header off the top.
@@ -1906,17 +1906,17 @@ FILE_RULES = {
          lambda m: m.group(1) + "isSearchFocused = UIDevice.current.userInterfaceIdiom != .phone"),
     ],
     "InboxScheduledEventView.swift": [
-        (re.compile(r"frame\(width: InterfaceScale[.]metric\(440\)"), "frame(width: min(InterfaceScale.metric(440), UIScreen.main.bounds.width - 24)"),
+        (re.compile(r"frame\(width: InterfaceScale[.]metric\(440\)"), "frame(width: min(InterfaceScale.metric(440), UIScreen.appBounds.width - 24)"),
     ],
     # The horizontal day strip would otherwise size the modal to every day; the time row and its buttons are sized for a Mac.
     "ScheduleMessageView.swift": [
         (re.compile(r"([.]padding\(InterfaceScale[.]metric\(24\)\)\n)(        [.]task [{] await perform [{] messages)"),
-         lambda m: m.group(1) + "        .frame(width: min(InterfaceScale.metric(440), UIScreen.main.bounds.width - 24))\n" + m.group(2)),
+         lambda m: m.group(1) + "        .frame(width: min(InterfaceScale.metric(440), UIScreen.appBounds.width - 24))\n" + m.group(2)),
         (re.compile(r"size: InterfaceScale[.]metric\(56\)"), "size: InterfaceScale.metric(44)"),
         (re.compile(r"width: InterfaceScale[.]metric\(64\), height: InterfaceScale[.]metric\(64\)"), "width: InterfaceScale.metric(52), height: InterfaceScale.metric(52)"),
     ],
     "EditMessageView.swift": [
-        (re.compile(r"frame\(width: InterfaceScale[.]metric\(480\)"), "frame(width: min(InterfaceScale.metric(480), UIScreen.main.bounds.width - 24)"),
+        (re.compile(r"frame\(width: InterfaceScale[.]metric\(480\)"), "frame(width: min(InterfaceScale.metric(480), UIScreen.appBounds.width - 24)"),
     ],
     "StickerPickerView.swift": [
         # On a phone the picker fills its bottom sheet instead of sitting in a fixed-size popover.
@@ -1950,7 +1950,7 @@ FILE_RULES = {
                     .visualEffect { content, proxy in
                         content.scaleEffect(1 + max(0, proxy.frame(in: .scrollView).minY) / max(proxy.size.height, 1), anchor: .bottom)
                     }
-                    .mask(alignment: .bottom) { Rectangle().padding(.top, -UIScreen.main.bounds.height) }
+                    .mask(alignment: .bottom) { Rectangle().padding(.top, -UIScreen.appBounds.height) }
                     .listRowInsets(EdgeInsets())
                     .listRowSeparator(.hidden)
                     .listRowBackground(Color.clear)
@@ -2379,7 +2379,7 @@ FILE_RULES = {
         (re.compile(r"static let toolbarIconButtonWidth: CGFloat = 37"), "static let toolbarIconButtonWidth: CGFloat = 44"),
         # A phone is narrower than the macOS picker, which would otherwise be clipped on both sides.
         (re.compile(r"static var emojiPickerWidth: CGFloat [{] InterfaceScale[.]metric\(520\) [}]"),
-         "static var emojiPickerWidth: CGFloat { min(InterfaceScale.metric(520), UIScreen.main.bounds.width - 24) }"),
+         "static var emojiPickerWidth: CGFloat { min(InterfaceScale.metric(520), UIScreen.appBounds.width - 24) }"),
         (re.compile(r"static let sidebarTitleCenterY: CGFloat = 25"), "static var sidebarTitleCenterY: CGFloat { UIWindow.ak_toolbarCenterY }"),
     ],
     "SakuraCordSignInExperience.swift": [
@@ -2430,7 +2430,7 @@ FILE_RULES = {
         # The ring and both dials sit in one row, which at macOS sizes is wider than a phone. A phone's width
         # does not grow with the interface size, so there the row keeps fixed points rather than crowding at larger sizes.
         (re.compile(r"static var (diameter|sideControlDiameter|brightnessTickRadius|brightnessIndicatorWidth|brightnessIndicatorHeight|intensityTrackHeight): CGFloat [{] InterfaceScale[.]metric\((\d+)\) [}]"),
-         lambda m: f"static var {m.group(1)}: CGFloat {{ UIDevice.current.userInterfaceIdiom == .phone ? {dict(diameter=180, sideControlDiameter=56, brightnessTickRadius=22, brightnessIndicatorWidth=16, brightnessIndicatorHeight=8, intensityTrackHeight=100)[m.group(1)]} : InterfaceScale.metric({m.group(2)}) }}"),
+         lambda m: f"static var {m.group(1)}: CGFloat {{ {dict(diameter=180, sideControlDiameter=56, brightnessTickRadius=22, brightnessIndicatorWidth=16, brightnessIndicatorHeight=8, intensityTrackHeight=100)[m.group(1)]} }}"),
         # The title and its buttons do not fit one phone-width row, so the buttons go below it.
         (re.compile(r"HStack\(alignment: [.]center\) [{](\n\s+VStack\(alignment: [.]leading, spacing: InterfaceScale[.]metric\(3\)\))"),
          lambda m: "(UIDevice.current.userInterfaceIdiom == .phone ? AnyLayout(VStackLayout(alignment: .leading, spacing: InterfaceScale.metric(12))) : AnyLayout(HStackLayout(alignment: .center))) {" + m.group(1)),
@@ -2448,7 +2448,7 @@ FILE_RULES = {
         (re.compile(r"[.]background\([.]regularMaterial, in: (Circle|Capsule)\(\)\)"), lambda m: f".glassEffect(.regular, in: {m.group(1)}())"),
         # A phone's profile card spans the screen, its theme reaching the card's edges and following its corners.
         (re.compile(r"(    private var width: CGFloat [{]\n        )Self[.]preferredWidth"),
-         lambda m: m.group(1) + "layout == .popover ? UIScreen.main.bounds.width : Self.preferredWidth"),
+         lambda m: m.group(1) + "layout == .popover ? UIScreen.appBounds.width : Self.preferredWidth"),
         # Its theme reaches the screen's bottom edge, so it clears the home indicator itself.
         (re.compile(r"(            [.]frame\(minHeight: layout == [.]popover [?] InterfaceScale[.]metric\(236\) : 0, alignment: [.]top\)\n            [.]padding\([.]bottom, bottomPadding)\)"),
          lambda m: m.group(1).replace("bottomPadding", "(layout == .popover ? max(bottomPadding, PadSafeArea.bottom) : bottomPadding)") + ")"),
@@ -2747,6 +2747,51 @@ for _name, _rules in SEND_TRANSITION_DEBUG_RULES.items():
 RULES.append((re.compile(r"[.]scrollIndicators\([^\n]*[.]visible[^\n]*\)"), ".scrollIndicators(.hidden)"))
 
 
+# Compiler warnings that only the phone build raises, mostly Mac optionals and casts that the UIKit
+# stand-ins make redundant. Literal text, matched after every rule above.
+WARNING_FIXES = {
+    "AppModelEvents.swift": [("if let nonce = message.nonce {\n            enrichInteractionResponse", "if message.nonce != nil {\n            enrichInteractionResponse")],
+    "AppModelTimelineEvents.swift": [("var cached = messageCache[message.channelID]\n        if message.outboxState", "let cached = messageCache[message.channelID]\n        if message.outboxState")],
+    "ThemeServices.swift": [("            let themeAppearance: SakuraCordThemeAppearance = isDark ? .dark : .light\n            let source = SakuraCordThemeRGB(", "            let source = SakuraCordThemeRGB(")],
+    "ApplicationCommandEditorView.swift": [
+        ("textView.textStorage ?? NSTextStorage(), width:", "textView.textStorage, width:"),
+        ("textContainer != nil, textStorage.length ?? 0 > 0", "textStorage.length > 0"),
+        ("(textStorage.length ?? 1) - 1", "textStorage.length - 1"),
+    ],
+    "ChannelContextMenuBridge.swift": [
+        ("selectionView.layer.cornerRadius ?? 0", "selectionView.layer.cornerRadius"),
+        ("selectionView.layer.cornerCurve ?? .circular", "selectionView.layer.cornerCurve"),
+        ("selectionView.layer.maskedCorners ?? []", "selectionView.layer.maskedCorners"),
+    ],
+    "ForumCardCanvas.swift": [("image.representations.first as? NSBitmapImageRep", "image.representations.first")],
+    "EmojiPickerView.swift": [
+        ("disableCompletionFeatures(in: textField.currentEditor() as? NSTextView)", "disableCompletionFeatures(in: nil)"),
+        ("let editor = textField.currentEditor() as? NSTextView", "let editor: NSTextView? = nil"),
+        ("guard let textField = notification.object as? NSTextField else { return }\n            let editor: NSTextView? = nil", "let editor: NSTextView? = nil"),
+    ],
+    "ForumSearchField.swift": [("        (field.currentEditor() as? NSTextView)?.unmarkText()\n", "")],
+    "SelectionFieldSearchInput.swift": [
+        ("            if let field = notification.object as? NSTextField, let editor = field.currentEditor() as? NSTextView {\n                editor.applySakuraCordTextSelectionAppearance()\n            }\n", ""),
+    ],
+    "NativeForumBoardView.swift": [("guard let window else { return }\n        let frameInWindow", "guard window != nil else { return }\n        let frameInWindow")],
+    "ToolbarObscuredScrollerInset.swift": [("guard let window else { return false }", "guard window != nil else { return false }")],
+    "NativeTimelineCanvasInteractions.swift": [("            alert.runModal()\n", "            _ = alert.runModal()\n")],
+    "NativeTimelineCanvasLinkContextMenu.swift": [
+        ("displayedText: displayedText) { [weak self] assessment in", "displayedText: displayedText) { assessment in"),
+        ("Task { @MainActor [weak self] in\n                        do {\n                            _ = try await NSWorkspace.shared.open(\n                                [confirmedURL],\n                                withApplicationAt: application,\n                                configuration: NSWorkspace.OpenConfiguration()\n                            )\n                        } catch {\n                            self?.presentActionError(error)\n                        }\n",
+         "Task { @MainActor in\n                        NSWorkspace.shared.open(\n                            [confirmedURL],\n                            withApplicationAt: application,\n                            configuration: NSWorkspace.OpenConfiguration()\n                        )\n"),
+    ],
+    "NativeTimelineCorePresentation.swift": [(") ?? baseFont", ")")],
+    "NativeTimelineRowPainterMessage.swift": [(") ?? baseFont", ")")],
+    "NativeTimelinePeoplePopover.swift": [("window.screen.visibleFrame ?? sourceFrame", "window.screen.visibleFrame")],
+    "StableReactionPickerPopover.swift": [("window.screen.visibleFrame ?? NSScreen.main?.visibleFrame ?? sourceFrame", "window.screen.visibleFrame")],
+    "ProfileActivityCard.swift": [('Text(start, style: .timer).monospacedDigit() + Text(" elapsed")', 'Text("\\(Text(start, style: .timer).monospacedDigit()) elapsed")')],
+    "WindowModalOverlay.swift": [("await NSAnimationContext.runAnimationGroup", "NSAnimationContext.runAnimationGroup")],
+    "WorkspaceColumnsHost.swift": [("below.flatMap { subviews.firstIndex(of: $0) } ?? 0", "below.flatMap({ subviews.firstIndex(of: $0) }) ?? 0")],
+    "WorkspaceLayoutMotion.swift": [("return NSApp == nil || !model", "return !model")],
+}
+
+
 def transform(text: str, name: str = "") -> str:
     text = REMOVED_IMPORTS.sub("", text.replace("\r\n", "\n"))
     for pattern, replacement in FILE_RULES.get(name, []):
@@ -2754,6 +2799,10 @@ def transform(text: str, name: str = "") -> str:
     for pattern, replacement in RULES:
         text = pattern.sub(replacement, text)
     text = text.replace("__KEEP", "")
+    for old, new in WARNING_FIXES.get(name, []):
+        if old not in text:
+            print(f"warning fix no longer matches in {name}: {old!r}")
+        text = text.replace(old, new)
     # SwiftUI re-exports AppKit on macOS, so files may rely on it implicitly.
     return "import AppKitShim\n" + text
 
