@@ -20,6 +20,9 @@ final class PadTimelineSwipe: NSObject, UIGestureRecognizerDelegate {
     private var slide: (row: Int, x: CGFloat)?
     private var passedThreshold = false
     private var isPointerDrag = false
+    /// A snapshot of the outgoing attachment, slid off the one already drawn beneath it.
+    private var card: (view: UIView, message: MessageID, from: Int, step: Int)?
+    private var isReturningCard = false
     /// Set before UIKit cancels the canvas's touches, which the bridge would otherwise deliver as a click.
     private(set) var isSwiping = false
 
@@ -33,12 +36,6 @@ final class PadTimelineSwipe: NSObject, UIGestureRecognizerDelegate {
         pan.allowedScrollTypesMask = .continuous
         pan.delegate = self
         canvas.addGestureRecognizer(pan)
-        for direction in [UISwipeGestureRecognizer.Direction.left, .right] {
-            let swipe = UISwipeGestureRecognizer(target: self, action: #selector(swipedStack(_:)))
-            swipe.direction = direction
-            swipe.delegate = self
-            canvas.addGestureRecognizer(swipe)
-        }
         badge.frame = CGRect(x: 0, y: 0, width: Self.badgeSize, height: Self.badgeSize)
         badge.layer.cornerRadius = Self.badgeSize / 2
         badge.isUserInteractionEnabled = false
@@ -58,14 +55,20 @@ final class PadTimelineSwipe: NSObject, UIGestureRecognizerDelegate {
         return (row.message, region)
     }
 
-    @objc private func swipedStack(_ swipe: UISwipeGestureRecognizer) {
-        guard let canvas, let (message, region) = stack(at: swipe.location(in: canvas)) else { return }
-        let next = region.index + (swipe.direction == .left ? 1 : -1)
-        guard (0..<region.count).contains(next) else { return }
-        canvas.model?.updateAttachmentStack(message.id) { $0.top = next }
-    }
-
     func offset(forRow row: Int) -> CGFloat { slide?.row == row ? slide?.x ?? 0 : 0 }
+
+    /// The stack under a sideways pan that has a page to go to in that direction.
+    private func page(for gesture: UIPanGestureRecognizer)
+        -> (message: Message, region: NativeTimelineRowLayout.AttachmentStackRegion, step: Int)? {
+        guard let canvas, !isReturningCard,
+              !canvas.overlayBlocksInteractions, !canvas.sendTransitionBlocksInteractions
+        else { return nil }
+        let velocity = gesture.velocity(in: canvas)
+        guard abs(velocity.x) > abs(velocity.y), let hit = stack(at: gesture.location(in: canvas))
+        else { return nil }
+        let step = velocity.x < 0 ? 1 : -1
+        return (0..<hit.region.count).contains(hit.region.index + step) ? (hit.message, hit.region, step) : nil
+    }
 
     private func candidate(for gesture: UIPanGestureRecognizer) -> (action: Action, message: Message)? {
         guard let canvas, !canvas.overlayBlocksInteractions, !canvas.sendTransitionBlocksInteractions else { return nil }
@@ -99,9 +102,8 @@ final class PadTimelineSwipe: NSObject, UIGestureRecognizerDelegate {
     }
 
     func gestureRecognizerShouldBegin(_ gesture: UIGestureRecognizer) -> Bool {
-        if let swipe = gesture as? UISwipeGestureRecognizer, let canvas { return stack(at: swipe.location(in: canvas)) != nil }
         guard let pan = gesture as? UIPanGestureRecognizer else { return false }
-        isSwiping = candidate(for: pan) != nil
+        isSwiping = page(for: pan) != nil || candidate(for: pan) != nil
         return isSwiping
     }
 
@@ -116,6 +118,7 @@ final class PadTimelineSwipe: NSObject, UIGestureRecognizerDelegate {
         guard let canvas else { return }
         switch pan.state {
         case .began:
+            if let page = page(for: pan) { return lift(page, at: pan.location(in: canvas)) }
             guard let candidate = candidate(for: pan) else { return finish() }
             active = candidate
             passedThreshold = false
@@ -127,12 +130,64 @@ final class PadTimelineSwipe: NSObject, UIGestureRecognizerDelegate {
             haptics.prepare()
             follow(pan)
         case .changed:
-            follow(pan)
+            if card == nil { follow(pan) } else { drag(pan) }
         case .ended:
             if let active, passedThreshold { perform(active) }
+            settle(pan)
             finish()
         default:
+            settle(nil)
             finish()
+        }
+    }
+
+    private func lift(
+        _ page: (message: Message, region: NativeTimelineRowLayout.AttachmentStackRegion, step: Int), at point: CGPoint
+    ) {
+        guard let canvas, let row = canvas.rowIndex(at: point.y) else { return finish() }
+        card?.view.removeFromSuperview()
+        let frame = page.region.frame.offsetBy(dx: 0, dy: canvas.displayedRowOrigin(at: row))
+        guard let view = canvas.resizableSnapshotView(from: frame, afterScreenUpdates: false, withCapInsets: .zero)
+        else { return finish() }
+        view.frame = frame
+        view.isUserInteractionEnabled = false
+        canvas.addSubview(view)
+        card = (view, page.message.id, page.region.index, page.step)
+        canvas.model?.updateAttachmentStack(page.message.id) { $0.top = page.region.index + page.step }
+    }
+
+    private func drag(_ pan: UIPanGestureRecognizer) {
+        guard let canvas, let card else { return }
+        let moved = pan.translation(in: canvas).x
+        card.view.transform = CGAffineTransform(translationX: card.step > 0 ? min(0, moved) : max(0, moved), y: 0)
+    }
+
+    /// A far or fast enough drag sends the card away; anything else, or a cancel, brings it back.
+    private func settle(_ pan: UIPanGestureRecognizer?) {
+        guard let canvas, let card else { return }
+        let view = card.view
+        let toward = CGFloat(-card.step)
+        let turned = pan.map {
+            $0.translation(in: canvas).x * toward > view.bounds.width / 4 || $0.velocity(in: canvas).x * toward > 400
+        } ?? false
+        if turned {
+            self.card = nil
+            let distance = UIAccessibility.isReduceMotionEnabled ? 0 : toward * view.bounds.width
+            UIView.animate(withDuration: 0.22, delay: 0, options: .curveEaseOut) {
+                view.transform = CGAffineTransform(translationX: distance, y: 0)
+                view.alpha = 0
+            } completion: { _ in view.removeFromSuperview() }
+            return
+        }
+        isReturningCard = true
+        UIView.animate(withDuration: 0.22, delay: 0, options: .curveEaseOut) {
+            view.transform = .identity
+        } completion: { [weak self] _ in
+            canvas.model?.updateAttachmentStack(card.message) { $0.top = card.from }
+            self?.card = nil
+            self?.isReturningCard = false
+            // Outlasts the redraw of the restored attachment, so the other one never flashes.
+            UIView.animate(withDuration: 0.1, delay: 0.05) { view.alpha = 0 } completion: { _ in view.removeFromSuperview() }
         }
     }
 
