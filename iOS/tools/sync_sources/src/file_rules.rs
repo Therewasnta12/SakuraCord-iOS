@@ -3872,7 +3872,8 @@ nonisolated enum MediaSaveDestination: Sendable {
             r"        if saveDestination == .photos {
             defer { try? FileManager.default.removeItem(at: destination) }
             let isVideo = item.kind == .video
-            try await PHPhotoLibrary.shared().performChanges {
+            try await PHPhotoLibrary.shared().performChanges { @Sendable in
+                // Photos runs this on its own queue, so it can't be main-actor isolated.
                 if isVideo {
                     _ = PHAssetChangeRequest.creationRequestForAssetFromVideo(atFileURL: destination)
                 } else {
