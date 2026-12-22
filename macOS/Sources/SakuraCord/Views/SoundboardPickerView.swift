@@ -679,16 +679,7 @@ private struct SoundboardButtonLabel: View {
 private extension RichMediaItem {
     init?(soundboardSound sound: SoundboardSound) {
         guard let url = sound.mediaURL else { return nil }
-        id = sound.id
-        self.url = url
-        previewURL = nil
-        title = "\(sound.name).ogg"
-        description = nil
-        width = nil
-        height = nil
-        size = 0
+        self.init(id: sound.id, media: MessageEmbedMedia(url: url), fallbackTitle: "\(sound.name).ogg")
         kind = .audio
-        isSpoiler = false
-        autoplaysInline = false
     }
 }

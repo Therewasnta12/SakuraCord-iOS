@@ -76,7 +76,7 @@ struct NicknameEditorView: View {
     }
 }
 
-nonisolated enum NicknameEditorCopy {
+enum NicknameEditorCopy {
     static func title(for presentation: NicknameEditorStore.Presentation) -> String {
         switch presentation.target {
         case .server: "Change Nickname"
