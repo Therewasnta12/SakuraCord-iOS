@@ -2465,6 +2465,9 @@ FILE_RULES = {
                     r"                            surfaceColor: avatarCutoutColor, width: statusBubbleWidth,\n"
                     r"                            isExpandedProfile: isExpandedProfile\n                        \)\n"),
          "                        PadOwnStatusControl(member: member, surfaceColor: avatarCutoutColor, width: statusBubbleWidth, isExpandedProfile: isExpandedProfile)\n"),
+        # Your own card shows the song this phone is sharing.
+        (re.compile(r"Array\(member[.]activities[.]enumerated\(\)\)"),
+         "Array((isCurrentUser ? AppleMusicPresence.shared.addingSharedSong(to: member.activities) : member.activities).enumerated())"),
     ],
     # A phone stacks the tiles under their label, where a leading-pinned pair left the card's right side empty.
     "MessageAppearancePicker.swift": [

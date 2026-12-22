@@ -12,7 +12,7 @@ struct PadFriendActivityRow: View {
                 GlassEffectContainer(spacing: 10) {
                     HStack(spacing: 10) {
                         ForEach(rows) { row in
-                            Button { model.openDirectMessage(with: row.user) } label: { PadFriendActivityCard(row: row) }
+                            Button { model.openDirectMessage(with: row.user) } label: { PadFriendActivityCard(model: model, row: row) }
                                 .buttonStyle(.plain)
                         }
                     }
@@ -30,6 +30,7 @@ struct PadFriendActivityRow: View {
 }
 
 private struct PadFriendActivityCard: View {
+    let model: AppModel
     let row: FriendRow
 
     private var presence: UserPresence { row.presence }
@@ -55,7 +56,7 @@ private struct PadFriendActivityCard: View {
                     Image(systemName: activitySymbol)
                         .font(.system(size: 30, weight: .semibold))
                         .foregroundStyle(.white)
-                    if let url = activity?.imageURL {
+                    if let url = activity.flatMap(model.activityArtworkURL) {
                         StaticRemoteImage(url: url, maximumPixelDimension: 192, contentMode: .fill, retriesFailedLoads: true)
                     }
                 }
@@ -79,6 +80,7 @@ private struct PadFriendActivityCard: View {
         .frame(height: 84)
         .glassEffect(.regular.interactive(), in: .rect(cornerRadius: 24))
         .accessibilityElement(children: .combine)
+        .task(id: activity?.applicationID) { model.requestActivityArtwork(activity) }
     }
 
     private func avatar(size: CGFloat) -> some View {
