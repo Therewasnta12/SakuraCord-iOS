@@ -39,7 +39,7 @@ struct PadInboxMentionCards: View {
     }
 }
 
-private struct PadInboxMentionCard: View {
+struct PadInboxMentionCard: View {
     let message: Message
     let context: MessageSearchRowContext?
 

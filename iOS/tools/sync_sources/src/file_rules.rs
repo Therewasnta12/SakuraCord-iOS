@@ -3611,6 +3611,19 @@ import AppKit
         ),
     ]),
     ("ServerRailView.swift", &[
+        // The server menu's About page is a phone sheet; the Mac has none.
+        text(
+            r"    @State private var folderSettings: GuildFolder[?]\n",
+            "\\g<0>    @State private var aboutGuild: Guild?\n",
+        ),
+        text(
+            r"                leaveServer: [{] guild in invites[.]leaveConfirmation = guild [}],\n",
+            "                showAbout: { aboutGuild = $0 },\n\\g<0>",
+        ),
+        text(
+            r"        [.]windowModal\(item: [$]folderSettings,",
+            "        .modifier(PadServerAboutSheet(model: model, guild: $aboutGuild))\n\\g<0>",
+        ),
         // The rail's home tile is a control, so it is interactive Liquid Glass, tinted when selected.
         // A concentric shape gives the interactive glass a circular highlight inside the tile; a plain
         // rounded rectangle, like the Add Server tile's, keeps it to the tile's own edge.
