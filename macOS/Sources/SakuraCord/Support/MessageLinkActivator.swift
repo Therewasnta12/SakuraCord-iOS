@@ -87,6 +87,11 @@ enum MessageLinkActivator {
                 )
             }
         case .web:
+            if let model, let eventID = MessageLinkPolicy.scheduledEventID(for: url),
+               let event = model.inbox.scheduledEvents.events.first(where: { $0.id == eventID }) {
+                model.presentScheduledEvent(event)
+                break
+            }
             if customHandler(url) { break }
             openExternal(url, model: model, displayedText: displayedText, confirmExternal: confirmExternal)
         }

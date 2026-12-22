@@ -19,6 +19,7 @@ import Testing
     #expect(ServerInviteReference("https://discord.gg@evil.example/test") == nil)
     #expect(ServerInviteReference("https://discord.gg/a/b") == nil)
     #expect(ServerInviteReference("../users/@me") == nil)
+    #expect(DiscordMarkdown.serverInviteReferences(in: "https://discord.gg/Valid?event=300").first?.eventID == ScheduledEventID(rawValue: 300))
 }
 
 @Test func `markdown removes delimiters`() {
@@ -193,6 +194,15 @@ import Testing
                 channelID: ChannelID(rawValue: 220)
             )
     )
+}
+
+@Test(arguments: [
+    ("https://discord.com/events/100/300", 300), ("https://discord.gg/Valid?event=300", 300),
+    ("https://discord.gg/Valid", nil), ("https://evil.example/events/100/300", nil)
+] as [(String, UInt64?)])
+func `message link policy finds the scheduled event in a link`(link: String, eventID: UInt64?) throws {
+    let url = try #require(URL(string: link))
+    #expect(MessageLinkPolicy.scheduledEventID(for: url)?.rawValue == eventID)
 }
 
 @Test func `message link policy rejects local and custom schemes`() throws {
