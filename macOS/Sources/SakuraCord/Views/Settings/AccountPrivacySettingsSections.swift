@@ -5,6 +5,7 @@ import SwiftUI
 /// The privacy settings saved to the Discord account, written only on a tap.
 struct AccountPrivacySettingsSections: View {
     let model: AppModel
+    let state: SettingsViewState
 
     @State private var value: AccountPrivacySettings?
     @State private var isSaving = false
@@ -26,6 +27,7 @@ struct AccountPrivacySettingsSections: View {
             .pickerStyle(.inline)
             .labelsHidden()
             .disabled(value == nil || isSaving)
+            .settingsControlAnchor(.directMessageSpamFilter, state: state)
         } header: {
             Text("Direct Message spam", bundle: #bundle)
         } footer: {
@@ -43,6 +45,7 @@ struct AccountPrivacySettingsSections: View {
             }
             .tint(SakuraCordAccentColor.color)
             .disabled(value == nil || isSaving)
+            .settingsControlAnchor(.shareActivity, state: state)
         } header: {
             Text("Activity Sharing", bundle: #bundle)
         } footer: {

@@ -353,7 +353,7 @@ nonisolated struct SettingsPreferenceRegistry: Sendable {
         ),
         SettingsPreferenceRegistration(
             id: .sensitiveContentFilters,
-            page: .privacySafety,
+            page: .contentSocial,
             storage: .appWide(key: "settings.privacy.sensitiveContentFilters"),
             defaultValue: .strings(SensitiveContentFilters().storedValues)
         ),

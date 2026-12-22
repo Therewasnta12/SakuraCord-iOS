@@ -68,6 +68,7 @@ nonisolated extension SettingsPageID {
         case .accessibility: "accessibility"
         case .keyboardShortcuts: "keyboard-shortcuts"
         case .privacySafety: "privacy-safety"
+        case .contentSocial: "content-social"
         case .storageDownloads: "storage-downloads"
         case .diagnostics: "diagnostics"
         case .softwareUpdates: "software-updates"
