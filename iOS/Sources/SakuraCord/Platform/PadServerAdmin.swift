@@ -7,7 +7,28 @@ import SwiftUI
 /// One visit to a server's moderation or settings, kept outside the sheet so it survives the sheet hiding for a security check.
 @Observable
 final class PadServerAdmin {
-    enum Kind { case moderation, settings }
+    enum Kind {
+        case moderation, settings
+
+        private var permissions: [UInt64] {
+            switch self {
+            case .moderation: [
+                DiscordPermissionBits.kickMembers, DiscordPermissionBits.banMembers,
+                DiscordPermissionBits.moderateMembers, DiscordPermissionBits.viewAuditLog
+            ]
+            case .settings: [
+                DiscordPermissionBits.manageGuild, DiscordPermissionBits.manageRoles, DiscordPermissionBits.manageChannels
+            ]
+            }
+        }
+
+        /// Whether the account can use anything this opens.
+        func isAvailable(in guildID: GuildID, model: AppModel) -> Bool {
+            _ = model.guildRoles
+            guard let access = model.memberManagementContext(in: guildID) else { return false }
+            return permissions.contains { NicknamePermissionPolicy.allows($0, in: access) }
+        }
+    }
 
     struct Request {
         var action: ServerAdminAction
@@ -254,20 +275,12 @@ struct PadServerAdminHost: ViewModifier {
 
 /// The gavel and gear beside a server's name, each only for people who can use what it opens.
 struct PadServerAdminButtons: View {
-    private static let moderation: [UInt64] = [
-        DiscordPermissionBits.kickMembers, DiscordPermissionBits.banMembers,
-        DiscordPermissionBits.moderateMembers, DiscordPermissionBits.viewAuditLog
-    ]
-    private static let settings: [UInt64] = [
-        DiscordPermissionBits.manageGuild, DiscordPermissionBits.manageRoles, DiscordPermissionBits.manageChannels
-    ]
-
     let model: AppModel
 
     var body: some View {
         if let guildID = model.selectedGuildID {
-            let moderates = allows(Self.moderation, in: guildID)
-            let manages = allows(Self.settings, in: guildID)
+            let moderates = PadServerAdmin.Kind.moderation.isAvailable(in: guildID, model: model)
+            let manages = PadServerAdmin.Kind.settings.isAvailable(in: guildID, model: model)
             if moderates || manages {
                 HStack(spacing: 8) {
                     if moderates { button("Moderation", opens: .moderation, in: guildID) { PadGavelIcon() } }
@@ -275,12 +288,6 @@ struct PadServerAdminButtons: View {
                 }
             }
         }
-    }
-
-    private func allows(_ permissions: [UInt64], in guildID: GuildID) -> Bool {
-        _ = model.guildRoles
-        guard let access = model.memberManagementContext(in: guildID) else { return false }
-        return permissions.contains { NicknamePermissionPolicy.allows($0, in: access) }
     }
 
     private func button(
@@ -301,7 +308,7 @@ struct PadServerAdminButtons: View {
 }
 
 /// SF Symbols has no gavel, so this is drawn to match the outlined gear beside it.
-private struct PadGavelIcon: View {
+struct PadGavelIcon: View {
     @ScaledMetric(relativeTo: .title3) private var size = 22.0
 
     var body: some View {

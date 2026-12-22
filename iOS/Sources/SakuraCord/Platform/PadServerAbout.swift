@@ -107,19 +107,23 @@ private struct PadServerAbout: View {
                     ) { channelID = channel.id }
                 }
             }
-            GlassEffectContainer(spacing: 24) {
-                HStack(spacing: 24) {
-                    // shortcut: neither button does anything yet, wire them up when server administration lands.
-                    action("Moderation", image: Image(systemName: "gavel"))
-                    action("Settings", image: Image(systemName: "gearshape"))
+            let moderates = PadServerAdmin.Kind.moderation.isAvailable(in: guild.id, model: model)
+            let manages = PadServerAdmin.Kind.settings.isAvailable(in: guild.id, model: model)
+            if moderates || manages {
+                GlassEffectContainer(spacing: 24) {
+                    HStack(spacing: 24) {
+                        // shortcut: neither button does anything yet, server administration only opens for the selected server.
+                        if moderates { action("Moderation") { PadGavelIcon() } }
+                        if manages { action("Settings") { Image(systemName: "gearshape") } }
+                    }
                 }
             }
         }
     }
 
-    private func action(_ title: String, image: Image) -> some View {
+    private func action(_ title: String, @ViewBuilder icon: () -> some View) -> some View {
         VStack(spacing: 6) {
-            Button {} label: { image.font(.title2).frame(width: 36, height: 36) }
+            Button {} label: { icon().font(.title2).frame(width: 36, height: 36) }
                 .buttonStyle(.glass)
                 .buttonBorderShape(.circle)
                 .accessibilityLabel(title)
