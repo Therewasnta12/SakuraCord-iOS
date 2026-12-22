@@ -1,30 +1,5 @@
 # This port is still in beta
 please do not download any other iOS iPA files for Sakuracord claiming that its a download of this repo, this is the offical one that you can actually trust and is open source 
-<div align="center">
-  <img src="Brand/Banners/SakuraCord-README-Header.svg" width="1200" alt="SakuraCord">
-
-  <p>A fast, native Discord client shaped around SwiftUI, iOS, and the way mobile chat should feel!</p>
-
-  <p>
-    <a href="https://github.com/SakuraCordApp/SakuraCord/releases/latest"><picture><source media="(prefers-color-scheme: dark)" srcset="https://shieldcn.dev/github/release/SakuraCordApp/SakuraCord.svg?label=Release&amp;mode=dark&amp;size=sm"><img alt="Latest release" src="https://shieldcn.dev/github/release/SakuraCordApp/SakuraCord.svg?label=Release&amp;mode=light&amp;size=sm"></picture></a>
-    <a href="https://discord.gg/hWNwFXkUTP"><picture><source media="(prefers-color-scheme: dark)" srcset="https://shieldcn.dev/discord/online-members/hWNwFXkUTP.svg?variant=branded&amp;mode=dark&amp;size=sm"><img alt="Discord online members" src="https://shieldcn.dev/discord/online-members/hWNwFXkUTP.svg?variant=branded&amp;mode=light&amp;size=sm"></picture></a>
-    <a href="https://roadmap.sakuracord.app"><picture><source media="(prefers-color-scheme: dark)" srcset="https://shieldcn.dev/badge/Roadmap-D9578B.svg?logo=ri%3AFaMap&amp;logoColor=white&amp;mode=dark&amp;size=sm"><img alt="Roadmap" src="https://shieldcn.dev/badge/Roadmap-D9578B.svg?logo=ri%3AFaMap&amp;logoColor=white&amp;mode=light&amp;size=sm"></picture></a>
-  </p>
-
-  <p>
-    <a href="https://github.com/SakuraCordApp/SakuraCord/actions/workflows/ci.yml"><picture><source media="(prefers-color-scheme: dark)" srcset="https://shieldcn.dev/github/ci/SakuraCordApp/SakuraCord.svg?workflow=ci.yml&amp;branch=main&amp;label=Build&amp;variant=secondary&amp;mode=dark&amp;size=xs"><img alt="Build status" src="https://shieldcn.dev/github/ci/SakuraCordApp/SakuraCord.svg?workflow=ci.yml&amp;branch=main&amp;label=Build&amp;variant=secondary&amp;mode=light&amp;size=xs"></picture></a>
-    <a href="#build-from-source"><picture><source media="(prefers-color-scheme: dark)" srcset="https://shieldcn.dev/badge/iOS-27-18181B.svg?logo=apple&amp;mode=dark&amp;size=xs"><img alt="Requires iOS 27" src="https://shieldcn.dev/badge/iOS-27-18181B.svg?logo=apple&amp;mode=light&amp;size=xs"></picture></a>
-    <a href="https://www.swift.org"><picture><source media="(prefers-color-scheme: dark)" srcset="https://shieldcn.dev/badge/Swift-6.4-F05138.svg?logo=swift&amp;mode=dark&amp;size=xs"><img alt="Built with Swift 6.4" src="https://shieldcn.dev/badge/Swift-6.4-F05138.svg?logo=swift&amp;mode=light&amp;size=xs"></picture></a>
-  </p>
-
-  <p>
-    <a href="https://github.com/Therewasnta12/SakuraCord-iOS/releases/">Download .ipa</a>
-    ·
-    <a href="#build-from-source">Build from source</a>
-    ·
-    <a href="docs/README.md">Documentation</a>
-  </p>
-</div>
 
 > [!IMPORTANT]
 > This is a port of SakuraCord to iOS. It is touch-first on iPhone, and also works with a mouse and keyboard(if running via a iOS sim).
@@ -171,4 +146,5 @@ The iOS app is `iOS/SakuraCordPhone.xcodeproj`, generated from `iOS/project.yml`
   <sub>Made for iOS with Swift, SwiftUI, and a little sakura pink(and a pebble).</sub>
 </div>
 
-Used some partical code from @DinanathDash 's RPC fork for Sakuracord
+# Used some partical code from @DinanathDash 's RPC fork for Sakuracord
+# A frok Based off of the SakuraCord iPadOS port
