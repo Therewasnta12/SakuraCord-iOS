@@ -22,6 +22,8 @@ final class PadLayout {
     var expandedSearchWidth = ChatChromeMetrics.toolbarSearchMaximumFieldWidth
     /// Whether the drawer navigation style shows the channel list beside the conversation.
     var drawerIsOpen = false
+    /// Set when a launch reopens the last conversation, so the channel list doesn't cover it.
+    var opensRestoredConversation = false
     /// How far the conversation card has slid right, and the fraction of its full travel.
     var drawerOffset: CGFloat = 0
     var drawerProgress: CGFloat = 0

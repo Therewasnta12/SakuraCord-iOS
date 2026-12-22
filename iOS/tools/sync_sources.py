@@ -438,6 +438,11 @@ FILE_RULES = {
         (re.compile(r"(\n            selectedChannelID = preferredChannelID\n)"),
          lambda m: "\n            PadLayout.forModel(self).restoredChannelID = preferredChannelID" + m.group(1)),
     ],
+    # A phone shows one column at a time, so a restored conversation has to be brought in front of the list.
+    "AppModelBootstrap.swift": [
+        (re.compile(r"(\n            selectedChannelID = retainedChannel[.]id\n        [}]\n)"),
+         lambda m: m.group(1) + "        if let restoredLaunchChannel, selectedChannelID == restoredLaunchChannel.id {\n            PadLayout.forModel(self).opensRestoredConversation = true\n        }\n"),
+    ],
     # The phone port drops the window opacity slider; the blur backdrop it needs is a macOS window feature.
     "AppearanceSettingsPage.swift": [
         (re.compile(r"\n    @Environment\(\\[.]accessibilityReduceTransparency\) private var reduceTransparency"), ""),

@@ -74,8 +74,14 @@ struct PadDrawerHost<Sidebar: View>: ViewModifier {
         .modifier(PadProfileCard(model: model))
         .onChange(of: usesDrawer, initial: true) { _, usesDrawer in
             compactColumn = usesDrawer ? .detail : .sidebar
-            // The app opens on the list to pick from, whatever conversation was open last.
+            // The app opens on the list to pick from, unless a launch restores a conversation below.
             PadLayout.forModel(model).drawerIsOpen = usesDrawer
+        }
+        .onChange(of: PadLayout.forModel(model).opensRestoredConversation, initial: true) { _, opens in
+            guard opens else { return }
+            PadLayout.forModel(model).opensRestoredConversation = false
+            compactColumn = .detail
+            setOpen(false)
         }
         // A conversation left behind keeps its composer's focus, and with it the keyboard.
         .onChange(of: model.openThread?.id) { endEditing() }
