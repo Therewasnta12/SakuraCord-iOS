@@ -17,13 +17,14 @@ struct TypingStyleSettingsSection: View {
             }
             .buttonStyle(.plain)
             .disabled(!hasNitro)
+            // On the row, not the Section: a Section repeats modifiers on its header and footer, and they dismiss each other.
+            .sheet(isPresented: $isEditing) {
+                TypingStyleEditor(model: model)
+            }
         } header: {
             Text("Experimental: Typing Indicator (Nitro only)", bundle: #bundle)
         } footer: {
             Text("Discord currently offers this only to Nitro members, as a beta. Others see it when you're the only one typing.")
-        }
-        .sheet(isPresented: $isEditing) {
-            TypingStyleEditor(model: model)
         }
     }
 }
