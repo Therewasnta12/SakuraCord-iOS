@@ -206,6 +206,13 @@ pub const FILE_RULES: &[(&str, &[Rule])] = &[
         text("min[(]Self[.]maximumHeight, roomAboveChat[)]", "min(Self.maximumHeight, roomAboveChat, availableHeight / 2)"),
     ]),
     ("SoundboardPickerView.swift", &[
+        // Another module's struct can only be initialized through one of its own initializers.
+        text(
+            r"        id = sound[.]id\n        self[.]url = url\n        previewURL = nil\n        title = ([^\n]+)\n(?:        [^\n]+\n)*?        autoplaysInline = false\n",
+            r"        self.init(imageID: sound.id, url: url, title: \g<1>)
+        kind = .audio
+",
+        ),
         text(
             r"        [.]frame[(]width: ChatChromeMetrics[.]emojiPickerWidth, height: InterfaceScale[.]metric[(]420[)][)]\n",
             r"        .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -3654,6 +3661,10 @@ import AppKit
             r"RoundedRectangle(cornerSize: CGSize(width: \g<1>, height: \g<1>)",
         ),
     ]),
+    ("NicknameEditorView.swift", &[
+        // The presentation it reads belongs to the core module, so its main-actor isolation applies here.
+        text(r"nonisolated enum NicknameEditorCopy", "enum NicknameEditorCopy"),
+    ]),
     ("ServerRailView.swift", &[
         // The server menu's About page is a phone sheet; the Mac has none.
         text(
@@ -3673,6 +3684,22 @@ import AppKit
             r"\g<0>\g<1>PadServerDiscoveryRailButton()
 ",
         ),
+        // The Add Server tile opens a menu that also creates servers.
+        text(
+            r"    @State private var folderSettings: GuildFolder[?]\n",
+            r"\g<0>    @State private var serverCreation: PadServerCreation?
+",
+        ),
+        text(
+            r"            joinServer: [{] invites[.]showsJoinDialog = true [}],\n",
+            r"            createServer: { serverCreation = PadServerCreation() },
+\g<0>",
+        ),
+        text(r"        [.]windowModal\(item: [$]folderSettings", r"        .modifier(PadServerCreationHost(model: model, creation: $serverCreation))
+\g<0>"),
+        text(r"    var joinServer: \(\) -> Void = [{][}]\n", r"    var createServer: () -> Void = {}
+\g<0>"),
+        text(r"AddServerRailButton\(action: joinServer\)", "AddServerRailButton(createServer: createServer, joinServer: joinServer)"),
         // The rail's home tile is a control, so it is interactive Liquid Glass, tinted when selected.
         // A concentric shape gives the interactive glass a circular highlight inside the tile; a plain
         // rounded rectangle, like the Add Server tile's, keeps it to the tile's own edge.
@@ -4223,12 +4250,6 @@ nonisolated enum MediaSaveDestination: Sendable {
     ]),
     ("ComposerCharacterCounter.swift", &[
         text(r"[.]background\([.]regularMaterial, in: Capsule\(\)\)", ".glassEffect(.regular, in: Capsule())"),
-    ]),
-    ("AddServerRailButton.swift", &[
-        text(
-            r"[.]background\([.]quaternary, in: RoundedRectangle\(cornerRadius: InterfaceScale[.]metric\(13\)\)\)",
-            ".glassEffect(.regular.interactive(), in: .rect(cornerRadius: InterfaceScale.metric(13)))",
-        ),
     ]),
     // A phone's status editor opens as a sheet that grows out of the bubble, as UIKit does for a glass button, not a popover floating above it.
     ("ProfileCustomStatusEditor.swift", &[

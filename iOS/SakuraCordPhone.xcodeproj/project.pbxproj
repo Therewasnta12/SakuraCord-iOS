@@ -102,6 +102,7 @@
 		17E4DFC9E1189E33C9DBC701 /* ProfileWidgetGamePicker.swift in Sources */ = {isa = PBXBuildFile; fileRef = AB35D33182D33A9B8D8A53FD /* ProfileWidgetGamePicker.swift */; };
 		17E916DA3B461039F68C2C67 /* YouTubePlayerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1133E857E71E65275A0267F2 /* YouTubePlayerView.swift */; };
 		1826992B018408AD892D9FD1 /* ProfileMembershipSection.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9450008C2C40C49476C73840 /* ProfileMembershipSection.swift */; };
+		1876B2740AF78C9E60E39413 /* PadServerCreation.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1DB0E53652A2AD1F0DF826C9 /* PadServerCreation.swift */; };
 		189751A4C34596D2DCBACBB1 /* BootstrapSnapshotCache.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3CB0B9CF9E7742563E4C1C95 /* BootstrapSnapshotCache.swift */; };
 		19558D0713419BD1F0185911 /* ChannelSidebarView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1C406DC78125F227B1618919 /* ChannelSidebarView.swift */; };
 		19CA0081D391EFBC089CB05F /* DiscordLocalStorageReader.swift in Sources */ = {isa = PBXBuildFile; fileRef = 16F65DE7D5A7DAEB68EA77CC /* DiscordLocalStorageReader.swift */; };
@@ -222,6 +223,7 @@
 		32CF418A1E01D619B44D6FF5 /* AppModelProfileMessaging.swift in Sources */ = {isa = PBXBuildFile; fileRef = 86085A1A5841DBBAF7701D17 /* AppModelProfileMessaging.swift */; };
 		32E7FCE9879E5ABA7D918096 /* ForumBoardInteractions.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3903B2F347419CA40EF96CD8 /* ForumBoardInteractions.swift */; };
 		334E303BB873D0838F45EFB9 /* DiscordFrecencyStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 21355CEF8ACD61BB0A30E0DA /* DiscordFrecencyStore.swift */; };
+		338584A4B2D35933BD687B6F /* PadServerCreationFlow.swift in Sources */ = {isa = PBXBuildFile; fileRef = 69F7FEDC2E40BE6CA20F600B /* PadServerCreationFlow.swift */; };
 		33DAB41A2A16FC58B8787664 /* MediaViewerMoreMenuButton.swift in Sources */ = {isa = PBXBuildFile; fileRef = 14D08344437318FD7D5A47F3 /* MediaViewerMoreMenuButton.swift */; };
 		3425BA435D9FBF2869C92D0A /* PreferenceStoring.swift in Sources */ = {isa = PBXBuildFile; fileRef = C067EB8D2CA83779BD86944C /* PreferenceStoring.swift */; };
 		343C82D136280F60C2D4BD98 /* SakuraCordLoginField.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7E84E1B6C2411D369C1F1333 /* SakuraCordLoginField.swift */; };
@@ -1278,6 +1280,7 @@
 		1D2A1E790D759DAEB6396D45 /* AppModelGuildTimeouts.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppModelGuildTimeouts.swift; sourceTree = "<group>"; };
 		1D69BEC065CC7AF92F6DAEE0 /* MacHardwareModels.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = MacHardwareModels.json; sourceTree = "<group>"; };
 		1D877164AE49E717E641F3F3 /* SelectionFieldRendering.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SelectionFieldRendering.swift; sourceTree = "<group>"; };
+		1DB0E53652A2AD1F0DF826C9 /* PadServerCreation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PadServerCreation.swift; sourceTree = "<group>"; };
 		1DD97764341391D147574FB6 /* MentionAutocompleteIcon.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MentionAutocompleteIcon.swift; sourceTree = "<group>"; };
 		1DE232C1FB99E3D143E5CCE8 /* NativeTimelineInlinePlayer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NativeTimelineInlinePlayer.swift; sourceTree = "<group>"; };
 		1E107B35CBA14E77310D81CD /* pad-0133fed7d4dc775c.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "pad-0133fed7d4dc775c.png"; sourceTree = "<group>"; };
@@ -1558,6 +1561,7 @@
 		68AAF0BDEBECDA4E46E415CA /* ChatDetailView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChatDetailView.swift; sourceTree = "<group>"; };
 		6914217FF50AEFDBBD4E7B12 /* Releases */ = {isa = PBXFileReference; lastKnownFileType = folder; path = Releases; sourceTree = SOURCE_ROOT; };
 		69AA177B064958784113311E /* SettingsCatalog+Notifications.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "SettingsCatalog+Notifications.swift"; sourceTree = "<group>"; };
+		69F7FEDC2E40BE6CA20F600B /* PadServerCreationFlow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PadServerCreationFlow.swift; sourceTree = "<group>"; };
 		6A32E751470A6551A436F609 /* SoftwareUpdatesSettingsPage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SoftwareUpdatesSettingsPage.swift; sourceTree = "<group>"; };
 		6A3CE9B1384B1256AFB1A8EE /* SampleHandler.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SampleHandler.swift; sourceTree = "<group>"; };
 		6AAA638CE726D6078CB816E0 /* HoverActionPill.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HoverActionPill.swift; sourceTree = "<group>"; };
@@ -2412,6 +2416,8 @@
 				B62EEEC93C1EB3A70732F1E2 /* PadServerAuditLog.swift */,
 				54F4FD493BCEEB35017C8089 /* PadServerChannels.swift */,
 				542E27B34BCD74E43EA6A2A4 /* PadServerModeration.swift */,
+				1DB0E53652A2AD1F0DF826C9 /* PadServerCreation.swift */,
+				69F7FEDC2E40BE6CA20F600B /* PadServerCreationFlow.swift */,
 				909BCF4369E720F72E28BD46 /* PadServerRailReorder.swift */,
 				F637329DFDDA42F3A1C5FAB6 /* PadServerRoles.swift */,
 				2C98D2B64C9B320E70D444E1 /* PadServerSettings.swift */,
@@ -4246,6 +4252,8 @@
 				BDF75D817A4FC263A9BD56A2 /* PadServerAuditLog.swift in Sources */,
 				149E9E7929D7B569C20AD102 /* PadServerChannels.swift in Sources */,
 				EF2F0F209EFFC2888254102C /* PadServerModeration.swift in Sources */,
+				1876B2740AF78C9E60E39413 /* PadServerCreation.swift in Sources */,
+				338584A4B2D35933BD687B6F /* PadServerCreationFlow.swift in Sources */,
 				809D23A249C82316D6F44611 /* PadServerRailReorder.swift in Sources */,
 				4EE2FE1D0E958619C399F554 /* PadServerRoles.swift in Sources */,
 				304E7E056658679170F562C0 /* PadServerSettings.swift in Sources */,

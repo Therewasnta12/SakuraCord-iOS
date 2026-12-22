@@ -8,6 +8,7 @@
 | --- | --- | --- |
 | Invite preview/join/leave | [DiscordRESTServerInvites.swift](../../Packages/DiscordProtocol/Sources/DiscordProtocol/DiscordRESTServerInvites.swift) | [ServerInviteContractTests.swift](../../Packages/DiscordProtocol/Tests/DiscordProtocolTests/ServerInviteContractTests.swift); [HumanCaptchaTests.swift](../../macOS/Tests/SakuraCordAppTests/HumanCaptchaTests.swift) |
 | Server administration | [DiscordRESTServerAdmin.swift](../../Packages/DiscordProtocol/Sources/DiscordProtocol/DiscordRESTServerAdmin.swift) | [ServerAdminContractTests.swift](../../Packages/DiscordProtocol/Tests/DiscordProtocolTests/ServerAdminContractTests.swift) |
+| Server creation | [DiscordRESTServerCreation.swift](../../Packages/DiscordProtocol/Sources/DiscordProtocol/DiscordRESTServerCreation.swift) | [ServerInviteContractTests.swift](../../Packages/DiscordProtocol/Tests/DiscordProtocolTests/ServerInviteContractTests.swift) |
 | Onboarding/customization | [DiscordRESTOnboarding.swift](../../Packages/DiscordProtocol/Sources/DiscordProtocol/DiscordRESTOnboarding.swift); [AppModelGuildCustomization.swift](../../macOS/Sources/SakuraCord/Models/AppModelGuildCustomization.swift) | [OnboardingContractTests.swift](../../Packages/DiscordProtocol/Tests/DiscordProtocolTests/OnboardingContractTests.swift); [GuildCustomizationTests.swift](../../macOS/Tests/SakuraCordAppTests/GuildCustomizationTests.swift) |
 | Guide | [DiscordRESTGuildGuide.swift](../../Packages/DiscordProtocol/Sources/DiscordProtocol/DiscordRESTGuildGuide.swift); [AppModelGuildGuide.swift](../../macOS/Sources/SakuraCord/Models/AppModelGuildGuide.swift) | [OnboardingContractTests.swift](../../Packages/DiscordProtocol/Tests/DiscordProtocolTests/OnboardingContractTests.swift) |
 | Catalogues and members | [Gateway request builders](../../Packages/DiscordProtocol/Sources/DiscordProtocol/DiscordGatewaySupport.swift) | [ServerProviderContractTests.swift](../../Packages/DiscordProtocol/Tests/DiscordProtocolTests/ServerProviderContractTests.swift); [GatewayLifecycleEventTests.swift](../../Packages/DiscordProtocol/Tests/DiscordProtocolTests/GatewayLifecycleEventTests.swift) |
@@ -62,6 +63,28 @@ Routes and fields follow Discord's published API documentation and, for
 confirmation, ownership transfer, deletion and member screening, the community
 [userdoccers](https://docs.discord.food) reference, read on 22 December 2026. None
 has been compared with first-party traffic, and no live change was made.
+
+## Server creation
+
+Creation is one explicit `POST /guilds`, or `POST /guilds/templates/{code}` for a
+template, and is never repeated: a timeout, 5xx or unreadable response says to check
+the server list. Discord assigns the ID, owner and first membership; `GUILD_CREATE`
+adds the server locally. Later steps run once each, after it arrives, and those
+Discord refuses are reported instead of retried, because repeating them could add
+duplicate channels:
+
+- Community is a `PATCH /guilds/{guild}` that adds the `COMMUNITY` feature, a
+  verification level, full media scanning and mention-only notifications. A rules or
+  public-updates channel ID of `1` asks Discord to create that channel.
+- The rules message, announcement channel (type 5), welcome screen and `TERMS`-only
+  member verification follow when chosen.
+
+New servers are invite-only and unlisted. Discovery eligibility is Discord's decision,
+so creation never requests `DISCOVERABLE`.
+
+Request fields come from the community-maintained Discord Userdoccers reference, read
+on 22 December 2026. They have not been compared with first-party traffic, and no
+live creation was performed.
 
 ## Server tag cards
 
