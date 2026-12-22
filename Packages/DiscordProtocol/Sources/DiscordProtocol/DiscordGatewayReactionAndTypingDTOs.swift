@@ -105,3 +105,42 @@ struct TypingStartDTO: Decodable {
         case member, user
     }
 }
+
+/// `typing_indicator_style`, as sent on `TYPING_START` and `/users/@me`. It is decoded apart
+/// from the event, so an unexpected shape never drops the typing event.
+struct TypingStyleCarrierDTO: Decodable {
+    struct Style: Decodable {
+        struct Emoji: Decodable {
+            var customEmojiID: String?
+            var unicodeEmoji: String?
+
+            enum CodingKeys: String, CodingKey {
+                case customEmojiID = "custom_emoji_id"
+                case unicodeEmoji = "unicode_emoji"
+            }
+        }
+
+        var emojis: [Emoji]?
+        var animation: Int?
+        var typingSuggestion: Int?
+
+        enum CodingKeys: String, CodingKey {
+            case emojis, animation
+            case typingSuggestion = "typing_suggestion"
+        }
+    }
+
+    var style: Style?
+
+    enum CodingKeys: String, CodingKey { case style = "typing_indicator_style" }
+
+    var domain: TypingStyle? {
+        guard let style else { return nil }
+        let emojis: [TypingStyle.Emoji] = (style.emojis ?? []).compactMap { emoji in
+            if let id = emoji.customEmojiID { return .init(id: id, name: "") }
+            return emoji.unicodeEmoji.map { .init(id: nil, name: $0) }
+        }
+        let result = TypingStyle(emojis: emojis, animation: style.animation ?? 0, suggestion: style.typingSuggestion ?? 0)
+        return result.emojis.isEmpty && result.suggestion == 0 ? nil : result
+    }
+}

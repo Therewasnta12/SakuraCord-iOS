@@ -314,6 +314,8 @@ public protocol ProfileProviding: Sendable {
     /// Shares an activity, or none, alongside the status.
     func setSharedActivity(_ activity: ProfileActivity?) async
     func updateProfileCustomStatus(_ status: ProfileCustomStatus?) async throws -> ProfileCustomStatus?
+    func typingStyle() async throws -> TypingStyle?
+    func updateTypingStyle(_ style: TypingStyle?) async throws -> TypingStyle?
     func recordProfileGIFSelection(id: String, query: String?) async throws
 }
 
@@ -462,6 +464,14 @@ public extension ChatProvider {
 
     func leaveGuild(_ guildID: GuildID) async throws {
         throw ServerInviteError.unsupported("Leaving servers is unavailable for this session.")
+    }
+
+    func typingStyle() async throws -> TypingStyle? {
+        throw ChatProviderError.invalidRequest("Typing indicator styles are unavailable for this session.")
+    }
+
+    func updateTypingStyle(_ style: TypingStyle?) async throws -> TypingStyle? {
+        throw ChatProviderError.invalidRequest("Typing indicator styles are unavailable for this session.")
     }
 
     func updateProfileCustomStatus(_ status: ProfileCustomStatus?) async throws -> ProfileCustomStatus? {

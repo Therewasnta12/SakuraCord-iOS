@@ -199,6 +199,21 @@ explicit image overrides it. Discord's in-memory message dump therefore differs
 from its wire payload. [RichMessageDecodingTests.swift](../../Packages/DiscordProtocol/Tests/DiscordProtocolTests/RichMessageDecodingTests.swift)
 protects promotion, explicit-image precedence and link-thumbnail preservation.
 
+## Custom typing indicators
+
+Checked 2026-12-22 against decompiled official mobile 360.11 (360211).
+`TYPING_START` and `/users/@me` carry `typing_indicator_style`: `emojis` (each
+`custom_emoji_id` or `unicode_emoji`; three or none), `animation` (0 none,
+1 pulse, 2 ring, 3 wave) and `typing_suggestion` (preset index; 8–12 sit behind
+a Discord experiment and are not offered). The style decodes apart from the
+event, so a mismatch leaves the plain indicator.
+
+Settings reads it with one `GET /users/@me` and saves with one explicit
+`PATCH /users/@me` `{"typing_indicator_style": …|null}`, without automatic
+replay. It is a Nitro beta: the control is offered only for premium types 1 and
+2 (tier rule from a third-party client, not confirmed in official code). No
+live read or save has been verified.
+
 ## Reactions, pins and forwarding
 
 Reaction intent is serialized per message/emoji with one coalesced follow-up.

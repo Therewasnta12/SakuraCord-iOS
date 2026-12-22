@@ -40,6 +40,42 @@ public struct DisplayNameStyle: Codable, Hashable, Sendable {
     }
 }
 
+/// A user's custom typing indicator.
+public struct TypingStyle: Hashable, Sendable {
+    public struct Emoji: Hashable, Sendable {
+        /// Nil for a Unicode emoji, which `name` then holds.
+        public var id: String?
+        public var name: String
+
+        public init(id: String?, name: String) {
+            self.id = id
+            self.name = name
+        }
+    }
+
+    public enum Animation: Int, Sendable {
+        case still, pulse, ring, wave
+    }
+
+    /// Discord's `TypingSuggestion` presets, in wire order.
+    public static let phrases = [
+        "typing", "yapping", "venting", "oversharing", "barking", "babbling", "daydreaming", "meowing",
+        "purring", "chirping", "keysmashing", "thinking", "squeaking",
+    ]
+
+    /// Three emojis, or none: Discord shows no other count.
+    public var emojis: [Emoji]
+    public var animation: Animation
+    public var suggestion: Int
+    public var phrase: String { Self.phrases.indices.contains(suggestion) ? Self.phrases[suggestion] : Self.phrases[0] }
+
+    public init(emojis: [Emoji], animation: Int, suggestion: Int) {
+        self.emojis = emojis.count == 3 ? emojis : []
+        self.animation = Animation(rawValue: animation) ?? .still
+        self.suggestion = suggestion
+    }
+}
+
 public struct User: Identifiable, Codable, Hashable, Sendable {
     public let id: UserID
     public var username: String
@@ -59,6 +95,8 @@ public struct User: Identifiable, Codable, Hashable, Sendable {
     public var publicFlags: UInt64
     public var premiumType: Int
     public var allowsAdultContent: Bool?
+    /// Arrives with a typing event only, so it is never persisted.
+    public var typingStyle: TypingStyle?
 
     public init(
         id: UserID,
