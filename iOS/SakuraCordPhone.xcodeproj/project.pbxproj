@@ -273,6 +273,7 @@
 		3F69795968F587A0E964F2EA /* NativeMessageTimelineCoordinatorMotion.swift in Sources */ = {isa = PBXBuildFile; fileRef = B5D81B37B794C9A673D8E534 /* NativeMessageTimelineCoordinatorMotion.swift */; };
 		3FB7B29DA845C409BD280DFA /* AppModelStickers.swift in Sources */ = {isa = PBXBuildFile; fileRef = C2F57FA088BB16ED8CA89C08 /* AppModelStickers.swift */; };
 		401FDC9C627F244141EC9B89 /* AnimatedImageFrameSchedule.swift in Sources */ = {isa = PBXBuildFile; fileRef = 72F4FF6C0E7997A207246819 /* AnimatedImageFrameSchedule.swift */; };
+		4036396074871D68FA99C6D1 /* PadInviteMenu.swift in Sources */ = {isa = PBXBuildFile; fileRef = A4030AE553CC2545BCF5669A /* PadInviteMenu.swift */; };
 		406180E70061F7D56C7B3AA9 /* NativeTimelineSpoilerCover.swift in Sources */ = {isa = PBXBuildFile; fileRef = D6793C075F37F7344BE62251 /* NativeTimelineSpoilerCover.swift */; };
 		40C75A40C4A1E78A617DCDBA /* ProfileScopePicker.swift in Sources */ = {isa = PBXBuildFile; fileRef = 306014DFA90F612A0B15CEF5 /* ProfileScopePicker.swift */; };
 		40F8EBD9A03B8B5D3964102A /* DisplayNameFontModifier.swift in Sources */ = {isa = PBXBuildFile; fileRef = 75C6091ACCFB8D06EF3826FB /* DisplayNameFontModifier.swift */; };
@@ -327,6 +328,7 @@
 		4C77B1357B0F785591C79605 /* ColorPickerPalette.swift in Sources */ = {isa = PBXBuildFile; fileRef = C50C6F972A80F0B5568DB28F /* ColorPickerPalette.swift */; };
 		4CB2493D7FC4C54BB842C0CB /* LocalAttachmentThumbnail.swift in Sources */ = {isa = PBXBuildFile; fileRef = 78C5FBBFF986E4DAF2050DFF /* LocalAttachmentThumbnail.swift */; };
 		4CD63007D569E58FEFCF143E /* a61999ae9bfb9658.svg in Resources */ = {isa = PBXBuildFile; fileRef = 4FEB9FED488DAB4184FFD540 /* a61999ae9bfb9658.svg */; };
+		4CF1A8D1E0E340669D77ECC4 /* ComposerMarkdownSelectionEdit.swift in Sources */ = {isa = PBXBuildFile; fileRef = 78F11D3E7DD05AB9E7B7024D /* ComposerMarkdownSelectionEdit.swift */; };
 		4D64F84B0B42E94480741E3B /* NativeTimelineSendTransition.swift in Sources */ = {isa = PBXBuildFile; fileRef = 95ECB091E01F4056D11B189B /* NativeTimelineSendTransition.swift */; };
 		4D9BAC4CCBAE6344A1AC79D7 /* GradientThemeEditor.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA81B11BE6CEDFD307D3A2AB /* GradientThemeEditor.swift */; };
 		4DA3B269384882F55E00B0B7 /* ProfileStyleColorOptions.swift in Sources */ = {isa = PBXBuildFile; fileRef = F83C813B6C64842B538C3EB9 /* ProfileStyleColorOptions.swift */; };
@@ -784,7 +786,6 @@
 		C3E8B3E0D4AD8707E851DED7 /* GuildCustomizationView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 881ECDA29C67883D388EFBCE /* GuildCustomizationView.swift */; };
 		C51C3D9E101D55FCD582B66F /* AppModelProfiles.swift in Sources */ = {isa = PBXBuildFile; fileRef = 069B2BDB989C9FB375CD9C45 /* AppModelProfiles.swift */; };
 		C560E782F7361F1A73621FEE /* NativeTimelineInlineVideoOverlay.swift in Sources */ = {isa = PBXBuildFile; fileRef = FEFEBF3932FB03586C26F93B /* NativeTimelineInlineVideoOverlay.swift */; };
-		C59A6101420E8DD82FE75E7C /* ComposerMarkdownSelectionEdit.swift in Sources */ = {isa = PBXBuildFile; fileRef = E2E81984E76084E529E403B6 /* ComposerMarkdownSelectionEdit.swift */; };
 		C653FD40BBCD0B4AFAB9FCA4 /* AvatarView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6BC124084459D69408AD5FC0 /* AvatarView.swift */; };
 		C71081E065EED4707EFD1328 /* SideConversationPane.swift in Sources */ = {isa = PBXBuildFile; fileRef = 890984F96F49106A01166218 /* SideConversationPane.swift */; };
 		C720CD1A696DED440A61929E /* ComposerChromeLayout.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2EFFB35CC053FF9002A65592 /* ComposerChromeLayout.swift */; };
@@ -1600,6 +1601,7 @@
 		78C5FBBFF986E4DAF2050DFF /* LocalAttachmentThumbnail.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LocalAttachmentThumbnail.swift; sourceTree = "<group>"; };
 		78EAC096AC46C8DF33D8E00F /* AppModelMessageInteractionData.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppModelMessageInteractionData.swift; sourceTree = "<group>"; };
 		78EC4C152FF591BFCF63F2C3 /* OfflineSignInService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OfflineSignInService.swift; sourceTree = "<group>"; };
+		78F11D3E7DD05AB9E7B7024D /* ComposerMarkdownSelectionEdit.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ComposerMarkdownSelectionEdit.swift; sourceTree = "<group>"; };
 		797117BE1FCB19AD78061906 /* NativeTimelineReactionTransition.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NativeTimelineReactionTransition.swift; sourceTree = "<group>"; };
 		7A0C726A9866AA1244986939 /* AppModelCallController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppModelCallController.swift; sourceTree = "<group>"; };
 		7A61FFFBBEF00098A24B788C /* WorkspaceTitlebar.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorkspaceTitlebar.swift; sourceTree = "<group>"; };
@@ -1750,6 +1752,7 @@
 		A2A4EC021D9699C34A611F8A /* PadOwnStatusControl.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PadOwnStatusControl.swift; sourceTree = "<group>"; };
 		A2C4B35D0675FEF2252DA8B6 /* WorkspaceColumnsHost.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorkspaceColumnsHost.swift; sourceTree = "<group>"; };
 		A3BF2F2598D00BC5B74F68BD /* MessageIntents.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MessageIntents.swift; sourceTree = "<group>"; };
+		A4030AE553CC2545BCF5669A /* PadInviteMenu.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PadInviteMenu.swift; sourceTree = "<group>"; };
 		A42AE9523E69EF7E7635B985 /* ComposerTranslationControls.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ComposerTranslationControls.swift; sourceTree = "<group>"; };
 		A45DFCA85F7A584054A86121 /* RoleColorIndicator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RoleColorIndicator.swift; sourceTree = "<group>"; };
 		A4908C06A78AF3C1ED41355B /* AppleTranslationSessionRunner.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppleTranslationSessionRunner.swift; sourceTree = "<group>"; };
@@ -2024,7 +2027,6 @@
 		E17BA42C003D0A3580432E55 /* ChatChromeMetrics.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChatChromeMetrics.swift; sourceTree = "<group>"; };
 		E199888CCD14AC563C2F7C7B /* NativeMessageTimelineCoordinatorScrolling.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NativeMessageTimelineCoordinatorScrolling.swift; sourceTree = "<group>"; };
 		E1FECE228EB35057D95A84A2 /* SakuraCordPluginSDK */ = {isa = PBXFileReference; lastKnownFileType = folder; name = SakuraCordPluginSDK; path = ../Packages/SakuraCordPluginSDK; sourceTree = SOURCE_ROOT; };
-		E2E81984E76084E529E403B6 /* ComposerMarkdownSelectionEdit.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ComposerMarkdownSelectionEdit.swift; sourceTree = "<group>"; };
 		E3A99038FA6AB2C59838BCA5 /* MediaViewerControls.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MediaViewerControls.swift; sourceTree = "<group>"; };
 		E3CB3BAD671FB4DA4DE8FD80 /* SettingsCatalog+Accessibility.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "SettingsCatalog+Accessibility.swift"; sourceTree = "<group>"; };
 		E40A789A63F8979859E66F1C /* ComposerView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ComposerView.swift; sourceTree = "<group>"; };
@@ -2376,6 +2378,7 @@
 				E81A0B9961C7BD6A720A7D7B /* PadFriendsSectionBar.swift */,
 				1B6E3F2ACF6AE465B665EC8B /* PadGlassRefresh.swift */,
 				2B0DC27FB725DC93CEB86818 /* PadInboxMentionCards.swift */,
+				A4030AE553CC2545BCF5669A /* PadInviteMenu.swift */,
 				5ACE51B9B071FE128408701B /* PadMediaPickerTabs.swift */,
 				72472B5029B2E6E20940FC4B /* PadMemberRowAccessories.swift */,
 				909BCF4369E720F72E28BD46 /* PadServerRailReorder.swift */,
@@ -2749,6 +2752,7 @@
 				DCC1CE82CE72CD2DB2DC6AC0 /* ComposerInputPolicy.swift */,
 				055615F0572DF44D9BD38B42 /* ComposerLayoutManager.swift */,
 				90F6F91F7605CB15EA57CF16 /* ComposerMarkdownPresentation.swift */,
+				78F11D3E7DD05AB9E7B7024D /* ComposerMarkdownSelectionEdit.swift */,
 				AE2DA5E9CB064591A7AD135B /* ComposerMarkdownShortcuts.swift */,
 				6B533E31269956984CE22E30 /* ComposerOverlayPointerRegion.swift */,
 				54F43180753C5A1A607D36AA /* ComposerResizeMotion.swift */,
@@ -3081,7 +3085,6 @@
 				2EFFB35CC053FF9002A65592 /* ComposerChromeLayout.swift */,
 				25FACBD0B0B364454A6E55D7 /* ComposerDraftEditing.swift */,
 				CBC2B64B97EFA3726D7CE71F /* ComposerGameMentionPicker.swift */,
-				E2E81984E76084E529E403B6 /* ComposerMarkdownSelectionEdit.swift */,
 				BB9F7DEA9DEB2E631418E14B /* ComposerMentionAutocompleteList.swift */,
 				3C648F8AE354F671BCB9D479 /* ComposerPhotosPicker.swift */,
 				3DACAA6CD57CD6D4A6281A3B /* ComposerReplyHeader.swift */,
@@ -4052,7 +4055,6 @@
 				C720CD1A696DED440A61929E /* ComposerChromeLayout.swift in Sources */,
 				2ADCCC68046A2303D6760531 /* ComposerDraftEditing.swift in Sources */,
 				46969E9D383211019A0829DC /* ComposerGameMentionPicker.swift in Sources */,
-				C59A6101420E8DD82FE75E7C /* ComposerMarkdownSelectionEdit.swift in Sources */,
 				FE1F0697A6CB2A7B7F36B536 /* ComposerMentionAutocompleteList.swift in Sources */,
 				D0B3F6DC924BC2CB515E27AA /* ComposerPhotosPicker.swift in Sources */,
 				5707F100C1CE3DBCD38A92BF /* ComposerReplyHeader.swift in Sources */,
@@ -4199,6 +4201,7 @@
 				683B12A02A2337657A2A298C /* PadFriendsSectionBar.swift in Sources */,
 				2AB741F1F8307E1889737BD4 /* PadGlassRefresh.swift in Sources */,
 				AC17498F520628A6732C2078 /* PadInboxMentionCards.swift in Sources */,
+				4036396074871D68FA99C6D1 /* PadInviteMenu.swift in Sources */,
 				BAB3DBF58DF7851FD409DE8F /* PadMediaPickerTabs.swift in Sources */,
 				4C022350B2093F2FE0E3245F /* PadMemberRowAccessories.swift in Sources */,
 				809D23A249C82316D6F44611 /* PadServerRailReorder.swift in Sources */,
@@ -4474,6 +4477,7 @@
 				990CFE5DC4B20BA00B8A7B58 /* ComposerInputPolicy.swift in Sources */,
 				AB4223E8F4AA6FF0A76CE3EC /* ComposerLayoutManager.swift in Sources */,
 				A95C34F746FBB902E2F2E566 /* ComposerMarkdownPresentation.swift in Sources */,
+				4CF1A8D1E0E340669D77ECC4 /* ComposerMarkdownSelectionEdit.swift in Sources */,
 				9B43AF9D0CCD30028A4B4BEC /* ComposerMarkdownShortcuts.swift in Sources */,
 				ADADC4D08FCAA0FCC9EFE6AC /* ComposerOverlayPointerRegion.swift in Sources */,
 				91595FD3A1DD82FC842308EE /* ComposerPromisedFileStorage.swift in Sources */,

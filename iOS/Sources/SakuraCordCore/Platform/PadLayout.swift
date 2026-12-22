@@ -24,6 +24,8 @@ final class PadLayout {
     var drawerIsOpen = false
     /// Set when a launch reopens the last conversation, so the channel list doesn't cover it.
     var opensRestoredConversation = false
+    /// The account panel's height, call controls included, which the sidebar's Invite button sits above.
+    var accountControlHeight: CGFloat = 0
     /// How far the conversation card has slid right, and the fraction of its full travel.
     var drawerOffset: CGFloat = 0
     var drawerProgress: CGFloat = 0
