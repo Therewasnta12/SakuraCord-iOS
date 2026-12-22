@@ -189,10 +189,11 @@ FILE_RULES = {
         (re.compile(r"(        if activeVoiceChannel != nil, voiceVideoPreferences[.]playsFeedbackSounds)( [{]\n            soundPlayer[.]play[(]sound[)])"),
          lambda m: m.group(1) + ", UIApplication.shared.applicationState == .active" + m.group(2)),
     ],
-    # The send button lifts a draft out of the composer; a light tap confirms the server accepted it.
+    # The send button lifts a draft out of the composer; a light tap confirms the server accepted it,
+    # and Siri learns who was written to. The channel is read first, since the user may have moved on by then.
     "AppModelOutgoing.swift": [
         (re.compile(r"(        await submitComposerMessage[(]attachments: attachments[)][.]serverConfirmation[(][)])\n"),
-         lambda m: "        let confirmed = " + m.group(1).strip().replace("await ", "await ", 1) + "\n        if confirmed { UIImpactFeedbackGenerator(style: .light).impactOccurred() }\n        return confirmed\n"),
+         lambda m: "        let channelID = selectedChannelID\n        let confirmed = " + m.group(1).strip().replace("await ", "await ", 1) + "\n        if confirmed {\n            UIImpactFeedbackGenerator(style: .light).impactOccurred()\n            donateSend(in: channelID)\n        }\n        return confirmed\n"),
     ],
     # The list's pointer monitor takes the whole touch so taps reach rows above the
     # composer's hit-test bounds; a finger dragging it scrolls the list instead.
@@ -1070,6 +1071,12 @@ FILE_RULES = {
 }
 """),
     ],
+    # Siri can act on the message a banner is about, such as "mark that as unread".
+    "NativeNotificationService.swift": [
+        (re.compile(r"^import AppKit\n", re.M), "import AppIntents\nimport AppKit\n"),
+        (re.compile(r"(            guildID: message[.]guildID [?][?] channel[?][.]guildID,\n.*?[)][.]userInfo\n)", re.S),
+         lambda m: m.group(1) + "        content.appEntityIdentifiers = [\n            EntityIdentifier(for: MessageEntity.self, identifier: MessageEntity.id(channelID: message.channelID, messageID: message.id)),\n        ]\n"),
+    ],
     # Staying connected in the background is what delivers notifications on iOS, and what they cost in battery.
     "NotificationsSettingsPage.swift": [
         (re.compile(r"^( +)NotificationSoundSettingsSection[(]$", re.M), lambda m: f"{m.group(1)}PadBackgroundConnectionSection()\n{m.group(0)}"),
@@ -1447,7 +1454,7 @@ FILE_RULES = {
     ],
     "NativeTimelineCanvasView.swift": [
         (re.compile(r"(    var actions: NativeTimelineRowActions[?]\n)"), lambda m: m.group(1) + "    let padSwipe = PadTimelineSwipe()\n    let padGIFStar = PadGIFFavoriteStar()\n    let padReactionPress = PadReactionPress()\n    lazy var viewportBacking: NSViewportBackingView = {\n        let backing = NSViewportBackingView(frame: .zero)\n        backing.drawContent = { [weak self] rect in self?.drawTimelineCanvas(rect) }\n        backing.drawsAsynchronously = { MetalFeature.timeline.isEnabled }\n        return backing\n    }()\n"),
-        (re.compile(r"(( *)super[.]init\(frame: frameRect\)\n)"), lambda m: m.group(1) + m.group(2) + "padSwipe.attach(to: self)\n" + m.group(2) + "padGIFStar.attach(to: self)\n"),
+        (re.compile(r"(( *)super[.]init\(frame: frameRect\)\n)"), lambda m: m.group(1) + m.group(2) + "padSwipe.attach(to: self)\n" + m.group(2) + "padGIFStar.attach(to: self)\n" + m.group(2) + "attachMessageEntities()\n"),
         (re.compile(r"mediaViewerHost[.]translatesAutoresizingMaskIntoConstraints = false"), "mediaViewerHost.translatesAutoresizingMaskIntoConstraints = true"),
         (re.compile(r"\n *pressureConfiguration = NSPressureConfiguration\([^\n]*"), ""),
     ],

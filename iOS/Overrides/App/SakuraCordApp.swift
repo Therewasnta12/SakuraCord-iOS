@@ -55,6 +55,7 @@ struct SakuraCordApp: App {
             return appModel
         })
         ConversationSpotlightIndex.start(model: appModel)
+        MessageSpotlightIndex.start(model: appModel)
         AppleMusicPresence.shared.start(model: appModel)
         FocusSync.shared.start(model: appModel)
         NSApp.textKeyEquivalentHandler = { [weak appModel] event in
