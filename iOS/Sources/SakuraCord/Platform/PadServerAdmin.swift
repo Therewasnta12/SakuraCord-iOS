@@ -268,7 +268,9 @@ struct PadServerAdminHost: ViewModifier {
             ), onDismiss: presentation.finishDismissal) {
                 if let session = presentation.session { PadServerAdminSheet(session: session) }
             }
-            .onChange(of: model.selectedGuildID) { presentation.session = nil }
+            .onChange(of: model.selectedGuildID) { _, guildID in
+                if presentation.session?.guildID != guildID { presentation.session = nil }
+            }
             .onChange(of: model.isSwitchingAccounts) { presentation.session = nil }
     }
 }
