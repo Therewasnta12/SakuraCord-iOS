@@ -1,3 +1,4 @@
+@testable import SakuraCordCore
 import SakuraSigner
 import Security
 import SwiftUI

@@ -1,3 +1,4 @@
+@testable import SakuraCordCore
 /// The phone's Settings list uses headerless clusters, like the system Settings app.
 enum PadSettingsLayout {
     private static let clusters: [[SettingsPageID]] = [
