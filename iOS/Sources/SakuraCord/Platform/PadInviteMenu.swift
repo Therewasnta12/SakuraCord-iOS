@@ -7,6 +7,9 @@ import SwiftUI
 struct PadInviteMenuHost: ViewModifier {
     let model: AppModel
     @State private var page: PadInviteMenu.Page?
+    @State private var target: PadInviteTarget?
+    /// Set when the friend sheet is left for the server's invite links, which open once it is gone.
+    @State private var linksGuild: Guild?
 
     private var isAvailable: Bool {
         model.selectedGuildID == nil && !model.showsFavorites && !model.isSwitchingAccounts
@@ -28,13 +31,19 @@ struct PadInviteMenuHost: ViewModifier {
             }
             .overlay(alignment: .bottom) {
                 if isAvailable {
-                    PadInviteMenu(model: model, page: page, show: show)
+                    PadInviteMenu(model: model, page: page, show: show, invite: { target = $0 })
                         .padding(.leading, ChatChromeMetrics.serverRailWidth)
                         .padding(.horizontal, InterfaceScale.metric(8))
                         .padding(.bottom, PadLayout.forModel(model).accountControlHeight + PadInviteMenu.spacing)
                         .transition(.opacity)
                 }
             }
+            .sheet(item: $target, onDismiss: {
+                if let guild = linksGuild { model.presentServerInviteCreation(for: guild) }
+                linksGuild = nil
+            }, content: { target in
+                PadInviteFriendsSheet(model: model, target: target) { linksGuild = $0 }
+            })
             .onChange(of: isAvailable) { _, isAvailable in if !isAvailable { page = nil } }
             // The conversation's visible edge stays tappable beside the menu and slides the drawer shut.
             .onChange(of: PadLayout.forModel(model).drawerIsOpen) { _, isOpen in if !isOpen { page = nil } }
@@ -49,7 +58,6 @@ struct PadInviteMenuHost: ViewModifier {
 struct PadInviteMenu: View {
     enum Page: Equatable {
         case choices, servers, groups
-        case group(Channel)
     }
 
     static var spacing: CGFloat { InterfaceScale.metric(6) }
@@ -60,6 +68,7 @@ struct PadInviteMenu: View {
     let model: AppModel
     let page: Page?
     let show: (Page?) -> Void
+    let invite: (PadInviteTarget) -> Void
     @Namespace private var glass
 
     var body: some View {
@@ -112,15 +121,10 @@ struct PadInviteMenu: View {
                     row(group.name, detail: DirectMessageInboxPolicy.secondaryText(for: group)) {
                         DirectMessageAvatar(channel: group, size: InterfaceScale.metric(32), status: nil, animates: false)
                     } action: {
-                        show(.group(group))
+                        show(nil)
+                        invite(.group(group))
                     }
                 }
-            }
-        case .group(let group):
-            card("groups") {
-                header(group.name, back: .groups)
-                // Discord's add-recipient request isn't implemented; the friend picker for this group goes here once it is.
-                message("Can’t Add People Yet", symbol: "person.2.slash", "SakuraCord doesn’t support inviting people to a group chat yet.")
             }
         }
     }
@@ -185,7 +189,7 @@ struct PadInviteMenu: View {
             )
         } action: {
             show(nil)
-            model.presentServerInviteCreation(for: guild)
+            invite(.server(guild))
         }
         .disabled(!canInvite)
         .opacity(canInvite ? 1 : 0.5)

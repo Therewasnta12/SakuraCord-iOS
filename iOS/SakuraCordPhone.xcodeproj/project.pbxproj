@@ -203,6 +203,7 @@
 		2F6F32A3A28015F4EE842241 /* NativeTimelineMediaSupport.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7AE68AEA5CB25AACAD3A12A2 /* NativeTimelineMediaSupport.swift */; };
 		2F7E0FB202FAFCE52F609CAF /* pad-5cf814b9693aac47.png in Resources */ = {isa = PBXBuildFile; fileRef = 774239AD0D7E3A7381EDBCDA /* pad-5cf814b9693aac47.png */; };
 		2FC612AF084491F6A22D605E /* pad-a35ff3e86ffa1eb2.png in Resources */ = {isa = PBXBuildFile; fileRef = F3F088FBC45F3CB896535516 /* pad-a35ff3e86ffa1eb2.png */; };
+		2FEA4B4CE919790B0411F8FC /* PadInviteFriendsSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = D94DA0983D1619347D645923 /* PadInviteFriendsSheet.swift */; };
 		30343D8BC0DFB42D8224B386 /* FriendsActionPresentation.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1303A2CC283F5EC8877D1D0E /* FriendsActionPresentation.swift */; };
 		308F025C2615D290326EA6ED /* NativeTimelineLayoutSource.swift in Sources */ = {isa = PBXBuildFile; fileRef = 85F6ECD4A7A152FD2E25BB6F /* NativeTimelineLayoutSource.swift */; };
 		30E68D51EDC6B79390F88410 /* CustomEmojiImageURLs.swift in Sources */ = {isa = PBXBuildFile; fileRef = C4CD7BF162F4E432695C1E9D /* CustomEmojiImageURLs.swift */; };
@@ -1981,6 +1982,7 @@
 		D91363990766C6DDD942E40A /* AppleTranslationCoordinator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppleTranslationCoordinator.swift; sourceTree = "<group>"; };
 		D936A02091CEE27710D9B6E9 /* StableAnchoredPopover.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StableAnchoredPopover.swift; sourceTree = "<group>"; };
 		D93FD1BE626164BE57400732 /* PollVotersView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PollVotersView.swift; sourceTree = "<group>"; };
+		D94DA0983D1619347D645923 /* PadInviteFriendsSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PadInviteFriendsSheet.swift; sourceTree = "<group>"; };
 		D950BF8F50F1CDF0A2B0FEAB /* ThreadMemberInspectorView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ThreadMemberInspectorView.swift; sourceTree = "<group>"; };
 		D986B0E8F7F1E7562AE0F96E /* 302a27a2e5cc3fb6.svg */ = {isa = PBXFileReference; path = 302a27a2e5cc3fb6.svg; sourceTree = "<group>"; };
 		D9AE50AC3D6EE3C32122E7B0 /* ProfileWidgetsBoard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProfileWidgetsBoard.swift; sourceTree = "<group>"; };
@@ -2378,6 +2380,7 @@
 				E81A0B9961C7BD6A720A7D7B /* PadFriendsSectionBar.swift */,
 				1B6E3F2ACF6AE465B665EC8B /* PadGlassRefresh.swift */,
 				2B0DC27FB725DC93CEB86818 /* PadInboxMentionCards.swift */,
+				D94DA0983D1619347D645923 /* PadInviteFriendsSheet.swift */,
 				A4030AE553CC2545BCF5669A /* PadInviteMenu.swift */,
 				5ACE51B9B071FE128408701B /* PadMediaPickerTabs.swift */,
 				72472B5029B2E6E20940FC4B /* PadMemberRowAccessories.swift */,
@@ -4201,6 +4204,7 @@
 				683B12A02A2337657A2A298C /* PadFriendsSectionBar.swift in Sources */,
 				2AB741F1F8307E1889737BD4 /* PadGlassRefresh.swift in Sources */,
 				AC17498F520628A6732C2078 /* PadInboxMentionCards.swift in Sources */,
+				2FEA4B4CE919790B0411F8FC /* PadInviteFriendsSheet.swift in Sources */,
 				4036396074871D68FA99C6D1 /* PadInviteMenu.swift in Sources */,
 				BAB3DBF58DF7851FD409DE8F /* PadMediaPickerTabs.swift in Sources */,
 				4C022350B2093F2FE0E3245F /* PadMemberRowAccessories.swift in Sources */,

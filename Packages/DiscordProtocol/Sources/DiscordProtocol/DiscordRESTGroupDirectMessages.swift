@@ -71,6 +71,15 @@ public extension DiscordRESTProvider {
         )
     }
 
+    /// Add Friends to DM: one bodyless `PUT /channels/{channel}/recipients/{user}`,
+    /// never replayed. `CHANNEL_RECIPIENT_ADD` then updates the member list.
+    func addGroupDirectMessageRecipient(_ userID: UserID, to channelID: ChannelID) async throws {
+        _ = try await requestPrivateChannelChange(
+            channelID, path: "/channels/\(channelID)/recipients/\(userID)", method: "PUT",
+            where: { $0.kind == .groupDirectMessage }
+        )
+    }
+
     /// Remove From Group: one bodyless `DELETE /channels/{channel}/recipients/{user}`,
     /// never replayed. Only the group's owner may send it, and
     /// `CHANNEL_RECIPIENT_REMOVE` then updates the member list.
