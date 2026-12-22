@@ -1,8 +1,8 @@
 import UIKit
 
-/// Reply bubbles in the glass style are real Liquid Glass. The painter only reports where each one sits in its
-/// row; live glass views beneath the timeline canvas show through its transparent background, under the text the
-/// canvas draws, so the glass samples the wallpaper and the reply text stays crisp on top of it.
+/// Reply bubbles in the glass style are translucent views. The painter only reports where each one sits in its
+/// row; the views sit beneath the timeline canvas and show through its transparent background, under the reply
+/// text the canvas draws.
 enum PadReplyGlass {
     struct Placement: Equatable {
         var frame: CGRect
@@ -53,8 +53,7 @@ enum PadReplyGlass {
     /// Shows one glass view per placement (in the canvas's coordinates), kept under `canvas` in its scroll view.
     @MainActor static func show(_ placements: [Placement], in scrollView: UIScrollView, below canvas: UIView) {
         let pool = pool(for: canvas)
-        // The views scroll with the content, so an unchanged set needs no work; every glass view costs a live
-        // backdrop render per frame, and touching them while scrolling is what made it stutter.
+        // The views scroll with the content, so an unchanged set needs no work; touching them mid-scroll stuttered.
         guard placements != pool.shown else { return }
         pool.shown = placements
         if pool.container.superview !== scrollView { scrollView.insertSubview(pool.container, belowSubview: canvas) }
@@ -84,14 +83,11 @@ enum PadReplyGlass {
     }
 
     @MainActor private static func makeView() -> UIVisualEffectView {
-        // The clear style blurs the wallpaper far less than the regular one, which smeared it into a dark band.
-        // No layer shadow: it is drawn beneath translucent glass too, so it showed through as a dark fill.
-        let effect = UIGlassEffect(style: .clear)
-        effect.isInteractive = false
-        // An explicit tint stops the system's Tinted Liquid Glass setting from darkening this bubble; it stays at the clearest level.
-        effect.tintColor = .clear
-        let view = UIVisualEffectView(effect: effect)
+        // A plain fill, as even the clear glass style blurred the reply away.
+        let view = UIVisualEffectView(effect: nil)
+        view.contentView.backgroundColor = .secondarySystemFill
         view.cornerConfiguration = .capsule()
+        view.clipsToBounds = true
         view.isUserInteractionEnabled = false
         return view
     }
