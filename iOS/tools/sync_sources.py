@@ -1907,7 +1907,8 @@ FILE_RULES = {
          lambda m: m.group(1) + "isSearchFocused = UIDevice.current.userInterfaceIdiom != .phone"),
     ],
     "InboxScheduledEventView.swift": [
-        (re.compile(r"frame\(width: InterfaceScale[.]metric\(440\)"), "frame(width: min(InterfaceScale.metric(440), UIScreen.appBounds.width - 24)"),
+        # A phone's own version is in PadEventDetails.swift.
+        (re.compile(r"struct InboxEventDetailsView: View [{]\n.*?\n[}]\n\n", re.S), ""),
     ],
     # The horizontal day strip would otherwise size the modal to every day; the time row and its buttons are sized for a Mac.
     "ScheduleMessageView.swift": [
