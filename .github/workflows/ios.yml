@@ -92,6 +92,7 @@ jobs:
             -clonedSourcePackagesDirPath "$PACKAGES" ARCHS=arm64
 
   ipa:
+    name: Build ${{ (inputs.release || github.event.pull_request.merged || startsWith(github.ref, 'refs/tags/')) && 'Release' || 'Debug' }} IPA
     if: github.event.action != 'closed' || github.event.pull_request.merged
     runs-on: xcode-27
     timeout-minutes: 90
@@ -105,7 +106,7 @@ jobs:
       - uses: ./.github/actions/ios-setup
         with:
           compile-cache: ipa-${{ env.CONFIG }}
-      - name: Build IPA
+      - name: Compile app and packages
         working-directory: iOS
         run: |
           set -o pipefail
@@ -114,7 +115,15 @@ jobs:
             -derivedDataPath "$RUNNER_TEMP/dd" -clonedSourcePackagesDirPath "$PACKAGES" \
             COMPILATION_CACHE_ENABLE_CACHING=YES COMPILATION_CACHE_CAS_PATH="$RUNNER_TEMP/cas" ARCHS=arm64 \
             CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
-            CURRENT_PROJECT_VERSION="$GITHUB_RUN_NUMBER"
+            CURRENT_PROJECT_VERSION="$GITHUB_RUN_NUMBER" 2>&1 \
+            | python3 tools/build_progress.py "$RUNNER_TEMP/xcodebuild.log"
+      - name: Upload full xcodebuild log
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: xcodebuild-log-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/xcodebuild.log
+          if-no-files-found: ignore
       - name: Package IPA
         env:
           RELEASE_TAG: ${{ inputs.release_tag || (startsWith(github.ref, 'refs/tags/') && github.ref_name || '') }}
