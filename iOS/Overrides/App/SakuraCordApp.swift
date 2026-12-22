@@ -139,13 +139,13 @@ extension SakuraCordNotificationCenterDelegate: UNUserNotificationCenterDelegate
         // The async form's thunk calls UIKit's completion handler off the main thread, which crashes the scene on iOS.
         let userInfo = response.notification.request.content.userInfo
         let isLiveActivity = userInfo["liveActivityEventID"] != nil
-        let release = (userInfo[PadReleaseWatcher.releaseURLKey] as? String).flatMap(URL.init(string:))
+        let isRelease = response.notification.request.identifier.hasPrefix(PadReleaseWatcher.notificationPrefix)
         let link = NotificationDeepLink(userInfo: userInfo)
         Task { @MainActor in
             if isLiveActivity {
                 LiveActivityManager.shared.reconcile()
-            } else if let release {
-                await UIApplication.shared.open(release)
+            } else if isRelease {
+                SettingsNavigationRouter.shared.open(page: .softwareUpdates)
             } else if let link {
                 NotificationCenter.default.post(name: .sakuracordNotificationDeepLink, object: link)
             }
@@ -214,6 +214,10 @@ private struct PadWindowRoot: View {
                 }
                 .onReceive(NotificationCenter.default.publisher(for: NSOpenSettingsAction.notification)) { _ in
                     if window == nil || window?.windowScene === NSApp.keyWindow?.windowScene { isShowingSettings = true }
+                }
+                // A tapped update notification can launch the app, so its request may be waiting before this window exists.
+                .onChange(of: SettingsNavigationRouter.shared.request?.id, initial: true) { _, request in
+                    if request != nil { isShowingSettings = true }
                 }
                 .task {
                     AppAccentColorController.shared.start()
