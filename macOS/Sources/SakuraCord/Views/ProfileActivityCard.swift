@@ -18,16 +18,17 @@ struct ProfileActivityCard: View {
                 .foregroundStyle(.secondary)
             HStack(spacing: InterfaceScale.metric(12)) {
                 // AsyncImage never retries a failed download and keeps nothing, so art that missed once stayed blank.
-                ZStack {
-                    Image(systemName: isMusic ? "music.note" : "gamecontroller")
-                        .foregroundStyle(.secondary)
-                        .frame(maxWidth: .infinity, maxHeight: .infinity)
-                        .background(.quaternary)
+                // Game logos can be transparent, so the symbol must not sit behind them.
+                Group {
                     if let url = model?.activityArtworkURL(activity) ?? activity.imageURL {
                         StaticRemoteImage(url: url, maximumPixelDimension: 256, contentMode: .fill, retriesFailedLoads: true)
+                    } else {
+                        Image(systemName: isMusic ? "music.note" : "gamecontroller")
+                            .foregroundStyle(.secondary)
                     }
                 }
                 .frame(width: InterfaceScale.metric(64), height: InterfaceScale.metric(64))
+                .background(.quaternary)
                 .clipShape(.rect(cornerRadius: InterfaceScale.metric(10)))
                 details
             }
