@@ -22,6 +22,16 @@ extension EnvironmentValues {
     @Entry var padFooterClearsHomeIndicator = true
 }
 
+/// Open at the top: a clip edge below the status bar cut the top blur into a box behind the title.
+private struct PadSidebarShape: Shape {
+    nonisolated func path(in rect: CGRect) -> Path {
+        var tall = rect
+        tall.origin.y -= 200
+        tall.size.height += 200
+        return UnevenRoundedRectangle(bottomLeadingRadius: 28, style: .continuous).path(in: tall)
+    }
+}
+
 extension View {
     /// The sidebar list style's concentric selection shape is cut off by the phone's full-width sidebar,
     /// and the list's own top margin repeats the space the navigation bar already leaves.
@@ -38,10 +48,10 @@ extension View {
     }
 
     /// The macOS sidebar card's mask would cut the channel list off at the navigation bar, where
-    /// a phone lets it scroll beneath the bar's soft edge and glass title. Rounded leading corners
-    /// set the list apart from the server rail instead of a hairline.
+    /// a phone lets it scroll beneath the bar's soft edge and glass title. A rounded leading corner
+    /// sets the list apart from the server rail instead of a hairline.
     func padSidebarContentClip<S: Shape>(_ shape: S) -> some View {
-        clipShape(UnevenRoundedRectangle(topLeadingRadius: 28, bottomLeadingRadius: 28, style: .continuous))
+        clipShape(PadSidebarShape())
     }
 
     /// On a phone the channel list reaches under the navigation bar, whose glass title floats over it.
