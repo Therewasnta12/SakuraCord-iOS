@@ -358,6 +358,7 @@ extension NativeTimelineCanvasView {
         appendMessageTextMediaKeys(for: row, layout: layouts[index], into: &keys)
         // A hidden spoiler still loads: its cover is the item, blurred.
         keys += layouts[index].attachmentRegions.compactMap(\.previewKey)
+        keys += layouts[index].attachmentStack?.behind.compactMap(\.self) ?? []
         appendEmbedMediaKeys(layouts[index].embedRegions, into: &keys)
         for card in layouts[index].inviteRegions {
             if let invite = card.invite {

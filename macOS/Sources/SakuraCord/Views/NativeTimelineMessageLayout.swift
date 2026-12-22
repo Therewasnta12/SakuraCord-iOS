@@ -699,13 +699,20 @@ extension NativeTimelineRowLayout {
                         .offsetBy(dx: contentX, dy: verticalOffset)
                     let toggle = CGSize(width: InterfaceScale.metric(64), height: InterfaceScale.metric(28))
                     let inset = InterfaceScale.metric(8)
+                    let index = min(stack.top, media.count - 1)
+                    // The next files, or the earlier ones once the end is reached.
+                    let behind = (media.dropFirst(index + 1) + media.prefix(index).reversed()).prefix(2)
                     result.attachmentStack = AttachmentStackRegion(
                         frame: frame,
                         toggleFrame: CGRect(
                             x: frame.maxX - toggle.width - inset, y: frame.minY + inset,
                             width: toggle.width, height: toggle.height
                         ),
-                        count: media.count, index: min(stack.top, media.count - 1), isExpanded: stack.isExpanded
+                        count: media.count, index: index, isExpanded: stack.isExpanded,
+                        behind: stack.isExpanded ? [] : behind.map { attachment in
+                            attachment.isSpoiler ? nil
+                                : attachment.mediaKind == .video ? .videoPoster(attachment) : .attachment(attachment)
+                        }
                     )
                 }
                 for (attachment, frame) in zip(shown, galleryFrames) {
