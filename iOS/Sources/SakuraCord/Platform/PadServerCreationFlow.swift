@@ -241,9 +241,9 @@ private struct ServerCreationDetailsPage: View {
                 ServerCreationPreview(creation: creation)
             }
             Section {
-                PhotosPicker(selection: $selection, matching: .images) {
+                PhotosPicker(selection: $selection, matching: .images) { [hasIcon = creation.icon != nil, isPreparing] in
                     HStack {
-                        Label(creation.icon == nil ? "Choose Icon" : "Change Icon", systemImage: "photo")
+                        Label(hasIcon ? "Change Icon" : "Choose Icon", systemImage: "photo")
                         Spacer()
                         if isPreparing { ProgressView() }
                     }
