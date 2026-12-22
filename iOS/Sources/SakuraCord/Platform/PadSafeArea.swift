@@ -108,12 +108,10 @@ extension View {
     func padListEdgeBlur(bottom: CGFloat) -> some View {
         overlay {
             VStack(spacing: 0) {
-                Rectangle().fill(.ultraThinMaterial)
-                    .mask(LinearGradient(colors: [.black, .black, .clear], startPoint: .top, endPoint: .bottom))
+                PadEdgeBlur(edge: .top, hold: 0.5)
                     .frame(height: PadSafeArea.top + 64)
                 Spacer(minLength: 0)
-                Rectangle().fill(.ultraThinMaterial)
-                    .mask(LinearGradient(colors: [.clear, .black, .black], startPoint: .top, endPoint: .bottom))
+                PadEdgeBlur(edge: .bottom, hold: 0.5)
                     .frame(height: PadSafeArea.bottom + bottom + 24)
             }
             .ignoresSafeArea()
