@@ -23,10 +23,18 @@ extension AppModel {
     /// Nicknames over a member whose highest role is below yours.
     func canChangeNickname(of userID: UserID, in guildID: GuildID) -> Bool {
         guard let currentUserID = currentUser?.id, userID != currentUserID,
-              let basis = conversationPermissionBasis(for: guildID),
+              let context = memberManagementContext(in: guildID),
               let member = profileMember(userID, in: guildID), member.joinedAt != nil
         else { return false }
-        let context = NicknamePermissionPolicy.Context(
+        return NicknamePermissionPolicy.canChangeNickname(
+            of: userID, roleIDs: Set(member.roleIDs.isEmpty ? member.roles.map(\.id) : member.roleIDs), in: context
+        )
+    }
+
+    /// The current account's standing for managing members and roles in one server.
+    func memberManagementContext(in guildID: GuildID) -> NicknamePermissionPolicy.Context? {
+        guard let currentUserID = currentUser?.id, let basis = conversationPermissionBasis(for: guildID) else { return nil }
+        return NicknamePermissionPolicy.Context(
             ownerID: basis.guild.ownerID,
             isOwner: basis.guild.isOwnedByCurrentUser == true,
             permissions: basis.resolvedBasePermissions,
@@ -34,9 +42,6 @@ extension AppModel {
             roles: guildRolesByGuildID[guildID] ?? (guildID == selectedGuildID ? guildRoles : []),
             guildID: guildID,
             currentMember: onboardingMember(in: guildID)
-        )
-        return NicknamePermissionPolicy.canChangeNickname(
-            of: userID, roleIDs: Set(member.roleIDs.isEmpty ? member.roles.map(\.id) : member.roleIDs), in: context
         )
     }
 
@@ -198,17 +203,33 @@ nonisolated enum NicknamePermissionPolicy {
         var currentMember: Member?
     }
 
-    /// Discord's `canManageUser(MANAGE_NICKNAMES)`: never the owner; the owner
-    /// manages everyone else; others, administrators included, need a highest
-    /// role above the target's. Missing role records are ignored, as in Discord.
     static func canChangeNickname(
         of targetUserID: UserID, roleIDs targetRoleIDs: Set<RoleID>, in context: Context, now: Date = .now
     ) -> Bool {
+        canManageMember(targetUserID, roleIDs: targetRoleIDs, permission: DiscordPermissionBits.manageNicknames, in: context, now: now)
+    }
+
+    /// Discord's `canManageUser`, for `permission`: never the owner; the owner
+    /// manages everyone else; others, administrators included, need a highest
+    /// role above the target's. Missing role records are ignored, as in Discord.
+    static func canManageMember(
+        _ targetUserID: UserID, roleIDs targetRoleIDs: Set<RoleID>, permission: UInt64, in context: Context, now: Date = .now
+    ) -> Bool {
         guard targetUserID != context.ownerID else { return false }
+        guard allows(permission, in: context, now: now) else { return false }
+        return context.isOwner || isRole(
+            highestRole(context.roleIDs, in: context),
+            higherThan: highestRole(targetRoleIDs, in: context),
+            guildID: context.guildID
+        )
+    }
+
+    /// Whether the account may use a management permission anywhere in the server.
+    static func allows(_ permission: UInt64, in context: Context, now: Date = .now) -> Bool {
         if context.isOwner { return true }
         let permissions = context.permissions ?? 0
         let isAdministrator = permissions & DiscordPermissionBits.administrator != 0
-        guard isAdministrator || permissions & DiscordPermissionBits.manageNicknames != 0 else { return false }
+        guard isAdministrator || permissions & permission != 0 else { return false }
         let member = context.currentMember
         let flags = member?.flags ?? 0
         // Discord restricts pending members and guests even with Administrator.
@@ -218,11 +239,13 @@ nonisolated enum NicknamePermissionPolicy {
             guard flags & (128 | 256 | 1024) == 0,
                   member?.communicationDisabledUntil.map({ $0 > now }) != true else { return false }
         }
-        return isRole(
-            highestRole(context.roleIDs, in: context),
-            higherThan: highestRole(targetRoleIDs, in: context),
-            guildID: context.guildID
-        )
+        return true
+    }
+
+    /// Whether the account may edit, assign or delete a role: only those below its own highest one.
+    static func canManageRole(_ role: GuildRole, in context: Context) -> Bool {
+        allows(DiscordPermissionBits.manageRoles, in: context)
+            && (context.isOwner || isRole(highestRole(context.roleIDs, in: context), higherThan: role, guildID: context.guildID))
     }
 
     private static func highestRole(_ roleIDs: Set<RoleID>, in context: Context) -> GuildRole? {

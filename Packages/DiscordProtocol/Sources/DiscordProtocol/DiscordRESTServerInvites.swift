@@ -135,7 +135,7 @@ public extension DiscordRESTProvider {
         )
     }
 
-    fileprivate static func inviteDate(_ value: String) -> Date? {
+    internal static func inviteDate(_ value: String) -> Date? {
         ISO8601DateFormatter().date(from: value) ?? ISO8601DateFormatter.fractionalSeconds.date(from: value)
     }
 

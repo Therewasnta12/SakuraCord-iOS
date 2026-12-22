@@ -17,6 +17,13 @@ enum PadSafeArea {
     }
 }
 
+/// The floating sidebar title's height, which grows by a row when a server's buttons don't fit beside its name.
+@MainActor @Observable
+final class PadSidebarTitleMetrics {
+    static let shared = PadSidebarTitleMetrics()
+    var height: CGFloat = 44
+}
+
 extension EnvironmentValues {
     /// Whether a conversation footer adds the home indicator's height below itself.
     @Entry var padFooterClearsHomeIndicator = true
@@ -44,7 +51,7 @@ extension View {
             .listRowSeparator(.hidden)
             .listSectionSeparator(.hidden)
             .environment(\.defaultMinListRowHeight, 36)
-            .contentMargins(.top, hasBanner ? 0 : PadSafeArea.top + 60, for: .scrollContent)
+            .contentMargins(.top, hasBanner ? 0 : PadSafeArea.top + PadSidebarTitleMetrics.shared.height + 16, for: .scrollContent)
     }
 
     /// The macOS sidebar card's mask would cut the channel list off at the navigation bar, where
@@ -73,30 +80,49 @@ extension View {
     }
 
     /// On a phone the server name is a free-floating glass layer over the list, with no navigation bar behind it.
-    @ViewBuilder func padSidebarTitle(_ title: String, @ViewBuilder leading: () -> some View = { EmptyView() }, @ViewBuilder trailing: () -> some View = { EmptyView() }) -> some View {
-        toolbarVisibility(.hidden, for: .navigationBar)
+    /// A server's `actions` sit beside its name when it fits whole, and in a row of their own beneath it otherwise.
+    func padSidebarTitle(
+        _ title: String, isServer: Bool, @ViewBuilder leading: () -> some View, @ViewBuilder trailing: () -> some View,
+        @ViewBuilder actions: () -> some View
+    ) -> some View {
+        let name = Text(title)
+            .font(.title3.weight(.semibold))
+            .lineLimit(1)
+            .padding(.horizontal, 20)
+            .frame(height: 44)
+            .glassEffect(.regular.interactive(), in: Capsule())
+            // Text alone takes no touches, so a drag on the title scrolled the list beneath it.
+            .contentShape(Capsule())
+            .gesture(DragGesture(minimumDistance: 0))
+        let leading = leading().transition(.scale(scale: 0.6).combined(with: .opacity))
+        let trailing = trailing().transition(.scale(scale: 0.6).combined(with: .opacity))
+        let actions = actions().transition(.scale(scale: 0.6).combined(with: .opacity))
+        return toolbarVisibility(.hidden, for: .navigationBar)
             .overlay(alignment: .top) {
                 // A container lets the buttons' glass grow out of and melt back into the title's as they come and go.
                 GlassEffectContainer(spacing: 8) {
-                    HStack(spacing: 8) {
-                        if !PadDirectMessageSearchState.shared.isActive {
-                            leading()
-                                .transition(.scale(scale: 0.6).combined(with: .opacity))
-                            Text(title)
-                                .font(.title3.weight(.semibold))
-                                .lineLimit(1)
-                                .padding(.horizontal, 20)
-                                .frame(height: 44)
-                                .glassEffect(.regular.interactive(), in: Capsule())
-                                // Text alone takes no touches, so a drag on the title scrolled the list beneath it.
-                                .contentShape(Capsule())
-                                .gesture(DragGesture(minimumDistance: 0))
+                    if isServer {
+                        ViewThatFits(in: .horizontal) {
+                            HStack(spacing: 8) { name; actions; trailing }
+                            VStack(spacing: 8) {
+                                HStack(spacing: 8) { name; trailing }
+                                actions
+                            }
                         }
-                        trailing()
-                            .transition(.scale(scale: 0.6).combined(with: .opacity))
+                        .padding(.horizontal, 8)
+                    } else {
+                        // Messages' search closes when it leaves the screen, so it stays in one row that never re-lays out.
+                        HStack(spacing: 8) {
+                            if !PadDirectMessageSearchState.shared.isActive {
+                                leading
+                                name
+                            }
+                            trailing
+                        }
                     }
                 }
                 .animation(.spring(duration: 0.35, bounce: 0.2), value: title)
+                .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { PadSidebarTitleMetrics.shared.height = $0 }
                 // Centred over the channel list, not the server rail beside it.
                 .padding(.leading, ChatChromeMetrics.serverRailWidth)
                 .padding(.top, 4)
@@ -109,7 +135,7 @@ extension View {
         overlay {
             VStack(spacing: 0) {
                 PadEdgeBlur(edge: .top, hold: 0.5)
-                    .frame(height: PadSafeArea.top + 64)
+                    .frame(height: PadSafeArea.top + PadSidebarTitleMetrics.shared.height + 20)
                 Spacer(minLength: 0)
                 PadEdgeBlur(edge: .bottom, hold: 0.5)
                     // `bottom` is measured from the screen's edge, and reaching any higher blurs the last row at the end of the list.
