@@ -494,16 +494,22 @@ extension NativeTimelineRowPainter {
         NSGraphicsContext.restoreGraphicsState()
     }
 
-    /// Two cards fan out below the top one, each narrower and dimmer.
+    /// The files underneath peek out below the top one, each narrower and dimmer.
     private static func drawStackedCards(_ stack: NativeTimelineRowLayout.AttachmentStackRegion) {
-        for depth in (1...min(2, stack.count - 1)).reversed() {
-            let step = NativeTimelineRowLayout.AttachmentStackRegion.peek / 2 * CGFloat(depth)
+        for (offset, key) in stack.behind.enumerated().reversed() {
+            let step = NativeTimelineRowLayout.AttachmentStackRegion.peek / 2 * CGFloat(offset + 1)
             let card = CGRect(
-                x: stack.frame.minX + step, y: stack.frame.minY + step * 2,
+                x: stack.frame.minX + step, y: stack.frame.minY + step,
                 width: stack.frame.width - step * 2, height: stack.frame.height
             )
-            NSColor.secondaryLabelColor.withAlphaComponent(0.35 - 0.1 * CGFloat(depth)).setFill()
-            NSBezierPath(concentricRoundedRect: card, cornerRadius: attachmentCornerRadius).fill()
+            let path = NSBezierPath(concentricRoundedRect: card, cornerRadius: attachmentCornerRadius)
+            NSColor.secondaryLabelColor.withAlphaComponent(0.4).setFill()
+            path.fill()
+            if let image = key.flatMap(mediaImage(for:)) {
+                drawImage(image, in: card, cornerRadius: attachmentCornerRadius, fillsFrame: true)
+            }
+            NSColor.black.withAlphaComponent(0.2 * CGFloat(offset + 1)).setFill()
+            path.fill()
         }
     }
 
