@@ -282,6 +282,9 @@ private struct DirectMessageInboxRow: View {
                 pinAction: .available(isPinned: isPinned, toggle: {
                     model.toggleDirectMessagePin(channel.id)
                 }),
+                favoriteAction: .available(isPinned: model.isFavorite(channel)) {
+                    model.toggleFavorite(channel)
+                },
                 userMenu: {
                     guard channel.kind == .directMessage, let recipient = channel.recipients.first else { return nil }
                     return UserContextMenu.make(for: recipient, context: .init(channelID: channel.id, ignoreLocation: .directMessage), model: model)

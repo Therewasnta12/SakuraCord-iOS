@@ -8,7 +8,7 @@ extension AppModel {
     /// Favorited channels this account can see, each with the name Favorites shows for it.
     var favoriteChannelRows: [(channel: Channel, title: String)] {
         favoriteChannels.compactMap { favorite in
-            guard !favorite.isCategory, let channel = snapshot?.channels.first(where: { $0.id == favorite.id }) else { return nil }
+            guard !favorite.isCategory, !hiddenChannelIDs.contains(favorite.id), let channel = snapshot?.channels.first(where: { $0.id == favorite.id }) else { return nil }
             return (channel, favorite.nickname.isEmpty ? channel.name : favorite.nickname)
         }
     }
