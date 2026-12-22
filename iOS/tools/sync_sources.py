@@ -2435,6 +2435,12 @@ FILE_RULES = {
          lambda m: "if UIDevice.current.userInterfaceIdiom != .phone { Spacer(minLength: InterfaceScale.metric(16)) }" + m.group(1)),
     ],
     "MemberProfilePopover.swift": [
+        # The sheet's pull-to-close reads only its own scroll position, so the card takes the profile's full height
+        # and the sheet does all the scrolling; a capped inner scroll closed the card from mid-profile.
+        (re.compile(r"height: min\(\n\s+(contentHeight [+] surfaceInset \* 2),\n\s+maximumPopoverHeight\n\s+\)"), r"height: \1"),
+        (re.compile(r"([.]scrollIndicators\(editorModal == nil [^\n]+\n)"), lambda m: m.group(1) + "        .scrollBounceBehavior(.basedOnSize)\n"),
+        # An inset surface over the theme read as a second card behind the profile, so on a phone it fills the card.
+        (re.compile(r"(    private var surfaceInset: CGFloat [{]\n)        switch layout [{]\n.*?\n        [}]\n", re.S), lambda m: m.group(1) + "        0\n"),
         # The banner image is a UIKit layer that trails the sliding card by a frame, so the gradient under it
         # flashed several colours at its edges; with an image, one flat accent tone sits behind it instead.
         (re.compile(r"(                if )(usesSolidAccent)(, let accentHex [{]\n                    Color[(]hex: accentHex[)])"),
