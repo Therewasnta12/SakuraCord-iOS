@@ -28,13 +28,15 @@ struct NativeTimelineRowLayout {
     /// A message's photos and videos drawn as one swipeable card with a
     /// button that fans them all out.
     struct AttachmentStackRegion {
-        static let peek: CGFloat = 12
+        static let peek: CGFloat = 20
         /// The visible card, or the whole gallery once expanded.
         let frame: CGRect
         let toggleFrame: CGRect
         let count: Int
         let index: Int
         let isExpanded: Bool
+        /// Previews of the files under the top card, nearest first; nil draws a blank card.
+        let behind: [NativeTimelineMediaKey?]
     }
 
     struct ReactionRegion {

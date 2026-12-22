@@ -57,18 +57,18 @@ clients, so compatibility can change as Discord evolves.
 
 You can build SakuraCord for iOS two ways. Both start by generating the app's
 UIKit-backed sources from the macOS sources in `App/`, which the scripts do for
-you (`iOS/tools/sync_sources.py`, needs Python 3). Nothing in this repository is
+you (`iOS/tools/sync_sources`, needs Rust). Nothing in this repository is
 signed in to an account: you sign in to Discord inside the app after installing it.
 
 ### With Xcode (Mac)
 
 You need a Mac with the newest Xcode and iOS 27 SDK, [XcodeGen](https://github.com/yonaskolb/XcodeGen)
-(`brew install xcodegen`), Python 3 and Git.
+(`brew install xcodegen`), [Rust](https://rustup.rs) and Git.
 
 ```sh
 git clone https://github.com/Therewasnta12/SakuraCord-iOS.git
 cd SakuraCord-iOS/iOS
-python3 tools/sync_sources.py
+cargo run --release --manifest-path tools/sync_sources/Cargo.toml
 xcodegen generate
 open SakuraCordPhone.xcodeproj
 ```
@@ -110,7 +110,7 @@ explains how to collect a support summary and sanitized diagnostics. Use the
 | `docs/` | Canonical architecture, protocol, testing, development, and release guides |
 | `script/` | Build, test, quality, packaging, and release entry points |
 
-`macOS/` is not an iOS target: `iOS/tools/sync_sources.py` reads `macOS/Sources` and writes the iOS sources into `iOS/`.
+`macOS/` is not an iOS target: `iOS/tools/sync_sources` reads `macOS/Sources` and writes the iOS sources into `iOS/`.
 The iOS app is `iOS/SakuraCordPhone.xcodeproj`, generated from `iOS/project.yml`; it links the shared libraries in `Packages/`.
 
 `SakuraCord.xcworkspace` is a convenience entry point for the macOS sources and packages. Start with the

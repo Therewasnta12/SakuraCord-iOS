@@ -46,7 +46,7 @@ runs:
       shell: bash
       working-directory: iOS
       run: |
-        python3 tools/sync_sources.py
+        cargo run --release --manifest-path tools/sync_sources/Cargo.toml
         xcodegen generate
     # Swift packages are fetched once into Dependencies/ and restored until Package.resolved changes;
     # xcodebuild resolves any that are missing.
