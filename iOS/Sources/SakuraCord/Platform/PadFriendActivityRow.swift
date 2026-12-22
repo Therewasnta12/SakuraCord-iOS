@@ -37,8 +37,9 @@ private struct PadFriendActivityCard: View {
     private var activity: ProfileActivity? { presence.activities.first }
     /// Custom-status-only friends get the compact avatar card; activities get the wide art card.
     private var activitySymbol: String? {
-        if presence.isListeningToMusic { return "music.note" }
-        return presence.activityText == nil ? nil : "gamecontroller.fill"
+        // activityText falls back to the custom status, so it cannot tell a game from a status.
+        guard let activity else { return nil }
+        return activity.type == 2 ? "music.note" : "gamecontroller.fill"
     }
 
     /// A song reads as title and artist, a game as its name, as Discord's activity cards do.
