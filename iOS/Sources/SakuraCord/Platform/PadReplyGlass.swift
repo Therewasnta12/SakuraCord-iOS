@@ -33,24 +33,41 @@ enum PadReplyGlass {
     @MainActor private static let pools = NSMapTable<UIView, Pool>(keyOptions: .weakMemory, valueOptions: .strongMemory)
 
     @MainActor private final class Pool {
+        /// Holds the views so a transcript glide can move them all with the canvas.
+        let container = UIView()
         var views: [UIVisualEffectView] = []
         var shown: [Placement] = []
     }
 
+    @MainActor private static func pool(for canvas: UIView) -> Pool {
+        if let pool = pools.object(forKey: canvas) { return pool }
+        let pool = Pool()
+        pool.container.isUserInteractionEnabled = false
+        pools.setObject(pool, forKey: canvas)
+        return pool
+    }
+
+    /// The layer carrying every glass view of `canvas`.
+    @MainActor static func layer(for canvas: UIView) -> CALayer { pool(for: canvas).container.layer }
+
     /// Shows one glass view per placement (in the canvas's coordinates), kept under `canvas` in its scroll view.
     @MainActor static func show(_ placements: [Placement], in scrollView: UIScrollView, below canvas: UIView) {
-        let pool = pools.object(forKey: canvas) ?? Pool()
-        pools.setObject(pool, forKey: canvas)
+        let pool = pool(for: canvas)
         // The views scroll with the content, so an unchanged set needs no work; every glass view costs a live
         // backdrop render per frame, and touching them while scrolling is what made it stutter.
         guard placements != pool.shown else { return }
         pool.shown = placements
-        while pool.views.count < placements.count { pool.views.append(makeView()) }
+        if pool.container.superview !== scrollView { scrollView.insertSubview(pool.container, belowSubview: canvas) }
+        while pool.views.count < placements.count {
+            let view = makeView()
+            pool.container.addSubview(view)
+            pool.views.append(view)
+        }
         // A reply keeps the view it already has, so rows entering or leaving do not hand every view a new frame.
         var spare: [UIVisualEffectView] = []
         var claimed = [Int: UIVisualEffectView]()
         for view in pool.views {
-            if !view.isHidden, view.superview === scrollView,
+            if !view.isHidden,
                let index = placements.indices.first(where: { claimed[$0] == nil && placements[$0].frame == view.frame }) {
                 claimed[index] = view
             } else {
@@ -61,7 +78,6 @@ enum PadReplyGlass {
         for view in spare { view.isHidden = true }
         for (index, placement) in placements.enumerated() {
             guard let view = claimed[index] else { continue }
-            if view.superview !== scrollView { scrollView.insertSubview(view, belowSubview: canvas) }
             view.isHidden = false
             if view.frame != placement.frame { view.frame = placement.frame }
         }

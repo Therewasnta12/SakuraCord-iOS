@@ -2624,6 +2624,11 @@ FILE_RULES = {
         (re.compile(r"\n *path[.]transform[(]using: AffineTransform[(]scaleByX: 1, byY: -1[)][)]\n"), "\n"),
         (re.compile(r"let root = CALayer\(\)"), "let root = layer"),
         (re.compile(r"^\s*layer = root\n", re.M), ""),
+        # Glass reply bubbles sit beneath the canvas, so its glide does not carry them.
+        (re.compile(r"^( +)layer[.]add[(]animation, forKey: transcriptGlide[.]key[)]\n", re.M),
+         lambda m: m.group(0) + m.group(1) + "glideReplyGlass(animation, forKey: transcriptGlide.key)\n"),
+        (re.compile(r"^( +)layer[?]?[.]removeAnimation[(]forKey: glide[.]key[)]\n", re.M),
+         lambda m: m.group(0) + m.group(1) + "PadReplyGlass.layer(for: self).removeAnimation(forKey: glide.key)\n"),
     ],
     "NativeTimelineReactionTransition.swift": [
         (re.compile(r"^\s*layer = CALayer\(\)\n", re.M), ""),
