@@ -34,13 +34,7 @@ struct MessagePeopleIntent {
         // Discord's scheduled messages are text only, and sending the files now instead would surprise.
         guard scheduledDate == nil || files.isEmpty else { throw SakuraCordIntentError("Discord can’t schedule a message with files.") }
         let name = model.intentName(of: destination)
-        // Siri can mishear a recipient, and a sent message can't be recalled from here.
-        if AppIntentsCapability.confirmsSend {
-            try await requestConfirmation(
-                actionName: .send,
-                dialog: text.isEmpty ? "Send \(files.count) files to \(name)?" : "Send “\(text)” to \(name)?"
-            )
-        }
+        // Not confirmed here: Siri shows its own card first, and a prompt of ours would replace it with a shortcut's.
         let channel = try await model.intentChannel(destination)
         if let scheduledDate {
             _ = try await model.accountSession().provider.scheduleMessage(text, in: channel.id, replyTo: nil, at: scheduledDate)
