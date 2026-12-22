@@ -270,8 +270,8 @@ struct PadServerAdminButtons: View {
             let manages = allows(Self.settings, in: guildID)
             if moderates || manages {
                 HStack(spacing: 8) {
-                    if moderates { button("gavel", label: "Moderation", opens: .moderation, in: guildID) }
-                    if manages { button("gearshape", label: "Server Settings", opens: .settings, in: guildID) }
+                    if moderates { button("Moderation", opens: .moderation, in: guildID) { PadGavelIcon() } }
+                    if manages { button("Server Settings", opens: .settings, in: guildID) { Image(systemName: "gearshape") } }
                 }
             }
         }
@@ -283,11 +283,13 @@ struct PadServerAdminButtons: View {
         return permissions.contains { NicknamePermissionPolicy.allows($0, in: access) }
     }
 
-    private func button(_ symbol: String, label: String, opens kind: PadServerAdmin.Kind, in guildID: GuildID) -> some View {
+    private func button(
+        _ label: String, opens kind: PadServerAdmin.Kind, in guildID: GuildID, @ViewBuilder icon: () -> some View
+    ) -> some View {
         Button {
             PadServerAdminPresentation.shared.session = PadServerAdmin(model: model, guildID: guildID, kind: kind)
         } label: {
-            Image(systemName: symbol)
+            icon()
                 .font(.title3)
                 .frame(width: 44, height: 44)
                 .contentShape(Circle())
@@ -295,5 +297,31 @@ struct PadServerAdminButtons: View {
         .buttonStyle(.plain)
         .glassEffect(.regular.interactive(), in: Circle())
         .accessibilityLabel(label)
+    }
+}
+
+/// SF Symbols has no gavel, so this is drawn to match the outlined gear beside it.
+private struct PadGavelIcon: View {
+    @ScaledMetric(relativeTo: .title3) private var size = 22.0
+
+    var body: some View {
+        PadGavelShape()
+            .stroke(style: StrokeStyle(lineWidth: size * 0.08, lineCap: .round, lineJoin: .round))
+            .frame(width: size, height: size)
+    }
+}
+
+private nonisolated struct PadGavelShape: Shape {
+    func path(in rect: CGRect) -> Path {
+        var gavel = Path(roundedRect: CGRect(x: 0.24, y: 0.16, width: 0.32, height: 0.3), cornerRadius: 0.02)
+        gavel.addRoundedRect(in: CGRect(x: 0.14, y: 0.11, width: 0.1, height: 0.4), cornerSize: CGSize(width: 0.04, height: 0.04))
+        gavel.addRoundedRect(in: CGRect(x: 0.56, y: 0.11, width: 0.1, height: 0.4), cornerSize: CGSize(width: 0.04, height: 0.04))
+        gavel.addRoundedRect(in: CGRect(x: 0.35, y: 0.46, width: 0.1, height: 0.56), cornerSize: CGSize(width: 0.05, height: 0.05))
+        var path = gavel.applying(
+            CGAffineTransform(translationX: 0.4, y: 0.31).rotated(by: -.pi / 4).translatedBy(x: -0.4, y: -0.31)
+        )
+        path.move(to: CGPoint(x: 0.08, y: 0.95))
+        path.addLine(to: CGPoint(x: 0.5, y: 0.95))
+        return path.applying(CGAffineTransform(scaleX: rect.width, y: rect.height))
     }
 }

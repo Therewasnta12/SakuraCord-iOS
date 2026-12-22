@@ -95,20 +95,22 @@ struct PadServerAdminSheet: View {
     }
 
     @ViewBuilder private var status: some View {
-        Group {
-            if session.isBusy {
-                HStack(spacing: 10) { ProgressView(); Text("Working…") }
-            } else if let notice = session.notice {
-                Label(notice, systemImage: "checkmark.circle.fill")
+        if session.isBusy || session.notice != nil {
+            Group {
+                if session.isBusy {
+                    HStack(spacing: 10) { ProgressView(); Text("Working…") }
+                } else if let notice = session.notice {
+                    Label(notice, systemImage: "checkmark.circle.fill")
+                }
             }
+            .font(.subheadline.weight(.semibold))
+            .padding(.horizontal, 18)
+            .padding(.vertical, 12)
+            .glassEffect(.regular, in: Capsule())
+            .padding(.bottom, 12)
+            .transition(reduceMotion ? .opacity : .move(edge: .bottom).combined(with: .opacity))
+            .allowsHitTesting(false)
         }
-        .font(.subheadline.weight(.semibold))
-        .padding(.horizontal, 18)
-        .padding(.vertical, 12)
-        .glassEffect(.regular, in: Capsule())
-        .padding(.bottom, 12)
-        .transition(reduceMotion ? .opacity : .move(edge: .bottom).combined(with: .opacity))
-        .allowsHitTesting(false)
     }
 }
 

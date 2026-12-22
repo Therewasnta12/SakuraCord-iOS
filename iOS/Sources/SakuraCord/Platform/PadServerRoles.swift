@@ -150,7 +150,7 @@ struct PadServerRolesPage: View {
                 }
             }
         }
-        .navigationTitle("Roles & Permissions")
+        .navigationTitle("Roles")
         .toolbar {
             ToolbarItem(placement: .topBarLeading) { EditButton() }
             ToolbarItem(placement: .topBarTrailing) { Button("New Role", systemImage: "plus") { name = ""; isNaming = true } }

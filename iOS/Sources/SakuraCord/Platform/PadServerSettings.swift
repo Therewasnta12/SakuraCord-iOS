@@ -409,7 +409,7 @@ private struct PadServerAutoModSections: View {
         } header: {
             Text("Block Words")
         } footer: {
-            Text("Blocks messages containing any of these. Use * to match part of a word, like *spam*. Each can be up to 60 characters.")
+            Text(verbatim: "Blocks messages containing any of these. Use * to match part of a word, like *spam*. Each can be up to 60 characters.")
         }
     }
 
@@ -474,13 +474,19 @@ struct PadServerInvitesPage: View {
             }
             Spacer()
             if let url = URL(string: "https://discord.gg/\(invite.code)") {
-                ShareLink(item: url).labelStyle(.iconOnly).buttonStyle(.borderless)
+                ShareLink(item: url) { rowIcon("Share", symbol: "square.and.arrow.up") }.buttonStyle(.borderless)
             }
-            Button("Revoke", systemImage: "trash", role: .destructive) { revoking = invite }
-                .labelStyle(.iconOnly)
+            Button(role: .destructive) { revoking = invite } label: { rowIcon("Revoke", symbol: "trash") }
                 .buttonStyle(.borderless)
                 .tint(.red)
         }
+    }
+
+    private func rowIcon(_ title: String, symbol: String) -> some View {
+        Label(title, systemImage: symbol)
+            .labelStyle(.iconOnly)
+            .frame(width: 44, height: 44)
+            .contentShape(Rectangle())
     }
 }
 
