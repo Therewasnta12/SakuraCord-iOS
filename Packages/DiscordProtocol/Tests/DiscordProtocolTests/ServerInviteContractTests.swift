@@ -167,6 +167,22 @@ struct ServerInviteContractTests {
         await provider.disconnect()
     }
 
+    @Test func `discovery browses and searches with their own routes and totals`() async throws {
+        let capture = InviteRequestCapture()
+        let provider = try await makeProvider(capture.id)
+        let featured = try await provider.discoverableGuilds(matching: nil, offset: 30)
+        #expect(featured.total == 90)
+        #expect(featured.guilds.first?.memberCount == 1200)
+        let found = try await provider.discoverableGuilds(matching: "parks & rec", offset: 0)
+        #expect(found.total == 7)
+        let requests = capture.requests.suffix(2).compactMap { URLComponents(url: $0.url!, resolvingAgainstBaseURL: false) }
+        #expect(requests.map(\.path) == ["/api/v9/discoverable-guilds", "/api/v9/discoverable-guilds/search"])
+        #expect(requests[0].queryItems == [.init(name: "offset", value: "30"), .init(name: "limit", value: "30")])
+        #expect(requests[1].queryItems == [.init(name: "offset", value: "0"), .init(name: "limit", value: "24"),
+                                           .init(name: "query", value: "parks & rec")])
+        await provider.disconnect()
+    }
+
     @Test func `profiles limited to members are private without stopping account traffic`() async throws {
         let capture = InviteRequestCapture()
         let provider = try await makeProvider(capture.id)
@@ -306,6 +322,16 @@ private final class InviteURLProtocol: URLProtocol, @unchecked Sendable {
         capturedRequest.httpBody = data
         NotificationCenter.default.post(name: Self.captured, object: capturedRequest)
         if request.httpMethod == "PUT" || request.url!.lastPathComponent == "profile" { return joinGuild() }
+        if request.url!.path.hasPrefix("/api/v9/discoverable-guilds") {
+            let total = request.url!.lastPathComponent == "search" ? #""total_count":7"# : #""total":90"#
+            let body = #"{"guilds":[{"id":"950","name":"Parks","description":null,"icon":"icon","approximate_member_count":1200}],\#(total)}"#
+            let response = HTTPURLResponse(url: request.url!, statusCode: 200, httpVersion: "HTTP/1.1",
+                                           headerFields: ["Content-Type": "application/json"])!
+            client?.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed)
+            client?.urlProtocol(self, didLoad: Data(body.utf8))
+            client?.urlProtocolDidFinishLoading(self)
+            return
+        }
         if request.url!.path.hasPrefix("/api/v9/channels/") {
             let limited = request.url!.path.contains("/903/")
             let body = limited ? #"{"code":30016,"message":"Maximum number of invites reached"}"# : """

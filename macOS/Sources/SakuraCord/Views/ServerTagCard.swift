@@ -245,7 +245,7 @@ struct ServerTagCard: View {
 }
 
 /// Server status belongs beside its name; the custom clan badge belongs on the user's tag.
-private struct ServerTagStatusBadge: View {
+struct ServerTagStatusBadge: View {
     let profile: GuildProfile
 
     private struct Status {
