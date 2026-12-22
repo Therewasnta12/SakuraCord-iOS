@@ -161,7 +161,7 @@ struct PadDrawerHost<Sidebar: View>: ViewModifier {
     /// The window's toolbar items live outside the card, so they are told where it rests or is dragged to.
     private func syncToolbar(open isOpen: Bool, dragging translation: CGFloat? = nil) {
         let layout = PadLayout.forModel(model)
-        let travel = UIScreen.main.bounds.width - Self.peekWidth
+        let travel = UIScreen.appBounds.width - Self.peekWidth
         let offset = Self.rubberBanded((isOpen ? travel : 0) + (translation ?? 0), within: travel)
         layout.drawerOffset = offset
         layout.drawerProgress = min(1, max(0, offset / travel))

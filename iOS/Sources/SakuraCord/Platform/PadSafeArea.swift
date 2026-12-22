@@ -164,7 +164,7 @@ private struct PadBottomCard<Content: View>: View {
             ScrollView {
                 content()
                     // Window modals nested in the card (a game's page) size themselves to the card, as they do to a window.
-                    .environment(\.windowModalAvailableSize, CGSize(width: UIScreen.main.bounds.width - 16, height: UIScreen.main.bounds.height * 0.8))
+                    .environment(\.windowModalAvailableSize, CGSize(width: UIScreen.appBounds.width - 16, height: UIScreen.appBounds.height * 0.8))
                     .frame(maxWidth: .infinity)
                     .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { contentHeight = $0 }
             }
@@ -173,7 +173,7 @@ private struct PadBottomCard<Content: View>: View {
                 .scrollDisabled(dragOffset > 0)
                 // A profile's ideal height runs taller than what it draws, so the card takes the height
                 // its content was actually laid out at rather than the scroll view's ideal.
-                .frame(height: min(contentHeight, UIScreen.main.bounds.height * 0.8))
+                .frame(height: min(contentHeight, UIScreen.appBounds.height * 0.8))
                 .onScrollGeometryChange(for: Bool.self) { $0.contentOffset.y <= -$0.contentInsets.top + 0.5 } action: { isScrolledToTop = $1 }
                 // The drag gesture reports only after ~10pt of travel, by which time the scroll view may have
                 // reached the top; the touch-down phase is the last moment the offset still says where it began.
@@ -199,8 +199,8 @@ private struct PadBottomCard<Content: View>: View {
                 }.onEnded { drag in
                     dragBeganAtTop = nil
                     // A pull past half the card, or a flick that would carry it there, dismisses it.
-                    if dragOffset > 0, drag.predictedEndTranslation.height > min(contentHeight, UIScreen.main.bounds.height * 0.8) / 2 {
-                        withAnimation(.smooth(duration: 0.25)) { dragOffset = UIScreen.main.bounds.height } completion: { isPresented = false }
+                    if dragOffset > 0, drag.predictedEndTranslation.height > min(contentHeight, UIScreen.appBounds.height * 0.8) / 2 {
+                        withAnimation(.smooth(duration: 0.25)) { dragOffset = UIScreen.appBounds.height } completion: { isPresented = false }
                     } else {
                         withAnimation(.snappy) { dragOffset = 0 }
                     }
@@ -274,7 +274,7 @@ struct PadModalKeyboardAvoidance: ViewModifier {
                 guard let frame = note.userInfo?[UIResponder.keyboardFrameEndUserInfoKey] as? CGRect else { return }
                 // The keyboard's own curve, so the content rides its top edge instead of lagging behind it.
                 withAnimation(.interpolatingSpring(mass: 3, stiffness: 1000, damping: 500)) {
-                    keyboardHeight = max(0, UIScreen.main.bounds.height - frame.minY)
+                    keyboardHeight = max(0, UIScreen.appBounds.height - frame.minY)
                 }
             }
     }
@@ -300,5 +300,16 @@ extension SettingsPageID {
         case .appIntents: .indigo
         case .about: .pink
         }
+    }
+}
+
+extension UIScreen {
+    /// The app's screen, found through its scene since `UIScreen.main` is deprecated. Nonisolated because
+    /// static layout metrics read it.
+    nonisolated static var appBounds: CGRect {
+        let read: @MainActor @Sendable () -> CGRect = {
+            UIApplication.shared.connectedScenes.lazy.compactMap { $0 as? UIWindowScene }.first?.screen.bounds ?? .zero
+        }
+        return Thread.isMainThread ? MainActor.assumeIsolated(read) : DispatchQueue.main.sync(execute: read)
     }
 }
