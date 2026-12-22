@@ -233,12 +233,12 @@ widget, and the broadcast extension); only the libraries in `Packages/` remain S
 
 ```sh
 cd iOS
-python3 tools/sync_sources.py
+cargo run --release --manifest-path tools/sync_sources/Cargo.toml
 xcodegen generate
 open SakuraCordPhone.xcodeproj
 ```
 
-`iOS/tools/sync_sources.py` generates `iOS/Sources/SakuraCord/Generated` from
+`iOS/tools/sync_sources`, a small Rust program, generates `iOS/Sources/SakuraCord/Generated` from
 `macOS/Sources/SakuraCord`, applying its syntax rewrites.
 `iOS/Sources/AppKit` implements the AppKit API the app uses on top of UIKit,
 including the event routing behind `mouseDown`, `keyDown` and tracking areas.
