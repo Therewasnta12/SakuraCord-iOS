@@ -39,12 +39,32 @@ extension AppModel {
         let interests = try await session.client.inbox.inboxEventInterests(in: guildID)
         guard !Task.isCancelled, isCurrentAccountSession(session), inbox.generation == generation,
               let index = inbox.groups.firstIndex(where: { $0.id == group.id }) else { return }
-        for eventIndex in inbox.scheduledEvents.events.indices where inbox.scheduledEvents.events[eventIndex].guildID == guildID {
-            inbox.scheduledEvents.events[eventIndex].isInterested = interests.contains(inbox.scheduledEvents.events[eventIndex].id)
-        }
+        applyInboxEventInterests(interests, in: guildID)
         inbox.groups[index].events = visibleInboxEvents(for: group)
         inbox.groups[index].isLoaded = true
         inbox.groups[index].needsRevalidation = false
+    }
+
+    private func applyInboxEventInterests(_ interests: Set<ScheduledEventID>, in guildID: GuildID) {
+        for index in inbox.scheduledEvents.events.indices where inbox.scheduledEvents.events[index].guildID == guildID {
+            inbox.scheduledEvents.events[index].isInterested = interests.contains(inbox.scheduledEvents.events[index].id)
+        }
+    }
+
+    func scheduledEvent(for invite: ServerInvite) -> InboxScheduledEvent? {
+        inbox.scheduledEvents.events.first { $0.id == invite.reference.eventID && $0.guildID == invite.guildID }
+    }
+
+    /// Shows an event's details from anywhere, not only from the Inbox.
+    func presentScheduledEvent(_ event: InboxScheduledEvent) {
+        inbox.selectedEvent = event
+        // READY omits the account's own interest, which the Inbox otherwise loads with its event group.
+        startAccountChildTask(account: accountSession()) { model, account in
+            guard let interests = try? await account.client.inbox.inboxEventInterests(in: event.guildID),
+                  model.isCurrentAccountSession(account), model.inbox.eventInterestTasks[event.id] == nil else { return }
+            model.applyInboxEventInterests(interests, in: event.guildID)
+            model.reconcileInboxEvents(model.inbox.scheduledEvents)
+        }
     }
 
     func visibleInboxEvents(for group: InboxUnreadGroup) -> [InboxScheduledEvent] {
@@ -64,7 +84,9 @@ extension AppModel {
             retained.version = next.readStates[guildID]?.version ?? retained.version
             next.readStates[guildID] = retained
         }
+        let eventsChanged = next.events != inbox.scheduledEvents.events
         inbox.scheduledEvents = next
+        if eventsChanged { serverInvites.changed() }
         if let selected = inbox.selectedEvent {
             inbox.selectedEvent = next.events.first { $0.id == selected.id }
         }

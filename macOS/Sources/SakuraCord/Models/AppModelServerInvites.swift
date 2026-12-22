@@ -123,7 +123,11 @@ extension AppModel {
         if let guild = serverRailGuildsByID[invite.guildID] {
             guard !guild.isUnavailable else { return false }
             store.showsJoinDialog = false
-            navigateToInvite(invite)
+            if let event = scheduledEvent(for: invite) {
+                presentScheduledEvent(event)
+            } else {
+                navigateToInvite(invite)
+            }
             return true
         }
         if let reason = invite.unsupportedJoinReason {

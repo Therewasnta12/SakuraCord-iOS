@@ -544,6 +544,14 @@ private struct ChatRootView: View {
             )
             .interfaceScaleRoot()
         }
+        // The Inbox presents its own events; this covers event links opened anywhere else.
+        .sheet(item: Binding(
+            get: { model.inbox.isPresented ? nil : model.inbox.selectedEvent },
+            set: { model.inbox.selectedEvent = $0 }
+        )) { event in
+            InboxEventDetailsView(event: event, model: model)
+                .interfaceScaleRoot()
+        }
         .background {
             AttachmentPromptPresenter(model: model)
         }

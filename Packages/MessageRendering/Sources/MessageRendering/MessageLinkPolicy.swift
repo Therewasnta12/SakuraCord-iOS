@@ -21,6 +21,16 @@ public enum MessageLinkPolicy {
         return .web(url)
     }
 
+    /// The event in a `discord.com/events/{guild}/{event}` link or an invite's `?event=`.
+    public static func scheduledEventID(for url: URL) -> ScheduledEventID? {
+        let components = url.pathComponents.filter { $0 != "/" }
+        if let host = url.host?.lowercased(), discordHosts.contains(host),
+           components.count >= 3, components[0] == "events" {
+            return ScheduledEventID(components[2])
+        }
+        return ServerInviteReference(url.absoluteString)?.eventID
+    }
+
     public static func allowedURL(from rawValue: String) -> URL? {
         let value = angleBracketDestinationContent(from: rawValue) ?? rawValue
         guard let url = URL(string: value),

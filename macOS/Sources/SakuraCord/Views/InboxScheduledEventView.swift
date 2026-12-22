@@ -2,6 +2,12 @@ import AppKit
 import SakuraCordModels
 import SwiftUI
 
+extension InboxScheduledEvent {
+    var startText: String {
+        status == 2 ? "Happening Now" : startTime.formatted(date: .abbreviated, time: .shortened)
+    }
+}
+
 struct InboxScheduledEventView: View {
     let event: InboxScheduledEvent
     let model: AppModel
@@ -10,7 +16,7 @@ struct InboxScheduledEventView: View {
         HStack(alignment: .center, spacing: InterfaceScale.metric(12)) {
             Button { model.inbox.selectedEvent = event } label: {
                 VStack(alignment: .leading, spacing: InterfaceScale.metric(5)) {
-                    Text(event.status == 2 ? "Happening Now" : event.startTime.formatted(date: .abbreviated, time: .shortened))
+                    Text(event.startText)
                         .font(.interface(.caption)).foregroundStyle(.secondary)
                     Text(event.name).font(.interface(.headline)).lineLimit(2)
                     if let location = event.location {

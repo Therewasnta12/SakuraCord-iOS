@@ -13,14 +13,15 @@ struct NativeServerCardContent {
     let memberCount: Int?
     let onlineCount: Int?
 
-    init(invite: ServerInvite) {
+    init(invite: ServerInvite, event: InboxScheduledEvent?) {
         guildID = invite.guildID
-        name = invite.name
+        name = event?.name ?? invite.name
         iconURL = invite.iconURL
         inviter = invite.inviter
         brandColor = invite.brandColor
-        description = invite.description
-        traits = invite.traits
+        description = event.map { [$0.startText, invite.name, $0.location].compactMap(\.self).joined(separator: "\n") }
+            ?? invite.description
+        traits = event == nil ? invite.traits : []
         memberCount = invite.memberCount
         onlineCount = invite.onlineCount
     }
@@ -104,7 +105,7 @@ struct NativeTimelineInviteLayout {
         componentID = "server-invite:\(index):\(reference?.code ?? preview?.guildID.description ?? "")"
         let entry = reference.flatMap { source?.inviteEntry(for: $0) }
         invite = entry?.isUnavailable == true ? nil : entry?.invite
-        content = preview ?? invite.map(NativeServerCardContent.init)
+        content = preview ?? invite.map { NativeServerCardContent(invite: $0, event: source?.scheduledEvent(for: $0)) }
         gradientColor = content?.brandColor ?? entry?.adaptiveColor
         isUnavailable = entry?.isUnavailable == true
         error = entry?.error ?? invite.flatMap {
@@ -246,8 +247,9 @@ struct NativeTimelineInviteLayout {
         -> (String, Bool) {
         if let invite, source?.isLeavingInviteGuild(invite.guildID) == true { return ("Leaving…", true) }
         if let invite, source?.isJoiningInviteGuild(invite.guildID) == true { return ("Joining…", true) }
-        if let member = invite.flatMap({ source?.presentationGuild($0.guildID) }) {
-            return (member.isUnavailable ? "Server unavailable" : "Go to Server", member.isUnavailable)
+        if let invite, let member = source?.presentationGuild(invite.guildID) {
+            if member.isUnavailable { return ("Server unavailable", true) }
+            return (source?.scheduledEvent(for: invite) == nil ? "Go to Server" : "View Event", false)
         }
         if invite?.unsupportedJoinReason != nil { return ("Open in Discord", false) }
         return (invite != nil ? "Join Server" : entry?.error != nil ? "Try Again" : "Loading…",

@@ -3,10 +3,13 @@ import Foundation
 /// A validated invite key. Codes are case-sensitive; never interpolate arbitrary URLs into REST paths.
 public struct ServerInviteReference: Hashable, Sendable {
     public let code: String
+    /// The scheduled event a `?event=` link points at. Never part of the REST path.
+    public let eventID: ScheduledEventID?
 
     public init?(_ input: String) {
         let input = input.trimmingCharacters(in: .whitespacesAndNewlines)
         let code: String
+        var eventID: ScheduledEventID?
         if input.contains("/") {
             guard let url = URL(string: input.contains("://") ? input : "https://\(input)"),
                   url.scheme == "https" || url.scheme == "http",
@@ -21,6 +24,8 @@ public struct ServerInviteReference: Hashable, Sendable {
                 code = String(parts[1])
             default: return nil
             }
+            eventID = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems?
+                .first { $0.name == "event" }?.value.flatMap { ScheduledEventID($0) }
         } else {
             code = input
         }
@@ -28,9 +33,10 @@ public struct ServerInviteReference: Hashable, Sendable {
               code.utf8.allSatisfy({ (48 ... 57).contains($0) || (65 ... 90).contains($0)
                   || (97 ... 122).contains($0) || $0 == 45 || $0 == 95 }) else { return nil }
         self.code = code
+        self.eventID = eventID
     }
 
-    public var url: URL { URL(string: "https://discord.gg/\(code)")! }
+    public var url: URL { URL(string: "https://discord.gg/\(code)" + (eventID.map { "?event=\($0)" } ?? ""))! }
 }
 
 public struct ServerInvite: Equatable, Sendable {

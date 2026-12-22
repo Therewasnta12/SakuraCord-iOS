@@ -43,6 +43,7 @@ extension AppModel {
 
     func dismissInbox() {
         inbox.isPresented = false
+        inbox.selectedEvent = nil
         inbox.cancelLoad()
     }
 
