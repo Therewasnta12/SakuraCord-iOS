@@ -14,6 +14,11 @@ struct PrivacySafetySettingsPage: View {
                     value: $value,
                     state: state
                 )
+                Section {
+                    NavigationLink("Sensitive content filters", value: PrivacyDestination.sensitiveContent)
+                        .settingsControlAnchor(.sensitiveContentFilters, state: state)
+                }
+                AccountPrivacySettingsSections(model: model)
                 PrivacyIgnoreBlockSection(model: model, state: state)
                 PrivacyLinksServicesSection(value: $value, state: state)
                 PrivacyLocalActivitySection(model: model, state: state)
@@ -22,6 +27,10 @@ struct PrivacySafetySettingsPage: View {
                 switch destination {
                 case .trustedDomains:
                     TrustedDomainsSettingsPage(trustedDomains: $value.trustedDomains)
+                case .sensitiveContent:
+                    SensitiveContentSettingsPage(
+                        filters: $value.sensitiveContent, isRestricted: model.restrictsSensitiveContent
+                    )
                 case .relationships(let list):
                     RelationshipListSettingsPage(model: model, list: list)
                 }
@@ -42,6 +51,7 @@ struct PrivacySafetySettingsPage: View {
 
 private enum PrivacyDestination: Hashable {
     case trustedDomains
+    case sensitiveContent
     case relationships(ManagedRelationshipList)
 }
 

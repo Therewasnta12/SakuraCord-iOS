@@ -50,13 +50,13 @@ public extension DiscordRESTProvider {
     }
 
     func updateInboxTab(_ tab: InboxTab) async throws {
-        try await saveInboxSettings { current in
+        try await saveRootSettings { current in
             DiscordInboxSettingsProto.updatingTab(tab, in: current)
         }
     }
 
     func updateInboxCollapsed(_ collapsed: Bool, channelID: ChannelID, guildID: GuildID?) async throws {
-        try await saveInboxSettings { current in
+        try await saveRootSettings { current in
             DiscordInboxSettingsProto.updatingCollapsed(collapsed, channelID: channelID, guildID: guildID, in: current)
         }
     }
@@ -85,12 +85,12 @@ extension DiscordRESTProvider {
         continuation?.yield(.inboxSettingsChanged(DiscordInboxSettingsProto.settings(in: inboxSettingsProto ?? Data())))
     }
 
-    private func saveInboxSettings(_ makePatch: (Data) -> Data) async throws {
+    func saveRootSettings(_ makePatch: (Data) -> Data) async throws {
         guard let current = inboxSettingsProto else {
             throw ChatProviderError.invalidRequest("Wait for your account settings to finish loading.")
         }
         guard inboxSettingsSaveID == nil else {
-            throw ChatProviderError.invalidRequest("An Inbox settings update is already in progress.")
+            throw ChatProviderError.invalidRequest("A settings update is already in progress.")
         }
         let saveID = UUID()
         let generation = profileEditingGeneration
@@ -104,8 +104,8 @@ extension DiscordRESTProvider {
             let reloaded = await reloadUserSettings()
             guard generation == profileEditingGeneration, inboxSettingsSaveID == saveID else { throw CancellationError() }
             throw ChatProviderError.invalidRequest(reloaded
-                ? "Discord rejected this Inbox settings change. Your saved settings are shown again."
-                : "Discord rejected this Inbox settings change, and saved settings could not be refreshed.")
+                ? "Discord rejected this settings change. Your saved settings are shown again."
+                : "Discord rejected this settings change, and saved settings could not be refreshed.")
         }
         guard generation == profileEditingGeneration, inboxSettingsSaveID == saveID else { throw CancellationError() }
         applyInboxSettingsProto(response.settings, isPartial: true)

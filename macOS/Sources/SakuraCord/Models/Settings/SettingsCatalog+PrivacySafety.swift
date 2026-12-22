@@ -29,6 +29,13 @@ nonisolated extension SettingsCatalog {
             scope: .appWideLocal, persistence: .appPreferences, reset: .registeredLocalValue
         ),
         control(
+            .sensitiveContentFilters, page: .privacySafety,
+            section: .privacyDiscordActivity, label: "Sensitive content filters",
+            help: "Blur, hide or show media that Discord flags as sexually explicit or graphic.",
+            keywords: ["explicit", "NSFW", "gore", "blur", "hide", "mature", "graphic"],
+            scope: .appWideLocal, persistence: .appPreferences, reset: .registeredLocalValue
+        ),
+        control(
             .privacyTypingIndicators, page: .privacySafety,
             section: .privacyDiscordActivity, label: "Send Typing Indicators",
             help: "Send Discord typing events while composing.",

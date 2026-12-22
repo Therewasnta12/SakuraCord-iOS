@@ -395,6 +395,7 @@ nonisolated extension SettingsControlID {
     static let shortcutReset = Self(rawValue: "keyboard-shortcuts.reset")
     static let removeMediaMetadata = Self(rawValue: "privacy.remove-media-metadata")
     static let anonymiseFileNames = Self(rawValue: "privacy.anonymise-file-names")
+    static let sensitiveContentFilters = Self(rawValue: "privacy.sensitive-content-filters")
     static let privacyTypingIndicators = Self(rawValue: "privacy.typing-indicators")
     static let externalLinkProtection = Self(rawValue: "privacy.external-link-protection")
     static let blockedAccounts = Self(rawValue: "privacy.blocked-accounts")

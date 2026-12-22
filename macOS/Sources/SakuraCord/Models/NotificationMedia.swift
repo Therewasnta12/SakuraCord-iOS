@@ -7,7 +7,8 @@ nonisolated enum NotificationMedia {
     static func imageAttachment(in message: Message, style: NotificationPreviewStyle) -> Attachment? {
         guard style == .full else { return nil }
         return message.attachments.first {
-            !$0.isSpoiler && $0.size <= 10 * 1_024 * 1_024
+            // Alerts show on the lock screen, so flagged media never previews there.
+            !$0.isSpoiler && $0.flags.isDisjoint(with: .sensitive) && $0.size <= 10 * 1_024 * 1_024
                 && ($0.mediaKind == .image || $0.mediaKind == .animatedImage)
         }
     }

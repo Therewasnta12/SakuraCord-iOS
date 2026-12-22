@@ -16,7 +16,7 @@ extension AppModel {
                 emoji: ForumTagEmojiPresentation(tag: $0, customEmojiURLsByID: customEmojiURLsByID)
             )
         }
-        let starter = post.firstMessage
+        let starter = post.firstMessage.map { applyingSensitiveContentFilters(to: $0) }
         let galleryAuthor: ForumCardPresentation.Author? =
             if let starter {
                 forumCardAuthor(for: starter)
