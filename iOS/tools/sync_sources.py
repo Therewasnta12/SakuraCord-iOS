@@ -1643,7 +1643,11 @@ FILE_RULES = {
         (re.compile(r"(        removeGroups [{] replaced[.]contains\(\$0\) [}]\n)"),
          lambda m: m.group(1) + "        for views in self.groups.values { views.islands.forEach { $0.adopt(by: window?.rootViewController) } }\n"),
         (re.compile(r"(        super[.]viewWillMove\(toWindow: newWindow\)\n)"),
-         lambda m: "        for views in groups.values { views.islands.forEach { $0.adopt(by: newWindow?.rootViewController) } }\n" + m.group(1)),
+         # A host that is already a child while its view changes windows throws a hierarchy exception, since the items
+         # sit beside the root controller's view rather than in it: unparent before the move and adopt after it.
+         lambda m: "        for views in groups.values { views.islands.forEach { $0.adopt(by: nil) } }\n" + m.group(1)
+         + "    }\n\n    override func viewDidMoveToWindow() {\n        super.viewDidMoveToWindow()\n"
+         + "        for views in groups.values { views.islands.forEach { $0.adopt(by: window?.rootViewController) } }\n"),
     ],
     # A phone dialog sits over the themed window, so it carries the theme rather than plain white.
     "SakuraCordWelcomeSequence.swift": [

@@ -16,7 +16,6 @@ struct SakuraCordApp: App {
     private let appDelegate: AppDelegate
 
     init() {
-        ExceptionLog.install()
         _ = NSApplication.shared
         // The default category silences other apps' music as soon as the app plays any sound or video, such as a sent GIF.
         try? AVAudioSession.sharedInstance().setCategory(.ambient)
@@ -295,31 +294,6 @@ private struct PadWindowProbe: UIViewRepresentable {
             super.didMoveToWindow()
             let window = window
             Task { @MainActor [weak self] in self?.changed?(window) }
-        }
-    }
-}
-
-/// UIKit's reason never reaches a crash report, because the exception dies unwinding into Swift. This reads it at the throw.
-private nonisolated enum ExceptionLog {
-    static let url = URL.documentsDirectory.appending(path: "last-exception.txt")
-    nonisolated(unsafe) static var previous: objc_exception_preprocessor?
-
-    static func install() {
-        // Again at the next launch, in case the dying process never got its copy to the pasteboard. This runs
-        // before any UI, so it works even when the app crashes as soon as it opens.
-        if let report = try? String(contentsOf: url, encoding: .utf8) {
-            UIPasteboard.general.string = report
-            try? FileManager.default.removeItem(at: url)
-        }
-        previous = objc_setExceptionPreprocessor { thrown in
-            // UIKit's hierarchy and consistency failures only; other exceptions are often caught and harmless.
-            if let exception = thrown as? NSException, exception.name.rawValue.contains("Inconsistency") {
-                let text = "\(exception.name.rawValue): \(exception.reason ?? "no reason")"
-                NSLog("SakuraCord exception: %@", text)
-                try? text.write(to: ExceptionLog.url, atomically: true, encoding: .utf8)
-                UIPasteboard.general.string = text
-            }
-            return ExceptionLog.previous?(thrown) ?? thrown
         }
     }
 }
