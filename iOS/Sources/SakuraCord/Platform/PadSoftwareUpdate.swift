@@ -1,3 +1,4 @@
+@testable import SakuraCordCore
 import BackgroundTasks
 import SwiftUI
 import UserNotifications

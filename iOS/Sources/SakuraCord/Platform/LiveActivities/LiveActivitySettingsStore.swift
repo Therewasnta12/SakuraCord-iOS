@@ -1,3 +1,4 @@
+@testable import SakuraCordCore
 import Foundation
 import Observation
 import SakuraCordLiveActivityKit

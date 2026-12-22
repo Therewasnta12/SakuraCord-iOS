@@ -1,3 +1,4 @@
+@testable import SakuraCordCore
 import AVFoundation
 import SakuraCordLiveActivityKit
 import SakuraCordModels

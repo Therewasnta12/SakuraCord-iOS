@@ -100,6 +100,29 @@ targets:
         SWIFT_VERSION: 6
         SWIFT_OBJC_INTEROP_MODE: objcxx
         GENERATE_INFOPLIST_FILE: YES
+  # The app's models and the views they draw, split from its screens so the two compile side by side.
+  # iOS/tools/sync_sources/src/modules.rs decides which generated files go where.
+  SakuraCordCore:
+    templates: [SwiftModule]
+    type: framework
+    sources: [Sources/SakuraCordCore]
+    dependencies:
+      - target: AppKitShim
+      - target: SakuraCordLiveActivityKit
+      - package: SakuraCordModels
+      - package: DiscordProtocol
+      - package: SakuraSigner
+      - package: SakuraCordPersistence
+      - package: MessageRendering
+      - package: MediaPipeline
+      - package: SakuraCordPluginSDK
+      - package: SakuraKit
+      - package: Lottie
+      - package: HCaptcha
+    settings:
+      base:
+        # The app imports the core with @testable, so the shared sources need no access modifiers.
+        ENABLE_TESTABILITY: YES
   SakuraCordPhone:
     type: application
     platform: iOS
@@ -121,6 +144,8 @@ targets:
         type: folder
         buildPhase: resources
     dependencies:
+      - target: SakuraCordCore
+        embed: false
       - target: AppKitShim
         embed: false
       - target: SakuraCordLiveActivityKit
