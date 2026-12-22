@@ -497,7 +497,7 @@ final class TypingIndicator: NSView {
         setEmojis([], animation: .still)
         guard let style else { return }
         styleLoad = Task { @MainActor [weak self] in
-            let images = await TypingStyleArtwork.images(for: style)
+            let images = await TypingStyleArtwork.images(for: style.emojis)
             guard !Task.isCancelled else { return }
             self?.setEmojis(images, animation: style.animation)
         }
@@ -985,9 +985,9 @@ final class TypingIndicator: NSView {
 @MainActor
 enum TypingStyleArtwork {
     /// An emoji that fails to load is left out. Custom emojis show their first frame.
-    static func images(for style: TypingStyle) async -> [CGImage] {
+    static func images(for emojis: [TypingStyle.Emoji]) async -> [CGImage] {
         var images: [CGImage] = []
-        for emoji in style.emojis {
+        for emoji in emojis {
             if let id = emoji.id {
                 guard let url = URL(string: "https://cdn.discordapp.com/emojis/\(id).webp?size=48"),
                       let image = await SharedDecodedImageLoader.shared.image(
@@ -1008,6 +1008,7 @@ enum TypingStyleArtwork {
 /// The custom indicator's emojis beside the classic typing line.
 struct TypingStyleEmojis: View {
     let style: TypingStyle
+    var size: CGFloat = 16
     @State private var images: [CGImage] = []
     @Environment(\.accessibilityReduceMotion) private var reducesMotion
 
@@ -1017,7 +1018,7 @@ struct TypingStyleEmojis: View {
                 let emoji = Image(decorative: image, scale: 1)
                     .resizable()
                     .scaledToFit()
-                    .frame(width: InterfaceScale.metric(16), height: InterfaceScale.metric(16))
+                    .frame(width: InterfaceScale.metric(size), height: InterfaceScale.metric(size))
                 if reducesMotion || style.animation == .still {
                     emoji
                 } else {
@@ -1032,6 +1033,6 @@ struct TypingStyleEmojis: View {
                 }
             }
         }
-        .task(id: style) { images = await TypingStyleArtwork.images(for: style) }
+        .task(id: style) { images = await TypingStyleArtwork.images(for: style.emojis) }
     }
 }
