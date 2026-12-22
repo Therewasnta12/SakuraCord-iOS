@@ -1165,6 +1165,10 @@ FILE_RULES = {
         # The overlay ignores the safe area, so its top chrome would sit under the status bar and Dynamic Island.
         (re.compile(r"(\.padding\(\n\s+\.top,\n\s+MediaViewerTopChromeMetrics\.outerPadding)"), lambda m: m.group(1) + " + PadSafeArea.top"),
         (re.compile(r"topInset: MediaViewerTopChromeMetrics\.mediaTopInset"), "topInset: MediaViewerTopChromeMetrics.mediaTopInset + PadSafeArea.top"),
+        # At the bottom, a tall video's scrubber sat in the home indicator's swipe zone, so dragging it switched apps; so did the thumbnails.
+        (re.compile(r"bottomInset: presentation[.]items[.]count > 1 [?] 82 : 14,"), "bottomInset: (presentation.items.count > 1 ? 82 : 30) + PadSafeArea.bottom,"),
+        (re.compile(r"[.]padding\([.]bottom, InterfaceScale[.]metric\(14\)\)"), ".padding(.bottom, InterfaceScale.metric(14) + PadSafeArea.bottom)"),
+        (re.compile(r"presentation[.]items[.]count > 1 [?] 86 : 22"), "presentation.items.count > 1 ? 86 + PadSafeArea.bottom : 22"),
         (re.compile(r"[.]onExitCommand\(perform: close\)"), lambda m: ".modifier(PadMediaArrowKeys(move: move))\n        " + m.group(0)),
         # A tap on the image hides the controls and thumbnails (PadMediaArrowKeys).
         (re.compile(r"(private struct MediaViewerChromePresentationEffect: ViewModifier [{]\n)((?:.|\n)*?        let presentationProgress = isVisible)"),
