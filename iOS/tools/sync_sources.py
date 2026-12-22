@@ -444,6 +444,8 @@ FILE_RULES = {
         (re.compile(r"theme, appearance, and window opacity to"), "theme and appearance to"),
         # A plain accent picker sits above the theme editor, which no longer owns the accent.
         (re.compile(r"(                GradientThemeEditor[(]\n)"), lambda m: "                PadAccentColorRow()\n\n" + m.group(1)),
+        (re.compile(r"(\n        [}]\n        [.]settingsResetConfirmation\()"),
+         lambda m: "\n            Section {\n                PadTypingStyleRow()\n            } header: {\n                Text(\"Chat\")\n            }" + m.group(1)),
     ],
     # The floating dropdown positions itself from scroll and window-resize notifications that never
     # fire on a phone, so it lands wherever the keyboard moved the field. A popover tracks its anchor.
@@ -2024,7 +2026,10 @@ FILE_RULES = {
         (re.compile(r"(                        floatingFooterHeight = height\n                    [}]\n                [}]\n)"),
          lambda m: m.group(1) + "                .modifier(PadKeyboardGap())\n"),
         (re.compile(r"(private struct ChatDetailFooter: View [{]\n)"),
-         lambda m: m.group(1) + "    @Environment(\\.padFooterClearsHomeIndicator) private var clearsHomeIndicator\n"),
+         lambda m: m.group(1) + "    @Environment(\\.padFooterClearsHomeIndicator) private var clearsHomeIndicator\n"
+         + "    @AppStorage(PadTypingStyle.classicKey) private var classicTyping = false\n"),
+        (re.compile(r"(if model[.]messageAppearance\(for: channel[.]id\) == [.]bubbles)( [{]\n *TypingBubbleIndicatorView)"),
+         lambda m: m.group(1) + ", !classicTyping" + m.group(2)),
     ],
     # A side chat's column already keeps its content above the home indicator.
     "SideConversationPane.swift": [
