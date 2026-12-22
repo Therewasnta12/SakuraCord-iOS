@@ -447,6 +447,7 @@ FILE_RULES = {
         (re.compile(r"(                GradientThemeEditor[(]\n)"), lambda m: "                PadAccentColorRow()\n\n" + m.group(1)),
         (re.compile(r"(\n        [}]\n        [.]settingsResetConfirmation\()"),
          lambda m: "\n            Section {\n                PadTypingStyleRow()\n            } header: {\n                Text(\"Chat\")\n            }" + m.group(1)),
+        (re.compile(r"(\n        [}]\n        [.]settingsResetConfirmation\()"), lambda m: "\n            PadAppIconSection()" + m.group(1)),
     ],
     # The floating dropdown positions itself from scroll and window-resize notifications that never
     # fire on a phone, so it lands wherever the keyboard moved the field. A popover tracks its anchor.
