@@ -292,6 +292,7 @@ extension SettingsPageID {
         case .accessibility: .blue
         case .features, .experiments, .experimental: .purple
         case .privacySafety: .indigo
+        case .contentSocial: .cyan
         case .storageDownloads: .gray
         case .diagnostics: .orange
         case .softwareUpdates: .gray
