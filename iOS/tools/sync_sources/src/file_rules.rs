@@ -3665,6 +3665,11 @@ import AppKit
             r"        [.]windowModal\(item: [$]folderSettings,",
             "        .modifier(PadServerAboutSheet(model: model, guild: $aboutGuild))\n\\g<0>",
         ),
+        text(
+            r"( *)AddServerRailButton\(action: joinServer\)\n",
+            r"\g<0>\g<1>PadServerDiscoveryRailButton()
+",
+        ),
         // The rail's home tile is a control, so it is interactive Liquid Glass, tinted when selected.
         // A concentric shape gives the interactive glass a circular highlight inside the tile; a plain
         // rounded rectangle, like the Add Server tile's, keeps it to the tile's own edge.

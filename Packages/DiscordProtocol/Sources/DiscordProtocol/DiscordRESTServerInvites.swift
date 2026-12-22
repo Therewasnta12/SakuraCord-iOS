@@ -52,6 +52,17 @@ public extension DiscordRESTProvider {
         return ServerInviteAcceptance(invite: invite, requiresVerification: accepted.showVerificationForm == true)
     }
 
+    /// See docs/protocol/GUILDS.md, Server discovery.
+    func discoverableGuilds(matching query: String?, offset: Int) async throws -> DiscoverableGuildPage {
+        var parameters = [
+            URLQueryItem(name: "offset", value: String(offset)),
+            URLQueryItem(name: "limit", value: query == nil ? "30" : "24")
+        ]
+        guard let query else { return try await request("/discoverable-guilds", query: parameters) }
+        parameters.append(URLQueryItem(name: "query", value: query))
+        return try await request("/discoverable-guilds/search", query: parameters)
+    }
+
     /// Full-membership join from a discoverable server's profile; see docs/protocol/GUILDS.md, Server tag cards.
     /// Returns whether Discord still requires verification.
     func joinDiscoverableGuild(_ guildID: GuildID) async throws -> Bool {

@@ -160,6 +160,8 @@ public protocol GuildProviding: Sendable {
     func updateGuildChannelSelection(in guildID: GuildID, enabled: Bool?, channels: [ChannelID: Bool]) async throws -> GuildNotificationSettings
     func serverInvite(_ reference: ServerInviteReference) async throws -> ServerInvite
     func acceptServerInvite(_ reference: ServerInviteReference, messageID: MessageID?) async throws -> ServerInviteAcceptance
+    /// Publicly discoverable servers; without a query, the ones Discord features.
+    func discoverableGuilds(matching query: String?, offset: Int) async throws -> DiscoverableGuildPage
     func joinDiscoverableGuild(_ guildID: GuildID) async throws -> Bool
     func createServerInvite(in channelID: ChannelID, guildID: GuildID, settings: ServerInviteSettings) async throws -> CreatedServerInvite
     func leaveGuild(_ guildID: GuildID) async throws
@@ -454,6 +456,10 @@ public extension ChatProvider {
 
     func acceptServerInvite(_ reference: ServerInviteReference, messageID: MessageID?) async throws -> ServerInviteAcceptance {
         throw ServerInviteError.unsupported("Joining servers is unavailable for this session.")
+    }
+
+    func discoverableGuilds(matching query: String?, offset: Int) async throws -> DiscoverableGuildPage {
+        throw ChatProviderError.invalidRequest("Server discovery is unavailable for this session.")
     }
 
     func joinDiscoverableGuild(_ guildID: GuildID) async throws -> Bool {

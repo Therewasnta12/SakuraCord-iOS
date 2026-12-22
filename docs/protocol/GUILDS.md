@@ -71,6 +71,24 @@ analysis on 29 September 2026. Paicord has only the PATCH member route and pinne
 Swiftcord has no equivalent. No live join was performed. The provider request and
 budget coverage lives in `ServerInviteContractTests`.
 
+## Server discovery
+
+Browsing is `GET /discoverable-guilds?offset&limit=30`, answered with `guilds` and
+`total`. Searching is `GET /discoverable-guilds/search?offset&limit=24&query`,
+answered with `guilds` and `total_count`. Both are ordinary reads. Discord alone
+decides which servers are listed; the app never adds others. Neither route
+documents an order, so SakuraCord ranks each browsed page by
+`approximate_member_count` and keeps a search's order. Opening a result loads
+its profile, and joining follows the server tag card rules above.
+
+First-party web build `700444`, read statically on 22 December 2026, establishes
+both routes, the browse limit, the response fields and the differing totals. It
+searches 12 at a time and also sends `with_counts` and `language_code`; SakuraCord
+omits both, having no category tabs and searching every language. The
+[community reference](https://docs.discord.food/resources/discovery) gives a
+maximum limit of 48, query length of 100 and search offset of 2999. No live
+authenticated request was made.
+
 ## Onboarding and channel selection
 
 Configuration comes from `/guilds/{guild}/onboarding`; initial answers POST to
