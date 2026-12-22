@@ -199,6 +199,8 @@ extension NativeTimelineCanvasView {
             let identifiers = self.pendingMediaInvalidations
             self.pendingMediaInvalidations.removeAll(keepingCapacity: true)
             self.refreshVisibleMediaPins()
+            // A video's poster is drawn by its overlay, not the row bitmap.
+            self.startVisibleInlineVideosImmediately()
             var dirtyRect = CGRect.null
             for identifier in identifiers {
                 self.invalidateBitmap(identifier)
@@ -356,13 +358,7 @@ extension NativeTimelineCanvasView {
         appendMessageTextMediaKeys(for: row, layout: layouts[index], into: &keys)
         // A hidden spoiler still loads: its cover is the item, blurred.
         keys += layouts[index].attachmentRegions.compactMap(\.previewKey)
-        appendEmbedMediaKeys(
-            layouts[index].embedRegions,
-            concealedEmbeds: NativeTimelineSpoilerConcealmentPolicy.concealedEmbeds(
-                in: message, store: spoilerRevealStore
-            ),
-            into: &keys
-        )
+        appendEmbedMediaKeys(layouts[index].embedRegions, into: &keys)
         for card in layouts[index].inviteRegions {
             if let invite = card.invite {
                 if let url = invite.iconURL { keys.append(.media(url, maximumPixelDimension: 128)) }
@@ -456,7 +452,6 @@ extension NativeTimelineCanvasView {
 
     private func appendEmbedMediaKeys(
         _ regions: [NativeTimelineRowLayout.EmbedRegion],
-        concealedEmbeds: [String: NativeTimelineComponentRevealKey],
         into keys: inout [NativeTimelineMediaKey]
     ) {
         for region in regions {
@@ -497,11 +492,9 @@ extension NativeTimelineCanvasView {
                     keys.append(.avatar(url))
                 }
             }
-            // A covered video's poster is what its spoiler cover blurs.
-            if concealedEmbeds[region.embedID] != nil || TimelineInlineVideoPolicy.canvasOwnsLoadingSurface(
-                mediaIsVideo: region.mediaIsVideo,
-                autoplaysInline: region.mediaAutoplaysInline
-            ), let url = region.mediaPreviewURL ?? (region.mediaIsVideo ? nil : region.mediaURL)
+            // An autoplaying video's poster stays under its player, and a
+            // covered one is what its spoiler cover blurs.
+            if let url = region.mediaPreviewURL ?? (region.mediaIsVideo ? nil : region.mediaURL)
             {
                 keys.append(.media(url))
             }
