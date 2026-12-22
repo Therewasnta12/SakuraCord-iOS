@@ -627,7 +627,7 @@ pub const FILE_RULES: &[(&str, &[Rule])] = &[
         text(
             r"(?s)(        [.]modifier\(ComposerPhotosPicker\(\n.*?\n        \)\)\n)",
             r"\g<1>        .modifier(PadCameraCapture(model: model, destination: conversation, isPresented: $showCamera))
-        .modifier(PadGlassRefresh(isPickerOpen: showPhotosPicker || showCamera))
+        .modifier(PadGlassRefresh(isPickerOpen: showPhotosPicker || showCamera || showEmojiPicker || showGIFPicker || showStickerPicker))
 ",
         ),
         // A phone's + button is a native menu, which UIKit grows out of the button; the popover stays for the other states.

@@ -2,7 +2,8 @@
 import SwiftUI
 import UIKit
 
-/// iOS 27 can leave Liquid Glass drawn blurry after the photo picker or camera closes, until the app is reopened.
+/// iOS 27 can leave Liquid Glass drawn blurry after a photo, camera, emoji, GIF or sticker picker closes,
+/// until the app is reopened.
 /// A momentary contrast change makes the window's glass resolve its look again.
 struct PadGlassRefresh: ViewModifier {
     let isPickerOpen: Bool
