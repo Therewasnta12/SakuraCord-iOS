@@ -1,4 +1,5 @@
-//! Generates iOS/Sources/SakuraCord/Generated from the macOS app's sources.
+//! Generates the Generated folders of iOS/Sources/SakuraCordCore and iOS/Sources/SakuraCord from the
+//! macOS app's sources.
 //!
 //! The iPhone build compiles the real macOS app. Sources/AppKit implements the AppKit
 //! API on UIKit; this tool handles the few differences that are pure syntax, and
@@ -8,8 +9,10 @@
 
 mod debug_rules;
 mod file_rules;
+mod modules;
 mod rule;
 mod rules;
+mod split;
 mod warning_fixes;
 
 use std::collections::HashSet;
@@ -17,6 +20,7 @@ use std::path::{Path, PathBuf};
 use std::{fs, io, thread};
 
 use rule::{CompiledRule, Rule};
+use split::Module;
 
 const FOLDERS: [&str; 5] = ["App", "Models", "Services", "Support", "Views"];
 
@@ -34,7 +38,7 @@ fn main() -> io::Result<()> {
     // An optional folder to write to instead, for comparing two versions of the rules.
     let out = std::env::args_os()
         .nth(1)
-        .map_or_else(|| ios.join("Sources/SakuraCord/Generated"), PathBuf::from);
+        .map_or_else(|| ios.join("Sources"), PathBuf::from);
     let mac = ios.join("../macOS/Sources/SakuraCord");
     let overrides = ios.join("Overrides");
 
@@ -48,17 +52,21 @@ fn main() -> io::Result<()> {
         .filter(|relative| !MAC_ONLY.iter().any(|skipped| *relative == Path::new(skipped)))
         .collect();
 
-    let metal = Path::new("MetalSources.swift");
-    write_if_changed(&out.join(metal), &metal_sources(&mac)?)?;
+    let core = out.join("SakuraCordCore/Generated");
+    let app = out.join("SakuraCord/Generated");
+    let metal = app.join("MetalSources.swift");
+    write_if_changed(&metal, &metal_sources(&mac)?)?;
 
     let transformer = Transformer::new();
     let workers = thread::available_parallelism()?.get();
-    thread::scope(|scope| {
+    let mut expected = HashSet::from([metal]);
+    thread::scope(|scope| -> io::Result<()> {
         let handles: Vec<_> = (0..workers)
             .map(|worker| {
                 let files = relatives.iter().skip(worker).step_by(workers);
-                let (transformer, mac, overrides, out) = (&transformer, &mac, &overrides, &out);
-                scope.spawn(move || -> io::Result<()> {
+                let (transformer, mac, overrides, core, app) = (&transformer, &mac, &overrides, &core, &app);
+                scope.spawn(move || -> io::Result<Vec<PathBuf>> {
+                    let mut written = Vec::new();
                     for relative in files {
                         let replacement = overrides.join(relative);
                         let text = if replacement.exists() {
@@ -67,22 +75,30 @@ fn main() -> io::Result<()> {
                             let name = relative.file_name().and_then(|name| name.to_str());
                             transformer.transform(&read(&mac.join(relative))?, name.unwrap_or_default())
                         };
-                        write_if_changed(&out.join(relative), &text)?;
+                        for (module, text) in split::by_module(relative, text) {
+                            let path = match module {
+                                Module::Core => core.join(relative),
+                                Module::App => app.join(relative),
+                            };
+                            write_if_changed(&path, &text)?;
+                            written.push(path);
+                        }
                     }
-                    Ok(())
+                    Ok(written)
                 })
             })
             .collect();
-        handles.into_iter().try_for_each(|handle| handle.join().expect("a sync worker panicked"))
+        for handle in handles {
+            expected.extend(handle.join().expect("a sync worker panicked")?);
+        }
+        Ok(())
     })?;
 
-    let expected: HashSet<&Path> = relatives.into_iter().chain([metal]).collect();
     let mut generated = Vec::new();
-    swift_files(&out, &mut generated)?;
-    for file in generated {
-        if !file.strip_prefix(&out).is_ok_and(|relative| expected.contains(relative)) {
-            fs::remove_file(file)?;
-        }
+    swift_files(&core, &mut generated)?;
+    swift_files(&app, &mut generated)?;
+    for file in generated.iter().filter(|file| !expected.contains(*file)) {
+        fs::remove_file(file)?;
     }
     Ok(())
 }

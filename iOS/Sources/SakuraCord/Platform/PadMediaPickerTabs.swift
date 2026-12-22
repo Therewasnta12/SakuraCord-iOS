@@ -1,3 +1,4 @@
+@testable import SakuraCordCore
 import SwiftUI
 
 enum PadMediaTab: String, CaseIterable, Identifiable {

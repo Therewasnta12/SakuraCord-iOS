@@ -1,3 +1,4 @@
+@testable import SakuraCordCore
 import AppIntents
 
 /// What Siri and Spotlight offer without the user building a shortcut first.

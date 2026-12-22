@@ -1,3 +1,4 @@
+@testable import SakuraCordCore
 import Observation
 
 /// Whether the channel topic popover, or a group chat's member list, is open. Toolbar items are rebuilt whenever their content changes
