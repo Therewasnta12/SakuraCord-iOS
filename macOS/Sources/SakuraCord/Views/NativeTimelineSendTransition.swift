@@ -84,10 +84,6 @@ final class NativeTimelineSendTransitionStore {
         }
     }
 
-    func hasComposer(for channelID: ChannelID) -> Bool {
-        composers[channelID]?.anchor != nil
-    }
-
     /// Records a message this client appended before sending it.
     func noteLocalSend(
         nonce: String,
@@ -1599,15 +1595,15 @@ extension NativeMessageTimelineCoordinator {
         /// The newest existing message row and where it was.
         let identifier: NativeMessageTimelineItem.Identifier?
         let frameInWindow: CGRect?
+        let newestRow: MessageRowPresentation?
         /// Rows that existed before the update, so new ones can be told apart.
         let recentIdentifiers: Set<NativeMessageTimelineItem.Identifier>
         /// Whether a send was already under way before the update.
         let isSending: Bool
     }
 
-    /// Records the transcript's tail before an update in a conversation whose
-    /// composer can send into it, so a send's arrival can be recognised and
-    /// the rows' jump measured afterwards.
+    /// Records the transcript's tail before an update, so a message's arrival
+    /// can be recognised and the rows' jump measured afterwards.
     func sendTransitionTranscriptAnchor(
         for parent: NativeMessageTimelineView
     ) -> SendTransitionTranscriptAnchor? {
@@ -1618,11 +1614,11 @@ extension NativeMessageTimelineCoordinator {
         else { return nil }
         let store = parent.model.timelineSendTransitionStore
         let isSending = !canvas.sendTransitions.isEmpty || store.hasPendingSource(for: channelID)
-        guard isSending || store.hasComposer(for: channelID) else { return nil }
         let index = items.lastIndex(where: { $0.messageID != nil })
         return SendTransitionTranscriptAnchor(
             identifier: index.map { items[$0].identifier },
             frameInWindow: index.map { canvas.convert(canvas.rowFrame(at: $0), to: nil) },
+            newestRow: index.flatMap { items[$0].messageRow },
             recentIdentifiers: Set(items.suffix(4).map(\.identifier)),
             isSending: isSending
         )
@@ -1671,9 +1667,37 @@ extension NativeMessageTimelineCoordinator {
             canvas.glideTranscript(by: shift(), on: ComposerResizeMotion.glideCurve)
         } else if preparation.bottomInsetChanged, preparation.wasNearBottom {
             // Footer chrome such as the typing bubble resized under the
-            // newest rows. Glide them with it rather than jumping.
-            canvas.glideTranscript(by: shift())
+            // newest rows. Glide them with it rather than jumping, on an
+            // arrival's curve: the bubble goes as its message comes in, and
+            // the two glides must add up to one steady move.
+            canvas.glideTranscript(by: shift(), on: ComposerResizeMotion.glideCurve)
+        } else if preparation.wasNearBottom,
+                  newestMessageChanged(parent: parent, preparation: preparation, since: anchor)
+        {
+            let shift = shift()
+            // A refresh can bring in more than a screenful, which would only
+            // sweep the whole list past the reader.
+            guard abs(shift) < canvas.visibleRect.height else { return }
+            canvas.glideTranscript(by: shift, on: ComposerResizeMotion.glideCurve)
         }
+    }
+
+    /// Whether the update added a message below the newest one, or resized it
+    /// in place, as an embed does when it resolves. Reactions and disclosures
+    /// move their rows themselves.
+    private func newestMessageChanged(
+        parent: NativeMessageTimelineView,
+        preparation: TimelineUpdatePreparation,
+        since anchor: SendTransitionTranscriptAnchor
+    ) -> Bool {
+        guard didMutateItems, !didPrependItems,
+              preparation.disclosureAnchor == nil,
+              initialPositionConversation == parent.conversation,
+              AppMotionPolicy.animatesUncategorized,
+              let row = items.last?.messageRow,
+              parent.model.animatesMessageSending || row.message.author.id != parent.model.currentUser?.id
+        else { return false }
+        return anchor.newestRow.map { !row.differsOnlyInReactions(from: $0) } ?? true
     }
 
     /// The optimistic row a send from this window just added, with the

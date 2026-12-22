@@ -15,6 +15,12 @@ extension NativeTimelineCanvasView {
         }
     }
 
+    /// Moves the glass with a transcript glide. The rows have already moved, so the glass takes its new place first.
+    func glideReplyGlass(_ animation: CAAnimation, forKey key: String) {
+        reconcileReplyGlass()
+        PadReplyGlass.layer(for: self).add(animation, forKey: key)
+    }
+
     /// Puts a glass view under each reply bubble on or near the screen. They sit in the scroll view's content space
     /// beneath the canvas, so they scroll with it and the reply text the canvas draws stays above them.
     func reconcileReplyGlass() {
