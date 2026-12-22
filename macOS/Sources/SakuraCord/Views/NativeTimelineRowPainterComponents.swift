@@ -611,7 +611,11 @@ extension NativeTimelineRowPainter {
         } else if region.isVideo {
             systemSymbol("film", in: region.frame, color: .secondaryLabelColor, inset: InterfaceScale.metric(30))
         }
-        if region.isVideo { mediaPlayGlyph(in: region.frame) }
+        if region.isVideo {
+            mediaPlayGlyph(in: region.frame)
+        } else if let previewURL = region.previewURL {
+            failedMediaGlyph(for: .media(previewURL), in: region.frame)
+        }
     }
 
     private static func drawComponentFiles(
@@ -1338,6 +1342,16 @@ extension NativeTimelineRowPainter {
         color.withAlphaComponent(selected ? 0.22 : 0.18).setFill()
         NSBezierPath(roundedRect: frame, xRadius: frame.height / 2, yRadius: frame.height / 2)
             .fill()
+    }
+
+    /// Marks an image that ran out of retries, so its tile doesn't look like
+    /// it is still loading.
+    static func failedMediaGlyph(for key: NativeTimelineMediaKey, in frame: CGRect) {
+        guard NativeTimelineMediaStore.shared.hasFailed(key), mediaImage(for: key) == nil else { return }
+        systemSymbol(
+            "photo.badge.exclamationmark", in: frame, color: .secondaryLabelColor,
+            inset: (min(frame.width, frame.height) - InterfaceScale.metric(40)) / 2
+        )
     }
 
     static func mediaImage(
