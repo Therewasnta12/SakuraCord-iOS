@@ -499,6 +499,16 @@ pub const FILE_RULES: &[(&str, &[Rule])] = &[
             "if selectedChannel?.kind == .voice, UIDevice.current.userInterfaceIdiom != .phone, let selectedChannelID {",
         ),
     ]),
+    // A phone shows one column at a time, so a restored conversation has to be brought in front of the list.
+    ("AppModelBootstrap.swift", &[
+        text(
+            r"(\n            selectedChannelID = retainedChannel[.]id\n        [}]\n)",
+            r"\g<1>        if let restoredLaunchChannel, selectedChannelID == restoredLaunchChannel.id {
+            PadLayout.forModel(self).opensRestoredConversation = true
+        }
+",
+        ),
+    ]),
     ("AppModelNavigation.swift", &[
         // A server's uncategorized top channel is often a hub or guide, so a channel inside a category comes first.
         text(
