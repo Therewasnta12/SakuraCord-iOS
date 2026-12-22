@@ -352,6 +352,12 @@ nonisolated struct SettingsPreferenceRegistry: Sendable {
             defaultValue: .bool(false)
         ),
         SettingsPreferenceRegistration(
+            id: .sensitiveContentFilters,
+            page: .contentSocial,
+            storage: .appWide(key: "settings.privacy.sensitiveContentFilters"),
+            defaultValue: .strings(SensitiveContentFilters().storedValues)
+        ),
+        SettingsPreferenceRegistration(
             id: .privacyTypingIndicators,
             page: .privacySafety,
             storage: .appWide(key: "settings.chat.typingIndicators"),

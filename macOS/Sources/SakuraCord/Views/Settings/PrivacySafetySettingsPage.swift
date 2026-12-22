@@ -31,7 +31,9 @@ struct PrivacySafetySettingsPage: View {
             value = model.privacySafetySettings
         }
         .onChange(of: value) { _, newValue in
-            model.applyPrivacySafetySettings(newValue)
+            var settings = newValue
+            settings.sensitiveContent = model.privacySafetySettings.sensitiveContent
+            model.applyPrivacySafetySettings(settings)
         }
         .onChange(of: state.revealRequest?.id) {
             guard state.revealRequest?.destination.page == .privacySafety else { return }

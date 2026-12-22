@@ -376,6 +376,24 @@ enum PadComposerStyle {
     static let connectedKey = "pad.connectedComposer"
 }
 
+enum PadTypingStyle {
+    static let classicKey = "settings.chat.classicTypingIndicator"
+}
+
+struct PadTypingStyleRow: View {
+    @AppStorage(PadTypingStyle.classicKey) private var classic = false
+
+    var body: some View {
+        Picker(selection: $classic) {
+            Text("Bubble").tag(false)
+            Text("Classic").tag(true)
+        } label: {
+            Text("Typing indicator")
+            Text("The bubble shows only in chats that use message bubbles.")
+        }
+    }
+}
+
 struct PadConnectedComposerToggle: View {
     @AppStorage(PadComposerStyle.connectedKey) private var connected = false
 

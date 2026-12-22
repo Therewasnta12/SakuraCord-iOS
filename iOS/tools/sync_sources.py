@@ -328,8 +328,9 @@ FILE_RULES = {
         (re.compile(r"(        [.]frame\(maxWidth: [.]infinity, maxHeight: [.]infinity\)\n)(        [.]onAppear [{] model[.]loadRelationshipsIfNeeded)"),
          lambda m: m.group(1) + "        .safeAreaInset(edge: .top, spacing: 0) { PadFriendsSectionBar(model: model) }\n        .overlay(alignment: .bottom) { if UIDevice.current.userInterfaceIdiom == .phone { PadEdgeBlur(edge: .bottom).frame(height: 44).ignoresSafeArea(edges: .bottom) } }\n" + m.group(2)),
         # The list insets itself below the toolbar only, so under the phone's section bar its first rows were hidden.
+        # It still runs to the screen's bottom edge, where rows blur out instead of being cut above the home indicator.
         (re.compile(r"        [.]ignoresSafeArea\([.]container, edges: [.]top\)\n(        [.]overlay [{]\n            if projection[.]count == 0)"),
-         lambda m: "        .ignoresSafeArea(.container, edges: [])\n" + m.group(1)),
+         lambda m: "        .ignoresSafeArea(.container, edges: UIDevice.current.userInterfaceIdiom == .phone ? .bottom : [])\n" + m.group(1)),
     ],
     # Interactive glass lights up the whole field under any tap, so the reply header's X flashed the entire composer.
     "ComposerChromeLayout.swift": [
@@ -444,6 +445,8 @@ FILE_RULES = {
         (re.compile(r"theme, appearance, and window opacity to"), "theme and appearance to"),
         # A plain accent picker sits above the theme editor, which no longer owns the accent.
         (re.compile(r"(                GradientThemeEditor[(]\n)"), lambda m: "                PadAccentColorRow()\n\n" + m.group(1)),
+        (re.compile(r"(\n        [}]\n        [.]settingsResetConfirmation\()"),
+         lambda m: "\n            Section {\n                PadTypingStyleRow()\n            } header: {\n                Text(\"Chat\")\n            }" + m.group(1)),
         (re.compile(r"(\n        [}]\n        [.]settingsResetConfirmation\()"), lambda m: "\n            PadAppIconSection()" + m.group(1)),
     ],
     # The floating dropdown positions itself from scroll and window-resize notifications that never
@@ -2025,7 +2028,10 @@ FILE_RULES = {
         (re.compile(r"(                        floatingFooterHeight = height\n                    [}]\n                [}]\n)"),
          lambda m: m.group(1) + "                .modifier(PadKeyboardGap())\n"),
         (re.compile(r"(private struct ChatDetailFooter: View [{]\n)"),
-         lambda m: m.group(1) + "    @Environment(\\.padFooterClearsHomeIndicator) private var clearsHomeIndicator\n"),
+         lambda m: m.group(1) + "    @Environment(\\.padFooterClearsHomeIndicator) private var clearsHomeIndicator\n"
+         + "    @AppStorage(PadTypingStyle.classicKey) private var classicTyping = false\n"),
+        (re.compile(r"(if model[.]messageAppearance\(for: channel[.]id\) == [.]bubbles)( [{]\n *TypingBubbleIndicatorView)"),
+         lambda m: m.group(1) + ", !classicTyping" + m.group(2)),
     ],
     # A side chat's column already keeps its content above the home indicator.
     "SideConversationPane.swift": [
@@ -2153,12 +2159,9 @@ FILE_RULES = {
          lambda m: m.group(0) + """        .scrollEdgeEffectHidden(UIDevice.current.userInterfaceIdiom == .phone, for: .top)
         .overlay(alignment: .top) {
             if UIDevice.current.userInterfaceIdiom == .phone {
-                Rectangle()
-                    .fill(.ultraThinMaterial)
-                    .mask(LinearGradient(colors: [.black, .clear], startPoint: .top, endPoint: .bottom))
+                PadEdgeBlur(edge: .top)
                     .frame(height: max(0, PadSafeArea.top * 0.5 - 10))
                     .ignoresSafeArea(edges: .top)
-                    .allowsHitTesting(false)
             }
         }
 """),
@@ -2436,6 +2439,12 @@ FILE_RULES = {
          lambda m: "if UIDevice.current.userInterfaceIdiom != .phone { Spacer(minLength: InterfaceScale.metric(16)) }" + m.group(1)),
     ],
     "MemberProfilePopover.swift": [
+        # The sheet's pull-to-close reads only its own scroll position, so the card takes the profile's full height
+        # and the sheet does all the scrolling; a capped inner scroll closed the card from mid-profile.
+        (re.compile(r"height: min\(\n\s+(contentHeight [+] surfaceInset \* 2),\n\s+maximumPopoverHeight\n\s+\)"), r"height: \1"),
+        (re.compile(r"([.]scrollIndicators\(editorModal == nil [^\n]+\n)"), lambda m: m.group(1) + "        .scrollBounceBehavior(.basedOnSize)\n"),
+        # An inset surface over the theme read as a second card behind the profile, so on a phone it fills the card.
+        (re.compile(r"(    private var surfaceInset: CGFloat [{]\n)        switch layout [{]\n.*?\n        [}]\n", re.S), lambda m: m.group(1) + "        0\n"),
         # The banner image is a UIKit layer that trails the sliding card by a frame, so the gradient under it
         # flashed several colours at its edges; with an image, one flat accent tone sits behind it instead.
         (re.compile(r"(                if )(usesSolidAccent)(, let accentHex [{]\n                    Color[(]hex: accentHex[)])"),
@@ -2466,6 +2475,9 @@ FILE_RULES = {
                     r"                            surfaceColor: avatarCutoutColor, width: statusBubbleWidth,\n"
                     r"                            isExpandedProfile: isExpandedProfile\n                        \)\n"),
          "                        PadOwnStatusControl(member: member, surfaceColor: avatarCutoutColor, width: statusBubbleWidth, isExpandedProfile: isExpandedProfile)\n"),
+        # Your own card shows the song this phone is sharing.
+        (re.compile(r"Array\(member[.]activities[.]enumerated\(\)\)"),
+         "Array((isCurrentUser ? AppleMusicPresence.shared.addingSharedSong(to: member.activities) : member.activities).enumerated())"),
     ],
     # A phone stacks the tiles under their label, where a leading-pinned pair left the card's right side empty.
     "MessageAppearancePicker.swift": [
@@ -2549,6 +2561,14 @@ FILE_RULES = {
         # The empty state sits on the same translucent card as the other rows, not the list's blank white one.
         (re.compile(r"( +[.]foregroundStyle\([.]secondary\)\n)( +\} else \{\n +ForEach\(state[.]searchResults\))"),
          lambda m: m.group(1) + m.group(1).replace(".foregroundStyle(.secondary)", ".padSettingsRow()") + m.group(2)),
+        (re.compile(r"ForEach\(SettingsSidebarGroupID[.]allCases.*?(?=\n                [}] else [{])", re.S),
+         lambda m: """ForEach(PadSettingsLayout.sections(of: state.catalog), id: \\.first?.id) { pages in
+                        Section {
+                            ForEach(pages) { page in
+                                SettingsSidebarPageRow(page: page, isSelected: state.selectedPage == page.id)
+                            }
+                        }
+                    }"""),
         # A phone row is a white glyph on a tinted rounded square with a disclosure chevron, like a system Settings row.
         (re.compile(r"([.]labelStyle\(SettingsSidebarLabelStyle\(isSelected: isSelected\)\))"), lambda m: m.group(1) + "\n            .tint(page.id.padSettingsTint)"),
         (re.compile(r"            configuration[.]icon\n                [.]symbolVariant\([.]fill\)\n                [.]foregroundStyle\(\n                    isSelected [?] Color[.]primary : SakuraCordAccentColor[.]color\n                \)\n                [.]frame\(width: InterfaceScale[.]metric\(16\)\)\n            configuration[.]title\n"),
@@ -2575,6 +2595,9 @@ FILE_RULES = {
          lambda m: "size: InterfaceScale.metric(56),\n" + m.group(1) + "// Reuse the current profile"),
         (re.compile(r'(Text\(account[.]resolvedDisplayName\)\n +[.]font\()[.]interface\([.]headline\)'), lambda m: m.group(1) + ".interface(.title3)"),
         (re.compile(r'(Text\("Manage Account", bundle: #bundle\)\n +[.]font\()[.]interface\([.]caption\)'), lambda m: m.group(1) + ".interface(.subheadline)"),
+        # The account card opens a page too, so it carries the same chevron.
+        (re.compile(r"(            [.]lineLimit\(1\)\n)(        [}]\n        [.]padding[(][.]vertical)"),
+         lambda m: m.group(1) + "            Spacer(minLength: 0)\n            Image(systemName: \"chevron.right\").font(.footnote.weight(.semibold)).foregroundStyle(.tertiary)\n" + m.group(2)),
         (re.compile(r"[.]padding[(][.]vertical, InterfaceScale[.]metric\(2\)[)]\n( +[.]accessibilityElement\(children: [.]combine\)\n +\}\n\}\n\nprivate struct SettingsSidebarLabelStyle)"),
          lambda m: ".padding(.vertical, InterfaceScale.metric(10))\n" + m.group(1)),
         (re.compile(r"(\n +[.]tag\((?:SettingsPageID[.]myAccount|page[.]id)\))"), lambda m: m.group(1) + ".padSettingsRow()"),

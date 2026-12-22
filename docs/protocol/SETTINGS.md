@@ -317,6 +317,19 @@ under the activity's application, sent as the returned `mp:` path. A failed prox
 sends the activity without an image. Received Spotify activities link their
 `sync_id` track.
 
+## Spam filter and activity sharing
+
+DM spam filtering is type-1 field 6 (`TextAndImagesSettings`), field 27
+`dm_spam_filter_v2`: 1 off, 2 non-friends, 3 all; unset means non-friends. A
+write sends the whole field 6 with every other byte preserved, and shares the
+Inbox settings save slot. Activity sharing is `StatusSettings.show_current_game`
+(field 3, `BoolValue`, default true) and goes through the status writer. Both
+are written only on an explicit tap.
+
+Field numbers come from [userdoccers' protos](https://github.com/discord-userdoccers/discord-protos),
+read 2026-12-22, not from an official client capture. That `show_current_game`
+backs the client's "Share my activity" switch is inferred and unverified.
+
 ## Server folders and DM pins
 
 Rail edits PATCH type-1 settings field 14 (`GuildFolders`). Encode one top-level

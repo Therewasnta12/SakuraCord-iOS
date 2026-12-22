@@ -97,6 +97,12 @@ extension DiscordSettingsProto {
         ])
     }
 
+    static func updatingShowsCurrentGame(_ shows: Bool, in current: Data) -> Data {
+        // A BoolValue of false is present but empty.
+        let wrapper = shows ? protoVarintField(1, 1) : Data()
+        return updatingStatusSettings(in: current, replacing: [3: protoLengthDelimitedField(3, wrapper)])
+    }
+
     /// Returns root field 11 with the named StatusSettings fields replaced or
     /// removed, preserving every other known and unknown sibling.
     private static func updatingStatusSettings(in current: Data, replacing replacements: [Int: Data?]) -> Data {

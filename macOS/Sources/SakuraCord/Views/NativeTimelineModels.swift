@@ -224,6 +224,11 @@ enum NativeTimelineConversation: Hashable {
 
     @MainActor
     func rows(in model: AppModel) -> [MessageRowPresentation] {
+        model.applyingSensitiveContentFilters(to: unfilteredRows(in: model))
+    }
+
+    @MainActor
+    private func unfilteredRows(in model: AppModel) -> [MessageRowPresentation] {
         switch self {
         case .channel:
             model.messageRows

@@ -1,10 +1,11 @@
 import MediaPlayer
+import Observation
 import SakuraCordModels
 import UIKit
 
 /// Shares the song playing in Apple Music as a "Listening to Apple Music" status.
 /// iOS lets apps read only the system music player, so other services can't be shared.
-@MainActor
+@MainActor @Observable
 final class AppleMusicPresence {
     static let shared = AppleMusicPresence()
     static let enabledKey = "dev.sakuracord.share-apple-music"
@@ -31,9 +32,15 @@ final class AppleMusicPresence {
         refresh()
     }
 
-    private var lastShared: ProfileActivity?
+    private(set) var lastShared: ProfileActivity?
     /// The playing song's catalog artwork and page, looked up once per song.
     private var catalog: (songID: MPMediaEntityPersistentID, artwork: URL?, page: URL?)?
+
+    /// Discord doesn't reliably send your own activity back, so your profile adds the song being shared.
+    func addingSharedSong(to activities: [ProfileActivity]) -> [ProfileActivity] {
+        guard let lastShared, !activities.contains(where: { $0.type == 2 }) else { return activities }
+        return activities + [lastShared]
+    }
 
     private func refresh() {
         guard let model else { return }

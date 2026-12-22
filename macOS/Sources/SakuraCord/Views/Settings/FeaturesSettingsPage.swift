@@ -49,6 +49,7 @@ struct FeaturesSettingsPage: View {
             } header: {
                 Text("Voice Messages", bundle: #bundle)
             }
+            TypingStyleSettingsSection(model: model)
             AttachmentSettingsSection(
                 value: Binding(
                     get: { model.attachmentSettings },
