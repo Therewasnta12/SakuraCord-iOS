@@ -1,3 +1,4 @@
+@testable import SakuraCordCore
 import SwiftUI
 
 /// A release's notes in two forms: Simple is Features and Bugs in plain sentences, Advanced is every pull request.

@@ -228,18 +228,22 @@ has a 30-minute outer limit covering compilation and framework staging.
 
 `iOS/` compiles the macOS app's own sources for iOS, so the two share their views,
 layout and models. `iOS/SakuraCordPhone.xcodeproj` is generated from `iOS/project.yml`
-with XcodeGen and owns every iOS target (the app, `AppKitShim`, the Live Activity kit and
+with XcodeGen and owns every iOS target (the app, `SakuraCordCore`, `AppKitShim`, the Live Activity kit and
 widget, and the broadcast extension); only the libraries in `Packages/` remain Swift packages:
 
 ```sh
 cd iOS
-python3 tools/sync_sources.py
+cargo run --release --manifest-path tools/sync_sources/Cargo.toml
 xcodegen generate
 open SakuraCordPhone.xcodeproj
 ```
 
-`iOS/tools/sync_sources.py` generates `iOS/Sources/SakuraCord/Generated` from
-`macOS/Sources/SakuraCord`, applying its syntax rewrites.
+`iOS/tools/sync_sources`, a small Rust program, generates the `Generated` folders of
+`iOS/Sources/SakuraCordCore` and `iOS/Sources/SakuraCord` from `macOS/Sources/SakuraCord`,
+applying its syntax rewrites. The core holds the models and the views they draw; the app
+holds the screens on top and imports the core with `@testable`. The core cannot refer to
+the app, so `iOS/tools/sync_sources/src/modules.rs` lists the files that belong to the app
+and the few that are shared between both. Run `xcodegen generate` after changing it.
 `iOS/Sources/AppKit` implements the AppKit API the app uses on top of UIKit,
 including the event routing behind `mouseDown`, `keyDown` and tracking areas.
 

@@ -1,3 +1,4 @@
+@testable import SakuraCordCore
 import CallKit
 import Observation
 import SakuraCordModels

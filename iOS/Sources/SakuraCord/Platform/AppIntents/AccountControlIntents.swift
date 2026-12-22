@@ -1,3 +1,4 @@
+@testable import SakuraCordCore
 import AppIntents
 import SakuraCordModels
 

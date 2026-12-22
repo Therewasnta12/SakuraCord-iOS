@@ -1,3 +1,4 @@
+@testable import SakuraCordCore
 import AppKitShim
 import Metal
 import MetalKit

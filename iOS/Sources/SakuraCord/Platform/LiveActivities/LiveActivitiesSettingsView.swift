@@ -1,3 +1,4 @@
+@testable import SakuraCordCore
 import ActivityKit
 import MediaPlayer
 import SakuraCordLiveActivityKit

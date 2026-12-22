@@ -1,3 +1,4 @@
+@testable import SakuraCordCore
 import SakuraCordModels
 import SwiftUI
 

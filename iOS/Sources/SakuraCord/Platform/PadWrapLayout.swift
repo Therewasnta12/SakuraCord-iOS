@@ -1,3 +1,4 @@
+@testable import SakuraCordCore
 import SwiftUI
 
 /// Lays children out in a row and starts a new, centred row when the next one would not fit,

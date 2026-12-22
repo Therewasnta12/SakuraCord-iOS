@@ -1,3 +1,4 @@
+@testable import SakuraCordCore
 import SwiftUI
 
 /// What changed in the release this build came from, shown once per version to someone who is signed in.

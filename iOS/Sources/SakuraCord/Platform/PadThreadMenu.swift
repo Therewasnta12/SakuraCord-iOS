@@ -1,3 +1,4 @@
+@testable import SakuraCordCore
 import SwiftUI
 
 /// A thread's actions as a native menu, which UIKit grows out of its button and folds back into it.
