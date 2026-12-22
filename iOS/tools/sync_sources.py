@@ -1575,7 +1575,8 @@ FILE_RULES = {
         # UIHostingController's view is opaque by default; NSHostingController's is transparent.
         (re.compile(r"^( *)host[.]sizingOptions = \[\]$", re.M), lambda m: f"{m.group(0)}\n{m.group(1)}host.view.backgroundColor = .clear"),
         (re.compile(r"guard let titlebar = window[?][.]standardWindowButton\([.]closeButton\)[?][.]superview else [{].*?titlebar[.]addSubview\(overlay\)\n", re.S),
-         "installOverlay()\n"),
+         # Deferred: adding the overlay while UIKit is still moving this view into the window throws a hierarchy exception.
+         "DispatchQueue.main.async { [weak self] in self?.installOverlay() }\n"),
         (re.compile(r"(        let overlay = WorkspaceTitlebarView\(\)\n)"),
          lambda m: m.group(1) + """
         /// Where the overlay's alpha is headed, for an overlay this view installs after the first update has run.
