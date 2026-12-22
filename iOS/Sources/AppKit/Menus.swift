@@ -178,6 +178,9 @@ public final class NSMenu: NSObject {
     /// Whether a menu is on screen and needs the keyboard itself.
     public static var ak_isOpen: Bool { MenuPresenter.isMenuOpen }
 
+    /// UIKit can drop a controller presented while a menu is still closing.
+    static func ak_afterClosing(_ action: @escaping () -> Void) { MenuPresenter.afterClosing(action) }
+
     public static func popUpContextMenu(_ menu: NSMenu, with event: NSEvent, for view: UIView) {
         menu.popUpForContextClick(at: view.convert(event.locationInWindow, from: nil), in: view)
     }
@@ -251,6 +254,10 @@ private final class MenuPresenter: NSObject, UIContextMenuInteractionDelegate {
         }
         typealias Present = @convention(c) (AnyObject, Selector, CGPoint) -> Void
         unsafeBitCast(method_getImplementation(method), to: Present.self)(interaction, selector, location)
+    }
+
+    static func afterClosing(_ action: @escaping () -> Void) {
+        if let active { active.replacement = action } else { action() }
     }
 
     /// A menu that never appeared never reports its end, and would block every later one.

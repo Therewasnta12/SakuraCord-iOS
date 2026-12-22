@@ -124,7 +124,13 @@ extension UIView {
         scrollView.scrollRectToVisible(convert(rect, to: scrollView), animated: false)
         return true
     }
-    public func showDefinition(for _: NSAttributedString?, range _: NSRange, options _: [AnyHashable: Any]?, baselineOriginProvider _: (NSRange) -> CGPoint) {}
+
+    public func showDefinition(for text: NSAttributedString?, range: NSRange, options _: [AnyHashable: Any]?, baselineOriginProvider _: (NSRange) -> CGPoint) {
+        guard let term = text?.attributedSubstring(from: range).string else { return }
+        NSMenu.ak_afterClosing { [weak self] in
+            self?.window?.ak_topViewController?.present(UIReferenceLibraryViewController(term: term), animated: true)
+        }
+    }
 
     public var layerContentsPlacement: NSViewLayerContentsPlacement {
         get { .scaleAxesIndependently }
