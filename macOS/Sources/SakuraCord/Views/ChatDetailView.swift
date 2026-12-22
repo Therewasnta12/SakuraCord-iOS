@@ -424,7 +424,12 @@ private struct TypingIndicatorView: View {
     let channelID: ChannelID
 
     var body: some View {
-        Text(typingState.presentation(in: channelID) ?? " ")
+        HStack(spacing: InterfaceScale.metric(4)) {
+            if let style = typingState.style(in: channelID), !style.emojis.isEmpty {
+                TypingStyleEmojis(style: style)
+            }
+            Text(typingState.presentation(in: channelID) ?? " ")
+        }
             .font(.interface(.caption))
             .foregroundStyle(.secondary)
             .lineLimit(1)

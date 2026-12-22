@@ -88,11 +88,17 @@ final class TypingStateModel {
             .map(\.user)
     }
 
+    /// Only a lone typist's custom indicator shows.
+    func style(in channelID: ChannelID) -> TypingStyle? {
+        let typists = self[channelID]
+        return typists.count == 1 ? typists[0].user.typingStyle : nil
+    }
+
     func presentation(in channelID: ChannelID) -> String? {
         let users = users(in: channelID)
         switch users.count {
         case 0: return nil
-        case 1: return "\(users[0].displayName) is typing…"
+        case 1: return "\(users[0].displayName) is \(users[0].typingStyle?.phrase ?? "typing")…"
         case 2: return "\(users[0].displayName) and \(users[1].displayName) are typing…"
         default:
             return "\(users[0].displayName), \(users[1].displayName), and \(users.count - 2) other\(users.count == 3 ? "" : "s") are typing…"

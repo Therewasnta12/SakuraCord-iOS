@@ -68,6 +68,9 @@ final class TypingBubble {
     private let tinyCircle = CALayer()
     private let dots = (0 ..< 3).map { _ in CALayer() }
     private var bodyWidth: CGFloat?
+    /// A custom indicator's emojis take the dots' places.
+    private var emojis: [CGImage] = []
+    private var emojiAnimation = TypingStyle.Animation.still
 
     init() {
         for sublayer in [tinyCircle, cornerCircle, body] {
@@ -120,7 +123,7 @@ final class TypingBubble {
             width: tiny,
             height: tiny
         ))
-        let dot = Metrics.dotDiameter
+        let dot = emojis.isEmpty ? Metrics.dotDiameter : Metrics.dotSpacing
         for (index, layer) in dots.enumerated() {
             let centerX = Self.minimumBodyWidth / 2 + CGFloat(index - 1) * Metrics.dotSpacing
             place(layer, frame: CGRect(
@@ -129,7 +132,22 @@ final class TypingBubble {
                 width: dot,
                 height: dot
             ))
+            if !emojis.isEmpty { layer.cornerRadius = 0 }
         }
+    }
+
+    /// The caller disables implicit actions, then repaints and restarts the loop.
+    func setEmojis(_ images: [CGImage], animation: TypingStyle.Animation) {
+        emojis = images
+        emojiAnimation = animation
+        for (index, dot) in dots.enumerated() {
+            dot.removeAllAnimations()
+            dot.contents = images.indices.contains(index) ? images[index] : nil
+            dot.contentsGravity = .resizeAspect
+            dot.isHidden = !images.isEmpty && index >= images.count
+            dot.opacity = 1
+        }
+        layOut()
     }
 
     func stopAnimating() {
@@ -147,13 +165,17 @@ final class TypingBubble {
             let fill = NativeTimelineBubbleDrawing.incomingFillColor.cgColor
             [body, cornerCircle, tinyCircle].forEach { $0.backgroundColor = fill }
             let dot = Self.dotColor.cgColor
-            dots.forEach { $0.backgroundColor = dot }
+            dots.forEach { $0.backgroundColor = emojis.isEmpty ? dot : nil }
         }
     }
 
     func startAnimating() {
         let reducesMotion = NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
         let duration = Self.cycle * (reducesMotion ? 2 : 1)
+        if !emojis.isEmpty {
+            if !reducesMotion { animateEmojis() }
+            return
+        }
         for (index, dot) in dots.enumerated() {
             let wave = CAKeyframeAnimation(keyPath: "opacity")
             wave.values = [Self.dimDotOpacity, 1, Self.dimDotOpacity, Self.dimDotOpacity]
@@ -163,6 +185,24 @@ final class TypingBubble {
             wave.repeatOnMediaClock(cycle: duration, lead: -lag)
             dot.opacity = Self.dimDotOpacity
             dot.add(wave, forKey: "wave")
+        }
+    }
+
+    private func animateEmojis() {
+        let (keyPath, values): (String, [CGFloat]) = switch emojiAnimation {
+        case .still: ("", [])
+        case .pulse: ("transform.scale", [1, 1.16, 1, 1])
+        case .ring: ("transform.rotation.z", [0, 0.3, -0.3, 0])
+        case .wave: ("transform.translation.y", [0, -3, 0, 0])
+        }
+        guard !values.isEmpty else { return }
+        for (index, dot) in dots.enumerated() {
+            let loop = CAKeyframeAnimation(keyPath: keyPath)
+            loop.values = values
+            loop.keyTimes = [0, 0.22, 0.44, 1]
+            loop.preferredFrameRateRange = Self.loopFrameRate
+            loop.repeatOnMediaClock(cycle: Self.cycle, lead: -Self.dotStagger * CFTimeInterval(index))
+            dot.add(loop, forKey: "wave")
         }
     }
 }
@@ -186,12 +226,15 @@ struct TypingBubbleIndicatorView: View {
                 TypingIndicator.Typist(id: $0.id, name: $0.displayName, avatarURL: $0.avatarURL)
             }
             : []
+        let style = model.typingState.style(in: channel.id)
         let leadingInset = NativeTimelineBubbleLayout.incomingBubbleMinX(
             showsAvatar: showsAvatars,
             settings: model.interfaceSettings
         )
         TypingIndicatorRepresentable(
-            state: TypingIndicator.State(channelID: channel.id, typists: typists, presentation: presentation)
+            state: TypingIndicator.State(
+                channelID: channel.id, typists: typists, presentation: presentation, style: style
+            )
         )
         .frame(width: TypingIndicator.width, height: presentation == nil ? 0 : TypingIndicator.height)
         .padding(.leading, leadingInset - TypingBubble.bodyLeadingInset)
@@ -230,6 +273,7 @@ final class TypingIndicator: NSView {
         let typists: [Typist]
         /// Who is typing, or nil when nobody is.
         let presentation: String?
+        let style: TypingStyle?
 
         var isTyping: Bool { presentation != nil }
     }
@@ -441,6 +485,30 @@ final class TypingIndicator: NSView {
         } else if newState.isTyping {
             updateStack(newState.typists, animated: animates)
         }
+        CATransaction.commit()
+        // A new arrival also reapplies, to drop the departed typist's emojis.
+        if newState.isTyping, !wasTyping || newState.style != previous?.style { apply(newState.style) }
+    }
+
+    private var styleLoad: Task<Void, Never>?
+
+    private func apply(_ style: TypingStyle?) {
+        styleLoad?.cancel()
+        setEmojis([], animation: .still)
+        guard let style else { return }
+        styleLoad = Task { @MainActor [weak self] in
+            let images = await TypingStyleArtwork.images(for: style.emojis)
+            guard !Task.isCancelled else { return }
+            self?.setEmojis(images, animation: style.animation)
+        }
+    }
+
+    private func setEmojis(_ images: [CGImage], animation: TypingStyle.Animation) {
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        bubble.setEmojis(images, animation: animation)
+        updateColors()
+        if isShown, window != nil { bubble.startAnimating() }
         CATransaction.commit()
     }
 
@@ -911,5 +979,60 @@ final class TypingIndicator: NSView {
         effectiveAppearance.performAsCurrentDrawingAppearance {
             countText.foregroundColor = NSColor.secondaryLabelColor.cgColor
         }
+    }
+}
+
+@MainActor
+enum TypingStyleArtwork {
+    /// An emoji that fails to load is left out. Custom emojis show their first frame.
+    static func images(for emojis: [TypingStyle.Emoji]) async -> [CGImage] {
+        var images: [CGImage] = []
+        for emoji in emojis {
+            if let id = emoji.id {
+                guard let url = URL(string: "https://cdn.discordapp.com/emojis/\(id).webp?size=48"),
+                      let image = await SharedDecodedImageLoader.shared.image(
+                          for: url, maximumPixelDimension: 48, priority: .visible, preparesForTimeline: true
+                      )
+                else { continue }
+                images.append(image)
+            } else {
+                let renderer = ImageRenderer(content: Text(emoji.name).font(.system(size: 16)))
+                renderer.scale = 3
+                if let image = renderer.cgImage { images.append(image) }
+            }
+        }
+        return images
+    }
+}
+
+/// The custom indicator's emojis beside the classic typing line.
+struct TypingStyleEmojis: View {
+    let style: TypingStyle
+    var size: CGFloat = 16
+    @State private var images: [CGImage] = []
+    @Environment(\.accessibilityReduceMotion) private var reducesMotion
+
+    var body: some View {
+        HStack(spacing: InterfaceScale.metric(2)) {
+            ForEach(Array(images.enumerated()), id: \.offset) { index, image in
+                let emoji = Image(decorative: image, scale: 1)
+                    .resizable()
+                    .scaledToFit()
+                    .frame(width: InterfaceScale.metric(size), height: InterfaceScale.metric(size))
+                if reducesMotion || style.animation == .still {
+                    emoji
+                } else {
+                    emoji.phaseAnimator([false, true]) { [animation = style.animation] content, active in
+                        content
+                            .scaleEffect(animation == .pulse && active ? 1.16 : 1)
+                            .rotationEffect(.degrees(animation == .ring ? (active ? 15 : -15) : 0))
+                            .offset(y: animation == .wave && active ? -2 : 0)
+                    } animation: { _ in
+                        .easeInOut(duration: 0.45).delay(Double(index) * 0.1)
+                    }
+                }
+            }
+        }
+        .task(id: style) { images = await TypingStyleArtwork.images(for: style.emojis) }
     }
 }

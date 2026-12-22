@@ -66,6 +66,7 @@ extension DiscordRESTProvider {
         if typing.guildID == nil, let nickname = cachedRelationshipNicknamesByUserID[userID] {
             user.displayName = nickname
         }
+        user.typingStyle = (try? JSONValueDecoder().decode(TypingStyleCarrierDTO.self, from: body))?.domain
         continuation?.yield(.typing(channelID: channelID, user: user))
     }
 
