@@ -37,7 +37,7 @@ struct SoftwareUpdatesSettingsPage: View {
                         Form { PadBuiltInSignerSection() }
                             .navigationTitle("Built-in Signer")
                     } label: {
-                        LabeledContent("Built-in Signer", value: signer.isConfigured ? signer.appleID : "Set Up")
+                        LabeledContent("Built-in Signer", value: signer.missingItem.map { "Needs \($0)" } ?? signer.appleID)
                     }
                 }
 
