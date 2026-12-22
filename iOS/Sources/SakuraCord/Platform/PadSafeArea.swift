@@ -112,7 +112,8 @@ extension View {
                     .frame(height: PadSafeArea.top + 64)
                 Spacer(minLength: 0)
                 PadEdgeBlur(edge: .bottom, hold: 0.5)
-                    .frame(height: PadSafeArea.bottom + bottom + 24)
+                    // `bottom` is measured from the screen's edge, and reaching any higher blurs the last row at the end of the list.
+                    .frame(height: bottom)
             }
             .ignoresSafeArea()
             .allowsHitTesting(false)
