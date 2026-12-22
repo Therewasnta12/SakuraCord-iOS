@@ -168,7 +168,7 @@ final class LiveActivityManager {
                         EventSummary(
                             id: otherID, name: $0.name, guildName: snapshot.guilds[$0.guildID.description]?.name ?? "",
                             start: $0.startTime, end: $0.endTime, status: $0.status == 2 ? .live : now >= $0.startTime ? .startingNow : .upcoming,
-                            deepLink: LiveActivityDeepLink.channel(guildID: $0.guildID.description, channelID: $0.channelID?.description)
+                            deepLink: LiveActivityDeepLink.channel(guildID: $0.guildID.description, channelID: LiveActivityDeepLink.eventsPath)
                         )
                     }
                 }
@@ -177,7 +177,7 @@ final class LiveActivityManager {
                     eventID: id, guildID: guildID, guildName: guild?.name ?? "",
                     guildIcon: await ActivityAssetStore.compactIcon(guild?.iconURL), eventName: event.name,
                     startDate: start, channelID: channelID,
-                    deepLink: LiveActivityDeepLink.channel(guildID: guildID, channelID: channelID)
+                    deepLink: LiveActivityDeepLink.channel(guildID: guildID, channelID: LiveActivityDeepLink.eventsPath)
                 ), ActivityContent(
                     state: .init(status: status, others: others, endDate: event.endTime),
                     // A live event is stale once it should have ended, in case the app missed the update that ends it.

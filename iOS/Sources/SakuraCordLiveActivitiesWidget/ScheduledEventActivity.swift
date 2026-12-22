@@ -128,7 +128,7 @@ private struct EventTime: View {
     }
 }
 
-/// Every event sharing the activity, each row opening its own channel.
+/// Every event sharing the activity, each row opening its server's events.
 private struct EventList: View {
     var context: ActivityViewContext<ScheduledEventAttributes>
 
@@ -179,7 +179,7 @@ private struct GuildIcon: View {
     }
 }
 
-/// The countdown, or once the start has passed, the final call to join; the stale frame is that final state.
+/// The countdown, or once the start has passed, the final call to look; the stale frame is that final state.
 private struct EventCountdown: View {
     var page: EventPage
     var isStale: Bool
@@ -199,7 +199,7 @@ private struct EventCountdown: View {
         } else if isCompact {
             Text((page.status == .live ? "Live" : "Now") + (count > 1 ? " \(count)" : "")).foregroundStyle(Color.sakura)
         } else {
-            Text(page.status == .live ? "Live now · tap to join" : "Starting now · tap to join")
+            Text(page.status == .live ? "Live now · tap to view" : "Starting now · tap to view")
                 .foregroundStyle(Color.sakura)
         }
     }

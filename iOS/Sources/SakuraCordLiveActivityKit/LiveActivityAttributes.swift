@@ -161,6 +161,8 @@ public struct ScheduledEventAttributes: ActivityAttributes, Sendable {
 
 public enum LiveActivityDeepLink {
     public static let scheme = "sakuracord"
+    /// Takes the place of a channel ID to open the server's events.
+    public static let eventsPath = "events"
 
     /// `sakuracord://channels/{guildID}/{channelID}`; the channel part is omitted for events outside a channel.
     public static func channel(guildID: String, channelID: String?) -> URL {
