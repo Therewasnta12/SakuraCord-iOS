@@ -15,12 +15,16 @@ struct MessagePersonEntity {
     var person: IntentPerson
 
     let name: String
+    let avatarURL: URL?
 
-    var displayRepresentation: DisplayRepresentation { DisplayRepresentation(title: "\(name)") }
+    var displayRepresentation: DisplayRepresentation {
+        DisplayRepresentation(title: "\(name)", image: avatarURL.map { .init(url: $0) })
+    }
 
     init(_ user: User, nickname: String? = nil, isMe: Bool = false) {
         id = user.id.description
         name = nickname ?? user.displayName
+        avatarURL = user.avatarURL
         person = IntentPerson(user, nickname: nickname, isMe: isMe)
     }
 }

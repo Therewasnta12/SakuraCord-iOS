@@ -1,6 +1,7 @@
 import AppIntents
 
-/// What Siri and Spotlight offer without the user building a shortcut first.
+/// What Siri and Spotlight offer without the user building a shortcut first. Sending and calling are left out: a phrase
+/// here would run as a shortcut in place of Siri's own message card.
 struct SakuraCordShortcuts: AppShortcutsProvider {
     static var appShortcuts: [AppShortcut] {
         AppShortcut(
@@ -20,18 +21,9 @@ struct SakuraCordShortcuts: AppShortcutsProvider {
         )
         AppShortcut(
             intent: JoinCallIntent(),
-            phrases: [
-                "Join call in \(\.$conversation) on \(.applicationName)",
-                "Call \(\.$conversation) on \(.applicationName)",
-            ],
+            phrases: ["Join call in \(\.$conversation) on \(.applicationName)"],
             shortTitle: "Join Call",
             systemImageName: "phone"
-        )
-        AppShortcut(
-            intent: SendMessageIntent(),
-            phrases: ["Send a \(.applicationName) message to \(\.$conversation)"],
-            shortTitle: "Send Message",
-            systemImageName: "paperplane"
         )
         AppShortcut(
             intent: UnreadConversationsIntent(),

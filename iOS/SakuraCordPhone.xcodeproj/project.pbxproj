@@ -85,6 +85,7 @@
 		1552EDC064DC2C844967072F /* KeyboardShortcutLabel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 16F935FF759B941FA72563CC /* KeyboardShortcutLabel.swift */; };
 		157A6A02FDAFC29E7DD4E458 /* call_ringing.mp3 in Resources */ = {isa = PBXBuildFile; fileRef = 10B1BAACF153A14C371FC7EE /* call_ringing.mp3 */; };
 		15D6212B0F3831C7CB3E74DC /* ThreadActionStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = AE046F43641A4CAB4064E2C4 /* ThreadActionStore.swift */; };
+		160E1EE91E7A950E240ECEAF /* PadEventDetails.swift in Sources */ = {isa = PBXBuildFile; fileRef = E94CF5C0654F799997E361A0 /* PadEventDetails.swift */; };
 		162496E94B12395EE9830F06 /* ProfileAddWidgetPicker.swift in Sources */ = {isa = PBXBuildFile; fileRef = C73793E9324067C3E7E4B2E9 /* ProfileAddWidgetPicker.swift */; };
 		16257C8EFB145DC39F1C7673 /* ViewBridge.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0ABD93219A5A5EEEFF37D2DF /* ViewBridge.swift */; };
 		1684667903E776EF12846CB3 /* TranslationTokenProtector.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4304479BE3A9B01CC3DAF0EA /* TranslationTokenProtector.swift */; };
@@ -304,6 +305,7 @@
 		4C193F8FB4100FC7541CA221 /* NativeTimelineCanvasEditing.swift in Sources */ = {isa = PBXBuildFile; fileRef = 148AD31E152ECD0024B0DD89 /* NativeTimelineCanvasEditing.swift */; };
 		4C598A59B291ED3952D9E7AD /* RelationshipListSettingsPage.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0D38FA192091A06C7EE4395F /* RelationshipListSettingsPage.swift */; };
 		4C84E7AB331188AD3A6FF9F2 /* ProfileStylesControls.swift in Sources */ = {isa = PBXBuildFile; fileRef = 83470FDBED3F474F25A768F5 /* ProfileStylesControls.swift */; };
+		4C8DDAB0C9BB15A3055A022B /* SiriMessageHandler.swift in Sources */ = {isa = PBXBuildFile; fileRef = B6C4DFACD5536074DC490F38 /* SiriMessageHandler.swift */; };
 		4CD63007D569E58FEFCF143E /* a61999ae9bfb9658.svg in Resources */ = {isa = PBXBuildFile; fileRef = 4FEB9FED488DAB4184FFD540 /* a61999ae9bfb9658.svg */; };
 		4CFB73AE5B65547381DDB9F6 /* PopoverEscapeKeyCoordinator.swift in Sources */ = {isa = PBXBuildFile; fileRef = 232283E3F096585B49D92B27 /* PopoverEscapeKeyCoordinator.swift */; };
 		4D64F84B0B42E94480741E3B /* NativeTimelineSendTransition.swift in Sources */ = {isa = PBXBuildFile; fileRef = 95ECB091E01F4056D11B189B /* NativeTimelineSendTransition.swift */; };
@@ -438,7 +440,6 @@
 		6C6CA5C678D50609B3524664 /* SettingsCatalog+Interface.swift in Sources */ = {isa = PBXBuildFile; fileRef = 958158CD4BFCC8B70C1D5045 /* SettingsCatalog+Interface.swift */; };
 		6CAC39C6FFC8517B3D773706 /* ProfileThemeState.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0638BE76690BEBAF58394443 /* ProfileThemeState.swift */; };
 		6CE04FF16CE944D7E5A9870B /* ExternalLinkTrustedDomain.swift in Sources */ = {isa = PBXBuildFile; fileRef = BA1952ED430CADAED2771D5C /* ExternalLinkTrustedDomain.swift */; };
-		4FE4F4DEE580DF2856BB6549 /* PadEventDetails.swift in Sources */ = {isa = PBXBuildFile; fileRef = 865B1C1B41234FB88AF0D118 /* PadEventDetails.swift */; };
 		6D22705EE7F5C883E668789C /* PadFriendActivityRow.swift in Sources */ = {isa = PBXBuildFile; fileRef = 33603761DCEF49C527CCB65D /* PadFriendActivityRow.swift */; };
 		6D5A502B9D73C3FC038E065F /* PadEdgeBlur.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2330CAE931C8783CA129B8C7 /* PadEdgeBlur.swift */; };
 		6D6DDA487373D5C12CF6AB14 /* ProfileStyleColorOptions.swift in Sources */ = {isa = PBXBuildFile; fileRef = C4CAD875109068CD7CB69913 /* ProfileStyleColorOptions.swift */; };
@@ -1283,7 +1284,6 @@
 		31AC4BEFEA9FCC4D15A5D9B9 /* pad-302a27a2e5cc3fb6.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "pad-302a27a2e5cc3fb6.png"; sourceTree = "<group>"; };
 		3261B9804145053F20739785 /* pad-dbfa31449965dbd5.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "pad-dbfa31449965dbd5.png"; sourceTree = "<group>"; };
 		3276F047EF1167CA191FDDFA /* InteractionModalView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InteractionModalView.swift; sourceTree = "<group>"; };
-		865B1C1B41234FB88AF0D118 /* PadEventDetails.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PadEventDetails.swift; sourceTree = "<group>"; };
 		33603761DCEF49C527CCB65D /* PadFriendActivityRow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PadFriendActivityRow.swift; sourceTree = "<group>"; };
 		336B5F6FB9672F32BE8E2F64 /* ProfileInlineBioEditor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProfileInlineBioEditor.swift; sourceTree = "<group>"; };
 		3443344467DAC9201D454A16 /* LocalAttachmentThumbnail.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LocalAttachmentThumbnail.swift; sourceTree = "<group>"; };
@@ -1785,6 +1785,7 @@
 		B68B74085976AF1F51CA4C0D /* ComposerAutocompleteContexts.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ComposerAutocompleteContexts.swift; sourceTree = "<group>"; };
 		B69DC0EC1C5B5EAA85A4B331 /* MacHardware-Mac15,10.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "MacHardware-Mac15,10.png"; sourceTree = "<group>"; };
 		B6BDF8F1F27060C4929CE8A1 /* ConnectionBrand.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ConnectionBrand.swift; sourceTree = "<group>"; };
+		B6C4DFACD5536074DC490F38 /* SiriMessageHandler.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SiriMessageHandler.swift; sourceTree = "<group>"; };
 		B6E7973ED8180FCBD97042CD /* SidebarMentionBadge.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SidebarMentionBadge.swift; sourceTree = "<group>"; };
 		B6FF99FB5EF34D510F77D0C5 /* AppModelInteractions.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppModelInteractions.swift; sourceTree = "<group>"; };
 		B716B96EF9B71F6EA767BA17 /* MessageTimelineView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MessageTimelineView.swift; sourceTree = "<group>"; };
@@ -1975,6 +1976,7 @@
 		E81A0B9961C7BD6A720A7D7B /* PadFriendsSectionBar.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PadFriendsSectionBar.swift; sourceTree = "<group>"; };
 		E83D43829984CA055EE171D0 /* AppModelServerInvites.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppModelServerInvites.swift; sourceTree = "<group>"; };
 		E94AA2D789DF20BC22DF46F1 /* GeneralInputSettingsSection.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GeneralInputSettingsSection.swift; sourceTree = "<group>"; };
+		E94CF5C0654F799997E361A0 /* PadEventDetails.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PadEventDetails.swift; sourceTree = "<group>"; };
 		E98CF0AC8CB0888245B958D9 /* DiscordAPILogExporter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DiscordAPILogExporter.swift; sourceTree = "<group>"; };
 		E9C8147A59EC69094B07BF88 /* ServerFolderContextMenuBridge.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ServerFolderContextMenuBridge.swift; sourceTree = "<group>"; };
 		EA0FA3D04C07DFCE43EEA07B /* Color+Hex.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Color+Hex.swift"; sourceTree = "<group>"; };
@@ -2171,6 +2173,7 @@
 				8FCDB4A1C9A3937773911FF8 /* MessageSpotlight.swift */,
 				A759F4DC0D8A455233EA78D1 /* OnScreenMessages.swift */,
 				5ED9C65DA2B5326B85F0F340 /* SakuraCordShortcuts.swift */,
+				B6C4DFACD5536074DC490F38 /* SiriMessageHandler.swift */,
 				548C872E6494A94346E89FBF /* StartCallIntent.swift */,
 			);
 			path = AppIntents;
@@ -2234,7 +2237,7 @@
 				2841D8621916FE1FE03BD880 /* PadCurve.swift */,
 				45CDE5EE84A1714EAE109E06 /* PadDirectMessageSearch.swift */,
 				2330CAE931C8783CA129B8C7 /* PadEdgeBlur.swift */,
-				865B1C1B41234FB88AF0D118 /* PadEventDetails.swift */,
+				E94CF5C0654F799997E361A0 /* PadEventDetails.swift */,
 				33603761DCEF49C527CCB65D /* PadFriendActivityRow.swift */,
 				E81A0B9961C7BD6A720A7D7B /* PadFriendsSectionBar.swift */,
 				BC48FD15767A633CCF735520 /* PadGIFFavoriteStar.swift */,
@@ -4323,7 +4326,7 @@
 				DA4ECAF2A58407CA9E9DFFC0 /* PadCurve.swift in Sources */,
 				52690DAD622351E8BDD767D8 /* PadDirectMessageSearch.swift in Sources */,
 				6D5A502B9D73C3FC038E065F /* PadEdgeBlur.swift in Sources */,
-				4FE4F4DEE580DF2856BB6549 /* PadEventDetails.swift in Sources */,
+				160E1EE91E7A950E240ECEAF /* PadEventDetails.swift in Sources */,
 				6D22705EE7F5C883E668789C /* PadFriendActivityRow.swift in Sources */,
 				683B12A02A2337657A2A298C /* PadFriendsSectionBar.swift in Sources */,
 				E2828857EEACA24D0FF7F487 /* PadGIFFavoriteStar.swift in Sources */,
@@ -4528,6 +4531,7 @@
 				C79F9EA366529FD3C37E825C /* SideConversationToolbarTitle.swift in Sources */,
 				2372D2EDF397DD5B6B408FD4 /* SidebarMentionBadge.swift in Sources */,
 				0B3B6414E1308F3C74692357 /* SidebarThreadPresentation.swift in Sources */,
+				4C8DDAB0C9BB15A3055A022B /* SiriMessageHandler.swift in Sources */,
 				78E876DBED5976F45EE9B7DC /* SkeletonShimmer.swift in Sources */,
 				391471EAFBF4C82E26095633 /* SlowmodeState.swift in Sources */,
 				25E514972F715778030962E1 /* SoftwareUpdateOverviewSection.swift in Sources */,
@@ -4858,6 +4862,7 @@
 				INFOPLIST_KEY_NSPhotoLibraryAddUsageDescription = "SakuraCord can save images you choose to your library.";
 				INFOPLIST_KEY_NSPhotoLibraryUsageDescription = "SakuraCord lets you attach photos to messages.";
 				INFOPLIST_KEY_NSRemindersFullAccessUsageDescription = "SakuraCord adds events from your messages to Reminders when you ask.";
+				INFOPLIST_KEY_NSSiriUsageDescription = "SakuraCord lets Siri send the messages you dictate, and shares your friends' and groups' names so Siri recognizes them.";
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UIRequiresFullScreen = NO;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations = UIInterfaceOrientationPortrait;
@@ -5007,6 +5012,7 @@
 				INFOPLIST_KEY_NSPhotoLibraryAddUsageDescription = "SakuraCord can save images you choose to your library.";
 				INFOPLIST_KEY_NSPhotoLibraryUsageDescription = "SakuraCord lets you attach photos to messages.";
 				INFOPLIST_KEY_NSRemindersFullAccessUsageDescription = "SakuraCord adds events from your messages to Reminders when you ask.";
+				INFOPLIST_KEY_NSSiriUsageDescription = "SakuraCord lets Siri send the messages you dictate, and shares your friends' and groups' names so Siri recognizes them.";
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UIRequiresFullScreen = NO;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations = UIInterfaceOrientationPortrait;

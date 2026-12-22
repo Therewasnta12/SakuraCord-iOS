@@ -71,10 +71,12 @@ struct AppIntentsSettingsView: View {
             Section {
                 Toggle(isOn: $confirmsSend) {
                     Text("Confirm Before Sending")
-                    Text("Siri asks before sending or editing a message for you. Shortcuts that send without asking need this off.")
+                    Text("The Send Message shortcut, and edits, ask you first. Siri shows its own card when you ask it to send. The Message People shortcut never asks.")
                 }
             }
             .disabled(!sendsMessages)
+
+            SiriAccessSection(model: model)
         }
         .tint(PadAccent.vivid)
     }
