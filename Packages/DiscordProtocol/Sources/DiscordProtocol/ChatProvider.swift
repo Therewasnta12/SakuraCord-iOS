@@ -178,6 +178,9 @@ public protocol GuildProviding: Sendable {
     func performServerAdmin(_ action: ServerAdminAction, in guildID: GuildID, reason: String?, verification: String?) async throws
     /// Confirms the account for a change that threw `verificationRequired`.
     func verifyServerAdmin(ticket: String, method: ServerAdminVerification.Method, code: String) async throws -> String
+    func serverTemplate(_ code: String) async throws -> ServerTemplate
+    func createServer(_ draft: ServerCreationDraft) async throws -> GuildID
+    func finishServerSetup(_ draft: ServerCreationDraft, in guildID: GuildID) async -> [ServerSetupStep]
     func channels(in guildID: GuildID?) async throws -> [Channel]
     func members(in guildID: GuildID?) async throws -> [Member]
     func updateMemberListViewport(
@@ -522,6 +525,16 @@ public extension ChatProvider {
     func verifyServerAdmin(ticket: String, method: ServerAdminVerification.Method, code: String) async throws -> String {
         throw ServerAdminError.failed("Server management is unavailable for this session.")
     }
+
+    func serverTemplate(_ code: String) async throws -> ServerTemplate {
+        throw ServerInviteError.unsupported("Server templates are unavailable for this session.")
+    }
+
+    func createServer(_ draft: ServerCreationDraft) async throws -> GuildID {
+        throw ServerInviteError.unsupported("Creating servers is unavailable for this session.")
+    }
+
+    func finishServerSetup(_ draft: ServerCreationDraft, in guildID: GuildID) async -> [ServerSetupStep] { [] }
 
     func typingStyle() async throws -> TypingStyle? {
         throw ChatProviderError.invalidRequest("Typing indicator styles are unavailable for this session.")

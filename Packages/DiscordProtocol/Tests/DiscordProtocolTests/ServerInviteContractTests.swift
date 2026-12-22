@@ -252,6 +252,40 @@ struct ServerInviteContractTests {
         await provider.disconnect()
     }
 
+    /// A replayed or malformed creation would add unwanted servers and channels to the account.
+    @Test func `servers are created once and community setup reports only what Discord refused`() async throws {
+        let capture = InviteRequestCapture()
+        let provider = try await makeProvider(capture.id)
+        await provider.seedInviteGuild(owner: true)
+        let community = ServerCommunitySetup(verification: .high, rules: ["Be kind", "No spam"], welcomeMessage: "Hello", screensMembers: true)
+        let draft = ServerCreationDraft(
+            name: "Test", description: "About", icon: .init(data: Data("x".utf8), mediaType: "image/png", description: "icon"), community: community
+        )
+        let id = try await provider.createServer(draft)
+        #expect(id == .init(rawValue: 900))
+        #expect(await provider.finishServerSetup(draft, in: id) == [.screening])
+        let requests = capture.requests
+        #expect(requests.map { "\($0.httpMethod!) \($0.url!.path)" } == [
+            "POST /api/v9/guilds", "PATCH /api/v9/guilds/900", "POST /api/v9/channels/904/messages", "POST /api/v9/guilds/900/channels",
+            "PATCH /api/v9/guilds/900/welcome-screen", "PATCH /api/v9/guilds/900/member-verification"
+        ])
+        let bodies = try requests.map { try JSONDecoder().decode([String: JSONValue].self, from: $0.httpBody!) }
+        #expect(bodies[0] == ["name": .string("Test"), "description": .string("About"), "icon": .string("data:image/png;base64,eA==")])
+        #expect(bodies[1] == [
+            "features": .array([.string("COMMUNITY")]), "verification_level": .number(3), "explicit_content_filter": .number(2),
+            "default_message_notifications": .number(1), "rules_channel_id": .string("1"), "public_updates_channel_id": .string("1")
+        ])
+        #expect(bodies[2]["content"] == .string("Be kind\nNo spam"))
+        #expect(bodies[3] == ["name": .string("announcements"), "type": .number(5)])
+
+        await #expect(throws: ServerInviteError.self) { _ = try await provider.createServer(.init(name: "Outage")) }
+        _ = try await provider.createServer(.init(name: "Copy", description: "About", templateCode: "hgM48av5Q69A"))
+        #expect(capture.requests.count == 8)
+        #expect(capture.requests.last?.url?.path == "/api/v9/guilds/templates/hgM48av5Q69A")
+        #expect(await !provider.requestSafetyCircuitIsOpen)
+        await provider.disconnect()
+    }
+
     private func makeProvider(_ accountID: String, socket: ReadyGatewaySocket = ReadyGatewaySocket()) async throws -> DiscordRESTProvider {
         await socket.push(gatewayMessage(op: 10, data: .object(["heartbeat_interval": .number(60_000)])))
         await socket.push(gatewayMessage(op: 0, data: .object([
@@ -332,6 +366,7 @@ private final class InviteURLProtocol: URLProtocol, @unchecked Sendable {
             client?.urlProtocolDidFinishLoading(self)
             return
         }
+        if request.url!.path.hasPrefix("/api/v9/guilds") || request.url!.lastPathComponent == "messages" { return changeGuild(body: data) }
         if request.url!.path.hasPrefix("/api/v9/channels/") {
             let limited = request.url!.path.contains("/903/")
             let body = limited ? #"{"code":30016,"message":"Maximum number of invites reached"}"# : """
@@ -376,6 +411,23 @@ private final class InviteURLProtocol: URLProtocol, @unchecked Sendable {
         let response = HTTPURLResponse(url: request.url!, statusCode: status, httpVersion: "HTTP/1.1", headerFields: ["Content-Type": "application/json"])!
         client?.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed)
         if status != 204 { client?.urlProtocol(self, didLoad: Data(body.utf8)) }
+        client?.urlProtocolDidFinishLoading(self)
+    }
+    private func changeGuild(body: Data) {
+        let status = String(decoding: body, as: UTF8.self).contains("Outage") ? 502
+            : request.url!.lastPathComponent == "member-verification" ? 403 : 200
+        let reply = switch request.url!.lastPathComponent {
+        case "messages": """
+            {"id":"906","channel_id":"904","content":"Be kind","timestamp":"2026-10-01T16:33:23.374696+00:00","type":0,
+             "author":{"id":"902","username":"maker"}}
+            """
+        case "channels": #"{"id":"905","type":5,"name":"announcements"}"#
+        case "member-verification": #"{"code":50013,"message":"Missing Permissions"}"#
+        default: #"{"id":"900","name":"Test","rules_channel_id":"904","features":["COMMUNITY"]}"#
+        }
+        let response = HTTPURLResponse(url: request.url!, statusCode: status, httpVersion: "HTTP/1.1", headerFields: ["Content-Type": "application/json"])!
+        client?.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed)
+        client?.urlProtocol(self, didLoad: Data(reply.utf8))
         client?.urlProtocolDidFinishLoading(self)
     }
     private func joinGuild() {
