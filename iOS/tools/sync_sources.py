@@ -133,7 +133,7 @@ PAD_CONNECTED_LAYOUT = """    // The buttons sit inside the box, so each one's c
         }
         .frame(maxWidth: .infinity)
         .background { ComposerFocusSurface(focus: focus) }
-        .glassEffect(.clear, in: RoundedRectangle(cornerRadius: outer, style: .continuous))
+        .glassEffect(.regular, in: RoundedRectangle(cornerRadius: outer, style: .continuous))
         .composerOverlay(overlay)
     }
 """
@@ -338,7 +338,7 @@ FILE_RULES = {
         # Only the default bar follows the screen's corners; legacy keeps its own fixed radius.
         (re.compile(r"in: RoundedRectangle\(cornerRadius: ChatChromeMetrics[.]composerMinimumCornerRadius"),
          "in: RoundedRectangle__KEEP(cornerRadius: ChatChromeMetrics.composerMinimumCornerRadius"),
-        (re.compile(r"[.]regular[.]interactive\(\),(\n *in: RoundedRectangle\(cornerRadius: ChatChromeMetrics[.]composerCornerRadius)"), lambda m: ".clear," + m.group(1)),
+        (re.compile(r"[.]regular[.]interactive\(\),(\n *in: RoundedRectangle\(cornerRadius: ChatChromeMetrics[.]composerCornerRadius)"), lambda m: ".regular," + m.group(1)),
         # The connected option draws one box around the buttons and the field instead of three separate ones.
         (re.compile(r"(    var body: some View [{]\n)"),
          lambda m: "    @AppStorage(PadComposerStyle.connectedKey) private var connected = false\n\n" + m.group(1)),
