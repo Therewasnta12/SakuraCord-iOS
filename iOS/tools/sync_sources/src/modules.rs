@@ -47,7 +47,6 @@ pub const APP_FILES: &[&str] = &[
     "Views/ComposerChromeLayout.swift",
     "Views/ComposerDraftEditing.swift",
     "Views/ComposerGameMentionPicker.swift",
-    "Views/ComposerMarkdownSelectionEdit.swift",
     "Views/ComposerMentionAutocompleteList.swift",
     "Views/ComposerPhotosPicker.swift",
     "Views/ComposerReplyHeader.swift",
