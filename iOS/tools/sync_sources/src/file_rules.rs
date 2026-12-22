@@ -1611,6 +1611,7 @@ pub const FILE_RULES: &[(&str, &[Rule])] = &[
                     .accessibilityLabel("Quick Search")
                 }
             }
+            .modifier(PadInviteMenuHost(model: model))
 "#,
         ),
     ]),
@@ -3279,6 +3280,16 @@ import AppKit
         text(
             r"(                    selection: directMessageSelection,\n                    bottomContentInset: accountControlHeight\n                [)]\n)",
             r"\g<1>                .onAppear { hasChosenDirectMessage = false }
+",
+        ),
+        // The Invite button floats over the end of the Messages list, just above the account panel.
+        text(
+            r"(                    selection: directMessageSelection,\n                    bottomContentInset: accountControlHeight)",
+            r"\g<1> + PadInviteMenu.reservedHeight",
+        ),
+        text(
+            r"(                accountControlHeight = height\n)",
+            r"\g<1>                PadLayout.forModel(voiceModel).accountControlHeight = height
 ",
         ),
         text(

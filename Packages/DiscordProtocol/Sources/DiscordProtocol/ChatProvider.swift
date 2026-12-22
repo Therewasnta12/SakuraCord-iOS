@@ -264,6 +264,8 @@ public protocol RelationshipProviding: Sendable {
     func editGroupDirectMessage(_ channelID: ChannelID, changes: GroupDirectMessageChanges) async throws -> Channel
     /// Leaves a group DM, optionally without notifying the other members.
     func leaveGroupDirectMessage(_ channelID: ChannelID, silently: Bool) async throws
+    /// Adds a friend to a group DM.
+    func addGroupDirectMessageRecipient(_ userID: UserID, to channelID: ChannelID) async throws
     /// Removes a member from a group DM the current user owns.
     func removeGroupDirectMessageRecipient(_ userID: UserID, from channelID: ChannelID) async throws
     /// Closes a 1:1 DM, hiding it from the list without deleting its messages.
@@ -570,6 +572,10 @@ public extension ChatProvider {
 
     func leaveGroupDirectMessage(_ channelID: ChannelID, silently: Bool) async throws {
         throw ChatProviderError.invalidRequest("Leaving groups is unavailable for this session.")
+    }
+
+    func addGroupDirectMessageRecipient(_ userID: UserID, to channelID: ChannelID) async throws {
+        throw ChatProviderError.invalidRequest("Adding group members is unavailable for this session.")
     }
 
     func removeGroupDirectMessageRecipient(_ userID: UserID, from channelID: ChannelID) async throws {
