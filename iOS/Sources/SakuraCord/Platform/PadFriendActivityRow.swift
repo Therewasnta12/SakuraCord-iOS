@@ -52,12 +52,14 @@ private struct PadFriendActivityCard: View {
     var body: some View {
         HStack(spacing: 12) {
             if let activitySymbol {
-                ZStack {
-                    Image(systemName: activitySymbol)
-                        .font(.system(size: 30, weight: .semibold))
-                        .foregroundStyle(.white)
+                // Game logos can be transparent, so the symbol must not sit behind them.
+                Group {
                     if let url = activity.flatMap(model.activityArtworkURL) {
                         StaticRemoteImage(url: url, maximumPixelDimension: 192, contentMode: .fill, retriesFailedLoads: true)
+                    } else {
+                        Image(systemName: activitySymbol)
+                            .font(.system(size: 30, weight: .semibold))
+                            .foregroundStyle(.white)
                     }
                 }
                 .frame(width: 64, height: 64)
