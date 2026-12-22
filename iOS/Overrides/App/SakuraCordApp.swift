@@ -165,6 +165,8 @@ private struct PadWindowRoot: View {
     @State private var showsWhatsNew = false
     /// A Live Activity link, kept until the session has started so a cold launch still lands on it.
     @State private var pendingLink: URL?
+    @State private var eventsGuildID: GuildID?
+    @State private var chosenEvent: InboxScheduledEvent?
 
     var body: some View {
         Group {
@@ -229,18 +231,59 @@ private struct PadWindowRoot: View {
                     guard let url = pendingLink, let link = LiveActivityDeepLink.parse(url),
                           let guildID = GuildID(link.guildID) else { return }
                     if model === primary { await appDelegate.startSession(for: model) }
-                    if let channelID = link.channelID.flatMap(ChannelID.init) {
+                    if link.channelID == LiveActivityDeepLink.eventsPath {
+                        model.selectGuild(guildID)
+                        eventsGuildID = guildID
+                    } else if let channelID = link.channelID.flatMap(ChannelID.init) {
                         model.navigate(to: guildID, linkedChannelID: channelID)
                     } else {
                         model.selectGuild(guildID)
                     }
                     pendingLink = nil
                 }
+                // The details open once this has closed, as two sheets cannot be up at once.
+                .sheet(
+                    isPresented: Binding(get: { eventsGuildID != nil }, set: { if !$0 { eventsGuildID = nil } }),
+                    onDismiss: { (model.inbox.selectedEvent, chosenEvent) = (chosenEvent, nil) }
+                ) {
+                    if let eventsGuildID {
+                        PadServerEventsView(model: model, guildID: eventsGuildID) { chosenEvent = $0; self.eventsGuildID = nil }
+                    }
+                }
                 .onDisappear { PadWindowModels.release(model, primary: primary) }
                 .onChange(of: scenePhase, initial: true) { _, phase in
                     model.reportApplicationActive(phase == .active)
                     if phase != .inactive { PadBackgroundKeepAlive.shared.setRunning(phase == .background) }
                 }
+    }
+}
+
+/// A server's scheduled events, where tapping its Live Activity lands.
+private struct PadServerEventsView: View {
+    let model: AppModel
+    let guildID: GuildID
+    let choose: (InboxScheduledEvent) -> Void
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        let events = model.inbox.scheduledEvents.events
+            .filter { $0.guildID == guildID && ($0.status == 1 || $0.status == 2) }
+            .sorted { $0.startTime < $1.startTime }
+        NavigationStack {
+            List(events) { event in
+                Button { choose(event) } label: {
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(event.startText).font(.caption).foregroundStyle(.secondary)
+                        Text(event.name).font(.headline)
+                        if let location = event.location { Text(location).font(.caption).foregroundStyle(.secondary) }
+                    }
+                }
+                .buttonStyle(.plain)
+            }
+            .overlay { if events.isEmpty { ContentUnavailableView("No Events", systemImage: "calendar") } }
+            .navigationTitle("Events")
+            .toolbar { ToolbarItem(placement: .topBarTrailing) { Button(role: .close) { dismiss() } } }
+        }
     }
 }
 

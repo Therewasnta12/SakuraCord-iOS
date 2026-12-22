@@ -7,42 +7,48 @@ import WidgetKit
 struct ScheduledEventActivity: Widget {
     var body: some WidgetConfiguration {
         ActivityConfiguration(for: ScheduledEventAttributes.self) { context in
-            let page = EventPage(context)
-            VStack(alignment: .leading, spacing: 10) {
-                HStack(spacing: 12) {
-                    GuildIcon(attributes: context.attributes, page: page, size: 44)
-                    EventTitle(page: page)
-                    Spacer(minLength: 8)
-                    EventCountdown(page: page, isStale: context.isStale).font(.title2.weight(.semibold)).foregroundStyle(Color.sakura)
+            let lead = EventPage(context, 0)
+            Group {
+                if context.state.others.isEmpty {
+                    VStack(alignment: .leading, spacing: 10) {
+                        HStack(spacing: 12) {
+                            GuildIcon(attributes: context.attributes, page: lead, size: 44)
+                            EventTitle(page: lead)
+                            Spacer(minLength: 8)
+                            EventCountdown(page: lead, isStale: context.isStale).font(.title2.weight(.semibold)).foregroundStyle(Color.sakura)
+                        }
+                        EventTime(page: lead)
+                    }
+                } else {
+                    EventList(context: context)
                 }
-                EventTime(page: page)
-                PageControls(context: context)
             }
             .padding()
             .sakuraActivityStyle()
-            .widgetURL(page.deepLink)
+            .widgetURL(lead.deepLink)
         } dynamicIsland: { context in
-            let page = EventPage(context)
-            let lead = EventPage(context, page: 0)
+            let lead = EventPage(context, 0)
+            let isList = !context.state.others.isEmpty
             return DynamicIsland {
                 DynamicIslandExpandedRegion(.leading) {
-                    GuildIcon(attributes: context.attributes, page: page, size: 36).padding(.leading, 6)
+                    if !isList { GuildIcon(attributes: context.attributes, page: lead, size: 36).padding(.leading, 6) }
                 }
                 DynamicIslandExpandedRegion(.trailing) {
-                    EventCountdown(page: page, isStale: context.isStale, isCompact: true)
-                        .font(.title3.weight(.semibold)).foregroundStyle(Color.sakura)
-                        .minimumScaleFactor(0.7)
-                        // Wide enough for h:mm:ss, which 72pt clipped to "1:1…".
-                        .frame(maxWidth: 110, alignment: .trailing)
-                        .padding(.trailing, 6)
+                    if !isList {
+                        EventCountdown(page: lead, isStale: context.isStale, isCompact: true)
+                            .font(.title3.weight(.semibold)).foregroundStyle(Color.sakura)
+                            .minimumScaleFactor(0.7)
+                            // Wide enough for h:mm:ss, which 72pt clipped to "1:1…".
+                            .frame(maxWidth: 110, alignment: .trailing)
+                            .padding(.trailing, 6)
+                    }
                 }
                 DynamicIslandExpandedRegion(.center) {
-                    EventTitle(page: page)
+                    if !isList { EventTitle(page: lead) }
                 }
                 DynamicIslandExpandedRegion(.bottom) {
-                    VStack(alignment: .leading, spacing: 6) {
-                        EventTime(page: page)
-                        PageControls(context: context)
+                    Group {
+                        if isList { EventList(context: context) } else { EventTime(page: lead) }
                     }
                     .padding(.horizontal, 8).padding(.top, 8).padding(.bottom, 4)
                 }
@@ -56,7 +62,7 @@ struct ScheduledEventActivity: Widget {
             } minimal: {
                 GuildIcon(attributes: context.attributes, page: lead, size: 22)
             }
-            .widgetURL(page.deepLink)
+            .widgetURL(lead.deepLink)
             .keylineTint(.sakura)
         }
     }
@@ -72,9 +78,9 @@ private struct EventPage {
     var status: EventStatus
     var deepLink: URL
 
-    init(_ context: ActivityViewContext<ScheduledEventAttributes>, page: Int? = nil) {
+    init(_ context: ActivityViewContext<ScheduledEventAttributes>, _ index: Int) {
         let state = context.state
-        index = min(max(page ?? state.page, 0), state.others.count)
+        self.index = index
         if index == 0 {
             let lead = context.attributes
             (name, guildName, start, end, status, deepLink) = (
@@ -122,30 +128,39 @@ private struct EventTime: View {
     }
 }
 
-/// Previous and next buttons with the position, shown only when more than one event shares the activity.
-private struct PageControls: View {
+/// Every event sharing the activity, each row opening its server's events.
+private struct EventList: View {
     var context: ActivityViewContext<ScheduledEventAttributes>
 
     var body: some View {
         let count = context.state.others.count + 1
-        if count > 1 {
-            let id = context.attributes.eventID
-            HStack {
-                Button(intent: TurnEventPageIntent(eventID: id, offset: -1)) { glyph("chevron.left") }
-                Spacer()
-                Text("\(EventPage(context).index + 1) of \(count) events")
-                    .font(.caption.weight(.semibold)).monospacedDigit().foregroundStyle(.secondary)
-                Spacer()
-                Button(intent: TurnEventPageIntent(eventID: id, offset: 1)) { glyph("chevron.right") }
+        // The system clips an activity at 160 pt: three rows fit, or two and the overflow line.
+        let shown = count > 3 ? 2 : count
+        VStack(alignment: .leading, spacing: 8) {
+            ForEach(0..<shown, id: \.self) { index in
+                let page = EventPage(context, index)
+                Link(destination: page.deepLink) {
+                    HStack(spacing: 10) {
+                        GuildIcon(attributes: context.attributes, page: page, size: 30)
+                        VStack(alignment: .leading, spacing: 0) {
+                            Text(page.name).font(.subheadline.weight(.semibold)).lineLimit(1)
+                            Text(page.guildName).font(.caption2).foregroundStyle(.secondary).lineLimit(1)
+                        }
+                        Spacer(minLength: 8)
+                        // The activity goes stale with the lead; the others end on their own clock.
+                        EventCountdown(
+                            page: page, isStale: index == 0 ? context.isStale : page.end.map { $0 < .now } == true,
+                            isCompact: true, alignment: .trailing
+                        )
+                        .font(.subheadline.weight(.semibold)).foregroundStyle(Color.sakura)
+                        .frame(maxWidth: 80, alignment: .trailing)
+                    }
+                }
             }
-            .buttonStyle(.plain)
+            if count > shown {
+                Text("+\(count - shown) more events").font(.caption.weight(.semibold)).foregroundStyle(.secondary)
+            }
         }
-    }
-
-    private func glyph(_ symbol: String) -> some View {
-        Image(systemName: symbol).font(.caption.weight(.bold))
-            .frame(width: 32, height: 28)
-            .glassEffect(.regular.interactive(), in: .capsule)
     }
 }
 
@@ -164,12 +179,13 @@ private struct GuildIcon: View {
     }
 }
 
-/// The countdown, or once the start has passed, the final call to join; the stale frame is that final state.
+/// The countdown, or once the start has passed, the final call to look; the stale frame is that final state.
 private struct EventCountdown: View {
     var page: EventPage
     var isStale: Bool
     var isCompact = false
     var count = 1
+    var alignment = TextAlignment.leading
 
     var body: some View {
         // A start in the past would make a reversed range, which traps.
@@ -177,13 +193,13 @@ private struct EventCountdown: View {
             Text(page.start, style: .timer)
                 .monospacedDigit()
                 .lineLimit(1)
-                .multilineTextAlignment(.leading)
+                .multilineTextAlignment(alignment)
         } else if page.status == .live, isStale {
             Text("Ended").foregroundStyle(.secondary)
         } else if isCompact {
             Text((page.status == .live ? "Live" : "Now") + (count > 1 ? " \(count)" : "")).foregroundStyle(Color.sakura)
         } else {
-            Text(page.status == .live ? "Live now · tap to join" : "Starting now · tap to join")
+            Text(page.status == .live ? "Live now · tap to view" : "Starting now · tap to view")
                 .foregroundStyle(Color.sakura)
         }
     }

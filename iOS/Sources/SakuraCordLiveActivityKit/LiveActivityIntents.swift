@@ -18,26 +18,6 @@ public protocol VoiceCallControlling: AnyObject {
 @MainActor
 public enum LiveActivityIntentRouter {
     public static weak var controller: (any VoiceCallControlling)?
-    /// Turns the pages of the event activity led by the given event.
-    public static var turnEventPage: ((_ eventID: String, _ by: Int) -> Void)?
-}
-
-public struct TurnEventPageIntent: LiveActivityIntent {
-    public static let title: LocalizedStringResource = "Show Another Event"
-    public static let isDiscoverable = false
-    @Parameter(title: "Event") public var eventID: String
-    @Parameter(title: "Offset") public var offset: Int
-
-    public init() {}
-    public init(eventID: String, offset: Int) {
-        self.eventID = eventID
-        self.offset = offset
-    }
-
-    @MainActor public func perform() async throws -> some IntentResult {
-        LiveActivityIntentRouter.turnEventPage?(eventID, offset)
-        return .result()
-    }
 }
 
 /// Lets the app and widget targets find the intents defined in this package.
