@@ -1273,10 +1273,9 @@ private struct StatusSelectionMenu: View {
         VStack(spacing: InterfaceScale.metric(4)) {
             ForEach(PresenceStatus.allCases.filter { $0 != .offline }, id: \.self) { status in
                 Button {
-                    Task {
-                        await updateStatus(status)
-                        dismiss()
-                    }
+                    // Close first: the open menu hides both buttons while the request is pending.
+                    dismiss()
+                    Task { await updateStatus(status) }
                 } label: {
                     HStack(spacing: InterfaceScale.metric(10)) {
                         PresenceIndicator(status: status, size: InterfaceScale.metric(13))
