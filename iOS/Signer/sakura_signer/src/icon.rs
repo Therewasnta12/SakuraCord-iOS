@@ -31,7 +31,10 @@ pub fn add(ipa: &Path, icons: &Path, unpacked: &Path) -> Result<PathBuf, String>
 
 /// The named dictionary inside `parent`, created if missing.
 fn child<'a>(parent: &'a mut Dictionary, key: &str) -> Option<&'a mut Dictionary> {
-    parent.entry(key).or_insert_with(|| Value::Dictionary(Dictionary::new())).as_dictionary_mut()
+    if !parent.contains_key(key) {
+        parent.insert(key.to_string(), Value::Dictionary(Dictionary::new()));
+    }
+    parent.get_mut(key)?.as_dictionary_mut()
 }
 
 fn declare(info: &mut Value) -> Option<()> {
