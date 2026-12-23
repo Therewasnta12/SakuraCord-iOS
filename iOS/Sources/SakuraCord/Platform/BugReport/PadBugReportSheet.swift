@@ -90,8 +90,6 @@ private struct PadBugReportPrompt: View {
 }
 
 private struct PadBugReportForm: View {
-    private static let endpoint = URL(string: "https://YOUR-WORKER.workers.dev/report")!
-
     private enum Delivery: Equatable {
         case editing, sending, sent, failed(String)
     }
@@ -220,14 +218,8 @@ private struct PadBugReportForm: View {
     private func send() async {
         delivery = .sending
         do {
-            var request = URLRequest(url: Self.endpoint)
-            request.httpMethod = "POST"
-            request.setValue("application/json", forHTTPHeaderField: "Content-Type")
-            request.httpBody = try JSONEncoder().encode(report)
-            // Ephemeral, so no cookie or cache from the rest of the app goes along.
-            let (_, response) = try await URLSession(configuration: .ephemeral).data(for: request)
-            let status = (response as? HTTPURLResponse)?.statusCode
-            delivery = status == 201 ? .sent : .failed("The server didn't accept the report (\(status ?? 0)).")
+            try await PadBugReportSender.send(JSONEncoder().encode(report))
+            delivery = .sent
         } catch {
             delivery = .failed(error.localizedDescription)
         }

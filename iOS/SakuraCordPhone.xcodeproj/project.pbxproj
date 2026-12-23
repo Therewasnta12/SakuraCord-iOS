@@ -377,6 +377,7 @@
 		55AE0D608CCC2756DD878224 /* AboutSettingsServices.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1826504B9628AA485D050D70 /* AboutSettingsServices.swift */; };
 		5602BC5788AA9F3BAE8FD7CA /* ChannelSidebarView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 248CB95D6BE5EA56B586DB31 /* ChannelSidebarView.swift */; };
 		567B29571E1B7319BC4228BC /* NativeTimelineCanvasState.swift in Sources */ = {isa = PBXBuildFile; fileRef = B20B36F5B4444AB1E1458A3E /* NativeTimelineCanvasState.swift */; };
+		56B2774262A649FBC88594EA /* PadBugReportSender.swift in Sources */ = {isa = PBXBuildFile; fileRef = 951B7FDC97FB83C8A70BFC0B /* PadBugReportSender.swift */; };
 		5707F100C1CE3DBCD38A92BF /* ComposerReplyHeader.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3DACAA6CD57CD6D4A6281A3B /* ComposerReplyHeader.swift */; };
 		5774B3B1CF520793C0799B2E /* stream_user_joined.mp3 in Resources */ = {isa = PBXBuildFile; fileRef = C778D4A0E8C810E377791570 /* stream_user_joined.mp3 */; };
 		577D3105FB261DB03108BFE6 /* pad-4fda00c96319c8ae.png in Resources */ = {isa = PBXBuildFile; fileRef = 593BD1CC7685E42468AF86AC /* pad-4fda00c96319c8ae.png */; };
@@ -1726,6 +1727,7 @@
 		9450008C2C40C49476C73840 /* ProfileMembershipSection.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProfileMembershipSection.swift; sourceTree = "<group>"; };
 		94585C8066AD9E6C6BD82E90 /* PadNavigationStyle.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PadNavigationStyle.swift; sourceTree = "<group>"; };
 		95058DB4C9874DBE81854D69 /* 0133fed7d4dc775c.svg */ = {isa = PBXFileReference; path = 0133fed7d4dc775c.svg; sourceTree = "<group>"; };
+		951B7FDC97FB83C8A70BFC0B /* PadBugReportSender.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PadBugReportSender.swift; sourceTree = "<group>"; };
 		956B3C107379B87F2BF58564 /* DirectMessageCallOverlay.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DirectMessageCallOverlay.swift; sourceTree = "<group>"; };
 		95B801AEB25B009BB952AE98 /* pad-0fa530ba9c04ac32.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "pad-0fa530ba9c04ac32.png"; sourceTree = "<group>"; };
 		95BE3D17D40B40EB446E8E59 /* MediaViewerText.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MediaViewerText.swift; sourceTree = "<group>"; };
@@ -2503,6 +2505,7 @@
 				C1DA958EE326A2105908EC51 /* PadBugReportDiagnostics.swift */,
 				52CC86DE85C054D82A9AD9FA /* PadBugReporter.swift */,
 				79A6217FB075B8BDDEEB2F85 /* PadBugReportScrubber.swift */,
+				951B7FDC97FB83C8A70BFC0B /* PadBugReportSender.swift */,
 				FAC177C82EF12B12872E7946 /* PadBugReportSheet.swift */,
 			);
 			path = BugReport;
@@ -4259,6 +4262,7 @@
 				BEA6D12DE58772AF6A910DC8 /* PadBackgroundKeepAlive.swift in Sources */,
 				18D2197E2C01802B610BF991 /* PadBugReportDiagnostics.swift in Sources */,
 				1BD403AAE2D78C790FD3C3A4 /* PadBugReportScrubber.swift in Sources */,
+				56B2774262A649FBC88594EA /* PadBugReportSender.swift in Sources */,
 				5E5D87326B68B6EE0FC69234 /* PadBugReportSheet.swift in Sources */,
 				8F26DFBBAAD57A2DE61007B6 /* PadBugReporter.swift in Sources */,
 				80396411C67BF190AF4006ED /* PadBuiltInSigner.swift in Sources */,
