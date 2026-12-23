@@ -10,9 +10,16 @@ runs:
     - name: Clean
       shell: bash
       run: rm -rf "$RUNNER_TEMP/dd"
+    # Pinned: 2.49 passes -ObjC to apps that link static frameworks, which loads the packages in both
+    # SakuraCordCore and the app and fails the link with duplicate symbols.
     - name: Install XcodeGen
       shell: bash
-      run: brew list xcodegen >/dev/null 2>&1 || brew install xcodegen
+      run: |
+        curl -fsSL -o "$RUNNER_TEMP/xcodegen.zip" https://github.com/yonaskolb/XcodeGen/releases/download/2.46.0/xcodegen.zip
+        echo "4d9e34b62172d645eed6457cac13fc222569974098ef4ee9c3368bedf0196806  $RUNNER_TEMP/xcodegen.zip" | shasum -a 256 -c -
+        unzip -qo "$RUNNER_TEMP/xcodegen.zip" -d "$RUNNER_TEMP"
+        echo "$RUNNER_TEMP/xcodegen/bin" >> "$GITHUB_PATH"
+        "$RUNNER_TEMP/xcodegen/bin/xcodegen" --version
     # Building the two Rust frameworks took ~12 of a ~14 min setup. They only change when their Rust sources
     # do, so the finished frameworks are cached by a hash of those sources and rebuilt only on a miss.
     - name: Restore Rust frameworks
