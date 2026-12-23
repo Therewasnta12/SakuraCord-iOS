@@ -1271,11 +1271,21 @@ pub const FILE_RULES: &[(&str, &[Rule])] = &[
         ),
         text(
             r"(        [.]onChange\(of: presentation[.]title\) [{] isTopicPresented = false [}]\n)",
-            r"\g<1>        .popover(isPresented: $topicPresentation.isMembers, attachmentAnchor: .rect(.bounds), arrowEdge: .top) {
+            r#"\g<1>        .popover(isPresented: $topicPresentation.isMembers, attachmentAnchor: .rect(.bounds), arrowEdge: .top) {
             ScrollView {
                 LazyVStack(spacing: 0) {
                     ForEach(presentation.thread.map { model?.threadMembersByID[$0.id] ?? [] } ?? model?.directMessageInspectorSections.flatMap(\.members) ?? []) { member in
                         MemberRow(member: member, isSelected: false) { showProfile(member.user) }
+                            .contextMenu {
+                                if let model, let channelID = presentation.avatarChannel?.id,
+                                   model.canRemoveFromGroupDirectMessage(member.id, channelID: channelID) {
+                                    Button("Remove From Group", systemImage: "person.badge.minus", role: .destructive) {
+                                        // A failure alert can't present over the open member list.
+                                        topicPresentation.isMembers = false
+                                        model.removeFromGroupDirectMessage(member.user, channelID: channelID)
+                                    }
+                                }
+                            }
                     }
                 }
                 .padding(8)
@@ -1285,7 +1295,7 @@ pub const FILE_RULES: &[(&str, &[Rule])] = &[
             .task { if let thread = presentation.thread { try? await model?.loadThreadMembers(thread) } }
             .presentationCompactAdaptation(.popover)
         }
-",
+"#,
         ),
         text(
             r"(    private var isGroup: Bool [{][^\n]*[}]\n)",
