@@ -1593,7 +1593,7 @@ pub const FILE_RULES: &[(&str, &[Rule])] = &[
 \g<1>, preferredCompactColumn: $padCompactColumn) {
             Group {
                 if padNavigationLayout == .tabs {
-                    PadTabsRoot(model: model) { padSidebar }
+                    PadTabsRoot(model: model, compactColumn: $padCompactColumn) { padSidebar }
                 } else {
                     padSidebar
                 }

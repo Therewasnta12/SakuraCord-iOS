@@ -5,6 +5,7 @@ import SwiftUI
 /// The Tabs navigation style: the bottom bar that stands where the sidebar does in Classic.
 struct PadTabsRoot<Servers: View>: View {
     let model: AppModel
+    @Binding var compactColumn: NavigationSplitViewColumn
     @ViewBuilder let servers: Servers
     @State private var showsNotifications = false
     @State private var lastGuildID: GuildID?
@@ -21,7 +22,7 @@ struct PadTabsRoot<Servers: View>: View {
                 }
             }
             Tab("Messages", systemImage: "message.fill", value: Destination.messages) {
-                ContentUnavailableView("Messages", systemImage: "message")
+                PadTabsMessages(model: model) { compactColumn = .detail }
             }
             Tab("Notifications", systemImage: "bell.fill", value: Destination.notifications) {
                 ContentUnavailableView("Notifications", systemImage: "bell")
