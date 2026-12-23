@@ -22,7 +22,11 @@ struct SakuraCordApp: App {
         Self.removeAbandonedTemporaryFiles()
         DiagnosticsPreferences.restore()
         let configuration = AppLaunchConfiguration(arguments: ProcessInfo.processInfo.arguments)
+#if DEBUG
+        let mockProvider = configuration.mode == .offlineTesting ? PadPerformanceBenchmark.makeProvider(configuration) : nil
+#else
         let mockProvider = configuration.mode == .offlineTesting ? MockChatProvider() : nil
+#endif
         appDelegate = AppDelegate()
         let notificationPreferences = NotificationPreferences()
         let appModel = AppModel(
@@ -258,6 +262,9 @@ private struct PadWindowRoot: View {
                         await model.start()
                     }
                     await model.applyConfiguredLocalStorageLimit()
+#if DEBUG
+                    if model === primary { await PadPerformanceBenchmark.run(model: model) }
+#endif
                 }
                 .task(id: pendingLink) {
                     guard let url = pendingLink, let link = LiveActivityDeepLink.parse(url),
