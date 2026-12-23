@@ -93,7 +93,11 @@ struct SakuraCordApp: App {
                     PadBuiltInSigner.shared.runAutomaticIfDue()
                 }
             }
-            if phase == .background { Task { await PadReleaseWatcher.schedule() } }
+            if phase == .background {
+                // Conversations may have changed, or an account signed in, since Siri last learned their names.
+                SakuraCordShortcuts.updateAppShortcutParameters()
+                Task { await PadReleaseWatcher.schedule() }
+            }
         }
     }
 }
@@ -116,6 +120,8 @@ final class AppDelegate: NSObject {
             sessionStartTask = Task { await model.start() }
         }
         await sessionStartTask?.value
+        // Phrases that name a conversation match nothing until Siri is told the names.
+        SakuraCordShortcuts.updateAppShortcutParameters()
     }
 }
 

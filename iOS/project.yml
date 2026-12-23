@@ -10,6 +10,9 @@ settings:
     SUPPORTS_MACCATALYST: NO
     SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD: NO
     SUPPORTS_XR_DESIGNED_FOR_IPHONE_IPAD: NO
+    # Siri AI's tool intents exist from the iOS 27.3 SDK; older Xcodes build without them.
+    "SWIFT_ACTIVE_COMPILATION_CONDITIONS[sdk=iphoneos27.3*]": "$(inherited) SIRI_TOOLS"
+    "SWIFT_ACTIVE_COMPILATION_CONDITIONS[sdk=iphonesimulator27.3*]": "$(inherited) SIRI_TOOLS"
   configs:
     Debug:
       SWIFT_OPTIMIZATION_LEVEL: "-O"
