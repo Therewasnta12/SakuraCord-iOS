@@ -102,7 +102,7 @@ struct PadTabsRoot<Servers: View>: View {
             .background {
                 // The server strip blurs what runs under it itself.
                 if page != .servers {
-                    PadEdgeBlur(edge: .bottom, hold: 0.5).padding(.top, -28).ignoresSafeArea()
+                    PadEdgeBlur(edge: .bottom, hold: 0.5).padding(.top, -8).ignoresSafeArea()
                 }
             }
         }
@@ -124,8 +124,9 @@ struct PadTabsRoot<Servers: View>: View {
             if model.selectedGuildID == nil, let guildID = lastGuildID ?? first { model.selectGuild(guildID) }
             if model.selectedGuildID != nil { page = .servers }
         case .messages:
-            page = .messages
-            if model.selectedGuildID != nil || model.showsFavorites { model.selectGuild(nil) }
+            withAnimation(.smooth(duration: 0.28)) { page = .messages } completion: {
+                if page == .messages, model.selectedGuildID != nil || model.showsFavorites { model.selectGuild(nil) }
+            }
         case .notifications:
             page = .notifications
         }

@@ -19,7 +19,7 @@ struct PadTabsServerHeader: View {
                     .overlay {
                         AsyncImage(url: banner) { $0.resizable().scaledToFill() } placeholder: { Color.primary.opacity(0.06) }
                     }
-                    .clipped()
+                    .clipShape(PanelCut())
                     .padding(.top, -PadSafeArea.top)
             }
             VStack(spacing: 10) {
@@ -35,12 +35,6 @@ struct PadTabsServerHeader: View {
             }
             .padding(.horizontal, 12)
             .padding(.vertical, 10)
-            // Over a banner the server's name and actions sit on a panel that laps the picture.
-            .background {
-                if guild?.bannerURL != nil {
-                    UnevenRoundedRectangle(topLeadingRadius: 24, topTrailingRadius: 24).fill(.regularMaterial)
-                }
-            }
             .padding(.top, guild?.bannerURL == nil ? 0 : -20)
         }
         .task(id: model.selectedGuildID) {
@@ -99,6 +93,15 @@ struct PadTabsServerHeader: View {
     }
 }
 
+/// A banner less the rounded top of the panel the server's name sits on, which laps it by 20 points.
+private nonisolated struct PanelCut: Shape {
+    func path(in rect: CGRect) -> Path {
+        let panel = UnevenRoundedRectangle(topLeadingRadius: 24, topTrailingRadius: 24)
+            .path(in: CGRect(x: rect.minX, y: rect.maxY - 20, width: rect.width, height: 48))
+        return Path(rect).subtracting(panel)
+    }
+}
+
 /// The server rail laid on its side: a strip above the bottom bar that drags up into the full server list.
 struct PadServerSwitcher: View {
     let rail: ServerRailView
@@ -124,7 +127,7 @@ struct PadServerSwitcher: View {
 
     var body: some View {
         GeometryReader { proxy in
-            let full = max(proxy.size.height - 8, Self.collapsedHeight)
+            let full = max(proxy.size.height - 32, Self.collapsedHeight)
             let height = min(max((isExpanded ? full : Self.collapsedHeight) - pull, Self.collapsedHeight), full)
             VStack(spacing: 2) {
                 Capsule().fill(.tertiary).frame(width: 36, height: 5)
@@ -134,13 +137,15 @@ struct PadServerSwitcher: View {
                     .gesture(pulling)
                     .accessibilityLabel(isExpanded ? "Collapse Server List" : "Expand Server List")
                     .accessibilityAddTraits(.isButton)
-                if height > Self.collapsedHeight + 24 {
+                if isExpanded || height > Self.collapsedHeight + 24 {
                     list
                 } else {
-                    strip.simultaneousGesture(pulling)
+                    strip
                 }
             }
             .frame(height: height, alignment: .top)
+            // On the container, which outlives the strip and list swapping inside it.
+            .simultaneousGesture(pulling, including: isExpanded ? .subviews : .all)
             .clipShape(.rect(cornerRadius: 28))
             .glassEffect(.regular, in: .rect(cornerRadius: 28))
             .padding(.horizontal, 10)
