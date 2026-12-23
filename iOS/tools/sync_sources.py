@@ -2426,6 +2426,11 @@ FILE_RULES = {
          lambda m: "if UIDevice.current.userInterfaceIdiom != .phone { Spacer(minLength: InterfaceScale.metric(16)) }" + m.group(1)),
     ],
     "MemberProfilePopover.swift": [
+        # At the end of the card, Message and Add Friend sat below the bio and roles, out of sight; on another person's card they follow the name.
+        (re.compile(r"(                [.]zIndex[(]10[)]\n\n)(                if isLoading [{]\n)"),
+         lambda m: m.group(1) + "                if layout == .popover && !isCurrentUser { footer }\n\n" + m.group(2)),
+        (re.compile(r"(Spacer[(]minLength: 0[)] [}]\n                )footer\n"),
+         lambda m: m.group(1) + "if layout != .popover || isCurrentUser { footer }\n"),
         # The banner image is a UIKit layer that trails the sliding card by a frame, so the gradient under it
         # flashed several colours at its edges; with an image, one flat accent tone sits behind it instead.
         (re.compile(r"(                if )(usesSolidAccent)(, let accentHex [{]\n                    Color[(]hex: accentHex[)])"),
