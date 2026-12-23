@@ -6,6 +6,7 @@ pub mod a64;
 pub mod adi;
 mod download;
 mod elf;
+mod icon;
 pub mod machine;
 pub mod server;
 mod simd;
@@ -79,6 +80,9 @@ struct Request {
     /// Public anisette v3 servers, tried in order; empty runs the loopback one, which Apple currently refuses.
     #[serde(default)]
     anisette_urls: Vec<String>,
+    /// The user's own icon, added to the release before it is signed.
+    #[serde(default)]
+    icon_dir: Option<PathBuf>,
     /// Only checks the Apple ID; the release and signing files are left empty.
     #[serde(default)]
     sign_in_only: bool,
@@ -183,6 +187,11 @@ async fn resign(request: Request, host: Arc<Host>) -> Result<(), String> {
 
     let ipa = Temporary(std::env::temp_dir().join("SakuraCord.ipa"));
     download::fetch(&request.ipa_url, &ipa.0, &format!("Downloading {}", request.title), &host).await?;
+    let unpacked = Temporary(std::env::temp_dir().join("SakuraCordUnpacked"));
+    let app = match &request.icon_dir {
+        Some(icons) => icon::add(&ipa.0, icons, &unpacked.0).map_err(|error| explain("Your custom icon couldn't be added. Remove it in Appearance settings and try again.", error))?,
+        None => ipa.0.clone(),
+    };
 
     let (mut account, _server) = sign_in(&request, &host).await?;
     let session = DeveloperSession::from_account(&mut account).await.map_err(report)?;
@@ -207,7 +216,7 @@ async fn resign(request: Request, host: Arc<Host>) -> Result<(), String> {
         progress_host.progress(stage, 0.2 + 0.8 * fraction);
         std::future::ready(())
     };
-    sideloader.install_app(&device, ipa.0.clone(), false, Some(progress), None).await.map_err(|error| {
+    sideloader.install_app(&device, app, false, Some(progress), None).await.map_err(|error| {
         let error = error.to_string();
         // isideload asks the phone for its name and UDID before anything else, then signs, then installs.
         let cause = if error.contains("The imported certificate") {
@@ -233,12 +242,12 @@ fn into_c(result: Result<(), String>) -> *mut c_char {
     }
 }
 
-/// The downloaded IPA, removed however the run ends.
+/// The downloaded IPA or its unpacked folder, removed however the run ends.
 struct Temporary(PathBuf);
 
 impl Drop for Temporary {
     fn drop(&mut self) {
-        let _ = std::fs::remove_file(&self.0);
+        let _ = std::fs::remove_file(&self.0).or_else(|_| std::fs::remove_dir_all(&self.0));
     }
 }
 
