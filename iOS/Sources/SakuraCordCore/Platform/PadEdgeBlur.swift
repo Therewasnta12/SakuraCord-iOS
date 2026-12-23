@@ -80,6 +80,8 @@ private final class PadVariableBlurView: UIVisualEffectView {
         isHidden = filter == nil
         guard let filter else { return }
         subviews.first?.layer.filters = [filter]
+        // The material samples what is behind it at a fraction of the screen's scale, which shows as blocks.
+        subviews.first?.layer.setValue(traitCollection.displayScale, forKey: "scale")
         // The other layers are the material's grey tint.
         for tint in subviews.dropFirst() { tint.alpha = 0 }
     }

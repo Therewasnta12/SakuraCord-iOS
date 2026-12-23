@@ -32,9 +32,9 @@ struct PadInviteMenuHost: ViewModifier {
             .overlay(alignment: .bottom) {
                 if isAvailable {
                     PadInviteMenu(model: model, page: page, show: show, invite: { target = $0 })
-                        .padding(.leading, ChatChromeMetrics.serverRailWidth)
+                        .padding(.leading, PadNavigationLayout.isTabs ? 0 : ChatChromeMetrics.serverRailWidth)
                         .padding(.horizontal, InterfaceScale.metric(8))
-                        .padding(.bottom, PadLayout.forModel(model).accountControlHeight + PadInviteMenu.spacing)
+                        .padding(.bottom, PadNavigationLayout.isTabs ? PadInviteMenu.spacing : PadLayout.forModel(model).accountControlHeight + PadInviteMenu.spacing)
                         .transition(.opacity)
                 }
             }

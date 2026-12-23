@@ -5,6 +5,7 @@ import SwiftUI
 /// The Tabs style's Messages page: the same conversations as the sidebar's list, laid out on their own.
 struct PadTabsMessages: View {
     let model: AppModel
+    let isCurrent: Bool
     /// Shows the conversation column, which a row that is already selected would not do by itself.
     let openDetail: () -> Void
 
@@ -15,10 +16,7 @@ struct PadTabsMessages: View {
     }
 
     var body: some View {
-        VStack(spacing: 8) {
-            // Above the list, which the search's results fall over.
-            header.zIndex(1)
-            List {
+        List {
                 PadFriendActivityRow(model: model, calls: voiceCards)
                 if !model.messageRequestChannels.isEmpty {
                     Button("Message Requests (\(model.messageRequestChannels.count))", systemImage: "envelope") {
@@ -28,13 +26,32 @@ struct PadTabsMessages: View {
                     .listRowBackground(Color.clear)
                 }
                 ForEach(conversations) { row($0) }
-            }
-            .listStyle(.plain)
-            .scrollContentBackground(.hidden)
-            .scrollDismissesKeyboard(.immediately)
+                if !model.favoriteChannelRows.isEmpty {
+                    Section("Favorites") {
+                        ForEach(model.favoriteChannelRows, id: \.channel.id) { favorite in
+                            Button(favorite.title, systemImage: "star.fill") {
+                                model.navigate(to: favorite.channel.id)
+                                openDetail()
+                            }
+                            .listRowBackground(Color.clear)
+                            .listRowSeparator(.hidden)
+                        }
+                    }
+                }
         }
-        .background { SakuraCordThemeBackground() }
-        .toolbarVisibility(.hidden, for: .navigationBar)
+        .listStyle(.plain)
+        .scrollContentBackground(.hidden)
+        .scrollDismissesKeyboard(.immediately)
+        .environment(\.defaultMinListRowHeight, 0)
+        // Room for the Invite button, so it never covers the last conversation.
+        .contentMargins(.bottom, 56, for: .scrollContent)
+        // The list runs under the header and blurs out there.
+        .safeAreaInset(edge: .top, spacing: 0) {
+            header
+                .padding(.vertical, 6)
+                .background { PadEdgeBlur(edge: .top, hold: 0.8).padding(.bottom, -6).ignoresSafeArea() }
+        }
+        .modifier(PadInviteMenuHost(model: model))
     }
 
     /// Calls and voice channels with someone to join, from the voice states already held.
@@ -69,7 +86,7 @@ struct PadTabsMessages: View {
                     }
                     Spacer()
                 }
-                PadDirectMessageSearch(model: model)
+                if isCurrent { PadDirectMessageSearch(model: model) }
                 if !isSearching {
                     circle("New Message", "square.and.pencil") { model.presentQuickSwitcher() }
                 }
@@ -100,18 +117,18 @@ struct PadTabsMessages: View {
         } label: {
             HStack(spacing: 12) {
                 DirectMessageAvatar(
-                    channel: channel, size: 46,
+                    channel: channel, size: 40,
                     status: channel.kind == .directMessage ? member?.status ?? .offline : nil,
                     isMobile: member?.showsMobileIndicator ?? false,
                     animates: false
                 )
                 VStack(alignment: .leading, spacing: 2) {
                     HStack(spacing: 4) {
-                        Text(channel.name).fontWeight(channel.unreadCount > 0 && !isMuted ? .semibold : .regular)
+                        Text(channel.name).font(.callout).fontWeight(channel.unreadCount > 0 && !isMuted ? .semibold : .regular)
                         if isMuted { Image(systemName: "bell.slash.fill").font(.caption).accessibilityLabel("Muted") }
                         if isPinned { Image(systemName: "pin.fill").font(.caption).accessibilityLabel("Pinned") }
                     }
-                    Text(preview(channel, member: member)).font(.subheadline).foregroundStyle(.secondary)
+                    Text(preview(channel, member: member)).font(.footnote).foregroundStyle(.secondary)
                 }
                 .lineLimit(1)
                 Spacer(minLength: 0)
@@ -123,8 +140,14 @@ struct PadTabsMessages: View {
             .contentShape(.rect)
         }
         .buttonStyle(.plain)
+        .listRowInsets(EdgeInsets(top: 6, leading: 16, bottom: 6, trailing: 16))
         .listRowBackground(Color.clear)
         .listRowSeparator(.hidden)
+        .contextMenu {
+            if channel.kind == .groupDirectMessage {
+                Button("Add Friends", systemImage: "person.badge.plus") { model.presentGroupDirectMessageEditor(for: channel.id) }
+            }
+        }
         // The first button declared sits furthest right.
         .swipeActions(edge: .trailing, allowsFullSwipe: false) {
             if channel.kind == .groupDirectMessage {
@@ -154,7 +177,8 @@ struct PadTabsMessages: View {
         if !isSuppressed, let message = model.messageCache[channel.id]?.last,
            !message.content.isEmpty || !message.attachments.isEmpty
         {
-            return NotificationContentPresentation.previewText(message: message, mentionLabel: nil)
+            let text = NotificationContentPresentation.previewText(message: message, mentionLabel: nil)
+            return message.author.id == model.currentUser?.id ? "You: \(text)" : text
         }
         if channel.kind == .groupDirectMessage { return "\(channel.recipients.count + 1) members" }
         return DirectMessageInboxPolicy.secondaryText(for: channel, member: member) ?? ""

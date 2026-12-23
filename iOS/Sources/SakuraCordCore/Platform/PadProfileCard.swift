@@ -84,6 +84,7 @@ private struct PadOwnAccountActions: View {
     let model: AppModel
     /// Posted once the card is gone, since nothing can present while it covers the screen.
     @State private var opensOnDismiss: String?
+    @State private var showsAccounts = false
 
     private static let statuses: [(status: PresenceStatus, name: String)] = [
         (.online, "Online"), (.idle, "Idle"), (.dnd, "Do Not Disturb"), (.invisible, "Invisible"),
@@ -96,22 +97,10 @@ private struct PadOwnAccountActions: View {
                     Button(choice.name) { Task { await model.updateStatus(choice.status) } }
                 }
             }
-            Menu("Accounts", systemImage: "person.2") {
-                ForEach(model.savedAccounts) { account in
-                    Button(account.resolvedDisplayName) {
-                        if account.requiresSignIn {
-                            dismiss(opening: "PadOpenAccountSwitcher")
-                        } else {
-                            dismiss()
-                            Task { _ = await model.switchAccount(to: account.accountID) }
-                        }
-                    }
-                    .disabled(account.accountID == model.activeAccountID)
-                }
-                Divider()
-                Button("Manage Accounts…", systemImage: "person.crop.circle") { dismiss(opening: "PadOpenAccountSwitcher") }
-            }
-            .disabled(model.isOfflineTesting)
+            // A popover, not a menu: a menu cannot load the accounts' avatars.
+            Button("Accounts", systemImage: "person.2") { showsAccounts = true }
+                .disabled(model.isOfflineTesting)
+                .popover(isPresented: $showsAccounts) { accounts.presentationCompactAdaptation(.popover) }
             // NSOpenSettingsAction's notification; its AppKit stand-in is out of this module's reach.
             Button("Settings", systemImage: "gearshape") { dismiss(opening: "SakuraCordOpenSettings") }
                 .labelStyle(.iconOnly)
@@ -124,6 +113,42 @@ private struct PadOwnAccountActions: View {
         .onDisappear {
             if let opensOnDismiss { NotificationCenter.default.post(name: Notification.Name(opensOnDismiss), object: nil) }
         }
+    }
+
+    private var accounts: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            ForEach(model.savedAccounts) { account in
+                let isActive = account.accountID == model.activeAccountID
+                Button {
+                    if account.requiresSignIn {
+                        dismiss(opening: "PadOpenAccountSwitcher")
+                    } else {
+                        dismiss()
+                        Task { _ = await model.switchAccount(to: account.accountID) }
+                    }
+                } label: {
+                    HStack(spacing: 10) {
+                        AvatarView(name: account.resolvedDisplayName, url: account.avatarURL, size: 32, maximumPixelDimension: 96, animates: false)
+                        Text(account.resolvedDisplayName)
+                        Spacer(minLength: 12)
+                        if isActive { Image(systemName: "checkmark") }
+                    }
+                    .frame(minHeight: 48)
+                    .contentShape(.rect)
+                }
+                .disabled(isActive)
+            }
+            Divider()
+            Button { dismiss(opening: "PadOpenAccountSwitcher") } label: {
+                Label("Manage Accounts…", systemImage: "person.crop.circle")
+                    .frame(maxWidth: .infinity, minHeight: 48, alignment: .leading)
+                    .contentShape(.rect)
+            }
+        }
+        .buttonStyle(.plain)
+        .padding(.horizontal, 16)
+        .padding(.vertical, 8)
+        .frame(width: 260)
     }
 
     private func dismiss(opening notification: String? = nil) {
