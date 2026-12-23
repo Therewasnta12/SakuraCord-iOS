@@ -58,12 +58,8 @@ impl RemoteV3AnisetteProvider {
             serial_number,
             client: Self::build_reqwest_client(None)?,
             websocket_proxy: None,
-            client_info_override: Some(AnisetteClientInfo {
-                    client_info:
-                        "<MacBookPro17,1> <Mac OS X;27.2.1;26B131> <com.apple.AuthKit/1 (com.apple.akd/1.0)>"
-                            .to_string(),
-                    user_agent: "akd/1.0 CFNetwork/3896.200.61 Darwin/27.2.0".to_string(),
-                }),
+            // The server's own: Apple answers -29004 to the newer macOS identity upstream hardcodes.
+            client_info_override: None,
         })
     }
 

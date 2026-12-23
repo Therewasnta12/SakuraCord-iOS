@@ -98,6 +98,8 @@ fn explain(cause: &str, error: impl std::fmt::Display) -> String {
 fn login_cause(error: &str) -> &'static str {
     if error.contains("-29003") {
         "Apple refused this device's sign-in registration (error -29003, \"possible environment mismatch\"). Apple no longer accepts the library the on-device anisette server relies on, so retrying or resetting won't help. Choose a public anisette server in the Built-in Signer settings."
+    } else if error.contains("-29004") {
+        "Apple refused the sign-in data before checking your password. Tap Reset Sign-in Data and try again, or choose another anisette server."
     } else if error.contains("anisette") {
         "The anisette server didn't give sign-in data Apple accepts, before your Apple ID was checked. Your password, VPN and pairing file aren't the cause. Choose another anisette server, or try Reset Sign-in Data."
     } else if ["error sending request", "timed out", "dns error", "connection refused", "connection reset"].iter().any(|text| error.contains(text)) {
@@ -272,6 +274,7 @@ mod tests {
 
     #[test]
     fn sign_in_failures_blame_the_right_thing() {
+        assert!(login_cause("Auth error -29004: possible environment mismatch").contains("before checking your password"));
         assert!(login_cause("Failed to get anisette data for login: 401").contains("another anisette server"));
         assert!(login_cause("Failed to get anisette data for login: HTTP 401 ... <integer>-29003</integer>").contains("public anisette server"));
         assert!(login_cause("error sending request for url (https://gsa.apple.com)").contains("internet connection"));
