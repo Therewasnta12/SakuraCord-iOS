@@ -1435,7 +1435,7 @@ pub const FILE_RULES: &[(&str, &[Rule])] = &[
             r".toolbar(removing: .sidebarToggle)
             .toolbar { ToolbarItem(placement: .topBarTrailing) { if UIDevice.current.userInterfaceIdiom != .phone { padSidebarToggle } } }
             .navigationTitle(sidebarDisplayName)
-            .ignoresSafeArea(.container, edges: .bottom)
+            .ignoresSafeArea(.container, edges: padNavigationLayout == .tabs ? [] : .bottom)
             .toolbarTitleDisplayMode(.inline)
             \g<0>",
         ),
@@ -1601,9 +1601,16 @@ pub const FILE_RULES: &[(&str, &[Rule])] = &[
 ",
         ),
         text(
+            r"HStack[(]spacing: 0[)] [{](\n +ServerRailContainer[(])",
+            "padSidebarLayout {\\g<1>",
+        ),
+        text(
             r"(    @State private var columnVisibility: NavigationSplitViewVisibility = [.]all\n)(    @State private var padWindowIsNarrow)",
             r"\g<1>    @State private var padCompactColumn: NavigationSplitViewColumn = .sidebar
     @AppStorage(PadNavigationLayout.storageKey) private var padNavigationLayout = PadNavigationLayout.classic
+    private var padSidebarLayout: AnyLayout {
+        padNavigationLayout == .tabs ? AnyLayout(ZStackLayout(alignment: .bottom)) : AnyLayout(HStackLayout(spacing: 0))
+    }
 \g<2>",
         ),
         text(
@@ -3230,7 +3237,7 @@ import AppKit
         ),
         text(
             r"(                            guildID: guild[?][.]id,\n)(                            customizationTitle: )",
-            r"\g<1>                            bannerURL: guild?.bannerURL,
+            r"\g<1>                            bannerURL: PadNavigationLayout.isTabs ? nil : guild?.bannerURL,
 \g<2>",
         ),
         text(
@@ -3402,6 +3409,14 @@ import AppKit
             r"(                updateStatus: updateStatus\n            \)\n            [.]frame\(maxWidth: [.]infinity\)\n)(            [.]onGeometryChange)",
             r"\g<1>            .padding(.bottom, PadSafeArea.bottom * 0.3)
 \g<2>",
+        ),
+        text(
+            r"(?s)( +)(CurrentUserCapsule\(\n +model: voiceModel,.*?updateStatus: updateStatus\n +\)\n)",
+            r"\g<1>if PadNavigationLayout.isTabs {
+\g<1>    Color.clear.frame(height: voiceModel.selectedGuildID != nil || voiceModel.showsFavorites ? PadNavigationLayout.switcherHeight : 0).allowsHitTesting(false)
+\g<1>} else {
+\g<1>\g<2>\g<1>}
+",
         ),
     ]),
     ("ChatDetailView.swift", &[
@@ -3732,6 +3747,20 @@ import AppKit
         text(r"nonisolated enum NicknameEditorCopy", "enum NicknameEditorCopy"),
     ]),
     ("ServerRailView.swift", &[
+        // Tabs shows the same servers and actions as a strip along the bottom.
+        text(
+            r"(?s)(struct ServerRailView: View [{].*?\n)(    var body: some View [{]\n)",
+            r"\g<1>    var body: some View {
+        if PadNavigationLayout.isTabs { PadServerSwitcher(rail: self) } else { padRailBody }
+    }
+
+    @ViewBuilder private var padRailBody: some View {
+",
+        ),
+        text(
+            r"cornerRadius: InterfaceScale[.]metric[(]13[)],(\n +animates: isHovering,)",
+            r"cornerRadius: InterfaceScale.metric(PadNavigationLayout.isTabs ? 22 : 13),\g<1>",
+        ),
         // The server menu's About page is a phone sheet; the Mac has none.
         text(
             r"    @State private var folderSettings: GuildFolder[?]\n",

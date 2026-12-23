@@ -14,7 +14,12 @@ struct PadTabsRoot<Servers: View>: View {
 
     var body: some View {
         TabView(selection: selection) {
-            Tab("Servers", systemImage: "square.stack.3d.up.fill", value: Destination.servers) { servers }
+            Tab("Servers", systemImage: "square.stack.3d.up.fill", value: Destination.servers) {
+                VStack(spacing: 0) {
+                    PadTabsServerHeader(model: model).zIndex(1)
+                    servers
+                }
+            }
             Tab("Messages", systemImage: "message.fill", value: Destination.messages) {
                 ContentUnavailableView("Messages", systemImage: "message")
             }
