@@ -73,7 +73,7 @@ struct LegalNoticeView: View {
                 .accessibilityHidden(true)
             Text("Data & Privacy")
                 .font(.largeTitle.bold())
-            Text("SakuraCord for iOS collects nothing. Your login token stays in this device’s Keychain and is only sent to Discord.")
+            Text("SakuraCord for iOS has no analytics. Your login token stays in this device’s Keychain and is only sent to Discord. Bug reports are sent only when you choose to.")
                 .multilineTextAlignment(.center)
                 .foregroundStyle(.secondary)
                 .frame(maxWidth: 360)
@@ -121,7 +121,7 @@ struct LegalNoticeView: View {
             point("A hobby project", "SakuraCord for iOS is a hobby project made for fun. It is not intended to harm Discord’s business, reputation, or standing in any way.")
             point("May break Discord’s rules", "Using a third-party client may violate Discord’s Terms of Service, and Discord may restrict or ban accounts that use one.")
             point("Your risk", "You use SakuraCord for iOS at your own risk. It comes with no warranty.")
-            point("Your data", "We collect nothing. Your login token stays in this device’s Keychain and is only sent to Discord.")
+            point("Your data", "No analytics. Your login token stays in this device’s Keychain and is only sent to Discord. A bug report, with diagnostics if you include them, is sent only when you press Send, and is posted publicly on GitHub.")
             AboutMarkdownTextView(document: LegalText.terms)
         }
         .frame(maxWidth: 480, alignment: .leading)

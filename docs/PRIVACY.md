@@ -1,21 +1,43 @@
 # SakuraCord for iOS: Privacy Policy
 
-Last updated: 2026-12-19
+Last updated: 2026-12-23
 
 SakuraCord for iOS ("SakuraCord", "the app") is an unofficial, open-source
 (GPL-3.0) Discord client. It is ported from SakuraCord for macOS, the original
 project, to iOS; the iPadOS port is a separate project by someone else. It is not
 affiliated with, endorsed by, or sponsored by Discord Inc. This policy explains what the app does with your data.
 
-In short: SakuraCord has no servers of its own, no accounts, no ads and no
-analytics or crash-reporting services. Your data stays on your device, except
-where the app has to talk to Discord or to a service you choose to use.
+In short: SakuraCord has no accounts, no ads, no analytics and no automatic
+crash reporting. Your data stays on your device, except where the app has to talk
+to Discord or to a service you choose to use, and when you choose to send a bug
+report.
 
 ## 1. Data we collect
 
-The developer does not collect, receive, store or sell any personal data. There
-is no SakuraCord backend and no analytics, tracking or crash-reporting SDKs in
-the app.
+The only data the developer receives from the app is what you put in a bug
+report and send (see below). Nothing is sold, and there are no analytics,
+tracking or crash-reporting SDKs in the app.
+
+### Bug reports
+
+You can report a bug by shaking your phone (which you can turn off) or from
+Settings. Nothing is sent until you press Send, and the app shows you what will be
+sent first. A report is sent to GitHub, on the project's **public** repository. Treat
+everything in it, including your email address, as readable by anyone. GitHub's
+[Privacy Statement](https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement)
+applies to it. A report contains:
+
+- **Your description** of the problem.
+- **Your email address**, only if you enter one.
+- **Diagnostics**, unless you switch "Include diagnostics" off: device model, iOS
+  version, app version, language and region, free storage, total memory, battery
+  level, Low Power Mode, thermal state, the kind of screen you were on, a summary
+  of the last crash or hang, and up to the last 200 lines of the app's own log.
+
+The app automatically removes patterns that look like login tokens, passwords,
+email addresses, account and message IDs, and quoted text from the log and crash
+summary. This filtering cannot catch everything, so check the preview before you
+send. Your description and email are sent as you typed them.
 
 ## 2. Data stored on your device
 
