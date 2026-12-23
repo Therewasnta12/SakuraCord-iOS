@@ -58,6 +58,7 @@ struct SakuraCordApp: App {
         MessageSpotlightIndex.start(model: appModel)
         AppleMusicPresence.shared.start(model: appModel)
         FocusSync.shared.start(model: appModel)
+        PadScrollRecorder.shared.start()
         NSApp.textKeyEquivalentHandler = { [weak appModel] event in
             guard let appModel, let chord = KeyboardShortcutChord(event: event),
                   let action = KeyboardShortcutAction.allCases.first(where: {

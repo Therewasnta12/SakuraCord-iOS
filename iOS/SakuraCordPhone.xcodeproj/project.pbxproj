@@ -670,6 +670,8 @@
 		A1F8A65ABDA75FC01C1763A3 /* AppModelAccounts.swift in Sources */ = {isa = PBXBuildFile; fileRef = E6A63054BAF4CB4B56EC2279 /* AppModelAccounts.swift */; };
 		A20DA05608D63F86AFCE7F25 /* MacHardware-Mac16,12.png in Resources */ = {isa = PBXBuildFile; fileRef = 57F9CCF70F14E5FF5491953E /* MacHardware-Mac16,12.png */; };
 		A21277D7C1D74152F0BD8F3E /* FocusSync.swift in Sources */ = {isa = PBXBuildFile; fileRef = CF88B50539DA10770BF8069D /* FocusSync.swift */; };
+		5C0A11D0000000000000A001 /* PadMainThreadSampler.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5C0A11D0000000000000F001 /* PadMainThreadSampler.swift */; };
+		5C0A11D0000000000000A002 /* PadScrollRecorder.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5C0A11D0000000000000F002 /* PadScrollRecorder.swift */; };
 		A2FD8E39FBC190136C19D4A3 /* MessagePeoplePopover.swift in Sources */ = {isa = PBXBuildFile; fileRef = E44B15FA521C748FF206E331 /* MessagePeoplePopover.swift */; };
 		A3534DD84C43562B6F0E4740 /* AttachmentUploadProgressStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = CCF93C7786E1630D50529775 /* AttachmentUploadProgressStore.swift */; };
 		A38F24D998BBC18DA8574AD0 /* SakuraCordWelcomeSequence.swift in Sources */ = {isa = PBXBuildFile; fileRef = 22094747B4F9E0347DC09429 /* SakuraCordWelcomeSequence.swift */; };
@@ -1974,6 +1976,8 @@
 		CF052E6796F18313F992FA7D /* ColonAutocompleteModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ColonAutocompleteModels.swift; sourceTree = "<group>"; };
 		CF45CCF453EBA38466528D40 /* AccountReadStatePresentation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AccountReadStatePresentation.swift; sourceTree = "<group>"; };
 		CF88B50539DA10770BF8069D /* FocusSync.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FocusSync.swift; sourceTree = "<group>"; };
+		5C0A11D0000000000000F001 /* PadMainThreadSampler.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PadMainThreadSampler.swift; sourceTree = "<group>"; };
+		5C0A11D0000000000000F002 /* PadScrollRecorder.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PadScrollRecorder.swift; sourceTree = "<group>"; };
 		CFC33918C7A2C89C96A880F7 /* e04a073ed006173a.svg */ = {isa = PBXFileReference; path = e04a073ed006173a.svg; sourceTree = "<group>"; };
 		CFCA5C55A68741DF5613EC6D /* NativeTimelinePollInteraction.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NativeTimelinePollInteraction.swift; sourceTree = "<group>"; };
 		D07BC572FA5B7EE57398FA14 /* ExactDestinationFileWriter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExactDestinationFileWriter.swift; sourceTree = "<group>"; };
@@ -2402,6 +2406,8 @@
 			children = (
 				728E7F4084308860449B63BF /* CallKitController.swift */,
 				CF88B50539DA10770BF8069D /* FocusSync.swift */,
+				5C0A11D0000000000000F001 /* PadMainThreadSampler.swift */,
+				5C0A11D0000000000000F002 /* PadScrollRecorder.swift */,
 				5723DB5820E6673B018A0E77 /* FocusSyncSection.swift */,
 				8288C4AD6AF82C9614513D1F /* MetalShaderSurface.swift */,
 				F761F4ED54C051DFC89A380F /* PadAccountReset.swift */,
@@ -4147,6 +4153,8 @@
 				45B721D970632364B8A7ED56 /* FavoritesSidebarView.swift in Sources */,
 				31629A8742F9DBD2E6E5CC6B /* FeaturesSettingsPage.swift in Sources */,
 				A21277D7C1D74152F0BD8F3E /* FocusSync.swift in Sources */,
+				5C0A11D0000000000000A001 /* PadMainThreadSampler.swift in Sources */,
+				5C0A11D0000000000000A002 /* PadScrollRecorder.swift in Sources */,
 				2B75C1E52D7485F331267CD1 /* FocusSyncSection.swift in Sources */,
 				73707CCFC3048F3D84FE8FB9 /* ForumAttachmentViews.swift in Sources */,
 				84652748BA2F82212C4DEF8C /* ForumBoardAccessibility.swift in Sources */,
