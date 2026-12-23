@@ -275,22 +275,65 @@ private struct PadServerEventsView: View {
             .filter { $0.guildID == guildID && ($0.status == 1 || $0.status == 2) }
             .sorted { $0.startTime < $1.startTime }
         NavigationStack {
-            List(events) { event in
-                Button { choose(event) } label: {
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text(event.startText).font(.caption).foregroundStyle(.secondary)
-                        Text(event.name).font(.headline)
-                        if let location = event.location { Text(location).font(.caption).foregroundStyle(.secondary) }
+            ScrollView {
+                GlassEffectContainer(spacing: 12) {
+                    LazyVStack(spacing: 12) {
+                        ForEach(events) { event in
+                            Button { choose(event) } label: {
+                                PadServerEventRow(event: event)
+                                    .padding(14)
+                                    .contentShape(.rect)
+                                    .glassEffect(.regular.interactive(), in: .rect(cornerRadius: 24))
+                            }
+                            .buttonStyle(.plain)
+                        }
                     }
                 }
-                .buttonStyle(.plain)
-                .padSettingsRow()
+                .padding(16)
             }
             .padThemedPage()
             .overlay { if events.isEmpty { ContentUnavailableView("No Events", systemImage: "calendar") } }
             .navigationTitle("Events")
             .toolbar { ToolbarItem(placement: .topBarTrailing) { Button(role: .close) { dismiss() } } }
         }
+        // A part-height sheet is what makes iOS draw it as glass over the chat.
+        .presentationDetents([.medium, .large])
+    }
+}
+
+private struct PadServerEventRow: View {
+    let event: InboxScheduledEvent
+
+    var body: some View {
+        let start = event.startTime
+        let isLive = event.status == 2
+        // Organisers type "." or the event's name to fill the required location.
+        let location = event.location.flatMap {
+            $0.contains(where: \.isLetter) || $0.contains(where: \.isNumber) ? $0 : nil
+        }.flatMap { $0.localizedCaseInsensitiveCompare(event.name) == .orderedSame ? nil : $0 }
+        HStack(spacing: 14) {
+            VStack(spacing: 0) {
+                Text(start.formatted(.dateTime.month(.abbreviated))).font(.caption2.weight(.semibold))
+                    .textCase(.uppercase).foregroundStyle(.tint)
+                Text(start.formatted(.dateTime.day())).font(.title2.weight(.semibold))
+            }
+            .frame(minWidth: 44)
+            .padding(.vertical, 6)
+            .background(.fill.tertiary, in: .rect(cornerRadius: 12))
+            VStack(alignment: .leading, spacing: 2) {
+                Text(event.name).font(.headline).lineLimit(2)
+                // Midnight starts are all-day events, so only their weekday says anything.
+                Text(isLive ? "Happening Now" : start == Calendar.current.startOfDay(for: start)
+                    ? start.formatted(.dateTime.weekday(.wide))
+                    : start.formatted(.dateTime.weekday(.wide).hour().minute()))
+                    .font(.subheadline).foregroundStyle(isLive ? AnyShapeStyle(.tint) : AnyShapeStyle(.secondary))
+                if let location {
+                    Text(location).font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                }
+            }
+            Spacer(minLength: 0)
+        }
+        .accessibilityElement(children: .combine)
     }
 }
 
