@@ -28,6 +28,21 @@ func `media cache persists bytes without storing the source URL`() async throws 
 }
 
 @Test
+func `media cache finds an attachment again after Discord re-signs its link`() async throws {
+    let root = FileManager.default.temporaryDirectory
+        .appending(path: UUID().uuidString, directoryHint: .isDirectory)
+    defer { try? FileManager.default.removeItem(at: root) }
+    let cache = try MediaCache(maximumBytes: 1_024, directory: root)
+    let attachment = "https://media.discordapp.net/attachments/1/2/a.png"
+    let bytes = Data("attachment".utf8)
+
+    try await cache.insert(bytes, for: #require(URL(string: "\(attachment)?ex=1&is=1&hm=a&width=600")))
+
+    #expect(try await cache.data(for: #require(URL(string: "\(attachment)?ex=2&is=2&hm=b&width=600"))) == bytes)
+    #expect(try await cache.data(for: #require(URL(string: "\(attachment)?ex=2&is=2&hm=b&width=300"))) == nil)
+}
+
+@Test
 func `media cache enforces its byte budget and can be cleared`() async throws {
     let root = FileManager.default.temporaryDirectory
         .appending(path: UUID().uuidString, directoryHint: .isDirectory)

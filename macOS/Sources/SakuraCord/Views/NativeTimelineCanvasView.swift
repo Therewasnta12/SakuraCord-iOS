@@ -426,6 +426,8 @@ final class NativeTimelineCanvasView: NSView, WindowModalInputParticipant, NSVie
                                        name: AttachmentDownloadStore.didChange, object: nil)
         notificationCenter.addObserver(self, selector: #selector(attachmentUploadsDidChange(_:)),
                                        name: AttachmentUploadProgressStore.didChange, object: nil)
+        notificationCenter.addObserver(self, selector: #selector(releaseBitmaps(_:)),
+                                       name: NativeTimelineMediaStore.shouldReleaseBitmaps, object: nil)
         notificationCenter.addObserver(self, selector: #selector(retryFailedMedia(_:)),
                                        name: NativeTimelineMediaStore.shouldRetryFailedLoads, object: nil)
         NSWorkspace.shared.notificationCenter.addObserver(
