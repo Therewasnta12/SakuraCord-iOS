@@ -3951,8 +3951,9 @@ nonisolated enum MediaSaveDestination: Sendable {
         text(
             r"        case [.]defaultFolder:\n",
             r#"        case .photos:
+            // Photos reads a video's type from its extension, and a title such as "Clip at 20.30.46" hides the real one.
             destination = FileManager.default.temporaryDirectory.appendingPathComponent(
-                "\(UUID().uuidString)-" + MediaViewerFilePolicy.suggestedFilename(title: item.title, sourceURL: item.url, contentType: item.contentType)
+                "\(UUID().uuidString)-" + MediaViewerFilePolicy.suggestedFilename(title: "", sourceURL: item.url, contentType: item.contentType)
             )
         case .defaultFolder:
 "#,
@@ -3961,13 +3962,14 @@ nonisolated enum MediaSaveDestination: Sendable {
             r"        if settings[.]revealsCompletedDownloads [{]\n",
             r"        if saveDestination == .photos {
             defer { try? FileManager.default.removeItem(at: destination) }
-            let isVideo = item.kind == .video
+            // Photos identifies image data by its contents, so a missing or wrong extension can't make it refuse the image.
+            let imageData = item.kind == .video ? nil : try Data(contentsOf: destination)
             try await PHPhotoLibrary.shared().performChanges { @Sendable in
                 // Photos runs this on its own queue, so it can't be main-actor isolated.
-                if isVideo {
-                    _ = PHAssetChangeRequest.creationRequestForAssetFromVideo(atFileURL: destination)
+                if let imageData {
+                    PHAssetCreationRequest.forAsset().addResource(with: .photo, data: imageData, options: nil)
                 } else {
-                    _ = PHAssetChangeRequest.creationRequestForAssetFromImage(atFileURL: destination)
+                    _ = PHAssetChangeRequest.creationRequestForAssetFromVideo(atFileURL: destination)
                 }
             }
             return destination
