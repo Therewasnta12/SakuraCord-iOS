@@ -3174,11 +3174,15 @@ import AppKit
         ),
         text(
             r"frame\(width: InterfaceScale[.]metric\(460\)",
-            "frame(width: PadNavigationLayout.isTabs ? nil : min(InterfaceScale.metric(460), UIScreen.appBounds.width - 24)",
+            "frame(width: padFillsSpace ? nil : min(InterfaceScale.metric(460), UIScreen.appBounds.width - 24)",
         ),
         text(
             r"height: InterfaceScale[.]metric\(580\)",
-            "height: PadNavigationLayout.isTabs ? nil : InterfaceScale.metric(580)",
+            "height: padFillsSpace ? nil : InterfaceScale.metric(580)",
+        ),
+        text(
+            r"(struct InboxPopoverView: View \{\n    let model: AppModel\n)",
+            "\\g<1>    /// The Notifications tab fills its page instead of taking the popover's size.\n    var padFillsSpace = false\n",
         ),
     ]),
     ("PinnedMessagesPopoverView.swift", &[

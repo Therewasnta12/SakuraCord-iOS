@@ -27,7 +27,7 @@ struct PadTabsRoot<Servers: View>: View {
             Tab("Notifications", systemImage: "bell.fill", value: Destination.notifications) {
                 VStack(spacing: 8) {
                     Text("Notifications").font(.title3.bold()).frame(height: 44)
-                    InboxPopoverView(model: model).frame(maxWidth: .infinity, maxHeight: .infinity)
+                    InboxPopoverView(model: model, padFillsSpace: true).frame(maxWidth: .infinity, maxHeight: .infinity)
                 }
                 .background { SakuraCordThemeBackground() }
                 .toolbarVisibility(.hidden, for: .navigationBar)
