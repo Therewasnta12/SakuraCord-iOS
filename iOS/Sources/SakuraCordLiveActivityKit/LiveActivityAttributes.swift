@@ -126,18 +126,20 @@ public struct ScheduledEventAttributes: ActivityAttributes, Sendable {
         public var others: [EventSummary]
         /// Discord's optional `scheduled_end_time`; state rather than attributes, so an edited end updates in place.
         public var endDate: Date?
-        public init(status: EventStatus, others: [EventSummary] = [], endDate: Date? = nil) {
+        /// A tiny JPEG: a sideloaded free account has no App Group to share files through, and ActivityKit caps attributes plus state at 4 KB.
+        /// State rather than attributes, so an icon that fails to load at the start still arrives.
+        public var guildIcon: Data?
+        public init(status: EventStatus, others: [EventSummary] = [], endDate: Date? = nil, guildIcon: Data? = nil) {
             self.status = status
             self.others = others
             self.endDate = endDate
+            self.guildIcon = guildIcon
         }
     }
 
     public var eventID: String
     public var guildID: String
     public var guildName: String
-    /// A tiny JPEG kept inside the attributes: a sideloaded free account has no App Group to share files through, and ActivityKit caps attributes plus state at 4 KB.
-    public var guildIcon: Data?
     public var eventName: String
     /// Part of the attributes, so a moved event is ended and started again rather than updated.
     public var startDate: Date
@@ -145,13 +147,12 @@ public struct ScheduledEventAttributes: ActivityAttributes, Sendable {
     public var deepLink: URL
 
     public init(
-        eventID: String, guildID: String, guildName: String, guildIcon: Data?,
+        eventID: String, guildID: String, guildName: String,
         eventName: String, startDate: Date, channelID: String?, deepLink: URL
     ) {
         self.eventID = eventID
         self.guildID = guildID
         self.guildName = guildName
-        self.guildIcon = guildIcon
         self.eventName = eventName
         self.startDate = startDate
         self.channelID = channelID
