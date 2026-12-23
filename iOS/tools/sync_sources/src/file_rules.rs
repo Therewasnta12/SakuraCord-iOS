@@ -1186,6 +1186,15 @@ pub const FILE_RULES: &[(&str, &[Rule])] = &[
         ),
     ]),
     ("RootView.swift", &[
+        // An overlay draws under the navigation bar, whose buttons then cover the legal notice. It is acknowledged
+        // once the cover has gone, because What's New opens its own cover on that.
+        text(
+            r"[.]overlay [{]\n +if needsLegalNotice [{]\n(?:.*\n){4} +[.]transition\(.*\n +[}]\n +[}]\n",
+            r".fullScreenCover(isPresented: $needsLegalNotice, onDismiss: SakuraCordOnboardingStore.acknowledgeLegalNotice) {
+            LegalNoticeView { needsLegalNotice = false }
+        }
+",
+        ),
         // One chain this long is more than the type checker will solve in its time limit, and it gives up on
         // whichever closure it reaches first; the presentation modifiers form the second property.
         text(
