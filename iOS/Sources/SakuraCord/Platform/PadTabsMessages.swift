@@ -8,6 +8,7 @@ struct PadTabsMessages: View {
     let isCurrent: Bool
     /// Shows the conversation column, which a row that is already selected would not do by itself.
     let openDetail: () -> Void
+    @Environment(\.scenePhase) private var scenePhase
 
     private var conversations: [Channel] {
         DirectMessageInboxPolicy.conversations(
@@ -43,6 +44,8 @@ struct PadTabsMessages: View {
         }
         .listStyle(.plain)
         .scrollContentBackground(.hidden)
+        // A DM opened from here may not redraw its row before the app closes.
+        .onChange(of: scenePhase) { conversations.forEach(savePreview) }
         .scrollDismissesKeyboard(.immediately)
         .environment(\.defaultMinListRowHeight, 0)
         // Room for the Invite button, so it never covers the last conversation.
@@ -174,19 +177,29 @@ struct PadTabsMessages: View {
         .labelStyle(.iconOnly)
     }
 
-    /// Only messages already loaded are previewed, so showing the list asks Discord for nothing.
+    /// Previews come from loaded or previously saved messages, so showing the list asks Discord for nothing.
     private func preview(_ channel: Channel, member: Member?) -> String {
         let isSuppressed = channel.kind == .directMessage
             && channel.recipients.first.map { model.userSuppressionReason($0.id) != nil } == true
-        // The notification text already hides spoilers and names mentions and emoji.
-        if !isSuppressed, let message = model.messageCache[channel.id]?.last,
-           !message.content.isEmpty || !message.attachments.isEmpty
-        {
-            let text = NotificationContentPresentation.previewText(message: message, mentionLabel: nil)
-            return message.author.id == model.currentUser?.id ? "You: \(text)" : text
+        if !isSuppressed, let accountID = model.activeAccountID {
+            savePreview(channel)
+            if let line = PadDMPreviews.line(for: channel.id, accountID: accountID) { return line }
         }
         if channel.kind == .groupDirectMessage { return "\(channel.recipients.count + 1) members" }
         return DirectMessageInboxPolicy.secondaryText(for: channel, member: member) ?? ""
+    }
+
+    private func savePreview(_ channel: Channel) {
+        // Not while logging out or switching, which would save lines back under an account being cleared.
+        guard !model.accountTransitionIsActive, let accountID = model.activeAccountID,
+              let message = model.messageCache[channel.id]?.last else { return }
+        var line: String?
+        if !message.content.isEmpty || !message.attachments.isEmpty {
+            // The notification text already hides spoilers and names mentions and emoji.
+            let text = NotificationContentPresentation.previewText(message: message, mentionLabel: nil)
+            line = message.author.id == model.currentUser?.id ? "You: \(text)" : text
+        }
+        PadDMPreviews.save(line, for: channel.id, accountID: accountID)
     }
 
     private func age(_ date: Date) -> String {

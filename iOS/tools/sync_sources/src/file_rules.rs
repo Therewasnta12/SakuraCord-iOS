@@ -69,6 +69,14 @@ pub const FILE_RULES: &[(&str, &[Rule])] = &[
     ("SharedMediaDataLoader.swift", &[
         text("defaultRemoteDiskCostLimit: Int64 = 2 [*] 1024", "defaultRemoteDiskCostLimit: Int64 = 1024"),
     ]),
+    ("AppModelAccounts.swift", &[
+        // Saved DM previews leave the device with their account.
+        text(
+            r"(        ReactionReactorPreviewCache[.]remove\(accountID: accountID\)\n)",
+            r"\g<1>        PadDMPreviews.remove(accountID: accountID)
+",
+        ),
+    ]),
     // A phone has no clicks or sounds to confirm a press, so muting and deafening tap the Taptic Engine.
     ("AppModelVoice.swift", &[
         text(

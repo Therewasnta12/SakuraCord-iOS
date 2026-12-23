@@ -184,3 +184,23 @@ struct PadDirectMessageSearch: View {
         close()
     }
 }
+
+/// The last line previewed for each direct message, kept on the device so it survives a restart.
+enum PadDMPreviews {
+    static func line(for channelID: ChannelID, accountID: String) -> String? {
+        UserDefaults.standard.dictionary(forKey: key(accountID))?[channelID.description] as? String
+    }
+
+    static func save(_ line: String?, for channelID: ChannelID, accountID: String) {
+        var lines = UserDefaults.standard.dictionary(forKey: key(accountID)) as? [String: String] ?? [:]
+        guard lines[channelID.description] != line else { return }
+        lines[channelID.description] = line
+        UserDefaults.standard.set(lines, forKey: key(accountID))
+    }
+
+    static func remove(accountID: String) {
+        UserDefaults.standard.removeObject(forKey: key(accountID))
+    }
+
+    private static func key(_ accountID: String) -> String { "pad.dmPreviews.\(accountID)" }
+}
