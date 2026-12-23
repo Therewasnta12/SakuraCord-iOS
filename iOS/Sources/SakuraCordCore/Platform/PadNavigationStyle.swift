@@ -2,6 +2,19 @@ import SakuraCordModels
 import SwiftUI
 import UIKit
 
+/// Where the phone's navigation lives: the sidebar, or a bar along the bottom.
+enum PadNavigationLayout: String, CaseIterable, Identifiable {
+    case classic, tabs
+
+    static let storageKey = "pad.navigationLayout"
+    /// The height the floating server switcher takes above the bottom bar.
+    static let switcherHeight: CGFloat = 90
+
+    var id: Self { self }
+    var title: LocalizedStringKey { self == .classic ? "Classic" : "Tabs V2" }
+    static var isTabs: Bool { UserDefaults.standard.string(forKey: storageKey) == tabs.rawValue }
+}
+
 /// How a phone moves between the channel list and a conversation.
 enum PadNavigationStyle: String, CaseIterable, Identifiable {
     /// The channel list pushes the conversation, with a back button.
@@ -33,17 +46,26 @@ enum PadNavigationStyle: String, CaseIterable, Identifiable {
 /// The phone's own Appearance settings, ahead of the shared ones.
 struct PadAppearanceSections: View {
     @AppStorage(PadNavigationStyle.storageKey) private var style = PadNavigationStyle.drawer
+    @AppStorage(PadNavigationLayout.storageKey) private var layout = PadNavigationLayout.classic
 
     var body: some View {
         Section {
-            Picker("Navigation Style", selection: $style) {
+            Picker("Navigation style", selection: $layout) {
+                ForEach(PadNavigationLayout.allCases) { Text($0.title).tag($0) }
+            }
+            .pickerStyle(.menu)
+            Picker("Channel list", selection: $style) {
                 ForEach(PadNavigationStyle.allCases) { Text($0.title).tag($0) }
             }
             .pickerStyle(.menu)
         } header: {
             Text("Navigation")
         } footer: {
-            Text("With the drawer, swipe right or tap \(Image(systemName: "line.3.horizontal")) to show your servers and channels.")
+            if layout == .tabs, style == .stack {
+                Text("Servers, Messages and Notifications sit in a bar at the bottom.")
+            } else {
+                Text("With the drawer, swipe right or tap \(Image(systemName: "line.3.horizontal")) to show your servers and channels.")
+            }
         }
     }
 }
@@ -416,5 +438,19 @@ struct PadConnectedComposerToggle: View {
             Text("Puts the attach and send buttons inside the text box.")
         }
         .tint(PadAccent.vivid)
+    }
+}
+
+/// The server strip's selection and unread marker, under the icon where the rail has it at the side.
+struct PadStripMarker: View {
+    let isSelected: Bool
+    var isUnread = false
+
+    var body: some View {
+        Capsule()
+            .fill(.primary)
+            .frame(width: isSelected ? 24 : isUnread ? 8 : 0, height: 4)
+            .offset(y: 6)
+            .accessibilityHidden(true)
     }
 }
