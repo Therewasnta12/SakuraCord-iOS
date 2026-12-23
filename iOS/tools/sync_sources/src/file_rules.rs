@@ -1558,7 +1558,8 @@ pub const FILE_RULES: &[(&str, &[Rule])] = &[
         let searchEdge = toolbarSearchFieldMetrics.trailingInset + ChatChromeMetrics.toolbarSearchMaximumFieldWidth
         return ZStack(alignment: .topTrailing) {
             StableAnchoredPopoverPresenter(
-                isPresented: !usesWorkspaceTitlebar && model.inbox.isPresented,
+                isPresented: !usesWorkspaceTitlebar && model.inbox.isPresented
+                    && (padNavigationLayout == .classic || padCompactColumn == .detail),
                 configuration: .toolbarPanel,
                 onDismiss: model.dismissInbox,
                 // Cleared as the panel starts closing, so an update during its fade does not reopen it.
@@ -3173,7 +3174,11 @@ import AppKit
         ),
         text(
             r"frame\(width: InterfaceScale[.]metric\(460\)",
-            "frame(width: min(InterfaceScale.metric(460), UIScreen.appBounds.width - 24)",
+            "frame(width: PadNavigationLayout.isTabs ? nil : min(InterfaceScale.metric(460), UIScreen.appBounds.width - 24)",
+        ),
+        text(
+            r"height: InterfaceScale[.]metric\(580\)",
+            "height: PadNavigationLayout.isTabs ? nil : InterfaceScale.metric(580)",
         ),
     ]),
     ("PinnedMessagesPopoverView.swift", &[

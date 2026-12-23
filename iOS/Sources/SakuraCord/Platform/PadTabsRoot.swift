@@ -25,7 +25,13 @@ struct PadTabsRoot<Servers: View>: View {
                 PadTabsMessages(model: model) { compactColumn = .detail }
             }
             Tab("Notifications", systemImage: "bell.fill", value: Destination.notifications) {
-                ContentUnavailableView("Notifications", systemImage: "bell")
+                VStack(spacing: 8) {
+                    Text("Notifications").font(.title3.bold()).frame(height: 44)
+                    InboxPopoverView(model: model).frame(maxWidth: .infinity, maxHeight: .infinity)
+                }
+                .background { SakuraCordThemeBackground() }
+                .toolbarVisibility(.hidden, for: .navigationBar)
+                .onAppear { model.presentInbox() }
             }
             // The prominent role is the circle apart from the bar; choosing it opens the profile, not a page.
             Tab(value: Destination.you, role: .prominent) {
