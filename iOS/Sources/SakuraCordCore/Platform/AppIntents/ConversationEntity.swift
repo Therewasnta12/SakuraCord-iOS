@@ -62,7 +62,9 @@ struct ConversationQuery: EntityStringQuery {
     }
 
     func suggestedEntities() async throws -> [ConversationEntity] {
-        await model.intentConversations()
+        // Every suggestion is spelled into each phrase that takes one, and an app gets 1,000 phrases in all.
+        // The most recent come first; the rest are still found by name.
+        Array(await model.intentConversations().prefix(100))
     }
 }
 

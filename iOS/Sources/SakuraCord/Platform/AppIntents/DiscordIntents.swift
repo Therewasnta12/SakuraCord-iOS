@@ -30,12 +30,16 @@ struct SendMessageIntent: AppIntent {
     }
 }
 
+// Tools let Siri AI pick these from ordinary speech. The flag is set only for SDKs that have the API.
+#if SIRI_TOOLS
+@AppIntent(.tool)
+#endif
 struct JoinCallIntent: AppIntent {
     static let title: LocalizedStringResource = "Join Call"
     static let description = IntentDescription("Joins a voice channel, or joins or starts a call in a DM.")
     static let supportedModes: IntentModes = .foreground
 
-    @Parameter(title: "Conversation") var conversation: ConversationEntity
+    @Parameter(title: "Conversation", description: "The DM, group or channel.") var conversation: ConversationEntity
     @Dependency private var model: AppModel
 
     @MainActor func perform() async throws -> some IntentResult {
@@ -48,11 +52,14 @@ struct JoinCallIntent: AppIntent {
     }
 }
 
+#if SIRI_TOOLS
+@AppIntent(.tool)
+#endif
 struct SendFriendRequestIntent: AppIntent {
     static let title: LocalizedStringResource = "Send Friend Request"
     static let description = IntentDescription("Sends a friend request to a Discord username.")
 
-    @Parameter(title: "Username") var username: String
+    @Parameter(title: "Username", description: "The person's Discord username.") var username: String
     @Dependency private var model: AppModel
 
     @MainActor func perform() async throws -> some IntentResult & ProvidesDialog {
@@ -61,6 +68,8 @@ struct SendFriendRequestIntent: AppIntent {
             throw SakuraCordIntentError("\(FriendsListPolicy.usernameFailureMessage)")
         }
         guard model.snapshot != nil else { throw SakuraCordIntentError.signedOut }
+        // Siri can mishear a name, and the request reaches a stranger at once.
+        try await requestConfirmation(actionName: .send, dialog: "Send a friend request to \(tag)?")
         do {
             try await model.accountSession().provider.sendFriendRequest(username: name, discriminator: discriminator, note: nil)
         } catch RelationshipActionError.strangerConfirmationRequired {
@@ -71,19 +80,23 @@ struct SendFriendRequestIntent: AppIntent {
     }
 }
 
+#if SIRI_TOOLS
+@AppIntent(.tool)
+#endif
 struct JoinServerIntent: AppIntent {
     static let title: LocalizedStringResource = "Join Server"
     static let description = IntentDescription("Joins a server from an invite code or link.")
     // Joining can hand off to onboarding or verification, which need the app.
     static let supportedModes: IntentModes = .foreground
 
-    @Parameter(title: "Invite Code or Link") var invite: String
+    @Parameter(title: "Invite Code or Link", description: "A Discord invite code or link.") var invite: String
     @Dependency private var model: AppModel
 
     @MainActor func perform() async throws -> some IntentResult {
         try AppIntentsCapability.joinServers.check()
         guard let reference = ServerInviteReference(invite) else { throw SakuraCordIntentError("That isn’t a Discord invite.") }
         guard model.snapshot != nil else { throw SakuraCordIntentError.signedOut }
+        try await requestConfirmation(actionName: .go, dialog: "Join the server from invite \(invite)?")
         let loaded = try await model.accountSession().provider.serverInvite(reference)
         model.serverInvites.entries[reference] = .init(invite: loaded, updatedAt: .now)
         guard await model.activateServerInvite(reference) else {
@@ -95,11 +108,14 @@ struct JoinServerIntent: AppIntent {
 }
 
 /// Answers "what did they send me": the newest message, optionally from one person or only with files.
+#if SIRI_TOOLS
+@AppIntent(.tool)
+#endif
 struct FindLatestMessageIntent: AppIntent {
     static let title: LocalizedStringResource = "Find Latest Message"
     static let description = IntentDescription("Finds the newest message in a conversation, and the files attached to it.")
 
-    @Parameter(title: "Conversation") var conversation: ConversationEntity
+    @Parameter(title: "Conversation", description: "The DM, group or channel.") var conversation: ConversationEntity
     @Parameter(title: "From", description: "A username or display name.") var sender: String?
     @Parameter(title: "Only With Files", default: false) var onlyWithFiles: Bool
     @Dependency private var model: AppModel
@@ -141,6 +157,9 @@ struct FindLatestMessageIntent: AppIntent {
 }
 
 /// Turns the newest message that mentions a date into a calendar event or reminder.
+#if SIRI_TOOLS
+@AppIntent(.tool)
+#endif
 struct AddMessageEventIntent: AppIntent {
     enum Destination: String, AppEnum {
         case calendar, reminders
@@ -153,7 +172,7 @@ struct AddMessageEventIntent: AppIntent {
     static let title: LocalizedStringResource = "Add Event from Message"
     static let description = IntentDescription("Adds the newest message that mentions a date to Calendar or Reminders.")
 
-    @Parameter(title: "Conversation") var conversation: ConversationEntity
+    @Parameter(title: "Conversation", description: "The DM, group or channel.") var conversation: ConversationEntity
     @Parameter(title: "Add To", default: .calendar) var destination: Destination
     @Dependency private var model: AppModel
 
