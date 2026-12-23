@@ -213,6 +213,11 @@ private struct PadWindowRoot: View {
                 .onReceive(NotificationCenter.default.publisher(for: SakuraCordOnboardingStore.legalAcknowledgedNotification)) { _ in
                     if model.currentUser != nil, model === primary, PadWhatsNew.isDue { showsWhatsNew = true }
                 }
+                .onReceive(NotificationCenter.default.publisher(for: .padShake)) { shake in
+                    guard PadBugReporter.isShakeEnabled, let scene = window?.windowScene,
+                          scene === (shake.object as? UIWindow)?.windowScene else { return }
+                    PadBugReporter.present(screen: PadBugReporter.screen(of: model, showsSettings: isShowingSettings), in: scene)
+                }
                 .onReceive(NotificationCenter.default.publisher(for: NSOpenSettingsAction.notification)) { _ in
                     if window == nil || window?.windowScene === NSApp.keyWindow?.windowScene { isShowingSettings = true }
                 }

@@ -980,6 +980,16 @@ pub const FILE_RULES: &[(&str, &[Rule])] = &[
         ),
     ]),
     ("SettingsView.swift", &[
+        // A bug report names the Settings page it was made from.
+        text(
+            r"    var body: some View [{]\n(        switch state[.]selectedPage [{]\n)",
+            r"    var body: some View {
+        page.onChange(of: state.selectedPage, initial: true) { _, page in PadBugReporter.settingsPage = page.rawValue }
+    }
+
+    @ViewBuilder private var page: some View {
+\g<1>",
+        ),
         // A column's background belongs to its content here; set outside the split view it does nothing.
         text(
             r"[.]navigationSplitViewColumnWidth\(min: 190, ideal: 220, max: 280\)",
@@ -1977,6 +1987,9 @@ import AppKit
     ]),
     // Diagnostics and issue reports name the device and system the app actually runs on.
     ("DiagnosticsSettingsPage.swift", &[
+        // Shake to report is the phone's own; its switch sits with the other reporting controls.
+        text(r"(            statusSection\n)", r"\g<1>            PadBugReportSettingsSection()
+"),
         text(
             r#"Text\("macOS \\\(summary[.]system[.]macOSVersion\)"\)"#,
             r#"Text("\(UIDevice.current.systemName) \(summary.system.macOSVersion)")"#,
