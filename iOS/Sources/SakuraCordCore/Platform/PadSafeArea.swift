@@ -85,7 +85,8 @@ extension View {
             .listRowSeparator(.hidden)
             .listSectionSeparator(.hidden)
             .environment(\.defaultMinListRowHeight, 36)
-            .contentMargins(.top, hasBanner ? 0 : PadSafeArea.top + PadSidebarTitleMetrics.shared.height + 16, for: .scrollContent)
+            // Tabs stands the server's header above the list, so nothing floats over its top.
+            .contentMargins(.top, PadNavigationLayout.isTabs ? 4 : hasBanner ? 0 : PadSafeArea.top + PadSidebarTitleMetrics.shared.height + 16, for: .scrollContent)
     }
 
     /// The macOS sidebar card's mask would cut the channel list off at the navigation bar, where
@@ -133,6 +134,7 @@ extension View {
         let actions = actions().transition(.scale(scale: 0.6).combined(with: .opacity))
         return toolbarVisibility(.hidden, for: .navigationBar)
             .overlay(alignment: .top) {
+                if !PadNavigationLayout.isTabs {
                 // A container lets the buttons' glass grow out of and melt back into the title's as they come and go.
                 GlassEffectContainer(spacing: 8) {
                     // One row for both, so the search keeps its identity: it closes when it leaves the screen.
@@ -154,6 +156,7 @@ extension View {
                 // Centred over the channel list, not the server rail beside it.
                 .padding(.leading, ChatChromeMetrics.serverRailWidth)
                 .padding(.top, 4)
+                }
             }
     }
 

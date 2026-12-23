@@ -1054,6 +1054,11 @@ pub const FILE_RULES: &[(&str, &[Rule])] = &[
     ]),
     // A compact window shows one column at a time; the overflow button can hold everything.
     ("WorkspaceToolbarItems.swift", &[
+        // Tabs shows the inbox as its own page under the drawer, so the chat's button must not float a second one over it.
+        text(
+            "isPresented: isEnabled && model[.]inbox[.]isPresented,",
+            "isPresented: isEnabled && model.inbox.isPresented && !(PadNavigationLayout.isTabs && PadLayout.forModel(model).drawerIsOpen),",
+        ),
         // Touch targets, as Apple recommends for a finger.
         text(r"[.]frame\(minHeight: 36\)", ".frame(minHeight: 44)"),
         text(r"[.]frame\(minWidth: 36\)", ".frame(minWidth: 44)"),
@@ -1435,7 +1440,7 @@ pub const FILE_RULES: &[(&str, &[Rule])] = &[
             r".toolbar(removing: .sidebarToggle)
             .toolbar { ToolbarItem(placement: .topBarTrailing) { if UIDevice.current.userInterfaceIdiom != .phone { padSidebarToggle } } }
             .navigationTitle(sidebarDisplayName)
-            .ignoresSafeArea(.container, edges: .bottom)
+            .ignoresSafeArea(.container, edges: padNavigationLayout == .tabs ? [] : .bottom)
             .toolbarTitleDisplayMode(.inline)
             \g<0>",
         ),
@@ -1558,7 +1563,9 @@ pub const FILE_RULES: &[(&str, &[Rule])] = &[
         let searchEdge = toolbarSearchFieldMetrics.trailingInset + ChatChromeMetrics.toolbarSearchMaximumFieldWidth
         return ZStack(alignment: .topTrailing) {
             StableAnchoredPopoverPresenter(
-                isPresented: !usesWorkspaceTitlebar && model.inbox.isPresented,
+                isPresented: !usesWorkspaceTitlebar && model.inbox.isPresented
+                    && (padNavigationLayout == .classic
+                        || (padCompactColumn == .detail && !PadLayout.forModel(model).drawerIsOpen)),
                 configuration: .toolbarPanel,
                 onDismiss: model.dismissInbox,
                 // Cleared as the panel starts closing, so an update during its fade does not reopen it.
@@ -1590,13 +1597,29 @@ pub const FILE_RULES: &[(&str, &[Rule])] = &[
             r"    private var padSidebar: some View {
 \g<2>    }
 
-\g<1>, preferredCompactColumn: $padCompactColumn) {
+    @ViewBuilder private var padNavigationSidebar: some View {
+        if padNavigationLayout == .tabs {
+            PadTabsRoot(model: model, compactColumn: $padCompactColumn) { padSidebar }
+        } else {
             padSidebar
+        }
+    }
+
+\g<1>, preferredCompactColumn: $padCompactColumn) {
+            padNavigationSidebar
 ",
+        ),
+        text(
+            r"HStack[(]spacing: 0[)] [{](\n +ServerRailContainer[(])",
+            "padSidebarLayout {\\g<1>",
         ),
         text(
             r"(    @State private var columnVisibility: NavigationSplitViewVisibility = [.]all\n)(    @State private var padWindowIsNarrow)",
             r"\g<1>    @State private var padCompactColumn: NavigationSplitViewColumn = .sidebar
+    @AppStorage(PadNavigationLayout.storageKey) private var padNavigationLayout = PadNavigationLayout.classic
+    private var padSidebarLayout: AnyLayout {
+        padNavigationLayout == .tabs ? AnyLayout(ZStackLayout(alignment: .bottom)) : AnyLayout(HStackLayout(spacing: 0))
+    }
 \g<2>",
         ),
         text(
@@ -1606,8 +1629,11 @@ pub const FILE_RULES: &[(&str, &[Rule])] = &[
         ),
         text(
             r"(        [.]modifier\(PadConversationFollower\(model: model\)\))",
-            r"        .modifier(PadDrawerHost(model: model, compactColumn: $padCompactColumn) { padSidebar })
-\g<1>",
+            r#"        .modifier(PadDrawerHost(model: model, compactColumn: $padCompactColumn) { padNavigationSidebar })
+        .onReceive(NotificationCenter.default.publisher(for: Notification.Name("PadOpenAccountSwitcher"))) { _ in
+            showAccountSwitcher = true
+        }
+\g<1>"#,
         ),
         // The workspace titlebar sits in the window, so it fades out as the drawer slides the conversation away.
         // It stays mounted, since rebuilding it on every close made the title pills appear late.
@@ -3159,7 +3185,15 @@ import AppKit
         ),
         text(
             r"frame\(width: InterfaceScale[.]metric\(460\)",
-            "frame(width: min(InterfaceScale.metric(460), UIScreen.appBounds.width - 24)",
+            "frame(width: padFillsSpace ? nil : min(InterfaceScale.metric(460), UIScreen.appBounds.width - 24)",
+        ),
+        text(
+            r"height: InterfaceScale[.]metric\(580\)",
+            "height: padFillsSpace ? nil : InterfaceScale.metric(580)",
+        ),
+        text(
+            r"(struct InboxPopoverView: View \{\n    let model: AppModel\n)",
+            "\\g<1>    /// The Notifications tab fills its page instead of taking the popover's size.\n    var padFillsSpace = false\n",
         ),
     ]),
     ("PinnedMessagesPopoverView.swift", &[
@@ -3223,7 +3257,7 @@ import AppKit
         ),
         text(
             r"(                            guildID: guild[?][.]id,\n)(                            customizationTitle: )",
-            r"\g<1>                            bannerURL: guild?.bannerURL,
+            r"\g<1>                            bannerURL: PadNavigationLayout.isTabs ? nil : guild?.bannerURL,
 \g<2>",
         ),
         text(
@@ -3395,6 +3429,14 @@ import AppKit
             r"(                updateStatus: updateStatus\n            \)\n            [.]frame\(maxWidth: [.]infinity\)\n)(            [.]onGeometryChange)",
             r"\g<1>            .padding(.bottom, PadSafeArea.bottom * 0.3)
 \g<2>",
+        ),
+        text(
+            r"(?s)( +)(CurrentUserCapsule\(\n +model: voiceModel,.*?updateStatus: updateStatus\n +\)\n)",
+            r"\g<1>if PadNavigationLayout.isTabs {
+\g<1>    Color.clear.frame(height: voiceModel.selectedGuildID != nil || voiceModel.showsFavorites ? PadNavigationLayout.switcherHeight : 0).allowsHitTesting(false)
+\g<1>} else {
+\g<1>\g<2>\g<1>}
+",
         ),
     ]),
     ("ChatDetailView.swift", &[
@@ -3725,6 +3767,36 @@ import AppKit
         text(r"nonisolated enum NicknameEditorCopy", "enum NicknameEditorCopy"),
     ]),
     ("ServerRailView.swift", &[
+        // Tabs shows the same servers and actions as a strip along the bottom.
+        text(
+            r"(?s)(struct ServerRailView: View [{].*?\n)(    var body: some View [{]\n)",
+            r"\g<1>    var body: some View {
+        if PadNavigationLayout.isTabs { PadServerSwitcher(rail: self) } else { padRailBody }
+    }
+
+    @ViewBuilder private var padRailBody: some View {
+",
+        ),
+        text(
+            r"cornerRadius: InterfaceScale[.]metric[(]13[)],(\n +animates: isHovering,)",
+            r"cornerRadius: InterfaceScale.metric(PadNavigationLayout.isTabs ? 22 : 13),\g<1>",
+        ),
+        // The strip marks a server under its icon, so the side indicator gives up its room there.
+        text(
+            r"HStack[(]spacing: InterfaceScale[.]metric[(]4[)][)] [{](\n +ServerRailSelectionIndicator[(]\n +isSelected: isSelected,\n +isHovering: isHovering,\n +hasNotification: guild[.]unreadCount > 0\n +[)])",
+            r"HStack(spacing: PadNavigationLayout.isTabs ? 0 : InterfaceScale.metric(4)) {\g<1>
+                .frame(width: PadNavigationLayout.isTabs ? 0 : nil)
+                .clipped()",
+        ),
+        text(
+            r"([.]frame[(]width: ChatChromeMetrics[.]serverRailWidth, height: InterfaceScale[.]metric[(]46[)], alignment: )[.]topLeading[)](\n +[.]contentShape[(]Rectangle[(][)][)]\n +[}]\n +[.]buttonStyle[(]ServerRailButtonStyle[(][)][)]\n +[.]overlay [{]\n +ServerContextMenuBridge)",
+            r"\g<1>PadNavigationLayout.isTabs ? .top : .topLeading)
+            .overlay(alignment: .bottom) {
+                if PadNavigationLayout.isTabs, !hidesIndicator {
+                    PadStripMarker(isSelected: isSelected, isUnread: guild.unreadCount > 0)
+                }
+            }\g<2>",
+        ),
         // The server menu's About page is a phone sheet; the Mac has none.
         text(
             r"    @State private var folderSettings: GuildFolder[?]\n",

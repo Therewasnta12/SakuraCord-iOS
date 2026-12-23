@@ -36,7 +36,12 @@ struct PadProfileCard: ViewModifier {
         ), frame: model.padProfileFrame(lastShown.presentation)) {
             if let presentation = layout.profileRequestID == nil || lastShown.presentation?.requestID == layout.profileRequestID ? lastShown.presentation : nil {
                 ProfilePresentationContent(presentation: presentation, openProfile: { _ in }) {
-                    if !presentation.isCurrentUser { actions(for: presentation.member.user) }
+                    if !presentation.isCurrentUser {
+                        actions(for: presentation.member.user)
+                    } else if PadNavigationLayout.isTabs {
+                        // Tabs has no account bar under the channel list, so these live on your own card.
+                        PadOwnAccountActions(model: model)
+                    }
                 }
                 .environment(\.profileCosmeticPolicy, model.cosmeticPolicy)
                 .environment(\.serverTagCardModel, model)
@@ -72,5 +77,57 @@ struct PadProfileCard: ViewModifier {
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.horizontal, 16)
         .onDisappear { model.friends.requestFailure = nil }
+    }
+}
+
+private struct PadOwnAccountActions: View {
+    let model: AppModel
+    /// Posted once the card is gone, since nothing can present while it covers the screen.
+    @State private var opensOnDismiss: String?
+
+    private static let statuses: [(status: PresenceStatus, name: String)] = [
+        (.online, "Online"), (.idle, "Idle"), (.dnd, "Do Not Disturb"), (.invisible, "Invisible"),
+    ]
+
+    var body: some View {
+        HStack(spacing: 10) {
+            Menu(Self.statuses.first { $0.status == model.currentStatus }?.name ?? "Status", systemImage: "circle.fill") {
+                ForEach(Self.statuses, id: \.status) { choice in
+                    Button(choice.name) { Task { await model.updateStatus(choice.status) } }
+                }
+            }
+            Menu("Accounts", systemImage: "person.2") {
+                ForEach(model.savedAccounts) { account in
+                    Button(account.resolvedDisplayName) {
+                        if account.requiresSignIn {
+                            dismiss(opening: "PadOpenAccountSwitcher")
+                        } else {
+                            dismiss()
+                            Task { _ = await model.switchAccount(to: account.accountID) }
+                        }
+                    }
+                    .disabled(account.accountID == model.activeAccountID)
+                }
+                Divider()
+                Button("Manage Accounts…", systemImage: "person.crop.circle") { dismiss(opening: "PadOpenAccountSwitcher") }
+            }
+            .disabled(model.isOfflineTesting)
+            // NSOpenSettingsAction's notification; its AppKit stand-in is out of this module's reach.
+            Button("Settings", systemImage: "gearshape") { dismiss(opening: "SakuraCordOpenSettings") }
+                .labelStyle(.iconOnly)
+        }
+        .lineLimit(1)
+        .buttonStyle(.glass)
+        .controlSize(.large)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.horizontal, 16)
+        .onDisappear {
+            if let opensOnDismiss { NotificationCenter.default.post(name: Notification.Name(opensOnDismiss), object: nil) }
+        }
+    }
+
+    private func dismiss(opening notification: String? = nil) {
+        opensOnDismiss = notification
+        PadLayout.forModel(model).profileRequestID = nil
     }
 }

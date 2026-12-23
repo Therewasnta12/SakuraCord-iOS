@@ -4,16 +4,21 @@ import SwiftUI
 /// Online friends and their current activities as a scrolling row of glass cards above the conversations.
 struct PadFriendActivityRow: View {
     let model: AppModel
+    var calls: [PadVoiceCard] = []
     @State private var position = ScrollPosition()
     @State private var isPastEnd = false
     @State private var isIdle = true
 
     var body: some View {
         let rows = model.friends.onlineFriendRows
-        if !rows.isEmpty {
+        if !rows.isEmpty || !calls.isEmpty {
             ScrollView(.horizontal) {
                 GlassEffectContainer(spacing: 10) {
                     LazyHStack(spacing: 16) {
+                        ForEach(calls) { call in
+                            Button(action: call.open) { PadVoiceCardLabel(card: call) }
+                                .buttonStyle(.plain)
+                        }
                         ForEach(rows) { row in
                             Button { showProfile(row) } label: { PadFriendActivityCard(model: model, row: row) }
                                 .buttonStyle(.plain)
@@ -118,5 +123,34 @@ private struct PadFriendActivityCard: View {
         AvatarPresenceView(status: presence.status, avatarSize: size, indicatorSize: size * 0.3, isMobile: presence.showsMobileIndicator) {
             AvatarView(name: row.name, url: row.user.avatarURL, size: size, animates: false)
         }
+    }
+}
+
+/// A voice channel or call with someone in it, shown ahead of the activities.
+struct PadVoiceCard: Identifiable {
+    let id: ChannelID
+    let title: String
+    let subtitle: String
+    let avatarURL: URL?
+    let open: () -> Void
+}
+
+private struct PadVoiceCardLabel: View {
+    let card: PadVoiceCard
+
+    var body: some View {
+        HStack(spacing: 12) {
+            AvatarView(name: card.title, url: card.avatarURL, size: 52, animates: false)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(card.title).font(.headline).foregroundStyle(.primary)
+                Label(card.subtitle, systemImage: "speaker.wave.2.fill").font(.subheadline).foregroundStyle(.secondary)
+            }
+            .lineLimit(1)
+            .frame(maxWidth: 160, alignment: .leading)
+        }
+        .padding(10)
+        .frame(height: 84)
+        .glassEffect(.regular.interactive(), in: .rect(cornerRadius: 24))
+        .accessibilityElement(children: .combine)
     }
 }
