@@ -143,6 +143,7 @@
 		237A7303350794C033300831 /* TypingStyleSettingsSection.swift in Sources */ = {isa = PBXBuildFile; fileRef = 76CA6EC64BDDD3A41A19BF42 /* TypingStyleSettingsSection.swift */; };
 		2398E7D663976F28B02118B2 /* ServerRailVoicePreview.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2282E2FDB61514A0EBE1F482 /* ServerRailVoicePreview.swift */; };
 		2436246250399DCC89272B36 /* AttachmentPromptPresenter.swift in Sources */ = {isa = PBXBuildFile; fileRef = 76B332F50FB4B8A63EAB6C2A /* AttachmentPromptPresenter.swift */; };
+		24A3B26492F690EE9523E2BA /* MediaPipeline in Frameworks */ = {isa = PBXBuildFile; productRef = B561520C34E4443757EA41B9 /* MediaPipeline */; };
 		24B6ED6D28D131ADE1C684D9 /* ForumSearchField.swift in Sources */ = {isa = PBXBuildFile; fileRef = C33D599077BB32ABB60517B1 /* ForumSearchField.swift */; };
 		2525C208E1FD799CD6E84E87 /* MediaViewerControls.swift in Sources */ = {isa = PBXBuildFile; fileRef = E3A99038FA6AB2C59838BCA5 /* MediaViewerControls.swift */; };
 		25432FE6F84E395E5111F784 /* MessageRichContentSupport.swift in Sources */ = {isa = PBXBuildFile; fileRef = A8C3CC50D753DCDFA6E75237 /* MessageRichContentSupport.swift */; };
@@ -154,6 +155,7 @@
 		25EB8F90ABC69784A71E8DB7 /* ColorPickerHueRing.swift in Sources */ = {isa = PBXBuildFile; fileRef = C13AF84F8C64154CEF4D5556 /* ColorPickerHueRing.swift */; };
 		260C3335DC7041068A9F8984 /* pad-b4376756bcbbf1ef.png in Resources */ = {isa = PBXBuildFile; fileRef = A687689223EF5DBDCF6FB569 /* pad-b4376756bcbbf1ef.png */; };
 		263DE374C6940CEB33689419 /* VoiceAudioSettingsSection.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1A6690254F981548811A97E6 /* VoiceAudioSettingsSection.swift */; };
+		26B8F73C328D1F8F94F28956 /* SakuraCordCore.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 5B1E2AE8A510C15AE582FD3A /* SakuraCordCore.framework */; };
 		26DB61B2B38F180382E557F2 /* PadCameraCapture.swift in Sources */ = {isa = PBXBuildFile; fileRef = 16A69E88AEA6B0922119CC7A /* PadCameraCapture.swift */; };
 		2749F22FF21CF26C2FA25686 /* ProfileWidgetGameTags.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1051C0DC2BAC8611C998FF6B /* ProfileWidgetGameTags.swift */; };
 		27A9F8186D65A009D2610933 /* AppModelBootstrap.swift in Sources */ = {isa = PBXBuildFile; fileRef = 423F890FE0600076355BA68C /* AppModelBootstrap.swift */; };
@@ -172,6 +174,7 @@
 		2A9DDE188503F8CA291C5C21 /* NativeTimelineFileCards.swift in Sources */ = {isa = PBXBuildFile; fileRef = 80DBF063CFE54D4D545AC777 /* NativeTimelineFileCards.swift */; };
 		2AB18DB90601A3562A9A5DEB /* GuildOnboardingView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1357BE86E48DA9A5EEAE61A6 /* GuildOnboardingView.swift */; };
 		2AB741F1F8307E1889737BD4 /* PadGlassRefresh.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1B6E3F2ACF6AE465B665EC8B /* PadGlassRefresh.swift */; };
+		2ABF44049245EDE6F6F3BA48 /* SakuraCordPersistence in Frameworks */ = {isa = PBXBuildFile; productRef = 70F8A87D9DDF34C971790F83 /* SakuraCordPersistence */; };
 		2ADCCC68046A2303D6760531 /* ComposerDraftEditing.swift in Sources */ = {isa = PBXBuildFile; fileRef = 25FACBD0B0B364454A6E55D7 /* ComposerDraftEditing.swift */; };
 		2B3689D034E34E9F6E0ECE78 /* AppModelInboxForums.swift in Sources */ = {isa = PBXBuildFile; fileRef = 037281B748A0B5CA90F983A9 /* AppModelInboxForums.swift */; };
 		2B5057A77BAEDC318578CA33 /* ServerFolderSettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A5C9AC46001330A0B6604A7D /* ServerFolderSettingsView.swift */; };
@@ -215,6 +218,7 @@
 		31AE49D9B5EAF8E360C66CA0 /* NativeSidebarAnimation.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0E9CA77E76C1482BA4B12423 /* NativeSidebarAnimation.swift */; };
 		31C14594E30F91282AAE22D8 /* SettingsCatalog+Profiles.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1B3D9808802C2C784867D20A /* SettingsCatalog+Profiles.swift */; };
 		324CE7F22BCC8CC4BDDF271B /* StickerPickerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AD502DCDC76E73BBD29A8960 /* StickerPickerView.swift */; };
+		326B2BD47064929034B3E1D8 /* SakuraCordPluginSDK in Frameworks */ = {isa = PBXBuildFile; productRef = 28A7EAEFC1A0B69B57DF0491 /* SakuraCordPluginSDK */; };
 		32C1A246C3DA6CC17A32BF81 /* NativeTimelineTextLayout.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6D004B2111E1CEB84B57D899 /* NativeTimelineTextLayout.swift */; };
 		32CF418A1E01D619B44D6FF5 /* AppModelProfileMessaging.swift in Sources */ = {isa = PBXBuildFile; fileRef = 86085A1A5841DBBAF7701D17 /* AppModelProfileMessaging.swift */; };
 		32E7FCE9879E5ABA7D918096 /* ForumBoardInteractions.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3903B2F347419CA40EF96CD8 /* ForumBoardInteractions.swift */; };
@@ -336,6 +340,7 @@
 		4DA3B269384882F55E00B0B7 /* ProfileStyleColorOptions.swift in Sources */ = {isa = PBXBuildFile; fileRef = F83C813B6C64842B538C3EB9 /* ProfileStyleColorOptions.swift */; };
 		4DBEDAC185C23158486B0C9A /* OngoingCallActivity.swift in Sources */ = {isa = PBXBuildFile; fileRef = 105E90B9EB931D5F250C4846 /* OngoingCallActivity.swift */; };
 		4DFC9615E9E9D8341E5082DF /* AttachmentEditor.swift in Sources */ = {isa = PBXBuildFile; fileRef = BAF14C96DDE590EDC6DFD110 /* AttachmentEditor.swift */; };
+		4E0A601BFAA9DFB764ACB9E2 /* MessageRendering in Frameworks */ = {isa = PBXBuildFile; productRef = C498C55D3D84D72700A1FC0A /* MessageRendering */; };
 		4ECD78F914866856BE9D944D /* AccentColorServices.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA6955495AD220D4CA7AE873 /* AccentColorServices.swift */; };
 		4EE2FE1D0E958619C399F554 /* PadServerRoles.swift in Sources */ = {isa = PBXBuildFile; fileRef = F637329DFDDA42F3A1C5FAB6 /* PadServerRoles.swift */; };
 		4F03959D6AB1E051008EB176 /* LegalNoticeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 026F8CB334B8FBE41AA23D8C /* LegalNoticeView.swift */; };
@@ -498,6 +503,7 @@
 		76B19C0394604818248940FE /* IssueReportView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E42DFC3998CF75AC36381865 /* IssueReportView.swift */; };
 		775CDCF46651C17E535F7722 /* AccountDevicesSettingsPage.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4A702C96543CD8494F8835F3 /* AccountDevicesSettingsPage.swift */; };
 		77936C51DE5E7F759AE58D8D /* ForumBoardPerformanceProbe.swift in Sources */ = {isa = PBXBuildFile; fileRef = 989C3EAFBEC5563BBCC5ED4B /* ForumBoardPerformanceProbe.swift */; };
+		77C234DA4872532D242A17D5 /* SakuraKit in Frameworks */ = {isa = PBXBuildFile; productRef = 84F871E4F4295CB50E3325D4 /* SakuraKit */; };
 		77D07E4254E1901A1C29F7DB /* pad-5b0c8422db0e5507.png in Resources */ = {isa = PBXBuildFile; fileRef = E05FD0C60D94FDA84C7B099E /* pad-5b0c8422db0e5507.png */; };
 		7835AE3F5818D446FCD06587 /* a303feb844769624.svg in Resources */ = {isa = PBXBuildFile; fileRef = 066A00FFC8DAD58E33F74B74 /* a303feb844769624.svg */; };
 		796E00B010683B69361E58F7 /* GeneralSettingsServices.swift in Sources */ = {isa = PBXBuildFile; fileRef = 24C762A89A61325D916A0552 /* GeneralSettingsServices.swift */; };
@@ -552,9 +558,9 @@
 		870EC5CB361D0AC9EAB9B492 /* AppModelOutgoing.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6B5E23CE619A8A0B32A153D5 /* AppModelOutgoing.swift */; };
 		87590584C1974CF20DB063EE /* PullRequestBuild.swift in Sources */ = {isa = PBXBuildFile; fileRef = BF40ABAC89539CDCA9B14AA5 /* PullRequestBuild.swift */; };
 		876E79C9FE95EF65EB7D86D7 /* NativeTimelineUnreadDividerTransition.swift in Sources */ = {isa = PBXBuildFile; fileRef = 40A801DD4EB8FFFAE7525D9A /* NativeTimelineUnreadDividerTransition.swift */; };
-		8827676479EC497792D36B1F /* libSakuraCordCore.a in Frameworks */ = {isa = PBXBuildFile; fileRef = 679F79ECC328A89FFE499EEA /* libSakuraCordCore.a */; };
 		885D199BA50326064194718C /* AppModelTimelinePreparation.swift in Sources */ = {isa = PBXBuildFile; fileRef = D5C9A2B80B41CFFC1D7E095E /* AppModelTimelinePreparation.swift */; };
 		8868E13C54AE980FD4F90F03 /* TypingBubbleIndicator.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3D656FE6D0E5D92CB922E0F0 /* TypingBubbleIndicator.swift */; };
+		888A774D06EEFD2802B3907D /* SakuraSigner in Frameworks */ = {isa = PBXBuildFile; productRef = 7E562468CE3D1FDFE6E77EC0 /* SakuraSigner */; };
 		88B653471B9D2853A92B8968 /* StorageDownloadsSettingsServices.swift in Sources */ = {isa = PBXBuildFile; fileRef = C6CCA980632FB57D5FF249D3 /* StorageDownloadsSettingsServices.swift */; };
 		8956C4BD2BD870B887F67A66 /* 17be29f77bee4405.svg in Resources */ = {isa = PBXBuildFile; fileRef = 0C8BB9F32DE7DB1BC53F7DDC /* 17be29f77bee4405.svg */; };
 		89A1B49BD8F1E38C04857F90 /* pad-0fa530ba9c04ac32.png in Resources */ = {isa = PBXBuildFile; fileRef = 95B801AEB25B009BB952AE98 /* pad-0fa530ba9c04ac32.png */; };
@@ -651,6 +657,7 @@
 		9F0E51B9FEA0CBAFBB9F3C73 /* ForumViewMemory.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8D58F4018A4E024D2462BE20 /* ForumViewMemory.swift */; };
 		9FEBD76D236BC6D027021407 /* QuickReactionPolicy.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6052BBB4017C3C7AB9731B8E /* QuickReactionPolicy.swift */; };
 		A003A35302AD7AD1D8074C9A /* AppModelPolls.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB427E197B5910DA99C98F00 /* AppModelPolls.swift */; };
+		A03A2A15538BC123D42B2586 /* SakuraCordModels in Frameworks */ = {isa = PBXBuildFile; productRef = D8D7BC471C8CD95993AE7435 /* SakuraCordModels */; };
 		A05E25F73318132F3AD8FE08 /* AppModelForwarding.swift in Sources */ = {isa = PBXBuildFile; fileRef = 73A82E91BBB235D7A320F1C3 /* AppModelForwarding.swift */; };
 		A11EE6E633FDA1D02505B088 /* AppModelUnreadAccess.swift in Sources */ = {isa = PBXBuildFile; fileRef = BFD023A6E141C25612DDC903 /* AppModelUnreadAccess.swift */; };
 		A17CECCBFB58DF8FFB92EEEA /* PadMediaArrowKeys.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6DFC183EF6CCCB374D6B4929 /* PadMediaArrowKeys.swift */; };
@@ -673,6 +680,7 @@
 		A5B8AFA0DBEB9F187C0E84A2 /* NativeTimelineCanvasMediaOverlays.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1800D57C0A4A6A9F0EC71D1 /* NativeTimelineCanvasMediaOverlays.swift */; };
 		A63DCF9945D7FB91F467BFB0 /* PadThreadMenu.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5BF0C264856AB9A5A7DD819C /* PadThreadMenu.swift */; };
 		A643AF2C919FDB36341EB0B1 /* SidebarThreadPresentation.swift in Sources */ = {isa = PBXBuildFile; fileRef = 24E7B342920016BA7C25F818 /* SidebarThreadPresentation.swift */; };
+		A655B39574947F0B31AB4B10 /* Lottie in Frameworks */ = {isa = PBXBuildFile; productRef = AA4EC0FA637AA74BF0229B34 /* Lottie */; };
 		A66FD3F4081FA7567EC85C2F /* ForumCardPainter.swift in Sources */ = {isa = PBXBuildFile; fileRef = 52CD613B6BEA17FE3B80D229 /* ForumCardPainter.swift */; };
 		A689AEAE7BDCAC0AE3EB6CEC /* NativeMemberListCoordinator.swift in Sources */ = {isa = PBXBuildFile; fileRef = 557CC39C8C9206A66091B8AD /* NativeMemberListCoordinator.swift */; };
 		A68CA85B37B9363A89E0B136 /* PadSafeArea.swift in Sources */ = {isa = PBXBuildFile; fileRef = DF520B6DD49392DE1A142F53 /* PadSafeArea.swift */; };
@@ -798,6 +806,7 @@
 		C7B26A6C02AE580F9228F5A4 /* NativeTimelineCanvasEditing.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9C4D34AACC0AA3A0821B3AE0 /* NativeTimelineCanvasEditing.swift */; };
 		C7B619957CACAFCA6C4F95A3 /* AppModelDirectMessageClose.swift in Sources */ = {isa = PBXBuildFile; fileRef = 30361FFF6CCB376F0CB81138 /* AppModelDirectMessageClose.swift */; };
 		C7B8201E3B4285778FEF3DC9 /* ForwardMessageOverlay.swift in Sources */ = {isa = PBXBuildFile; fileRef = A8CA9E57F5549DC1FB62E2E8 /* ForwardMessageOverlay.swift */; };
+		C7F6B75F830D20925FDE4A73 /* HCaptcha in Frameworks */ = {isa = PBXBuildFile; productRef = 9A05DA70AE3DF45C5C8E0101 /* HCaptcha */; };
 		C80069061582569647977075 /* SakuraCordLiveActivities.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = E65587D8B29A614FC8282386 /* SakuraCordLiveActivities.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		C8330BB9A40FBC39A8F08617 /* SakuraCordColorPicker.swift in Sources */ = {isa = PBXBuildFile; fileRef = 15BE0CAD17E23EBE069112CD /* SakuraCordColorPicker.swift */; };
 		C8719020A192C705020E8A68 /* RoleMembersPopover.swift in Sources */ = {isa = PBXBuildFile; fileRef = 629908FF47A7CC928EE75FBB /* RoleMembersPopover.swift */; };
@@ -921,6 +930,7 @@
 		E3AF411285C3F2D729AE0343 /* SavedAccount.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6489014A02D952E51DEBDDE8 /* SavedAccount.swift */; };
 		E3BB8026F8DFE6038288E172 /* OnScreenMessages.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1F2D261892A2419E73C01E0E /* OnScreenMessages.swift */; };
 		E3EC4F50478E852692C25835 /* MacHardware-MacBookPro18,1.png in Resources */ = {isa = PBXBuildFile; fileRef = EF40090DAE33FEACD44588B6 /* MacHardware-MacBookPro18,1.png */; };
+		E4F7F9F464E245609F5B2108 /* DiscordProtocol in Frameworks */ = {isa = PBXBuildFile; productRef = 4050CEC68A7E48EA396C7B63 /* DiscordProtocol */; };
 		E54BF5D96447152AA64DADFB /* SlowmodeState.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9CE151A370FD269939F3DB51 /* SlowmodeState.swift */; };
 		E55B038240A1E0E43EC3BB0F /* 163c8cb9220efc74.svg in Resources */ = {isa = PBXBuildFile; fileRef = 5B2C4E2CA52F812F173F2C6F /* 163c8cb9220efc74.svg */; };
 		E5F2776AE2B1B6B34B95FDFE /* ConversationSpotlight.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8F8AE5E53ABEBB8339372A77 /* ConversationSpotlight.swift */; };
@@ -1503,6 +1513,7 @@
 		5AD6B61FFCAF69AC22FC2D3B /* PadReplyGlassCanvas.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PadReplyGlassCanvas.swift; sourceTree = "<group>"; };
 		5AD7DDCB8348F4D016262767 /* ReplayKit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = ReplayKit.framework; path = System/Library/Frameworks/ReplayKit.framework; sourceTree = SDKROOT; };
 		5B037B0F76103F6B55DA3EE5 /* NativeTimelineGlideScroll.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NativeTimelineGlideScroll.swift; sourceTree = "<group>"; };
+		5B1E2AE8A510C15AE582FD3A /* SakuraCordCore.framework */ = {isa = PBXFileReference; explicitFileType = wrapper.framework; includeInIndex = 0; path = SakuraCordCore.framework; sourceTree = BUILT_PRODUCTS_DIR; };
 		5B2C4E2CA52F812F173F2C6F /* 163c8cb9220efc74.svg */ = {isa = PBXFileReference; path = 163c8cb9220efc74.svg; sourceTree = "<group>"; };
 		5B89FEF21D02863E0131C84D /* thread@2x.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "thread@2x.png"; sourceTree = "<group>"; };
 		5BCCE881AF78DBB374246FB5 /* RelationshipConfirmationView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RelationshipConfirmationView.swift; sourceTree = "<group>"; };
@@ -1543,7 +1554,6 @@
 		669993020D199D1B9A8610C0 /* ProfileEditorPersonalWidgets.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProfileEditorPersonalWidgets.swift; sourceTree = "<group>"; };
 		66DBEEC0991BCA6F9FC99B35 /* pad-17be29f77bee4405.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "pad-17be29f77bee4405.png"; sourceTree = "<group>"; };
 		674020C2D138AD75E9779BD4 /* SidebarMentionBadge.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SidebarMentionBadge.swift; sourceTree = "<group>"; };
-		679F79ECC328A89FFE499EEA /* libSakuraCordCore.a */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = archive.ar; path = libSakuraCordCore.a; sourceTree = BUILT_PRODUCTS_DIR; };
 		67A2A46BA2119A710BA540FD /* InspectorVisibility.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InspectorVisibility.swift; sourceTree = "<group>"; };
 		67BC5FEC340553ADA3A22A3D /* SuppressedProfileGate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SuppressedProfileGate.swift; sourceTree = "<group>"; };
 		67DBF7C1803DB0FEED6DB1D2 /* VoiceVideoSettingsServices.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VoiceVideoSettingsServices.swift; sourceTree = "<group>"; };
@@ -2178,7 +2188,7 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				8827676479EC497792D36B1F /* libSakuraCordCore.a in Frameworks */,
+				26B8F73C328D1F8F94F28956 /* SakuraCordCore.framework in Frameworks */,
 				42BC594A640F5CAD91284ED0 /* AppKitShim.framework in Frameworks */,
 				F51F066AD1F08F2EB1559B3E /* SakuraCordLiveActivityKit.framework in Frameworks */,
 				2DCDB057738F183A5EDA59D7 /* SakuraCordModels in Frameworks */,
@@ -2201,6 +2211,23 @@
 				28BDFC72A30C8D3FB28572E2 /* SakuraCordLiveActivityKit.framework in Frameworks */,
 				5F17F081A1DC0AD6D60E62BE /* WidgetKit.framework in Frameworks */,
 				DA9C78D52D3D594EC01D5A12 /* SwiftUI.framework in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		A5FA538B397EB8FD59936010 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				A03A2A15538BC123D42B2586 /* SakuraCordModels in Frameworks */,
+				E4F7F9F464E245609F5B2108 /* DiscordProtocol in Frameworks */,
+				888A774D06EEFD2802B3907D /* SakuraSigner in Frameworks */,
+				2ABF44049245EDE6F6F3BA48 /* SakuraCordPersistence in Frameworks */,
+				4E0A601BFAA9DFB764ACB9E2 /* MessageRendering in Frameworks */,
+				24A3B26492F690EE9523E2BA /* MediaPipeline in Frameworks */,
+				326B2BD47064929034B3E1D8 /* SakuraCordPluginSDK in Frameworks */,
+				77C234DA4872532D242A17D5 /* SakuraKit in Frameworks */,
+				A655B39574947F0B31AB4B10 /* Lottie in Frameworks */,
+				C7F6B75F830D20925FDE4A73 /* HCaptcha in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -2349,9 +2376,9 @@
 			isa = PBXGroup;
 			children = (
 				8AC709658B68FBA537190D82 /* AppKitShim.framework */,
-				679F79ECC328A89FFE499EEA /* libSakuraCordCore.a */,
 				51D34A98C70BF29AB6F61ACA /* SakuraCordAppKitShimTests.xctest */,
 				25D88E561EB4D522DC3F5DCB /* SakuraCordBroadcast.appex */,
+				5B1E2AE8A510C15AE582FD3A /* SakuraCordCore.framework */,
 				E65587D8B29A614FC8282386 /* SakuraCordLiveActivities.appex */,
 				57E3DF824417D9A97CF76B60 /* SakuraCordLiveActivityKit.framework */,
 				C67CE78F2F75B05CB5A75D72 /* SakuraCordLiveActivityKitTests.xctest */,
@@ -2383,14 +2410,14 @@
 				72472B5029B2E6E20940FC4B /* PadMemberRowAccessories.swift */,
 				4ABE4F8D4C282F0F7DA228FD /* PadServerAbout.swift */,
 				EC3B1D763623A55726A0C73C /* PadServerAboutLoader.swift */,
+				DD4033E4DD738478423CA4D5 /* PadServerDiscovery.swift */,
 				123C4C64579C46D9A2394AB6 /* PadServerAdmin.swift */,
 				3959F7F437A7360637E61E96 /* PadServerAdminSheet.swift */,
 				B62EEEC93C1EB3A70732F1E2 /* PadServerAuditLog.swift */,
 				54F4FD493BCEEB35017C8089 /* PadServerChannels.swift */,
+				542E27B34BCD74E43EA6A2A4 /* PadServerModeration.swift */,
 				1DB0E53652A2AD1F0DF826C9 /* PadServerCreation.swift */,
 				69F7FEDC2E40BE6CA20F600B /* PadServerCreationFlow.swift */,
-				DD4033E4DD738478423CA4D5 /* PadServerDiscovery.swift */,
-				542E27B34BCD74E43EA6A2A4 /* PadServerModeration.swift */,
 				909BCF4369E720F72E28BD46 /* PadServerRailReorder.swift */,
 				F637329DFDDA42F3A1C5FAB6 /* PadServerRoles.swift */,
 				2C98D2B64C9B320E70D444E1 /* PadServerSettings.swift */,
@@ -3643,23 +3670,13 @@
 			buildConfigurationList = 785EAC5CEBBFB59DBD2F9247 /* Build configuration list for PBXNativeTarget "SakuraCordCore" */;
 			buildPhases = (
 				A30D14DE366DC21973030DF3 /* Sources */,
-				5599BCBA5B7D615075C4E685 /* Copy Swift Objective-C Interface Header */,
+				A5FA538B397EB8FD59936010 /* Frameworks */,
 			);
 			buildRules = (
 			);
 			dependencies = (
 				9BCF100D0868AE1AB9D67A8D /* PBXTargetDependency */,
 				1E18B8920423FB9B2E6A374E /* PBXTargetDependency */,
-				0EF264883F69FBA5CEF3C735 /* PBXTargetDependency */,
-				AEDC52C9D28F0EDDC4A38D3F /* PBXTargetDependency */,
-				433687C92F8EDD2103305013 /* PBXTargetDependency */,
-				543E96C9D5BA3E48DD7D5D42 /* PBXTargetDependency */,
-				21F1EF5B39557FCA47E6DDF2 /* PBXTargetDependency */,
-				A30458FC09F0140D8EADA946 /* PBXTargetDependency */,
-				17AA9A96BD389AE68D12C8CE /* PBXTargetDependency */,
-				3CF9E9C07144670361DE6404 /* PBXTargetDependency */,
-				16F1E0B429B71E3362CE474E /* PBXTargetDependency */,
-				A5FAC991A38B611CEAA274B0 /* PBXTargetDependency */,
 			);
 			name = SakuraCordCore;
 			packageProductDependencies = (
@@ -3675,8 +3692,8 @@
 				9A05DA70AE3DF45C5C8E0101 /* HCaptcha */,
 			);
 			productName = SakuraCordCore;
-			productReference = 679F79ECC328A89FFE499EEA /* libSakuraCordCore.a */;
-			productType = "com.apple.product-type.library.static";
+			productReference = 5B1E2AE8A510C15AE582FD3A /* SakuraCordCore.framework */;
+			productType = "com.apple.product-type.framework";
 		};
 		8823859FBC1631ED352EAA7B /* AppKitShim */ = {
 			isa = PBXNativeTarget;
@@ -4021,25 +4038,6 @@
 		};
 /* End PBXResourcesBuildPhase section */
 
-/* Begin PBXShellScriptBuildPhase section */
-		5599BCBA5B7D615075C4E685 /* Copy Swift Objective-C Interface Header */ = {
-			isa = PBXShellScriptBuildPhase;
-			buildActionMask = 2147483647;
-			files = (
-			);
-			inputPaths = (
-				"$(DERIVED_SOURCES_DIR)/$(SWIFT_OBJC_INTERFACE_HEADER_NAME)",
-			);
-			name = "Copy Swift Objective-C Interface Header";
-			outputPaths = (
-				"$(BUILT_PRODUCTS_DIR)/include/$(PRODUCT_MODULE_NAME)/$(SWIFT_OBJC_INTERFACE_HEADER_NAME)",
-			);
-			runOnlyForDeploymentPostprocessing = 0;
-			shellPath = /bin/sh;
-			shellScript = "ditto \"${SCRIPT_INPUT_FILE_0}\" \"${SCRIPT_OUTPUT_FILE_0}\"\n";
-		};
-/* End PBXShellScriptBuildPhase section */
-
 /* Begin PBXSourcesBuildPhase section */
 		223EF784E7A2775772AFF622 /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
@@ -4248,14 +4246,14 @@
 				4C022350B2093F2FE0E3245F /* PadMemberRowAccessories.swift in Sources */,
 				737774176C2858ADF411D1D0 /* PadServerAbout.swift in Sources */,
 				53B8070984117C9E947C081E /* PadServerAboutLoader.swift in Sources */,
+				AB86236E37776B024C568147 /* PadServerDiscovery.swift in Sources */,
 				3056A344FD6DE32B0A53D1C2 /* PadServerAdmin.swift in Sources */,
 				D4C04BC52E740966FEFDFDAD /* PadServerAdminSheet.swift in Sources */,
 				BDF75D817A4FC263A9BD56A2 /* PadServerAuditLog.swift in Sources */,
 				149E9E7929D7B569C20AD102 /* PadServerChannels.swift in Sources */,
+				EF2F0F209EFFC2888254102C /* PadServerModeration.swift in Sources */,
 				1876B2740AF78C9E60E39413 /* PadServerCreation.swift in Sources */,
 				338584A4B2D35933BD687B6F /* PadServerCreationFlow.swift in Sources */,
-				AB86236E37776B024C568147 /* PadServerDiscovery.swift in Sources */,
-				EF2F0F209EFFC2888254102C /* PadServerModeration.swift in Sources */,
 				809D23A249C82316D6F44611 /* PadServerRailReorder.swift in Sources */,
 				4EE2FE1D0E958619C399F554 /* PadServerRoles.swift in Sources */,
 				304E7E056658679170F562C0 /* PadServerSettings.swift in Sources */,
@@ -4961,26 +4959,10 @@
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
-		0EF264883F69FBA5CEF3C735 /* PBXTargetDependency */ = {
-			isa = PBXTargetDependency;
-			productRef = D8D7BC471C8CD95993AE7435 /* SakuraCordModels */;
-		};
-		16F1E0B429B71E3362CE474E /* PBXTargetDependency */ = {
-			isa = PBXTargetDependency;
-			productRef = AA4EC0FA637AA74BF0229B34 /* Lottie */;
-		};
-		17AA9A96BD389AE68D12C8CE /* PBXTargetDependency */ = {
-			isa = PBXTargetDependency;
-			productRef = 28A7EAEFC1A0B69B57DF0491 /* SakuraCordPluginSDK */;
-		};
 		1E18B8920423FB9B2E6A374E /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
 			target = 88473B206C6E8C028DC5071D /* SakuraCordLiveActivityKit */;
 			targetProxy = 38D6EC9865B532BE11E5B761 /* PBXContainerItemProxy */;
-		};
-		21F1EF5B39557FCA47E6DDF2 /* PBXTargetDependency */ = {
-			isa = PBXTargetDependency;
-			productRef = C498C55D3D84D72700A1FC0A /* MessageRendering */;
 		};
 		23F7A139BF501C772AB5769D /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
@@ -5002,18 +4984,6 @@
 			target = 88473B206C6E8C028DC5071D /* SakuraCordLiveActivityKit */;
 			targetProxy = AE12C2A755D52BD5AE3369AF /* PBXContainerItemProxy */;
 		};
-		3CF9E9C07144670361DE6404 /* PBXTargetDependency */ = {
-			isa = PBXTargetDependency;
-			productRef = 84F871E4F4295CB50E3325D4 /* SakuraKit */;
-		};
-		433687C92F8EDD2103305013 /* PBXTargetDependency */ = {
-			isa = PBXTargetDependency;
-			productRef = 7E562468CE3D1FDFE6E77EC0 /* SakuraSigner */;
-		};
-		543E96C9D5BA3E48DD7D5D42 /* PBXTargetDependency */ = {
-			isa = PBXTargetDependency;
-			productRef = 70F8A87D9DDF34C971790F83 /* SakuraCordPersistence */;
-		};
 		5F77AF0C9BAFEDB58A17E739 /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
 			target = 88473B206C6E8C028DC5071D /* SakuraCordLiveActivityKit */;
@@ -5028,18 +4998,6 @@
 			isa = PBXTargetDependency;
 			target = 8823859FBC1631ED352EAA7B /* AppKitShim */;
 			targetProxy = 14B98160A59214E7460F21A1 /* PBXContainerItemProxy */;
-		};
-		A30458FC09F0140D8EADA946 /* PBXTargetDependency */ = {
-			isa = PBXTargetDependency;
-			productRef = B561520C34E4443757EA41B9 /* MediaPipeline */;
-		};
-		A5FAC991A38B611CEAA274B0 /* PBXTargetDependency */ = {
-			isa = PBXTargetDependency;
-			productRef = 9A05DA70AE3DF45C5C8E0101 /* HCaptcha */;
-		};
-		AEDC52C9D28F0EDDC4A38D3F /* PBXTargetDependency */ = {
-			isa = PBXTargetDependency;
-			productRef = 4050CEC68A7E48EA396C7B63 /* DiscordProtocol */;
 		};
 		C4D5F436C12F78FE0121116F /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
@@ -5114,9 +5072,15 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				CODE_SIGNING_ALLOWED = NO;
+				CODE_SIGN_IDENTITY = "";
+				CURRENT_PROJECT_VERSION = 1;
 				DEFINES_MODULE = YES;
+				DYLIB_COMPATIBILITY_VERSION = 1;
+				DYLIB_CURRENT_VERSION = 1;
+				DYLIB_INSTALL_NAME_BASE = "@rpath";
 				ENABLE_TESTABILITY = YES;
 				GENERATE_INFOPLIST_FILE = YES;
+				INSTALL_PATH = "$(LOCAL_LIBRARY_DIR)/Frameworks";
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
@@ -5129,6 +5093,7 @@
 				SWIFT_STRICT_CONCURRENCY = complete;
 				SWIFT_VERSION = 6;
 				TARGETED_DEVICE_FAMILY = 1;
+				VERSIONING_SYSTEM = "apple-generic";
 			};
 			name = Debug;
 		};
@@ -5234,9 +5199,15 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				CODE_SIGNING_ALLOWED = NO;
+				CODE_SIGN_IDENTITY = "";
+				CURRENT_PROJECT_VERSION = 1;
 				DEFINES_MODULE = YES;
+				DYLIB_COMPATIBILITY_VERSION = 1;
+				DYLIB_CURRENT_VERSION = 1;
+				DYLIB_INSTALL_NAME_BASE = "@rpath";
 				ENABLE_TESTABILITY = YES;
 				GENERATE_INFOPLIST_FILE = YES;
+				INSTALL_PATH = "$(LOCAL_LIBRARY_DIR)/Frameworks";
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
@@ -5249,6 +5220,7 @@
 				SWIFT_STRICT_CONCURRENCY = complete;
 				SWIFT_VERSION = 6;
 				TARGETED_DEVICE_FAMILY = 1;
+				VERSIONING_SYSTEM = "apple-generic";
 			};
 			name = Release;
 		};
@@ -5276,10 +5248,6 @@
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
-				);
-				OTHER_LDFLAGS = (
-					"$(inherited)",
-					"-ObjC",
 				);
 				PRODUCT_BUNDLE_IDENTIFIER = dev.sakuracord.SakuraCordPad;
 				SDKROOT = iphoneos;
@@ -5429,10 +5397,6 @@
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
-				);
-				OTHER_LDFLAGS = (
-					"$(inherited)",
-					"-ObjC",
 				);
 				PRODUCT_BUNDLE_IDENTIFIER = dev.sakuracord.SakuraCordPad;
 				SDKROOT = iphoneos;
