@@ -128,7 +128,7 @@ private extension EventPage {
 
     private func timeText(_ date: Date) -> String {
         let time = date.formatted(.dateTime.hour().minute())
-        return Calendar.current.isDateInToday(date) ? time : date.formatted(.dateTime.weekday(.abbreviated)) + " " + time
+        return Calendar.current.isDateInToday(date) ? time : date.formatted(.dateTime.month(.abbreviated).day().hour().minute())
     }
 }
 
