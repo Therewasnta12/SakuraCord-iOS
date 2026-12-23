@@ -11,7 +11,7 @@ enum PadBugReportDiagnostics {
         let device = UIDevice.current
         let monitored = device.isBatteryMonitoringEnabled
         device.isBatteryMonitoringEnabled = true
-        let battery = device.batteryLevel < 0 ? "unknown" : device.batteryLevel.formatted(.percent)
+        let battery = device.batteryLevel < 0 ? "unknown" : device.batteryLevel.formatted(.percent.precision(.fractionLength(0)))
         device.isBatteryMonitoringEnabled = monitored
         return await report(screen: screen, system: "iOS \(device.systemVersion)", battery: battery)
     }
