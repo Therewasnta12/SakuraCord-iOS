@@ -50,7 +50,8 @@ struct ScheduledEventActivity: Widget {
                     Group {
                         if isList { EventList(context: context) } else { EventTime(page: lead) }
                     }
-                    .padding(.horizontal, 8).padding(.top, 8).padding(.bottom, 4)
+                    // The list needs the height for its wrapped lines; the system clips at 160 pt.
+                    .padding(.horizontal, 8).padding(.top, isList ? 2 : 8).padding(.bottom, isList ? 0 : 4)
                 }
             } compactLeading: {
                 GuildIcon(context: context, page: lead, size: 22)
@@ -147,7 +148,10 @@ private struct EventList: View {
                         GuildIcon(context: context, page: page, size: 30)
                         VStack(alignment: .leading, spacing: 0) {
                             Text(page.name).font(.subheadline.weight(.semibold)).lineLimit(1)
-                            Text("\(page.guildName) · \(page.times)").font(.caption2).foregroundStyle(.secondary).lineLimit(1)
+                                .minimumScaleFactor(0.8)
+                            // Two rows have the height to give the times their own line; three do not.
+                            Text("\(page.guildName)\(count > 2 ? " · " : "\n")\(page.times)")
+                                .font(.caption2).foregroundStyle(.secondary).lineLimit(count > 2 ? 1 : 2)
                                 .minimumScaleFactor(0.8)
                         }
                         Spacer(minLength: 8)
@@ -157,7 +161,9 @@ private struct EventList: View {
                             isCompact: true, alignment: .trailing
                         )
                         .font(.subheadline.weight(.semibold)).foregroundStyle(Color.sakura)
-                        .frame(maxWidth: 80, alignment: .trailing)
+                        // Only the timer is greedy; capping a word too would reserve width the title needs.
+                        .lineLimit(1)
+                        .frame(maxWidth: page.status == .upcoming && page.start > .now ? 80 : nil, alignment: .trailing)
                     }
                 }
             }
