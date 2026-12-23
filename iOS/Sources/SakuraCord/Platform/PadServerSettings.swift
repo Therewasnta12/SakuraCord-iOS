@@ -14,6 +14,7 @@ struct PadServerSettingsPage: View {
                 Section {
                     VStack(spacing: 8) {
                         GuildIconView(name: guild.name, iconURL: guild.iconURL, size: 72, cornerRadius: 20)
+                            .overlay { Color.clear.glassEffect(.clear, in: .rect(cornerRadius: 20)) }
                         Text(guild.name).font(.title3.bold()).multilineTextAlignment(.center)
                     }
                     .frame(maxWidth: .infinity)
