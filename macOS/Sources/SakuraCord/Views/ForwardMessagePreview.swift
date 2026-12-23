@@ -42,7 +42,9 @@ nonisolated struct ForwardMessagePreviewPlan: Equatable {
                     ? attachment.videoPosterURL(
                         maximumPixelDimension: ForwardPreviewMedia.thumbnailPixelDimension
                     )
-                    : attachment.proxyURL ?? attachment.url,
+                    : attachment.displayImageURL(
+                        maximumPixelDimension: ForwardPreviewMedia.thumbnailPixelDimension
+                    ),
                 kind: kind,
                 isSpoiler: attachment.isSpoiler
             )

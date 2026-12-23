@@ -1,5 +1,6 @@
 import AppIntents
 import CoreSpotlight
+import UIKit
 
 /// Spotlight lists conversations, and Siri uses the index as context for requests that name one.
 extension ConversationEntity: IndexedEntity {
@@ -52,10 +53,12 @@ struct SearchMessagesIntent: ShowInAppSearchResultsIntent {
 enum ConversationSpotlightIndex {
     private static var indexed: Set<[String]> = []
 
+    /// Leaving the app comes before any search in Spotlight. Following every change instead rebuilt the whole list
+    /// on the main actor for each new message.
     static func start(model: AppModel) {
         Task {
-            for await conversations in Observations({ @MainActor in model.intentConversations(includesActivity: false) }) {
-                await update(conversations)
+            for await _ in NotificationCenter.default.notifications(named: UIApplication.willResignActiveNotification).map({ _ in }) {
+                await update(model.intentConversations(includesActivity: false))
             }
         }
     }

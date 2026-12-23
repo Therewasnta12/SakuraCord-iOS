@@ -11,13 +11,15 @@ import SwiftUI
 
 nonisolated enum NativeTimelineMediaMemoryPolicy {
     static let sharedStaticImageBytes = 32 * 1_024 * 1_024
-    static let timelineImageBytes = 32 * 1_024 * 1_024
+    /// A phone screen is about 12 MB of pixels at 3x and tiles cover three of
+    /// them, so a smaller budget evicts pictures and rows still near the screen.
+    static let timelineImageBytes = 96 * 1_024 * 1_024
     static let pinnedImageBytes = 16 * 1_024 * 1_024
     static let sharedAnimatedImageBytes = 24 * 1_024 * 1_024
     static let displayedAnimatedImageBytes = 16 * 1_024 * 1_024
     static let animatedImagePosterBytes = 8 * 1_024 * 1_024
     static let timelineAnimatedImageBytes = 16 * 1_024 * 1_024
-    static let rowBitmapBytes = 32 * 1_024 * 1_024
+    static let rowBitmapBytes = 96 * 1_024 * 1_024
 
     /// Explicit cost limits for decoded image and row-bitmap caches. This does
     /// not claim to include encoded media data, Lottie objects, decoder
@@ -66,7 +68,7 @@ struct NativeTimelineMediaKey: Hashable {
     static func attachment(_ attachment: Attachment) -> Self? {
         switch attachment.mediaKind {
         case .image, .animatedImage:
-            let displayURL = attachment.proxyURL ?? attachment.url
+            let displayURL = attachment.displayImageURL(maximumPixelDimension: 1_024)
             return .media(
                 displayURL,
                 fallbackURL: displayURL == attachment.url
@@ -427,6 +429,7 @@ final class NativeTimelineMediaStore {
     struct CachedImage {
         let image: NSImage
         let cost: Int
+        var lastUse: UInt64
     }
 
     struct PinnedImageReference {
@@ -447,7 +450,7 @@ final class NativeTimelineMediaStore {
     // images with placeholders. A small explicit LRU gives this renderer a
     // predictable working set while preserving a hard decoded-pixel budget.
     var cachedImages: [NativeTimelineMediaKey: CachedImage] = [:]
-    var imageCacheRecency: [NativeTimelineMediaKey] = []
+    var imageCacheUseCount: UInt64 = 0
     var imageCacheCost = 0
     var visibleKeysByOwner:
         [UUID: Set<NativeTimelineMediaKey>] = [:]
@@ -535,7 +538,7 @@ final class NativeTimelineMediaStore {
             return pinned.image
         }
         guard let cached = cachedImages[key] else { return nil }
-        touchCachedImage(key)
+        cachedImages[key]?.lastUse = nextImageCacheUse()
         return cached.image
     }
 
@@ -885,19 +888,18 @@ final class NativeTimelineMediaStore {
         failedKeys[key] = nil
         let cost = Self.estimatedCost(of: image)
         if let previous = cachedImages.updateValue(
-            CachedImage(image: image, cost: cost),
+            CachedImage(image: image, cost: cost, lastUse: nextImageCacheUse()),
             forKey: key
         ) {
             imageCacheCost -= previous.cost
         }
         imageCacheCost += cost
-        touchCachedImage(key)
         evictCachedImagesIfNeeded()
     }
 
-    func touchCachedImage(_ key: NativeTimelineMediaKey) {
-        imageCacheRecency.removeAll { $0 == key }
-        imageCacheRecency.append(key)
+    private func nextImageCacheUse() -> UInt64 {
+        imageCacheUseCount += 1
+        return imageCacheUseCount
     }
 
     func evictCachedImagesIfNeeded() {
@@ -908,15 +910,15 @@ final class NativeTimelineMediaStore {
         while imageCacheCost > Self.imageCacheCostLimit
             || cachedImages.count > Self.imageCacheCountLimit
         {
-            guard let evictionIndex = imageCacheRecency.firstIndex(where: {
-                !visibleKeys.contains($0)
-            }) else {
+            guard let key = cachedImages
+                .filter({ !visibleKeys.contains($0.key) })
+                .min(by: { $0.value.lastUse < $1.value.lastUse })?.key
+            else {
                 // The visible viewport is intrinsically bounded. Preserve it
                 // intact even if an unusually dense gallery temporarily
                 // exceeds the background LRU budget.
                 return
             }
-            let key = imageCacheRecency.remove(at: evictionIndex)
             if let removed = cachedImages.removeValue(forKey: key) {
                 imageCacheCost -= removed.cost
             }
@@ -942,7 +944,6 @@ final class NativeTimelineMediaStore {
     func evictVolatileImageForTesting(
         for key: NativeTimelineMediaKey
     ) {
-        imageCacheRecency.removeAll { $0 == key }
         if let removed = cachedImages.removeValue(forKey: key) {
             imageCacheCost -= removed.cost
         }
