@@ -61,7 +61,14 @@ extension DiscordRESTProvider {
         cachedMembers[guildID] = DiscordMemberStoreOrdering.merging(
             existing: cachedMembers[guildID] ?? [], updates: members
         )
-        publishUserSearchAliases()
+        // Large servers send these constantly for presence alone, and the
+        // indexes span every cached member of every server.
+        if members.contains(where: { member in
+            guard let previous = previousMembers[member.id] else { return true }
+            return forwardSearchNickname(from: previous) != forwardSearchNickname(from: member)
+        }) {
+            publishUserSearchAliases()
+        }
         if guildID == pendingMemberGuildID,
            update.id == selectedMemberListID[guildID]
         {
