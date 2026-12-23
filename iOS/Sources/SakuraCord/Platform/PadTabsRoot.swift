@@ -13,6 +13,17 @@ struct PadTabsRoot<Servers: View>: View {
 
     private enum Destination { case servers, messages, notifications, you }
 
+    /// The Servers tab has these under its channel list; a call stays controllable from the other pages.
+    @ViewBuilder private var callControls: some View {
+        if let channel = model.activeVoiceChannel {
+            VoiceSidebarControlPanel(model: model) {
+                model.navigate(to: channel.id)
+                compactColumn = .detail
+            }
+            .padding(.horizontal, 10)
+        }
+    }
+
     var body: some View {
         TabView(selection: selection) {
             Tab("Servers", systemImage: "square.stack.3d.up.fill", value: Destination.servers) {
@@ -23,6 +34,7 @@ struct PadTabsRoot<Servers: View>: View {
             }
             Tab("Messages", systemImage: "message.fill", value: Destination.messages) {
                 PadTabsMessages(model: model) { compactColumn = .detail }
+                    .safeAreaInset(edge: .bottom) { callControls }
             }
             Tab("Notifications", systemImage: "bell.fill", value: Destination.notifications) {
                 VStack(spacing: 8) {
@@ -31,6 +43,7 @@ struct PadTabsRoot<Servers: View>: View {
                 }
                 .background { SakuraCordThemeBackground() }
                 .toolbarVisibility(.hidden, for: .navigationBar)
+                .safeAreaInset(edge: .bottom) { callControls }
                 .onAppear { model.presentInbox() }
             }
             // The prominent role is the circle apart from the bar; choosing it opens the profile, not a page.

@@ -27,7 +27,7 @@ struct PadTabsMessages: View {
                 .padding(.horizontal, 16)
             List {
                 if query.isEmpty {
-                    PadFriendActivityRow(model: model)
+                    PadFriendActivityRow(model: model, calls: voiceCards)
                     if !model.messageRequestChannels.isEmpty {
                         Button("Message Requests (\(model.messageRequestChannels.count))", systemImage: "envelope") {
                             model.openMessageRequests()
@@ -44,6 +44,26 @@ struct PadTabsMessages: View {
         }
         .background { SakuraCordThemeBackground() }
         .toolbarVisibility(.hidden, for: .navigationBar)
+    }
+
+    /// Calls and voice channels with someone to join, from the voice states already held.
+    private var voiceCards: [PadVoiceCard] {
+        let friends = Dictionary(grouping: model.friends.onlineFriendRows) { model.voiceStates[$0.user.id]?.channelID }
+        let calls = model.privateCallsByChannel.filter { !$0.value.isUnavailable }
+        let ids = Set(calls.keys).union(friends.keys.compactMap(\.self))
+        return (model.snapshot?.channels ?? []).filter { ids.contains($0.id) }.map { channel in
+            let present = friends[channel.id] ?? []
+            let isDirect = channel.guildID == nil
+            return PadVoiceCard(
+                id: channel.id,
+                title: isDirect ? channel.name : present.map(\.name).joined(separator: ", "),
+                subtitle: isDirect ? DirectMessageInboxPolicy.callStatus(for: calls[channel.id]) ?? "In call" : channel.name,
+                avatarURL: present.first?.user.avatarURL ?? channel.recipients.first?.avatarURL
+            ) {
+                model.navigate(to: channel.id)
+                openDetail()
+            }
+        }
     }
 
     private var header: some View {
@@ -132,7 +152,12 @@ struct PadTabsMessages: View {
     private func preview(_ channel: Channel, member: Member?) -> String {
         let isSuppressed = channel.kind == .directMessage
             && channel.recipients.first.map { model.userSuppressionReason($0.id) != nil } == true
-        if !isSuppressed, let text = model.messageCache[channel.id]?.last?.content, !text.isEmpty { return text }
+        // The notification text already hides spoilers and names mentions and emoji.
+        if !isSuppressed, let message = model.messageCache[channel.id]?.last,
+           !message.content.isEmpty || !message.attachments.isEmpty
+        {
+            return NotificationContentPresentation.previewText(message: message, mentionLabel: nil)
+        }
         if channel.kind == .groupDirectMessage { return "\(channel.recipients.count + 1) members" }
         return DirectMessageInboxPolicy.secondaryText(for: channel, member: member) ?? ""
     }
