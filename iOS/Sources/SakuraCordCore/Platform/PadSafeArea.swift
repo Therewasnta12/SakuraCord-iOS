@@ -101,25 +101,22 @@ extension View {
             .overlay(alignment: .top) {
                 // A container lets the buttons' glass grow out of and melt back into the title's as they come and go.
                 GlassEffectContainer(spacing: 8) {
-                    if isServer {
-                        ViewThatFits(in: .horizontal) {
-                            HStack(spacing: 8) { name; actions; trailing }
-                            VStack(spacing: 8) {
-                                HStack(spacing: 8) { name; trailing }
-                                actions
-                            }
-                        }
-                        .padding(.horizontal, 8)
-                    } else {
-                        // Messages' search closes when it leaves the screen, so it stays in one row that never re-lays out.
-                        HStack(spacing: 8) {
-                            if !PadDirectMessageSearchState.shared.isActive {
+                    // One row for both, so the search keeps its identity: it closes when it leaves the screen.
+                    HStack(alignment: .top, spacing: 8) {
+                        if !PadDirectMessageSearchState.shared.isActive {
+                            if isServer {
+                                ViewThatFits(in: .horizontal) {
+                                    HStack(spacing: 8) { name; actions }
+                                    VStack(spacing: 8) { name; actions }
+                                }
+                            } else {
                                 leading
                                 name
                             }
-                            trailing
                         }
+                        trailing
                     }
+                    .padding(.horizontal, isServer ? 8 : 0)
                 }
                 .animation(.spring(duration: 0.35, bounce: 0.2), value: title)
                 .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { PadSidebarTitleMetrics.shared.height = $0 }

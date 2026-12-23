@@ -1633,20 +1633,7 @@ pub const FILE_RULES: &[(&str, &[Rule])] = &[
                     .accessibilityLabel("Inbox")
                 }
             } trailing: {
-                // Messages searches its conversations in place; a server keeps the Quick Switcher.
-                if selectedGuild == nil {
-                    PadDirectMessageSearch(model: model)
-                } else {
-                    Button { model.presentQuickSwitcher() } label: {
-                        Image(systemName: "magnifyingglass")
-                            .font(.title3)
-                            .frame(width: 44, height: 44)
-                            .contentShape(Circle())
-                    }
-                    .buttonStyle(.plain)
-                    .glassEffect(.regular.interactive(), in: Circle())
-                    .accessibilityLabel("Quick Search")
-                }
+                PadDirectMessageSearch(model: model)
             } actions: {
                 PadServerAdminButtons(model: model)
             }
