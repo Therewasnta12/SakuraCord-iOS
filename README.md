@@ -47,7 +47,7 @@ Mac app.
 ## Download
 
 Download the [latest SakuraCord .ipa](https://github.com/Therewasnta12/SakuraCord-iOS/releases/)
-for iOS 27 or newer, side load it via Impactor sideloader and open it.
+for iOS 27.3 or newer, side load it via Impactor sideloader and open it.
 
 SakuraCord is an independent project and is not affiliated with Discord.
 Discord does not provide a supported third-party platform for normal-account
@@ -62,7 +62,7 @@ signed in to an account: you sign in to Discord inside the app after installing 
 
 ### With Xcode (Mac)
 
-You need a Mac with the newest Xcode and iOS 27 SDK, [XcodeGen 2.46.0](https://github.com/yonaskolb/XcodeGen/releases/tag/2.46.0)
+You need a Mac with the newest Xcode and iOS 27.3 SDK, [XcodeGen 2.46.0](https://github.com/yonaskolb/XcodeGen/releases/tag/2.46.0)
 (2.49 and newer break the link), [Rust](https://rustup.rs) and Git.
 
 ```sh
@@ -77,11 +77,11 @@ In Xcode, select the **SakuraCordPhone** scheme, then under **Signing & Capabili
 for both the app and the **SakuraCordLiveActivities** extension choose your own team
 and change the bundle identifier (and the matching `group.` App Group in
 `iOS/PhoneApp/SakuraCordPhone.entitlements` and `iOS/Sources/SakuraCordLiveActivityKit/LiveActivitySettings.swift`)
-to ones you own. Pick an iPhone running iOS 27 or a simulator and press Run. From a
+to ones you own. Pick an iPhone running iOS 27.3 or a simulator and press Run. From a
 terminal, `xcodebuild -project SakuraCordPhone.xcodeproj -scheme SakuraCordPhone -destination 'generic/platform=iOS Simulator' build`
 builds for the simulator without signing.
 
-The app requires iOS 27. Install the IPA with a sideloading tool such as
+The app requires iOS 27.3. Install the IPA with a sideloading tool such as
 [Impactor](https://github.com/claration/impactor), and keep its app extension,
 which screen sharing needs. See the
 [development guide](docs/DEVELOPMENT.md#ios-app) for how the port is put together.
