@@ -59,15 +59,11 @@ struct PadTabsServerHeader: View {
 
     /// Named buttons on their own row, sharing its width, so none squeezes the server's name.
     @ViewBuilder private func actions(_ guild: Guild) -> some View {
-        let invites = model.serverInviteChannel(for: guild.id) != nil
         let moderates = PadServerAdmin.Kind.moderation.isAvailable(in: guild.id, model: model)
         let manages = PadServerAdmin.Kind.settings.isAvailable(in: guild.id, model: model)
-        if invites || moderates || manages {
+        if moderates || manages {
             GlassEffectContainer(spacing: 8) {
                 HStack(spacing: 8) {
-                    if invites {
-                        action("Invite") { Image(systemName: "person.badge.plus") } perform: { model.presentServerInviteCreation(for: guild) }
-                    }
                     if moderates { action("Moderate") { PadGavelIcon() } perform: { open(.moderation, in: guild.id) } }
                     if manages { action("Settings") { Image(systemName: "gearshape") } perform: { open(.settings, in: guild.id) } }
                 }
