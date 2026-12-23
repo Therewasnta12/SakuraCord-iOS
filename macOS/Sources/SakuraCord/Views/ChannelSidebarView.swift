@@ -1166,7 +1166,7 @@ private struct YouPopoverOptions: View {
     let manageAccounts: () -> Void
     let accountActivated: () -> Void
 
-    private enum OpenMenu { case status, accounts }
+    private nonisolated enum OpenMenu { case status, accounts }
 
     @State private var openMenu: OpenMenu?
     @Namespace private var glassNamespace
