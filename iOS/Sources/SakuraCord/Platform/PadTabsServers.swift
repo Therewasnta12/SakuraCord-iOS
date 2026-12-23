@@ -23,15 +23,19 @@ struct PadTabsServerHeader: View {
                     .padding(.top, -PadSafeArea.top)
             }
             VStack(spacing: 10) {
-                HStack(spacing: 10) {
-                    if !PadDirectMessageSearchState.shared.isActive {
+                if !PadDirectMessageSearchState.shared.isActive {
+                    HStack(spacing: 10) {
                         title(guild)
                         Spacer(minLength: 0)
                     }
-                    if isCurrent { PadDirectMessageSearch(model: model) }
+                    .frame(minHeight: 48)
                 }
-                .frame(minHeight: 48)
-                if let guild, !PadDirectMessageSearchState.shared.isActive { actions(guild) }
+                HStack(spacing: 8) {
+                    if isCurrent { PadDirectMessageSearch(model: model) }
+                    if let guild, !PadDirectMessageSearchState.shared.isActive { actions(guild) }
+                }
+                // Not a Spacer, which would take half the row from the buttons or the search field.
+                .frame(maxWidth: .infinity, alignment: .leading)
             }
             .padding(.horizontal, 12)
             .padding(.vertical, 10)
@@ -57,7 +61,7 @@ struct PadTabsServerHeader: View {
         .layoutPriority(1)
     }
 
-    /// Named buttons on their own row, sharing its width, so none squeezes the server's name.
+    /// Named buttons sharing the rest of the search button's row.
     @ViewBuilder private func actions(_ guild: Guild) -> some View {
         let moderates = PadServerAdmin.Kind.moderation.isAvailable(in: guild.id, model: model)
         let manages = PadServerAdmin.Kind.settings.isAvailable(in: guild.id, model: model)
