@@ -27,6 +27,7 @@ struct DiagnosticsSettingsPage: View {
     @State private var isRefreshing = false
     @State private var lastRefreshedAt: Date?
     @State private var managedDiagnosticsFolderExists = false
+    @State private var offersLogDeletion = false
 
     var body: some View {
         SettingsPageForm(page: .diagnostics, state: state) {
@@ -156,6 +157,15 @@ struct DiagnosticsSettingsPage: View {
             )
             .tint(SakuraCordAccentColor.color)
             .settingsControlAnchor(.diagnosticDiskCapture, state: state)
+            .confirmationDialog("Delete Saved Diagnostic Logs?", isPresented: $offersLogDeletion) {
+                Button("Delete Logs", role: .destructive) { clearAPILogs() }
+                Button("Keep Logs", role: .cancel) {}
+            } message: {
+                Text(
+                    "Saved logs stay on this device until deleted. Deleting also removes panic saves and the entries Export API Logs uses.",
+                    bundle: #bundle
+                )
+            }
 
             Toggle("Enable panic save", isOn: $enablesPanicSave)
                 .tint(SakuraCordAccentColor.color)
@@ -274,6 +284,7 @@ struct DiagnosticsSettingsPage: View {
         }
         do {
             try store.setSavesDiagnosticsToDisk(savesToDisk)
+            offersLogDeletion = !savesToDisk
         } catch {
             savesAPIDiagnosticsToDisk = store.savesDiagnosticsToDisk
         }

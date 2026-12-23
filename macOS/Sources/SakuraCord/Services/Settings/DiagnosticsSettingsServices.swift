@@ -617,6 +617,19 @@ nonisolated enum DiagnosticsManagedFolder {
         return fileManager.fileExists(atPath: url.path, isDirectory: &isDirectory)
             && isDirectory.boolValue
     }
+
+    static func byteCount(
+        at url: URL,
+        fileManager: FileManager = .default
+    ) -> Int64 {
+        let files = (try? fileManager.contentsOfDirectory(
+            at: url,
+            includingPropertiesForKeys: [.fileSizeKey]
+        )) ?? []
+        return files.reduce(0) { total, file in
+            total + Int64((try? file.resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? 0)
+        }
+    }
 }
 
 @MainActor
