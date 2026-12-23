@@ -81,6 +81,7 @@
 		1486E2C1A758CD3A74A79431 /* ComponentChoicePicker.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2D67F96338418AB007BA452E /* ComponentChoicePicker.swift */; };
 		149E9E7929D7B569C20AD102 /* PadServerChannels.swift in Sources */ = {isa = PBXBuildFile; fileRef = 54F4FD493BCEEB35017C8089 /* PadServerChannels.swift */; };
 		14A83FE1FD18F0F135B2F8B3 /* SakuraCord Debug.icon in Resources */ = {isa = PBXBuildFile; fileRef = B7435C389966657A27DCBE1E /* SakuraCord Debug.icon */; };
+		A11C00000000000000000002 /* SakuraCord Christmas.icon in Resources */ = {isa = PBXBuildFile; fileRef = A11F00000000000000000002 /* SakuraCord Christmas.icon */; };
 		14AFBB435A0D987DEDA16E64 /* ThreadConversationView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3FE62DCC0321C59FA11108FE /* ThreadConversationView.swift */; };
 		14C4096FB31C1F3AA4E6D9C2 /* SettingsCatalog+ImportExport.swift in Sources */ = {isa = PBXBuildFile; fileRef = AD97798F66160678069CE9AE /* SettingsCatalog+ImportExport.swift */; };
 		14D8DC99D0E921B6E36DE65B /* MacHardware-Mac15,13.png in Resources */ = {isa = PBXBuildFile; fileRef = AF8A8B10BB44AF14B2EABE97 /* MacHardware-Mac15,13.png */; };
@@ -1867,6 +1868,7 @@
 		B69DC0EC1C5B5EAA85A4B331 /* MacHardware-Mac15,10.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "MacHardware-Mac15,10.png"; sourceTree = "<group>"; };
 		B716B96EF9B71F6EA767BA17 /* MessageTimelineView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MessageTimelineView.swift; sourceTree = "<group>"; };
 		B7435C389966657A27DCBE1E /* SakuraCord Debug.icon */ = {isa = PBXFileReference; lastKnownFileType = wrapper.icon; path = "SakuraCord Debug.icon"; sourceTree = "<group>"; };
+		A11F00000000000000000002 /* SakuraCord Christmas.icon */ = {isa = PBXFileReference; lastKnownFileType = wrapper.icon; path = "SakuraCord Christmas.icon"; sourceTree = "<group>"; };
 		B7C02FC7390906CDEFD6AA20 /* DiscordComponentControls.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DiscordComponentControls.swift; sourceTree = "<group>"; };
 		B7C2AD1837E85C0ED4601BF4 /* NativeTimelineRowPainterText.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NativeTimelineRowPainterText.swift; sourceTree = "<group>"; };
 		B83D6F5CB0567AC972843A07 /* pad-a4d8e9b0404a2d00.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "pad-a4d8e9b0404a2d00.png"; sourceTree = "<group>"; };
@@ -2627,6 +2629,7 @@
 			isa = PBXGroup;
 			children = (
 				B7435C389966657A27DCBE1E /* SakuraCord Debug.icon */,
+				A11F00000000000000000002 /* SakuraCord Christmas.icon */,
 				23EBCBE7EA979AAC81AF6348 /* SakuraCord Nightly.icon */,
 				023489DED5A374542D2C2AA7 /* SakuraCord.icon */,
 			);
@@ -3972,6 +3975,7 @@
 				133A7BD1FA527E8658058B5D /* PrivacyInfo.xcprivacy in Resources */,
 				813B3A4FA425E8A8BB903C8A /* Releases in Resources */,
 				14A83FE1FD18F0F135B2F8B3 /* SakuraCord Debug.icon in Resources */,
+				A11C00000000000000000002 /* SakuraCord Christmas.icon in Resources */,
 				2E28AF0BEEDD446957EC0708 /* SakuraCord Nightly.icon in Resources */,
 				4B89305A88480F617F443E15 /* SakuraCord-Flower-Transparent-Liquid-128.png in Resources */,
 				F238D6EF4EAC682AF030C4AE /* SakuraCord.icon in Resources */,
