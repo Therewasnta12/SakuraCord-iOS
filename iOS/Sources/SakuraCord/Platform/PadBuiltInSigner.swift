@@ -82,6 +82,9 @@ final class PadBuiltInSigner {
     /// The subject of the imported .p12 certificate, which every run signs with.
     private(set) var certificateName: String?
     private(set) var isRunning = false
+    private(set) var isSigningIn = false
+    /// Apple accepted the saved password since the app opened.
+    private(set) var isSignedIn = false
     private(set) var purpose = Purpose.update
     private(set) var target: PadRelease?
     private(set) var step = Step.download
@@ -200,9 +203,29 @@ final class PadBuiltInSigner {
         hasPassword = Self.setKeychainData(Data(password.utf8), appleID)
     }
 
+    /// Signs in without signing anything, so a verification code or a refusal shows up during setup.
+    func signIn() async {
+        guard !isRunning, !isSigningIn, let password = password() else { return }
+        isSigningIn = true
+        isSignedIn = false
+        failure = nil
+        defer { isSigningIn = false }
+        let anisette = anisette
+        do {
+            try await Signer.run(.signIn(
+                appleID: appleID, password: password, libraryDir: libraries.path, stateDir: anisette.state.path,
+                deviceAddress: Self.deviceAddress, anisetteURLs: anisette.urls
+            )) { [self] event in handle(event) }
+            isSignedIn = true
+        } catch {
+            failure = error.localizedDescription
+        }
+    }
+
     func forgetPassword() {
         Self.setKeychainData(nil, appleID)
         hasPassword = false
+        isSignedIn = false
     }
 
     /// Reads the certificate and RSA key out of a .p12 into the Keychain; every run signs with them.
@@ -266,7 +289,8 @@ final class PadBuiltInSigner {
     /// Forgets the device registration Apple was sent, so the next run registers this phone afresh. A rejected
     /// registration is otherwise sent again every time. The libraries and everything in the Keychain are kept.
     func resetSignInData() {
-        guard !isRunning else { return }
+        guard !isRunning, !isSigningIn else { return }
+        isSignedIn = false
         try? FileManager.default.removeItem(at: directory.appending(path: "state"))
         failure = nil
     }
@@ -336,7 +360,7 @@ final class PadBuiltInSigner {
 
     /// Signs `release` with the imported certificate and installs it over this app.
     func install(_ release: PadRelease, purpose: Purpose) async {
-        guard !isRunning else { return }
+        guard !isRunning, !isSigningIn else { return }
         guard let password = password(), let pairing = Self.keychainData(Self.pairingAccount),
               let certificate = Self.keychainData(Self.certificateAccount), let key = Self.keychainData(Self.keyAccount)
         else {
@@ -431,9 +455,8 @@ final class PadBuiltInSigner {
         alert.addAction(UIAlertAction(title: "Submit", style: .default) { [weak alert] _ in
             self.respond(alert?.textFields?.first?.text)
         })
-        if sms {
-            alert.addAction(UIAlertAction(title: "Send to My Devices", style: .default) { _ in self.respond("devices") })
-        }
+        // Apple doesn't always push a code to devices by itself, so it can be asked for again.
+        alert.addAction(UIAlertAction(title: sms ? "Send to My Devices" : "Resend to My Devices", style: .default) { _ in self.respond("devices") })
         // Other trusted numbers, so a code can go to a phone the user has with them.
         for phone in numbers where !sms || phone.number != number {
             alert.addAction(UIAlertAction(title: "Text \(phone.number)", style: .default) { _ in self.respond("sms:\(phone.id)") })
@@ -464,6 +487,10 @@ struct PadBuiltInSignerSection: View {
             if signer.hasPassword {
                 LabeledContent("Apple ID", value: signer.appleID)
                 LabeledContent("Password", value: "Saved in Keychain")
+                Button(signer.isSigningIn ? "Signing In…" : signer.isSignedIn ? "Signed In" : "Sign In") {
+                    Task { await signer.signIn() }
+                }
+                .disabled(signer.isSigningIn || signer.isRunning || signer.isSignedIn)
                 Button("Forget Password", role: .destructive) { signer.forgetPassword() }
             } else {
                 TextField("Apple ID", text: $signer.appleID)
@@ -474,9 +501,10 @@ struct PadBuiltInSignerSection: View {
                 SecureField("Password", text: $password)
                     .textContentType(.password)
                 if !signer.appleID.isEmpty, !password.isEmpty {
-                    Button("Save Password") {
+                    Button("Sign In") {
                         signer.savePassword(password)
                         password = ""
+                        Task { await signer.signIn() }
                     }
                 }
             }
