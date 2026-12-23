@@ -36,16 +36,25 @@ struct PadInviteFriendsSheet: View {
     /// Kept so that retrying a friend resends the same message instead of adding another.
     @State private var nonces: [UserID: String] = [:]
     @State private var error: String?
+    /// Ranked once, so that rows never move under a finger about to tap Invite.
+    @State private var mostUsedIDs: [UserID] = []
 
     var body: some View {
         let memberIDs = groupMemberIDs
         let friends = model.friends.projection(for: .all, query: query).sections
             .flatMap(\.members).compactMap { model.friends.row(for: $0.user.id) }
             .filter { !memberIDs.contains($0.id) || invitedIDs.contains($0.id) }
+        let mostUsed = query.isEmpty ? mostUsedIDs.compactMap { id in friends.first { $0.id == id } } : []
+        let others = friends.filter { !mostUsed.contains($0) }
         NavigationStack {
             List {
                 if let error { Text(error).font(.callout).foregroundStyle(.red) }
-                ForEach(friends) { friend in row(friend) }
+                if !mostUsed.isEmpty {
+                    Section("Most Used") { ForEach(mostUsed) { friend in row(friend) } }
+                }
+                if !others.isEmpty {
+                    Section(query.isEmpty ? "All Friends" : "Results") { ForEach(others) { friend in row(friend) } }
+                }
             }
             .listStyle(.plain)
             .overlay {
@@ -75,7 +84,25 @@ struct PadInviteFriendsSheet: View {
             }
         }
         .presentationDetents([.medium, .large])
-        .onAppear { model.loadRelationshipsIfNeeded(for: .all) }
+        .task {
+            model.loadRelationshipsIfNeeded(for: .all)
+            await model.loadDiscordEmojiSettings()
+            mostUsedIDs = rankedFriendIDs()
+        }
+    }
+
+    /// The friends whose direct messages score highest in Discord's synced usage history.
+    private func rankedFriendIDs() -> [UserID] {
+        let friendIDs = model.snapshot?.friendUserIDs ?? []
+        let memberIDs = groupMemberIDs
+        let scored = (model.snapshot?.channels ?? []).compactMap { channel -> (id: UserID, score: Int)? in
+            guard channel.kind == .directMessage, let id = channel.recipients.first?.id,
+                  friendIDs.contains(id), !memberIDs.contains(id),
+                  let score = model.discordGuildAndChannelUsageScores[channel.id.description], score > 0
+            else { return nil }
+            return (id, score)
+        }
+        return scored.sorted { $0.score > $1.score }.prefix(5).map(\.id)
     }
 
     private var groupMemberIDs: Set<UserID> {
