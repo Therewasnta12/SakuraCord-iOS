@@ -4222,6 +4222,19 @@ nonisolated enum MediaSaveDestination: Sendable {
         ),
     ]),
     ("MemberProfilePopover.swift", &[
+        // At the end of the card, Message and Add Friend sat below the bio and roles, out of sight; on another
+        // person's card they follow the name.
+        text(
+            r"(                [.]zIndex[(]10[)]\n\n)(                if isLoading [{]\n)",
+            r"\g<1>                if layout == .popover && !isCurrentUser { footer }
+
+\g<2>",
+        ),
+        text(
+            r"(Spacer[(]minLength: 0[)] [}]\n                )footer\n",
+            r"\g<1>if layout != .popover || isCurrentUser { footer }
+",
+        ),
         // The sheet's pull-to-close reads only its own scroll position, so the card takes the profile's full height
         // and the sheet does all the scrolling; a capped inner scroll closed the card from mid-profile.
         text(r"height: min\(\n\s+(contentHeight [+] surfaceInset \* 2),\n\s+maximumPopoverHeight\n\s+\)", r"height: \g<1>"),
