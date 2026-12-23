@@ -259,6 +259,8 @@ private struct PadBottomCard<Content: View>: View {
                 .overlay { if let frame { ProfileFrameOverlay(frame: frame, order: "front").mask(frameMask) } }
                 // Animated after the frame is attached, so the border resizes with the card instead of jumping ahead of it.
                 .animation(.snappy(duration: 0.2), value: contentHeight)
+                // Moves as one, or the glass and frame art can each animate their own position and the frame trails the edge.
+                .geometryGroup()
                 // Moved by layout, not a render transform: the glass layer trails a transform during a fast drag.
                 .padding(.bottom, -dragOffset)
                 // A pull down that began at the top carries the card away; one that began lower only scrolls,
