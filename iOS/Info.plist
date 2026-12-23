@@ -51,11 +51,5 @@
 		<key>UIColorName</key>
 		<string>LaunchBackground</string>
 	</dict>
-	<key>NSBonjourServices</key>
-	<array>
-		<string>_sakurareport._tcp</string>
-	</array>
-	<key>NSLocalNetworkUsageDescription</key>
-	<string>SakuraCord sends your bug report to the developer's computer on your Wi-Fi network.</string>
 </dict>
 </plist>
