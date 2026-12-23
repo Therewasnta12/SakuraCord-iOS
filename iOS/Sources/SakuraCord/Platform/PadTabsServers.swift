@@ -5,42 +5,34 @@ import SwiftUI
 /// The open server's banner, name and actions, standing above its channel list in the Tabs style.
 struct PadTabsServerHeader: View {
     let model: AppModel
+    let isCurrent: Bool
 
     private var guild: Guild? { model.snapshot?.guilds.first { $0.id == model.selectedGuildID } }
 
     var body: some View {
         let guild = guild
-        let banner = guild?.bannerURL
         VStack(spacing: 0) {
-            if let banner {
+            if let banner = guild?.bannerURL {
+                // The image only fills the frame, so a banner of any shape cannot widen the page.
                 Color.clear
-                    .frame(height: 96)
-                    .background {
+                    .frame(height: 96 + PadSafeArea.top)
+                    .overlay {
                         AsyncImage(url: banner) { $0.resizable().scaledToFill() } placeholder: { Color.primary.opacity(0.06) }
-                            .ignoresSafeArea(.container, edges: .top)
                     }
                     .clipped()
+                    .padding(.top, -PadSafeArea.top)
             }
-            HStack(spacing: 10) {
+            HStack(spacing: 8) {
                 if !PadDirectMessageSearchState.shared.isActive {
                     title(guild)
                     Spacer(minLength: 0)
-                    PadServerAdminButtons(model: model)
-                    if let guild, model.serverInviteChannel(for: guild.id) != nil {
-                        Button { model.presentServerInviteCreation(for: guild) } label: {
-                            Image(systemName: "person.badge.plus").font(.title3).frame(width: 44, height: 44)
-                        }
-                        .buttonStyle(.plain)
-                        .glassEffect(.regular.interactive(), in: Circle())
-                        .accessibilityLabel("Invite People")
-                    }
+                    actions(guild)
                 }
-                PadDirectMessageSearch(model: model)
+                if isCurrent { PadDirectMessageSearch(model: model) }
             }
+            .frame(minHeight: 44)
             .padding(.horizontal, 12)
-            .padding(.vertical, 10)
-            .background(.background, in: UnevenRoundedRectangle(topLeadingRadius: 24, topTrailingRadius: 24))
-            .padding(.top, banner == nil ? 0 : -24)
+            .padding(.vertical, 8)
         }
         .task(id: model.selectedGuildID) {
             if let guildID = model.selectedGuildID { model.loadServerTagCard(guildID) }
@@ -49,14 +41,48 @@ struct PadTabsServerHeader: View {
 
     @ViewBuilder private func title(_ guild: Guild?) -> some View {
         if let guild {
-            GuildIconView(name: guild.name, iconURL: guild.iconURL, size: 44, cornerRadius: 12)
+            GuildIconView(name: guild.name, iconURL: guild.iconURL, size: 40, cornerRadius: 12)
+                .clipShape(.rect(cornerRadius: 12))
         }
         VStack(alignment: .leading, spacing: 0) {
-            Text(guild?.name ?? "Favorites").font(.title3.bold()).lineLimit(1)
+            Text(guild?.name ?? "Favorites").font(.headline)
             if let guild, let count = model.serverTagCards.entries[guild.id]?.profile?.memberCount {
-                Text("\(count) Members").font(.footnote).foregroundStyle(.secondary)
+                Text("\(count) Members").font(.caption).foregroundStyle(.secondary)
             }
         }
+        .lineLimit(1)
+        .layoutPriority(1)
+    }
+
+    /// Moderation and Settings share a menu, so the server's name keeps its room.
+    @ViewBuilder private func actions(_ guild: Guild?) -> some View {
+        if let guild {
+            if model.serverInviteChannel(for: guild.id) != nil {
+                Button { model.presentServerInviteCreation(for: guild) } label: { circle("person.badge.plus") }
+                    .buttonStyle(.plain)
+                    .glassEffect(.regular.interactive(), in: Circle())
+                    .accessibilityLabel("Invite People")
+            }
+            let moderates = PadServerAdmin.Kind.moderation.isAvailable(in: guild.id, model: model)
+            let manages = PadServerAdmin.Kind.settings.isAvailable(in: guild.id, model: model)
+            if moderates || manages {
+                Menu {
+                    if moderates { Button("Moderation", systemImage: "shield") { open(.moderation, in: guild.id) } }
+                    if manages { Button("Server Settings", systemImage: "gearshape") { open(.settings, in: guild.id) } }
+                } label: { circle("ellipsis") }
+                    .buttonStyle(.plain)
+                    .glassEffect(.regular.interactive(), in: Circle())
+                    .accessibilityLabel("Manage Server")
+            }
+        }
+    }
+
+    private func circle(_ symbol: String) -> some View {
+        Image(systemName: symbol).font(.title3).frame(width: 44, height: 44).contentShape(Circle())
+    }
+
+    private func open(_ kind: PadServerAdmin.Kind, in guildID: GuildID) {
+        PadServerAdminPresentation.shared.session = PadServerAdmin(model: model, guildID: guildID, kind: kind)
     }
 }
 
@@ -68,8 +94,11 @@ struct PadServerSwitcher: View {
     @State private var isSearching = false
     @State private var query = ""
     @State private var openFolders: Set<GuildRailItem.RailIdentifier> = []
+    @GestureState(resetTransaction: Transaction(animation: .snappy)) private var pull: CGFloat = 0
     @AppStorage("pad.tabs.serverGrid") private var showsGrid = false
     @AppStorage("pad.tabs.serversByName") private var sortsByName = false
+
+    private static let collapsedHeight: CGFloat = 90
 
     private var entries: [ServerRailGuildEntry] {
         rail.items.flatMap { item in
@@ -81,36 +110,48 @@ struct PadServerSwitcher: View {
     }
 
     var body: some View {
-        VStack(spacing: 2) {
-            Capsule().fill(.tertiary).frame(width: 36, height: 5)
-                .frame(maxWidth: .infinity, minHeight: 12)
-                .contentShape(.rect)
-                .onTapGesture { expand(!isExpanded) }
-                .accessibilityLabel(isExpanded ? "Collapse Server List" : "Expand Server List")
-                .accessibilityAddTraits(.isButton)
-            if isExpanded {
-                list
-            } else {
-                strip
+        GeometryReader { proxy in
+            let full = max(proxy.size.height - 8, Self.collapsedHeight)
+            let height = min(max((isExpanded ? full : Self.collapsedHeight) - pull, Self.collapsedHeight), full)
+            VStack(spacing: 2) {
+                Capsule().fill(.tertiary).frame(width: 36, height: 5)
+                    .frame(maxWidth: .infinity, minHeight: 20)
+                    .contentShape(.rect)
+                    .onTapGesture { expand(!isExpanded) }
+                    .gesture(pulling)
+                    .accessibilityLabel(isExpanded ? "Collapse Server List" : "Expand Server List")
+                    .accessibilityAddTraits(.isButton)
+                if height > Self.collapsedHeight + 24 {
+                    list
+                } else {
+                    strip.simultaneousGesture(pulling)
+                }
             }
+            .frame(height: height, alignment: .top)
+            .clipShape(.rect(cornerRadius: 28))
+            .glassEffect(.regular, in: .rect(cornerRadius: 28))
+            .padding(.horizontal, 10)
+            .padding(.bottom, 6)
+            // Runs on past the strip to the screen's edge, so the list blurs out behind it and the bar.
+            .background {
+                PadEdgeBlur(edge: .bottom, hold: 0.6).padding(.top, -28).padding(.bottom, -110)
+            }
+            .frame(maxHeight: .infinity, alignment: .bottom)
         }
-        .padding(.vertical, 6)
-        .frame(maxHeight: isExpanded ? .infinity : nil, alignment: .top)
-        .glassEffect(.regular, in: .rect(cornerRadius: 28))
-        .padding(.horizontal, 10)
-        .padding(.bottom, 6)
-        // Runs on past the strip to the screen's edge, so the list blurs out behind it and the bar.
-        .background {
-            PadEdgeBlur(edge: .bottom, hold: 0.6).padding(.top, -28).padding(.bottom, -110)
-        }
-        .simultaneousGesture(DragGesture(minimumDistance: 20).onEnded { value in
-            let travel = value.translation
-            guard abs(travel.height) > abs(travel.width), abs(travel.height) > 40 else { return }
-            // An open list scrolls by the same drag, so only its header closes it.
-            if !isExpanded, travel.height < 0 { expand(true) }
-            if isExpanded, travel.height > 0, value.startLocation.y < 80 { expand(false) }
-        })
         .environment(drag)
+    }
+
+    /// Follows the finger, then settles open or closed by where the flick was heading.
+    private var pulling: some Gesture {
+        DragGesture(minimumDistance: 10, coordinateSpace: .global)
+            .updating($pull) { value, pull, _ in
+                if abs(value.translation.height) > abs(value.translation.width) { pull = value.translation.height }
+            }
+            .onEnded { value in
+                let travel = value.predictedEndTranslation
+                guard abs(travel.height) > abs(travel.width), abs(travel.height) > 120 else { return }
+                expand(travel.height < 0)
+            }
     }
 
     private func expand(_ expands: Bool) {
@@ -128,25 +169,22 @@ struct PadServerSwitcher: View {
 
     private var strip: some View {
         ScrollView(.horizontal) {
-            LazyHStack(spacing: 0) {
-                if let favorites = rail.favorites {
-                    Button(action: favorites.select) {
-                        Image(systemName: favorites.isSelected ? "star.fill" : "star")
-                            .font(.title3)
-                            .frame(width: 44, height: 44)
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel("Favorites")
-                    .overlay(alignment: .bottom) { PadStripMarker(isSelected: favorites.isSelected) }
-                }
-                ForEach(entries) { entry in
-                    if let presentation = entry.presentation {
-                        GuildRailButton(
-                            presentation: presentation,
-                            isSelected: entry.isSelected,
-                            contextMenuActions: rail.contextMenuActions,
-                            loadsImageWhenOffscreen: true
-                        ) { rail.selectGuild(entry.id) }
+            HStack(spacing: 0) {
+                ForEach(rail.items) { item in
+                    switch item {
+                    case .guild(let entry): stripButton(entry)
+                    case .folder(let folder):
+                        let isOpen = openFolders.contains(folder.id)
+                        Button { toggle(folder) } label: {
+                            folderIcon(folder, size: 44)
+                                .frame(width: 60, height: 46)
+                                .overlay(alignment: .bottom) {
+                                    PadStripMarker(isSelected: !isOpen && folder.containsSelectedGuild, isUnread: folder.hasUnreadGuild)
+                                }
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel(folder.folder.name ?? "Folder")
+                        if isOpen { ForEach(folder.guildEntries) { stripButton($0) } }
                     }
                 }
                 AddServerRailButton(createServer: rail.createServer, joinServer: rail.joinServer)
@@ -154,62 +192,101 @@ struct PadServerSwitcher: View {
             }
             .frame(height: 60)
         }
-        .contentMargins(.horizontal, 6, for: .scrollContent)
+        .contentMargins(.horizontal, 12, for: .scrollContent)
         .scrollIndicators(.never)
+        // Icons fade out at the strip's ends instead of being sliced by them.
+        .mask {
+            HStack(spacing: 0) {
+                LinearGradient(colors: [.clear, .black], startPoint: .leading, endPoint: .trailing).frame(width: 20)
+                Color.black
+                LinearGradient(colors: [.black, .clear], startPoint: .leading, endPoint: .trailing).frame(width: 20)
+            }
+        }
+    }
+
+    @ViewBuilder private func stripButton(_ entry: ServerRailGuildEntry) -> some View {
+        if let presentation = entry.presentation {
+            GuildRailButton(
+                presentation: presentation,
+                isSelected: entry.isSelected,
+                contextMenuActions: rail.contextMenuActions,
+                loadsImageWhenOffscreen: true
+            ) { rail.selectGuild(entry.id) }
+        }
     }
 
     private var list: some View {
-        VStack(spacing: 8) {
-            ZStack {
-                Text("Servers").font(.headline)
-                HStack(spacing: 8) {
-                    button("Close", "xmark") { expand(false) }
-                    Spacer()
-                    button(showsGrid ? "Show as List" : "Show as Grid", showsGrid ? "list.bullet" : "square.grid.2x2") {
-                        showsGrid.toggle()
-                    }
-                    button(sortsByName ? "Use Your Order" : "Sort by Name", sortsByName ? "textformat" : "arrow.up.arrow.down") {
-                        sortsByName.toggle()
-                    }
-                    button("Search Servers", "magnifyingglass") {
-                        isSearching.toggle()
-                        query = ""
-                    }
+        ScrollView {
+            if showsGrid {
+                LazyVGrid(columns: [GridItem(.adaptive(minimum: 76), spacing: 8)], spacing: 14) {
+                    ForEach(matches(entries)) { gridCell($0) }
                 }
-            }
-            .padding(.horizontal, 12)
-            if isSearching {
-                TextField("Search", text: $query)
-                    .textFieldStyle(.roundedBorder)
-                    .autocorrectionDisabled()
-                    .padding(.horizontal, 16)
-            }
-            ScrollView {
-                if showsGrid {
-                    LazyVGrid(columns: [GridItem(.adaptive(minimum: 76), spacing: 8)], spacing: 14) {
-                        ForEach(matches(entries)) { gridCell($0) }
-                    }
-                    .padding(12)
-                } else if sortsByName || !query.isEmpty {
-                    // Folders are part of your own order, so a sorted or searched list is flat.
-                    LazyVStack(spacing: 2) {
-                        ForEach(matches(entries)) { row($0) }
-                    }
-                    .padding(.horizontal, 8)
-                } else {
-                    LazyVStack(spacing: 2) {
-                        ForEach(rail.items) { item in
-                            switch item {
-                            case .guild(let entry): row(entry)
-                            case .folder(let folder): folderRows(folder)
-                            }
+                .padding(12)
+            } else if sortsByName || !query.isEmpty {
+                // Folders are part of your own order, so a sorted or searched list is flat.
+                LazyVStack(spacing: 2) {
+                    ForEach(matches(entries)) { row($0) }
+                }
+                .padding(.horizontal, 8)
+            } else {
+                LazyVStack(spacing: 2) {
+                    ForEach(rail.items) { item in
+                        switch item {
+                        case .guild(let entry): row(entry)
+                        case .folder(let folder): folderRows(folder)
                         }
                     }
-                    .padding(.horizontal, 8)
+                }
+                .padding(.horizontal, 8)
+            }
+        }
+        .scrollDismissesKeyboard(.immediately)
+        .scrollEdgeEffectStyle(.soft, for: .all)
+        .safeAreaBar(edge: .top) { listHeader }
+    }
+
+    private var listHeader: some View {
+        VStack(spacing: 8) {
+            HStack(spacing: 8) {
+                button("Close", "xmark") { expand(false) }
+                    .gesture(pulling)
+                Text("Servers").font(.headline).lineLimit(1)
+                    .frame(maxWidth: .infinity, minHeight: 40)
+                    .contentShape(.rect)
+                    .gesture(pulling)
+                Menu {
+                    Picker("View", selection: $showsGrid) {
+                        Label("List", systemImage: "list.bullet").tag(false)
+                        Label("Grid", systemImage: "square.grid.2x2").tag(true)
+                    }
+                    Picker("Order", selection: $sortsByName) {
+                        Text("Your Order").tag(false)
+                        Text("Name").tag(true)
+                    }
+                } label: {
+                    Image(systemName: "line.3.horizontal.decrease").frame(width: 40, height: 40).contentShape(Circle())
+                }
+                .buttonStyle(.plain)
+                .glassEffect(.regular.interactive(), in: Circle())
+                .accessibilityLabel("View Options")
+                button("Search Servers", "magnifyingglass") {
+                    withAnimation(.snappy) { isSearching.toggle() }
+                    query = ""
                 }
             }
-            .scrollDismissesKeyboard(.immediately)
+            if isSearching {
+                HStack(spacing: 8) {
+                    Image(systemName: "magnifyingglass").foregroundStyle(.secondary)
+                    TextField("Search Servers", text: $query).autocorrectionDisabled()
+                }
+                .padding(.horizontal, 14)
+                .frame(height: 40)
+                .glassEffect(.regular.interactive(), in: Capsule())
+                .transition(.move(edge: .top).combined(with: .opacity))
+            }
         }
+        .padding(.horizontal, 12)
+        .padding(.bottom, 4)
     }
 
     private func matches(_ entries: [ServerRailGuildEntry]) -> [ServerRailGuildEntry] {
@@ -235,6 +312,22 @@ struct PadServerSwitcher: View {
             name: name(entry), iconURL: entry.presentation?.guild.iconURL,
             size: size, cornerRadius: size / 2, animates: false
         )
+        .clipShape(Circle())
+    }
+
+    /// Up to four of a folder's servers in a tile of the folder's colour.
+    private func folderIcon(_ folder: ServerRailFolderEntry, size: CGFloat) -> some View {
+        let color = folder.folder.colorHex.map { Color(hex: $0) } ?? Color.secondary
+        return LazyVGrid(columns: Array(repeating: GridItem(.fixed(size * 0.38), spacing: 2), count: 2), spacing: 2) {
+            ForEach(folder.guildEntries.prefix(4)) { icon($0, size: size * 0.38) }
+        }
+        .frame(width: size, height: size)
+        .background(color.opacity(0.3), in: .rect(cornerRadius: size * 0.3))
+        .accessibilityHidden(true)
+    }
+
+    private func toggle(_ folder: ServerRailFolderEntry) {
+        withAnimation(.snappy) { _ = openFolders.remove(folder.id) ?? openFolders.insert(folder.id).memberAfterInsert }
     }
 
     @ViewBuilder private func row(_ entry: ServerRailGuildEntry) -> some View {
@@ -253,6 +346,16 @@ struct PadServerSwitcher: View {
         }
         .buttonStyle(.plain)
         .accessibilityAddTraits(entry.isSelected ? .isSelected : [])
+        .contextMenu {
+            if let guild = entry.presentation?.guild {
+                if rail.contextMenuActions.canInvite(guild) {
+                    Button("Invite People", systemImage: "person.badge.plus") { rail.contextMenuActions.invite(guild) }
+                }
+                if guild.unreadCount > 0 {
+                    Button("Mark as Read", systemImage: "checkmark") { rail.contextMenuActions.markRead(guild.id) }
+                }
+            }
+        }
     }
 
     private func gridCell(_ entry: ServerRailGuildEntry) -> some View {
@@ -270,12 +373,9 @@ struct PadServerSwitcher: View {
 
     @ViewBuilder private func folderRows(_ folder: ServerRailFolderEntry) -> some View {
         let isOpen = openFolders.contains(folder.id)
-        Button {
-            withAnimation(.snappy) { _ = openFolders.remove(folder.id) ?? openFolders.insert(folder.id).memberAfterInsert }
-        } label: {
+        Button { toggle(folder) } label: {
             HStack(spacing: 12) {
-                Image(systemName: "square.grid.2x2.fill").frame(width: 40, height: 40)
-                    .background(.quaternary, in: Circle())
+                folderIcon(folder, size: 40)
                 Text(folder.folder.name ?? "Folder").lineLimit(1)
                 Spacer(minLength: 0)
                 if folder.mentionCount > 0 { SidebarMentionBadge(count: folder.mentionCount) }
