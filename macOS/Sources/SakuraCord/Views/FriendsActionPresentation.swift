@@ -35,7 +35,7 @@ struct FriendsActionPresentation: ViewModifier {
             ),
             presenting: alertConfirmation
         ) { confirmation in
-            Button(confirmationAction(confirmation), role: confirmationRole(confirmation)) {
+            Button(confirmationAction(confirmation)) {
                 model.confirmFriendsAction(confirmation)
             }
             Button("Cancel", role: .cancel) { friends.confirmation = nil }
@@ -80,10 +80,8 @@ struct FriendsActionPresentation: ViewModifier {
         RelationshipConfirmationPresentation(model.friends.confirmation) == nil ? model.friends.confirmation : nil
     }
 
-    // Official stable633029 copy for removal.
     private func confirmationTitle(_ confirmation: FriendsConfirmation?) -> String {
         switch confirmation {
-        case .removeFriend(let user): "Remove ‘\(model.friendDisplayName(user))’"
         case .acceptStranger: "Accept Friend Request?"
         case .block, .ignore, nil: ""
         }
@@ -91,8 +89,6 @@ struct FriendsActionPresentation: ViewModifier {
 
     private func confirmationMessage(_ confirmation: FriendsConfirmation) -> String {
         switch confirmation {
-        case .removeFriend(let user):
-            "Are you sure you want to remove \(model.friendDisplayName(user)) from your friends?"
         case .acceptStranger(let user):
             "Discord wants you to confirm that you know \(model.friendDisplayName(user)) before accepting their request."
         case .block, .ignore: ""
@@ -101,16 +97,8 @@ struct FriendsActionPresentation: ViewModifier {
 
     private func confirmationAction(_ confirmation: FriendsConfirmation) -> String {
         switch confirmation {
-        case .removeFriend: "Remove Friend"
         case .acceptStranger: "Accept"
         case .block, .ignore: ""
-        }
-    }
-
-    private func confirmationRole(_ confirmation: FriendsConfirmation) -> ButtonRole? {
-        switch confirmation {
-        case .removeFriend: .destructive
-        case .acceptStranger, .block, .ignore: nil
         }
     }
 }
