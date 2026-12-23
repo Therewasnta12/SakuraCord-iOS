@@ -26,15 +26,16 @@ enum SakuraCordOnboardingStore {
 
     private static let legalAcknowledgedKey = "dev.sakuracord.legal-notice-acknowledged-version"
 
-    /// Version, build and binary timestamp, so every update asks again. Dev and
-    /// nightly builds share one version string, but each has a new binary.
+    /// Differs for every install, so each one asks again. Dev and nightly builds
+    /// share one version string, but each has a new binary.
     private static var installedVersion: String {
         let info = Bundle.main.infoDictionary
         let builtAt = Bundle.main.executableURL
             .flatMap { try? $0.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate }
         // Release builds all report version 1.0 (1); only the stamped tag tells them apart.
         let tag = info?["SakuraCordReleaseTag"] ?? ""
-        return "\(info?["CFBundleShortVersionString"] ?? "")+\(info?["CFBundleVersion"] ?? "")+\(tag)+\(builtAt?.timeIntervalSince1970 ?? 0)"
+        // iOS puts every install in a new container, so the path also catches the same IPA installed again.
+        return "\(info?["CFBundleShortVersionString"] ?? "")+\(info?["CFBundleVersion"] ?? "")+\(tag)+\(builtAt?.timeIntervalSince1970 ?? 0)+\(Bundle.main.bundlePath)"
     }
 
     static var needsLegalAcknowledgement: Bool {
