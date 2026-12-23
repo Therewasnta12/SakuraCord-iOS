@@ -79,6 +79,9 @@ struct Request {
     /// Public anisette v3 servers, tried in order; empty runs the loopback one, which Apple currently refuses.
     #[serde(default)]
     anisette_urls: Vec<String>,
+    /// Only checks the Apple ID; the release and signing files are left empty.
+    #[serde(default)]
+    sign_in_only: bool,
 }
 
 fn report(error: impl std::fmt::Display) -> String {
@@ -104,31 +107,11 @@ fn login_cause(error: &str) -> &'static str {
     }
 }
 
-async fn resign(request: Request, host: Arc<Host>) -> Result<(), String> {
-    // isideload's HTTP client is built without a TLS provider and expects ring to be installed.
-    #[allow(deprecated)]
-    let _ = rustls::crypto::ring::default_provider().install_default();
-    let _ = isideload::init();
-
-    // Checked first, so a bad file is reported before the user is asked for a code.
-    let identity = CertificateIdentity::from_imported(&request.certificate, &request.private_key)
-        .map_err(|error| explain("The imported certificate can't be used. Import the .p12 again.", error))?;
-    if let Some(installed) = &request.installed_team
-        && identity.team_id().as_ref() != Some(installed)
-    {
-        return Err(format!(
-            "This copy of SakuraCord was signed by team {installed}, but the .p12 belongs to team {}. Import a certificate from the Apple ID that signed it, or delete the app and install again.",
-            identity.team_id().unwrap_or_else(|| "unknown".to_string())
-        ));
-    }
-    let pairing_file = idevice::pairing_file::PairingFile::from_bytes(&request.pairing)
-        .map_err(|error| explain("The pairing file can't be read. Import it again.", error))?;
-
+/// Signs in, asking for a verification code if Apple wants one. The server must outlive the account's use.
+async fn sign_in(request: &Request, host: &Arc<Host>) -> Result<(AppleAccount, Option<server::AnisetteServer>), String> {
     if request.anisette_urls.is_empty() {
-        download::libraries(&request.library_dir, &host).await?;
+        download::libraries(&request.library_dir, host).await?;
     }
-    let ipa = Temporary(std::env::temp_dir().join("SakuraCord.ipa"));
-    download::fetch(&request.ipa_url, &ipa.0, &format!("Downloading {}", request.title), &host).await?;
 
     host.progress("Signing in to Apple", 0.0);
     // Held until this function returns, which shuts the loopback server down.
@@ -169,7 +152,37 @@ async fn resign(request: Request, host: Arc<Host>) -> Result<(), String> {
             }
         }
     }
-    let mut account = account.ok_or("No anisette server is set.")?;
+    Ok((account.ok_or("No anisette server is set.")?, _server))
+}
+
+async fn resign(request: Request, host: Arc<Host>) -> Result<(), String> {
+    // isideload's HTTP client is built without a TLS provider and expects ring to be installed.
+    #[allow(deprecated)]
+    let _ = rustls::crypto::ring::default_provider().install_default();
+    let _ = isideload::init();
+
+    if request.sign_in_only {
+        return sign_in(&request, &host).await.map(drop);
+    }
+
+    // Checked first, so a bad file is reported before the user is asked for a code.
+    let identity = CertificateIdentity::from_imported(&request.certificate, &request.private_key)
+        .map_err(|error| explain("The imported certificate can't be used. Import the .p12 again.", error))?;
+    if let Some(installed) = &request.installed_team
+        && identity.team_id().as_ref() != Some(installed)
+    {
+        return Err(format!(
+            "This copy of SakuraCord was signed by team {installed}, but the .p12 belongs to team {}. Import a certificate from the Apple ID that signed it, or delete the app and install again.",
+            identity.team_id().unwrap_or_else(|| "unknown".to_string())
+        ));
+    }
+    let pairing_file = idevice::pairing_file::PairingFile::from_bytes(&request.pairing)
+        .map_err(|error| explain("The pairing file can't be read. Import it again.", error))?;
+
+    let ipa = Temporary(std::env::temp_dir().join("SakuraCord.ipa"));
+    download::fetch(&request.ipa_url, &ipa.0, &format!("Downloading {}", request.title), &host).await?;
+
+    let (mut account, _server) = sign_in(&request, &host).await?;
     let session = DeveloperSession::from_account(&mut account).await.map_err(report)?;
 
     let device = idevice::provider::TcpProvider { addr: request.device_address, scope_id: None, pairing_file, label: "SakuraCord".to_string() };

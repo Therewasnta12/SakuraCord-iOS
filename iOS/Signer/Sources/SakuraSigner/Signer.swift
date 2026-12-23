@@ -24,6 +24,19 @@ public struct SignerRequest: Encodable, Sendable {
     public var deviceAddress: String
     /// Public anisette v3 servers, tried in order; empty runs the signer's own on this device.
     public var anisetteURLs: [String]
+    /// Only checks the Apple ID; nothing is downloaded, signed or installed.
+    private var signInOnly = false
+
+    public static func signIn(
+        appleID: String, password: String, libraryDir: String, stateDir: String, deviceAddress: String, anisetteURLs: [String]
+    ) -> SignerRequest {
+        var request = SignerRequest(
+            appleID: appleID, password: password, ipaURL: URL(filePath: "/"), title: "", pairing: Data(), certificate: Data(), privateKey: Data(),
+            libraryDir: libraryDir, stateDir: stateDir, installedTeam: nil, deviceAddress: deviceAddress, anisetteURLs: anisetteURLs
+        )
+        request.signInOnly = true
+        return request
+    }
 
     public init(
         appleID: String, password: String, ipaURL: URL, title: String, pairing: Data, certificate: Data, privateKey: Data,
@@ -45,7 +58,7 @@ public struct SignerRequest: Encodable, Sendable {
 
     private enum CodingKeys: String, CodingKey {
         case appleID = "apple_id", password, ipaURL = "ipa_url", title, pairing, certificate, privateKey = "private_key"
-        case libraryDir = "library_dir", stateDir = "state_dir", installedTeam = "installed_team", deviceAddress = "device_address", anisetteURLs = "anisette_urls"
+        case libraryDir = "library_dir", stateDir = "state_dir", installedTeam = "installed_team", deviceAddress = "device_address", anisetteURLs = "anisette_urls", signInOnly = "sign_in_only"
     }
 }
 
