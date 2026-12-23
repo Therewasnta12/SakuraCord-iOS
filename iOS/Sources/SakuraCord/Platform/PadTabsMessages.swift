@@ -5,8 +5,10 @@ import SwiftUI
 /// The Tabs style's Messages page: the same conversations as the sidebar's list, laid out on their own.
 struct PadTabsMessages: View {
     let model: AppModel
+    let isCurrent: Bool
     /// Shows the conversation column, which a row that is already selected would not do by itself.
     let openDetail: () -> Void
+    @Environment(\.scenePhase) private var scenePhase
 
     private var conversations: [Channel] {
         DirectMessageInboxPolicy.conversations(
@@ -15,26 +17,46 @@ struct PadTabsMessages: View {
     }
 
     var body: some View {
-        VStack(spacing: 8) {
-            // Above the list, which the search's results fall over.
-            header.zIndex(1)
-            List {
+        List {
                 PadFriendActivityRow(model: model, calls: voiceCards)
-                if !model.messageRequestChannels.isEmpty {
-                    Button("Message Requests (\(model.messageRequestChannels.count))", systemImage: "envelope") {
+                // From every channel: the model's own list is empty while a server is still selected.
+                let requests = model.snapshot?.channels.count { $0.messageRequest != nil } ?? 0
+                if requests > 0 {
+                    Button("Message Requests (\(requests))", systemImage: "envelope") {
                         model.openMessageRequests()
                         openDetail()
                     }
                     .listRowBackground(Color.clear)
                 }
                 ForEach(conversations) { row($0) }
-            }
-            .listStyle(.plain)
-            .scrollContentBackground(.hidden)
-            .scrollDismissesKeyboard(.immediately)
+                if !model.favoriteChannelRows.isEmpty {
+                    Section("Favorites") {
+                        ForEach(model.favoriteChannelRows, id: \.channel.id) { favorite in
+                            Button(favorite.title, systemImage: "star.fill") {
+                                model.navigate(to: favorite.channel.id)
+                                openDetail()
+                            }
+                            .listRowBackground(Color.clear)
+                            .listRowSeparator(.hidden)
+                        }
+                    }
+                }
         }
-        .background { SakuraCordThemeBackground() }
-        .toolbarVisibility(.hidden, for: .navigationBar)
+        .listStyle(.plain)
+        .scrollContentBackground(.hidden)
+        // A DM opened from here may not redraw its row before the app closes.
+        .onChange(of: scenePhase) { conversations.forEach(savePreview) }
+        .scrollDismissesKeyboard(.immediately)
+        .environment(\.defaultMinListRowHeight, 0)
+        // Room for the Invite button, so it never covers the last conversation.
+        .contentMargins(.bottom, 56, for: .scrollContent)
+        // The list runs under the header and blurs out there.
+        .safeAreaInset(edge: .top, spacing: 0) {
+            header
+                .padding(.vertical, 6)
+                .background { PadEdgeBlur(edge: .top, hold: 0.8).padding(.bottom, -6).ignoresSafeArea() }
+        }
+        .modifier(PadInviteMenuHost(model: model, isMessagesPage: true))
     }
 
     /// Calls and voice channels with someone to join, from the voice states already held.
@@ -69,7 +91,7 @@ struct PadTabsMessages: View {
                     }
                     Spacer()
                 }
-                PadDirectMessageSearch(model: model)
+                if isCurrent { PadDirectMessageSearch(model: model, messagesOnly: true) }
                 if !isSearching {
                     circle("New Message", "square.and.pencil") { model.presentQuickSwitcher() }
                 }
@@ -91,27 +113,30 @@ struct PadTabsMessages: View {
 
     private func row(_ channel: Channel) -> some View {
         let member = DirectMessageInboxPolicy.recipientMember(for: channel, membersByID: model.membersByID)
+        // The member store follows the selected server, so a friend's presence comes from the same place as their card.
+        let presence = channel.kind == .directMessage
+            ? channel.recipients.first.flatMap { model.friends.row(for: $0.id)?.presence } : nil
         let isMuted = model.isChannelMuted(channel)
         let isPinned = model.pinnedDirectMessageIDs.contains(channel.id)
         return Button {
             model.recordForwardDestinationVisit(channel.id)
-            model.channelSidebarSelection = channel.id
+            model.navigate(to: channel.id)
             openDetail()
         } label: {
             HStack(spacing: 12) {
                 DirectMessageAvatar(
-                    channel: channel, size: 46,
-                    status: channel.kind == .directMessage ? member?.status ?? .offline : nil,
-                    isMobile: member?.showsMobileIndicator ?? false,
+                    channel: channel, size: 40,
+                    status: channel.kind == .directMessage ? presence?.status ?? member?.status ?? .offline : nil,
+                    isMobile: presence?.showsMobileIndicator ?? member?.showsMobileIndicator ?? false,
                     animates: false
                 )
                 VStack(alignment: .leading, spacing: 2) {
                     HStack(spacing: 4) {
-                        Text(channel.name).fontWeight(channel.unreadCount > 0 && !isMuted ? .semibold : .regular)
+                        Text(channel.name).font(.callout).fontWeight(channel.unreadCount > 0 && !isMuted ? .semibold : .regular)
                         if isMuted { Image(systemName: "bell.slash.fill").font(.caption).accessibilityLabel("Muted") }
                         if isPinned { Image(systemName: "pin.fill").font(.caption).accessibilityLabel("Pinned") }
                     }
-                    Text(preview(channel, member: member)).font(.subheadline).foregroundStyle(.secondary)
+                    Text(preview(channel, member: member)).font(.footnote).foregroundStyle(.secondary)
                 }
                 .lineLimit(1)
                 Spacer(minLength: 0)
@@ -123,8 +148,14 @@ struct PadTabsMessages: View {
             .contentShape(.rect)
         }
         .buttonStyle(.plain)
+        .listRowInsets(EdgeInsets(top: 6, leading: 16, bottom: 6, trailing: 16))
         .listRowBackground(Color.clear)
         .listRowSeparator(.hidden)
+        .contextMenu {
+            if channel.kind == .groupDirectMessage {
+                Button("Add Friends", systemImage: "person.badge.plus") { model.presentGroupDirectMessageEditor(for: channel.id) }
+            }
+        }
         // The first button declared sits furthest right.
         .swipeActions(edge: .trailing, allowsFullSwipe: false) {
             if channel.kind == .groupDirectMessage {
@@ -146,18 +177,29 @@ struct PadTabsMessages: View {
         .labelStyle(.iconOnly)
     }
 
-    /// Only messages already loaded are previewed, so showing the list asks Discord for nothing.
+    /// Previews come from loaded or previously saved messages, so showing the list asks Discord for nothing.
     private func preview(_ channel: Channel, member: Member?) -> String {
         let isSuppressed = channel.kind == .directMessage
             && channel.recipients.first.map { model.userSuppressionReason($0.id) != nil } == true
-        // The notification text already hides spoilers and names mentions and emoji.
-        if !isSuppressed, let message = model.messageCache[channel.id]?.last,
-           !message.content.isEmpty || !message.attachments.isEmpty
-        {
-            return NotificationContentPresentation.previewText(message: message, mentionLabel: nil)
+        if !isSuppressed, let accountID = model.activeAccountID {
+            savePreview(channel)
+            if let line = PadDMPreviews.line(for: channel.id, accountID: accountID) { return line }
         }
         if channel.kind == .groupDirectMessage { return "\(channel.recipients.count + 1) members" }
         return DirectMessageInboxPolicy.secondaryText(for: channel, member: member) ?? ""
+    }
+
+    private func savePreview(_ channel: Channel) {
+        // Not while logging out or switching, which would save lines back under an account being cleared.
+        guard !model.accountTransitionIsActive, let accountID = model.activeAccountID,
+              let message = model.messageCache[channel.id]?.last else { return }
+        var line: String?
+        if !message.content.isEmpty || !message.attachments.isEmpty {
+            // The notification text already hides spoilers and names mentions and emoji.
+            let text = NotificationContentPresentation.previewText(message: message, mentionLabel: nil)
+            line = message.author.id == model.currentUser?.id ? "You: \(text)" : text
+        }
+        PadDMPreviews.save(line, for: channel.id, accountID: accountID)
     }
 
     private func age(_ date: Date) -> String {

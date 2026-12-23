@@ -69,6 +69,14 @@ pub const FILE_RULES: &[(&str, &[Rule])] = &[
     ("SharedMediaDataLoader.swift", &[
         text("defaultRemoteDiskCostLimit: Int64 = 2 [*] 1024", "defaultRemoteDiskCostLimit: Int64 = 1024"),
     ]),
+    ("AppModelAccounts.swift", &[
+        // Saved DM previews leave the device with their account.
+        text(
+            r"(        ReactionReactorPreviewCache[.]remove\(accountID: accountID\)\n)",
+            r"\g<1>        PadDMPreviews.remove(accountID: accountID)
+",
+        ),
+    ]),
     // A phone has no clicks or sounds to confirm a press, so muting and deafening tap the Taptic Engine.
     ("AppModelVoice.swift", &[
         text(
@@ -534,11 +542,13 @@ pub const FILE_RULES: &[(&str, &[Rule])] = &[
         ),
     ]),
     ("AppModelNavigation.swift", &[
-        // A server's uncategorized top channel is often a hub or guide, so a channel inside a category comes first.
+        // A server opened for the first time starts in its main chat, "general". Otherwise, as its uncategorized top
+        // channel is often a hub or guide, a channel inside a category comes first.
         text(
             r"        return textChannels[.]first[?][.]id [?][?] channels[.]first[?][.]id\n",
-            r"        return textChannels.first { $0.categoryID != nil }?.id ?? textChannels.first?.id ?? channels.first?.id
-",
+            r#"        let general = textChannels.first { $0.kind == .text && $0.name.lowercased() == "general" }
+        return (general ?? textChannels.first { $0.categoryID != nil })?.id ?? textChannels.first?.id ?? channels.first?.id
+"#,
         ),
         text(
             r"let keepsFriends = guildID == nil && [(]rememberedDirectMessage == [.]friends \|\| friends[.]isPresented[)]",

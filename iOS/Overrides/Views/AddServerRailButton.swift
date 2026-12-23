@@ -14,7 +14,8 @@ struct AddServerRailButton: View {
                 .frame(width: InterfaceScale.metric(44), height: InterfaceScale.metric(44))
                 .foregroundStyle(.green)
                 .glassEffect(.regular.interactive(), in: .rect(cornerRadius: InterfaceScale.metric(13)))
-                .frame(width: ChatChromeMetrics.serverRailWidth, height: InterfaceScale.metric(46))
+                // A menu's glass takes its whole label, so the Tabs server strip frames it to the tile alone.
+                .frame(width: PadNavigationLayout.isTabs ? InterfaceScale.metric(44) : ChatChromeMetrics.serverRailWidth, height: InterfaceScale.metric(46))
                 .contentShape(Rectangle())
         }
         .buttonStyle(ServerRailButtonStyle())
