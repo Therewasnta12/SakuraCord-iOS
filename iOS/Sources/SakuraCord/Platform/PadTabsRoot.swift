@@ -58,7 +58,9 @@ struct PadTabsRoot<Servers: View>: View {
             if !isPresented, showsNotifications, PadLayout.forModel(model).drawerIsOpen { closeDrawer() }
         }
         .onChange(of: PadLayout.forModel(model).drawerIsOpen) { _, isOpen in
-            if isOpen, showsNotifications { model.presentInbox() }
+            guard showsNotifications else { return }
+            // Closing the drawer with the inbox still open would float it over the chat.
+            if isOpen { model.presentInbox() } else { model.dismissInbox() }
         }
     }
 
