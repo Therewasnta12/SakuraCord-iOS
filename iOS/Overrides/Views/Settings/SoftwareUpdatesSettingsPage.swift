@@ -38,7 +38,7 @@ struct SoftwareUpdatesSettingsPage: View {
                     NavigationLink {
                         signerPage
                     } label: {
-                        LabeledContent("Built-in Signer", value: signer.isConfigured ? signer.appleID : "Set Up")
+                        LabeledContent("Built-in Signer", value: signer.missingItem.map { "Needs \($0)" } ?? signer.appleID)
                     }
                 }
 
