@@ -1,0 +1,87 @@
+@testable import SakuraCordCore
+import SakuraCordModels
+import SwiftUI
+
+/// The Tabs navigation style: the bottom bar that stands where the sidebar does in Classic.
+struct PadTabsRoot<Servers: View>: View {
+    let model: AppModel
+    @ViewBuilder let servers: Servers
+    @State private var showsNotifications = false
+    @State private var lastGuildID: GuildID?
+    @State private var avatar: UIImage?
+
+    private enum Destination { case servers, messages, notifications, you }
+
+    var body: some View {
+        TabView(selection: selection) {
+            Tab("Servers", systemImage: "square.stack.3d.up.fill", value: Destination.servers) { servers }
+            Tab("Messages", systemImage: "message.fill", value: Destination.messages) {
+                ContentUnavailableView("Messages", systemImage: "message")
+            }
+            Tab("Notifications", systemImage: "bell.fill", value: Destination.notifications) {
+                ContentUnavailableView("Notifications", systemImage: "bell")
+            }
+            // The prominent role is the circle apart from the bar; choosing it opens the profile, not a page.
+            Tab(value: Destination.you, role: .prominent) {
+                Color.clear
+            } label: {
+                if let avatar {
+                    Image(uiImage: avatar)
+                } else {
+                    Image(systemName: "person.crop.circle")
+                }
+                Text("You")
+            }
+        }
+        .onChange(of: model.selectedGuildID, initial: true) { _, guildID in
+            guard let guildID else { return }
+            lastGuildID = guildID
+            showsNotifications = false
+        }
+        .task(id: model.currentUser?.avatarURL) { avatar = await Self.circle(model.currentUser?.avatarURL) }
+    }
+
+    /// Follows the model, so a notification tap or a link lands on the matching tab.
+    private var selection: Binding<Destination> {
+        Binding {
+            if showsNotifications { return .notifications }
+            return model.selectedGuildID == nil && !model.showsFavorites ? .messages : .servers
+        } set: { destination in
+            switch destination {
+            case .you:
+                if let user = model.currentUser { model.padShowProfile(user) }
+                return
+            case .servers:
+                let first = model.serverRailPresentation.items.lazy.compactMap(\.firstGuildID).first
+                if model.selectedGuildID == nil, !model.showsFavorites, let guildID = lastGuildID ?? first {
+                    model.selectGuild(guildID)
+                }
+            case .messages:
+                if model.selectedGuildID != nil || model.showsFavorites { model.selectGuild(nil) }
+            case .notifications:
+                break
+            }
+            showsNotifications = destination == .notifications
+        }
+    }
+
+    /// Tab bar items take a plain image, so the avatar is cut round and kept in its own colors.
+    private static func circle(_ url: URL?) async -> UIImage? {
+        guard let url, let data = try? await SharedMediaDataLoader.shared.data(for: url),
+              let image = UIImage(data: data) else { return nil }
+        let bounds = CGRect(x: 0, y: 0, width: 28, height: 28)
+        return UIGraphicsImageRenderer(size: bounds.size).image { _ in
+            UIBezierPath(ovalIn: bounds).addClip()
+            image.draw(in: bounds)
+        }.withRenderingMode(.alwaysOriginal)
+    }
+}
+
+private extension ServerRailPresentationItem {
+    var firstGuildID: GuildID? {
+        switch self {
+        case .guild(let entry): entry.id
+        case .folder(let folder): folder.guildEntries.first?.id
+        }
+    }
+}

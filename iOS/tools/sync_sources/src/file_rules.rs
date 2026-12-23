@@ -1591,12 +1591,19 @@ pub const FILE_RULES: &[(&str, &[Rule])] = &[
 \g<2>    }
 
 \g<1>, preferredCompactColumn: $padCompactColumn) {
-            padSidebar
+            Group {
+                if padNavigationLayout == .tabs {
+                    PadTabsRoot(model: model) { padSidebar }
+                } else {
+                    padSidebar
+                }
+            }
 ",
         ),
         text(
             r"(    @State private var columnVisibility: NavigationSplitViewVisibility = [.]all\n)(    @State private var padWindowIsNarrow)",
             r"\g<1>    @State private var padCompactColumn: NavigationSplitViewColumn = .sidebar
+    @AppStorage(PadNavigationLayout.storageKey) private var padNavigationLayout = PadNavigationLayout.classic
 \g<2>",
         ),
         text(
