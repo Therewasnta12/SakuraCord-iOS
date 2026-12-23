@@ -125,41 +125,73 @@ private extension ServerRailPresentationItem {
 private struct PadTabsBar<Root: View>: View {
     let model: AppModel
     @Binding var selection: PadTabsRoot<Root>.Destination
-    @Namespace private var pill
+    /// Where the finger is along the three pages while it slides the selector.
+    @GestureState private var dragX: CGFloat?
+    @State private var pagesWidth: CGFloat = 0
+
+    private var destinations: [PadTabsRoot<Root>.Destination] { [.servers, .messages, .notifications] }
+    private var itemWidth: CGFloat { pagesWidth / 3 }
+
+    private func destination(at x: CGFloat) -> PadTabsRoot<Root>.Destination {
+        destinations[min(max(Int(x / max(itemWidth, 1)), 0), 2)]
+    }
+
+    private var highlighted: PadTabsRoot<Root>.Destination { dragX.map(destination(at:)) ?? selection }
+
+    private var selector: some View {
+        let isDragging = dragX != nil
+        let rest = CGFloat(destinations.firstIndex(of: selection) ?? 0) * itemWidth
+        let x = dragX.map { min(max($0 - itemWidth / 2, 0), itemWidth * 2) } ?? rest
+        // Under the labels at rest; lifted over them while held, so the glass bends them like a lens.
+        return Color.clear
+            .glassEffect(isDragging ? .clear.interactive() : .regular.tint(.primary.opacity(0.08)), in: Capsule())
+            .frame(width: itemWidth, height: 52)
+            .scaleEffect(isDragging ? 1.18 : 1)
+            .offset(x: x)
+            .allowsHitTesting(false)
+            .zIndex(isDragging ? 1 : -1)
+    }
 
     var body: some View {
         GlassEffectContainer(spacing: 8) {
             HStack(spacing: 8) {
-                HStack(spacing: 0) {
-                    item("Servers", "square.stack.3d.up.fill", .servers)
-                    item("Messages", "message.fill", .messages)
-                    item("Notifications", "bell.fill", .notifications)
+                ZStack(alignment: .leading) {
+                    selector
+                    HStack(spacing: 0) {
+                        item("Servers", "square.stack.3d.up.fill", .servers)
+                        item("Messages", "message.fill", .messages)
+                        item("Notifications", "bell.fill", .notifications)
+                    }
                 }
+                .onGeometryChange(for: CGFloat.self, of: \.size.width) { pagesWidth = $0 }
+                .highPriorityGesture(
+                    DragGesture(minimumDistance: 8)
+                        .updating($dragX) { value, x, _ in x = value.location.x }
+                        .onEnded { value in
+                            withAnimation(.bouncy) { selection = destination(at: value.location.x) }
+                        }
+                )
+                .animation(.bouncy(duration: 0.3), value: dragX == nil)
+                .sensoryFeedback(.selection, trigger: highlighted)
                 .padding(4)
                 .glassEffect(.regular.interactive(), in: Capsule())
                 account
             }
         }
         .padding(.horizontal, 12)
+        // Sits down beside the home indicator, as the system's tab bar does.
+        .padding(.bottom, -14)
         .dynamicTypeSize(...DynamicTypeSize.xxLarge)
     }
 
     private func item(_ title: LocalizedStringKey, _ symbol: String, _ destination: PadTabsRoot<Root>.Destination) -> some View {
-        let isSelected = selection == destination
+        let isSelected = highlighted == destination
         return Button { withAnimation(.bouncy) { selection = destination } } label: {
             VStack(spacing: 2) {
                 Image(systemName: symbol).font(.title3).frame(height: 26)
                 Text(title).font(.caption2.weight(.medium)).lineLimit(1).minimumScaleFactor(0.8)
             }
             .frame(maxWidth: .infinity, minHeight: 52)
-            .background {
-                if isSelected {
-                    // The tint keeps the lens visible on the bar's own glass over a plain page.
-                    Color.clear
-                        .glassEffect(.regular.tint(.primary.opacity(0.08)).interactive(), in: Capsule())
-                        .matchedGeometryEffect(id: "selection", in: pill)
-                }
-            }
             .foregroundStyle(isSelected ? AnyShapeStyle(PadAccent.vivid) : AnyShapeStyle(.primary))
             .contentShape(Capsule())
         }
