@@ -72,6 +72,7 @@ private struct PadServerAbout: View {
                 }
                 .padding(.bottom, 20)
             }
+            .padThemedPage()
             .searchable(text: $searchText, prompt: "Search \(tab.rawValue.lowercased())")
             .toolbar { ToolbarItem(placement: .topBarTrailing) { Button(role: .close) { dismiss() } } }
         }

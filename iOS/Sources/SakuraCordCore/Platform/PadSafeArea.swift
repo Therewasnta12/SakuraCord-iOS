@@ -162,6 +162,12 @@ extension View {
         listRowBackground(Rectangle().fill(.ultraThinMaterial))
     }
 
+    /// Puts the user's theme behind a navigation page. Each page of a stack needs it, as an unset one shows the plain system background.
+    func padThemedPage() -> some View {
+        scrollContentBackground(.hidden)
+            .containerBackground(for: .navigation) { SakuraCordThemeBackground() }
+    }
+
     /// On a phone a section header is a glass pill rather than a full-width band.
     @ViewBuilder func padSectionHeaderPill() -> some View {
         padding(.horizontal, 12)

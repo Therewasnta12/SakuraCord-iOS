@@ -284,7 +284,9 @@ private struct PadServerEventsView: View {
                     }
                 }
                 .buttonStyle(.plain)
+                .padSettingsRow()
             }
+            .padThemedPage()
             .overlay { if events.isEmpty { ContentUnavailableView("No Events", systemImage: "calendar") } }
             .navigationTitle("Events")
             .toolbar { ToolbarItem(placement: .topBarTrailing) { Button(role: .close) { dismiss() } } }

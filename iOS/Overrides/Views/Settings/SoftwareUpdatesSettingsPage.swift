@@ -120,7 +120,8 @@ struct SoftwareUpdatesSettingsPage: View {
     }
 
     private var signerPage: some View {
-        Form { PadBuiltInSignerSection() }
+        Form { PadBuiltInSignerSection().padSettingsRow() }
+            .padThemedPage()
             .navigationTitle("Built-in Signer")
     }
 
@@ -329,7 +330,9 @@ private struct PadAutomaticUpdatesPage: View {
                     : "Set up the built-in signer to update and re-sign automatically. Until then, you'll get a notification when a release is out.")
             }
             .disabled(!signer.isConfigured)
+            .padSettingsRow()
         }
+        .padThemedPage()
         .navigationTitle("Automatic Updates")
         .navigationBarTitleDisplayMode(.inline)
     }
@@ -363,6 +366,7 @@ private struct PadChangelogPage: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding()
         }
+        .padThemedPage()
         .navigationTitle("Release Notes")
         .navigationBarTitleDisplayMode(.inline)
     }
