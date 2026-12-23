@@ -1054,6 +1054,11 @@ pub const FILE_RULES: &[(&str, &[Rule])] = &[
     ]),
     // A compact window shows one column at a time; the overflow button can hold everything.
     ("WorkspaceToolbarItems.swift", &[
+        // Tabs shows the inbox as its own page under the drawer, so the chat's button must not float a second one over it.
+        text(
+            "isPresented: isEnabled && model[.]inbox[.]isPresented,",
+            "isPresented: isEnabled && model.inbox.isPresented && !(PadNavigationLayout.isTabs && PadLayout.forModel(model).drawerIsOpen),",
+        ),
         // Touch targets, as Apple recommends for a finger.
         text(r"[.]frame\(minHeight: 36\)", ".frame(minHeight: 44)"),
         text(r"[.]frame\(minWidth: 36\)", ".frame(minWidth: 44)"),

@@ -114,7 +114,9 @@ private struct PadOwnAccountActions: View {
             .disabled(model.isOfflineTesting)
             // NSOpenSettingsAction's notification; its AppKit stand-in is out of this module's reach.
             Button("Settings", systemImage: "gearshape") { dismiss(opening: "SakuraCordOpenSettings") }
+                .labelStyle(.iconOnly)
         }
+        .lineLimit(1)
         .buttonStyle(.glass)
         .controlSize(.large)
         .frame(maxWidth: .infinity, alignment: .leading)
