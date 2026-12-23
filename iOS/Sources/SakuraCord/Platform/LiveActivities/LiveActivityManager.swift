@@ -174,13 +174,17 @@ final class LiveActivityManager {
                     }
                 }
                 let channelID = event.channelID?.description
+                // A guild or download missing on this pass must not erase an icon already shown.
+                let icon = await inlineAvatar(guild?.iconURL, pixels: 56, maxBytes: 2_000)
+                    ?? Activity<ScheduledEventAttributes>.activities
+                        .first { $0.attributes.eventID == id }?.content.state.guildIcon
                 events[id] = Wanted(ScheduledEventAttributes(
                     eventID: id, guildID: guildID, guildName: guild?.name ?? "",
-                    guildIcon: await ActivityAssetStore.compactIcon(guild?.iconURL), eventName: event.name,
+                    eventName: event.name,
                     startDate: start, channelID: channelID,
                     deepLink: LiveActivityDeepLink.channel(guildID: guildID, channelID: LiveActivityDeepLink.eventsPath)
                 ), ActivityContent(
-                    state: .init(status: status, others: others, endDate: event.endTime),
+                    state: .init(status: status, others: others, endDate: event.endTime, guildIcon: icon),
                     // A live event is stale once it should have ended, in case the app missed the update that ends it.
                     staleDate: status == .live ? event.endTime : start, relevanceScore: item.relevanceScore
                 ))
@@ -308,12 +312,12 @@ final class LiveActivityManager {
         return nil
     }
 
-    private func inlineAvatar(_ url: URL?) async -> Data? {
+    private func inlineAvatar(_ url: URL?, pixels: Int = 40, maxBytes: Int = 500) async -> Data? {
         guard let url else { return nil }
         if let cached = inlineAvatars[url] { return cached }
         let key = url.absoluteString
         if let failed = failedAssets[key], Date.now.timeIntervalSince(failed) < 10 { return nil }
-        guard let data = await ActivityAssetStore.compactIcon(url, pixels: 40, maxBytes: 500) else {
+        guard let data = await ActivityAssetStore.compactIcon(url, pixels: pixels, maxBytes: maxBytes) else {
             failedAssets[key] = .now
             // Tried again rather than left out for good, such as when the network was not up yet at the start of a call.
             Task {

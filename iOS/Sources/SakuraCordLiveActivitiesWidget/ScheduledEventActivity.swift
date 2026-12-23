@@ -12,7 +12,7 @@ struct ScheduledEventActivity: Widget {
                 if context.state.others.isEmpty {
                     VStack(alignment: .leading, spacing: 10) {
                         HStack(spacing: 12) {
-                            GuildIcon(attributes: context.attributes, page: lead, size: 44)
+                            GuildIcon(context: context, page: lead, size: 44)
                             EventTitle(page: lead)
                             Spacer(minLength: 8)
                             EventCountdown(page: lead, isStale: context.isStale).font(.title2.weight(.semibold)).foregroundStyle(Color.sakura)
@@ -31,7 +31,7 @@ struct ScheduledEventActivity: Widget {
             let isList = !context.state.others.isEmpty
             return DynamicIsland {
                 DynamicIslandExpandedRegion(.leading) {
-                    if !isList { GuildIcon(attributes: context.attributes, page: lead, size: 36).padding(.leading, 6) }
+                    if !isList { GuildIcon(context: context, page: lead, size: 36).padding(.leading, 6) }
                 }
                 DynamicIslandExpandedRegion(.trailing) {
                     if !isList {
@@ -53,14 +53,14 @@ struct ScheduledEventActivity: Widget {
                     .padding(.horizontal, 8).padding(.top, 8).padding(.bottom, 4)
                 }
             } compactLeading: {
-                GuildIcon(attributes: context.attributes, page: lead, size: 22)
+                GuildIcon(context: context, page: lead, size: 22)
             } compactTrailing: {
                 EventCountdown(page: lead, isStale: context.isStale, isCompact: true, count: context.state.others.count + 1)
                     .font(.caption.weight(.semibold))
                     .minimumScaleFactor(0.7)
                     .frame(maxWidth: 56, alignment: .leading)
             } minimal: {
-                GuildIcon(attributes: context.attributes, page: lead, size: 22)
+                GuildIcon(context: context, page: lead, size: 22)
             }
             .widgetURL(lead.deepLink)
             .keylineTint(.sakura)
@@ -106,20 +106,23 @@ private struct EventTitle: View {
     }
 }
 
-/// When the event starts and ends; once it has started, only the end is still news.
+/// When the event starts, or started, and when it ends.
 private struct EventTime: View {
     var page: EventPage
 
     var body: some View {
-        Group {
-            if page.status == .upcoming {
-                Label(page.end.map { "\(timeText(page.start)) – \(timeText($0))" } ?? timeText(page.start), systemImage: "clock")
-            } else if let end = page.end {
-                Label("Ends \(timeText(end))", systemImage: "clock")
-            }
-        }
-        .font(.caption)
-        .frame(maxWidth: .infinity, alignment: .leading)
+        Label(page.times, systemImage: "clock")
+            .font(.caption)
+            .frame(maxWidth: .infinity, alignment: .leading)
+    }
+}
+
+private extension EventPage {
+    /// Discord events need not have an end time.
+    var times: String {
+        // An event started early is live before its scheduled start.
+        let begins = (status == .upcoming || start > .now ? "Starts " : "Started ") + timeText(start)
+        return end.map { "\(begins) · Ends \(timeText($0))" } ?? begins
     }
 
     private func timeText(_ date: Date) -> String {
@@ -141,10 +144,11 @@ private struct EventList: View {
                 let page = EventPage(context, index)
                 Link(destination: page.deepLink) {
                     HStack(spacing: 10) {
-                        GuildIcon(attributes: context.attributes, page: page, size: 30)
+                        GuildIcon(context: context, page: page, size: 30)
                         VStack(alignment: .leading, spacing: 0) {
                             Text(page.name).font(.subheadline.weight(.semibold)).lineLimit(1)
-                            Text(page.guildName).font(.caption2).foregroundStyle(.secondary).lineLimit(1)
+                            Text("\(page.guildName) · \(page.times)").font(.caption2).foregroundStyle(.secondary).lineLimit(1)
+                                .minimumScaleFactor(0.8)
                         }
                         Spacer(minLength: 8)
                         // The activity goes stale with the lead; the others end on their own clock.
@@ -165,13 +169,13 @@ private struct EventList: View {
 }
 
 private struct GuildIcon: View {
-    var attributes: ScheduledEventAttributes
+    var context: ActivityViewContext<ScheduledEventAttributes>
     var page: EventPage
     var size: CGFloat
 
     var body: some View {
         // Only the lead's icon fits in the 4 KB the activity may carry.
-        if page.index == 0, let data = attributes.guildIcon, let image = UIImage(data: data) {
+        if page.index == 0, let data = context.state.guildIcon, let image = UIImage(data: data) {
             Image(uiImage: image).resizable().scaledToFill().frame(width: size, height: size).clipShape(.circle)
         } else {
             InitialsCircle(name: page.guildName, size: size)
