@@ -90,8 +90,6 @@ private struct PadBugReportPrompt: View {
 }
 
 private struct PadBugReportForm: View {
-    private static let endpoint = URL(string: "https://YOUR-WORKER.workers.dev/report")!
-
     private enum Delivery: Equatable {
         case editing, sending, sent, failed(String)
     }
@@ -100,19 +98,25 @@ private struct PadBugReportForm: View {
         let description: String
         let email: String
         let diagnostics: String
+        let category: String
     }
+
+    /// The same names the developer's app files reports under.
+    private static let categories = ["Uncategorized", "Crash", "Interface", "Feature request", "Other"]
 
     let screen: String
     @Environment(\.dismiss) private var dismiss
     @State private var text = ""
     @State private var email = ""
+    @State private var category = categories[0]
     @State private var includesDiagnostics = true
     /// Collected once, so what is previewed is what is sent.
     @State private var diagnostics: String?
     @State private var delivery = Delivery.editing
 
     private var report: Report {
-        Report(description: text, email: email, diagnostics: includesDiagnostics ? diagnostics ?? "" : "")
+        Report(description: text, email: email, diagnostics: includesDiagnostics ? diagnostics ?? "" : "",
+               category: category)
     }
 
     private var canSend: Bool {
@@ -150,6 +154,9 @@ private struct PadBugReportForm: View {
                 Section("What happened?") {
                     TextField("Describe the bug", text: $text, axis: .vertical)
                         .lineLimit(5...10)
+                    Picker("Category", selection: $category) {
+                        ForEach(Self.categories, id: \.self) { Text(verbatim: $0) }
+                    }
                 }
                 Section {
                     TextField("Email (optional)", text: $email)
@@ -172,6 +179,7 @@ private struct PadBugReportForm: View {
     private var preview: some View {
         let report = report
         let lines = """
+        Category: \(report.category)
         Description: \(report.description)
         Email: \(report.email)
         Diagnostics: \(includesDiagnostics && diagnostics == nil ? "Collecting…" : report.diagnostics)
@@ -220,14 +228,8 @@ private struct PadBugReportForm: View {
     private func send() async {
         delivery = .sending
         do {
-            var request = URLRequest(url: Self.endpoint)
-            request.httpMethod = "POST"
-            request.setValue("application/json", forHTTPHeaderField: "Content-Type")
-            request.httpBody = try JSONEncoder().encode(report)
-            // Ephemeral, so no cookie or cache from the rest of the app goes along.
-            let (_, response) = try await URLSession(configuration: .ephemeral).data(for: request)
-            let status = (response as? HTTPURLResponse)?.statusCode
-            delivery = status == 201 ? .sent : .failed("The server didn't accept the report (\(status ?? 0)).")
+            try await PadBugReportSender.send(JSONEncoder().encode(report))
+            delivery = .sent
         } catch {
             delivery = .failed(error.localizedDescription)
         }
