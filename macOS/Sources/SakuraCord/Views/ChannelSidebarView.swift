@@ -1166,89 +1166,108 @@ private struct YouPopoverOptions: View {
     let manageAccounts: () -> Void
     let accountActivated: () -> Void
 
-    @State private var isStatusPopoverPresented = false
-    @State private var isAccountPopoverPresented = false
+    private enum OpenMenu { case status, accounts }
+
+    @State private var openMenu: OpenMenu?
+    @Namespace private var glassNamespace
 
     var body: some View {
-        VStack(spacing: InterfaceScale.metric(4)) {
+        VStack(spacing: InterfaceScale.metric(8)) {
             Divider()
                 .padding(.horizontal, InterfaceScale.metric(8))
-                .padding(.bottom, InterfaceScale.metric(4))
 
-            Button {
-                isStatusPopoverPresented.toggle()
-            } label: {
-                HStack(spacing: InterfaceScale.metric(10)) {
-                    PresenceIndicator(status: currentStatus, size: InterfaceScale.metric(13))
-                        .frame(width: InterfaceScale.metric(18))
-                    Text(currentStatus.label)
-                    Spacer(minLength: InterfaceScale.metric(24))
-                    Image(systemName: "chevron.right")
-                        .font(.interface(.caption).weight(.semibold))
-                        .foregroundStyle(.secondary)
+            GlassEffectContainer(spacing: InterfaceScale.metric(8)) {
+                HStack(spacing: InterfaceScale.metric(8)) {
+                    if openMenu == nil {
+                        menuButton(.status, isEnabled: isStatusEnabled) {
+                            PresenceIndicator(status: currentStatus, size: InterfaceScale.metric(13))
+                            Text(currentStatus.label)
+                        }
+                        menuButton(.accounts, isEnabled: isAccountSwitchingEnabled) {
+                            Image(systemName: "person.crop.circle")
+                            Text("Switch Accounts")
+                        }
+                    }
                 }
-                .padding(.horizontal, InterfaceScale.metric(8))
                 .frame(maxWidth: .infinity)
-                .frame(height: InterfaceScale.metric(38))
-                .contentShape(Rectangle())
-            }
-            .buttonStyle(PopoverRowButtonStyle())
-            .disabled(!isStatusEnabled)
-            .opacity(isStatusEnabled ? 1 : 0.45)
-            .escapeDismissiblePopover(
-                isPresented: $isStatusPopoverPresented,
-                arrowEdge: .trailing
-            ) {
-                StatusSelectionPopover(
-                    currentStatus: currentStatus,
-                    updateStatus: updateStatus
-                )
-            }
-
-            Button {
-                isAccountPopoverPresented.toggle()
-            } label: {
-                HStack(spacing: InterfaceScale.metric(10)) {
-                    Image(systemName: "person.crop.circle")
-                        .frame(width: InterfaceScale.metric(18))
-                    Text("Switch Accounts")
-                    Spacer(minLength: InterfaceScale.metric(24))
-                    Image(systemName: "chevron.right")
-                        .font(.interface(.caption).weight(.semibold))
-                        .foregroundStyle(.secondary)
-                }
-                .padding(.horizontal, InterfaceScale.metric(8))
-                .frame(maxWidth: .infinity)
-                .frame(height: InterfaceScale.metric(38))
-                .contentShape(Rectangle())
-            }
-            .buttonStyle(PopoverRowButtonStyle())
-            .disabled(!isAccountSwitchingEnabled)
-            .opacity(isAccountSwitchingEnabled ? 1 : 0.45)
-            .escapeDismissiblePopover(
-                isPresented: $isAccountPopoverPresented,
-                arrowEdge: .trailing
-            ) {
-                AccountSelectionPopover(
-                    savedAccounts: savedAccounts,
-                    activeAccountID: activeAccountID,
-                    switchAccount: switchAccount,
-                    manageAccounts: manageAccounts,
-                    accountActivated: accountActivated
-                )
+                .frame(height: InterfaceScale.metric(40))
+                // An overlay, so the open menu floats over the card instead of resizing it.
+                .overlay(alignment: .bottom) { menu }
             }
         }
         .font(.interface(.callout))
         .padding(.horizontal, InterfaceScale.metric(10))
         .padding(.top, InterfaceScale.metric(2))
+        .accessibilityAction(.escape) { setOpenMenu(nil) }
+    }
+
+    private func menuButton(
+        _ menu: OpenMenu,
+        isEnabled: Bool,
+        @ViewBuilder label: () -> some View
+    ) -> some View {
+        Button {
+            setOpenMenu(menu)
+        } label: {
+            HStack(spacing: InterfaceScale.metric(8), content: label)
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
+                .padding(.horizontal, InterfaceScale.metric(10))
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .contentShape(Capsule())
+        }
+        .buttonStyle(.plain)
+        .disabled(!isEnabled)
+        .opacity(isEnabled ? 1 : 0.45)
+        .glassEffect(.regular.interactive(), in: Capsule())
+        .glassEffectID(menu, in: glassNamespace)
+    }
+
+    @ViewBuilder
+    private var menu: some View {
+        if let openMenu {
+            Group {
+                switch openMenu {
+                case .status:
+                    StatusSelectionMenu(
+                        currentStatus: currentStatus,
+                        updateStatus: updateStatus,
+                        dismiss: { setOpenMenu(nil) }
+                    )
+                case .accounts:
+                    AccountSelectionMenu(
+                        savedAccounts: savedAccounts,
+                        activeAccountID: activeAccountID,
+                        switchAccount: switchAccount,
+                        manageAccounts: manageAccounts,
+                        accountActivated: accountActivated,
+                        dismiss: { setOpenMenu(nil) }
+                    )
+                }
+            }
+            .fixedSize(horizontal: false, vertical: true)
+            .glassEffect(.regular, in: RoundedRectangle(cornerRadius: InterfaceScale.metric(24), style: .continuous))
+            .glassEffectID(openMenu, in: glassNamespace)
+            .background(alignment: .bottom) {
+                // A tap anywhere else closes the menu, as it did for the popover.
+                Color.clear
+                    .frame(width: 2000, height: 2000)
+                    .contentShape(Rectangle())
+                    .onTapGesture { setOpenMenu(nil) }
+                    .accessibilityHidden(true)
+            }
+        }
+    }
+
+    private func setOpenMenu(_ menu: OpenMenu?) {
+        withAnimation(.bouncy(duration: 0.35)) { openMenu = menu }
     }
 }
 
-private struct StatusSelectionPopover: View {
+private struct StatusSelectionMenu: View {
     let currentStatus: PresenceStatus
     let updateStatus: (PresenceStatus) async -> Void
-
-    @Environment(\.dismiss) private var dismiss
+    let dismiss: () -> Void
 
     var body: some View {
         VStack(spacing: InterfaceScale.metric(4)) {
@@ -1283,14 +1302,14 @@ private struct StatusSelectionPopover: View {
     }
 }
 
-private struct AccountSelectionPopover: View {
+private struct AccountSelectionMenu: View {
     let savedAccounts: [SavedAccount]
     let activeAccountID: String?
     let switchAccount: (String) async -> Bool
     let manageAccounts: () -> Void
     let accountActivated: () -> Void
+    let dismiss: () -> Void
 
-    @Environment(\.dismiss) private var dismiss
     @State private var switchingAccountID: String?
 
     var body: some View {
