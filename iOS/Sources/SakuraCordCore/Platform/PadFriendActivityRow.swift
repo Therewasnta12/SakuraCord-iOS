@@ -10,15 +10,18 @@ struct PadFriendActivityRow: View {
         if !rows.isEmpty {
             ScrollView(.horizontal) {
                 GlassEffectContainer(spacing: 10) {
-                    LazyHStack(spacing: 10) {
+                    LazyHStack(spacing: 16) {
                         ForEach(rows) { row in
                             Button { showProfile(row) } label: { PadFriendActivityCard(model: model, row: row) }
                                 .buttonStyle(.plain)
                         }
                     }
-                    .padding(.horizontal, 16)
+                    .scrollTargetLayout()
                 }
             }
+            // A card resting half off the leading edge looks cut; the gap matches the margin so none peeks in.
+            .contentMargins(.horizontal, 16, for: .scrollContent)
+            .scrollTargetBehavior(.viewAligned)
             .scrollIndicators(.hidden)
             .scrollClipDisabled()
             .listRowInsets(EdgeInsets(top: 4, leading: 0, bottom: 8, trailing: 0))
