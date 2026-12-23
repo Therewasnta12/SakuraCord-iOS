@@ -4,6 +4,9 @@ import SwiftUI
 /// Online friends and their current activities as a scrolling row of glass cards above the conversations.
 struct PadFriendActivityRow: View {
     let model: AppModel
+    @State private var position = ScrollPosition()
+    @State private var isPastEnd = false
+    @State private var isIdle = true
 
     var body: some View {
         let rows = model.friends.onlineFriendRows
@@ -22,6 +25,19 @@ struct PadFriendActivityRow: View {
             // A card resting half off the leading edge looks cut; the gap matches the margin so none peeks in.
             .contentMargins(.horizontal, 16, for: .scrollContent)
             .scrollTargetBehavior(.viewAligned)
+            // A friend going offline can leave the offset past the shorter row's end, with blank space after it.
+            .scrollPosition($position)
+            .onScrollGeometryChange(for: Bool.self) { geometry in
+                let insets = geometry.contentInsets
+                let end = geometry.contentSize.width + insets.trailing - geometry.containerSize.width
+                return geometry.contentOffset.x > max(-insets.leading, end) + 1
+            } action: { _, pastEnd in
+                isPastEnd = pastEnd
+            }
+            .onScrollPhaseChange { _, phase in isIdle = phase == .idle }
+            .onChange(of: isPastEnd && isIdle) { _, stranded in
+                if stranded { withAnimation { position.scrollTo(edge: .trailing) } }
+            }
             .scrollIndicators(.hidden)
             .scrollClipDisabled()
             .listRowInsets(EdgeInsets(top: 4, leading: 0, bottom: 8, trailing: 0))
