@@ -12,6 +12,7 @@ Sign**
 | Step | Where |
 | --- | --- |
 | Downloading the release's IPA, with progress | `sakura_signer/src/download.rs`; the app passes the release's IPA URL |
+| Adding the user's own app icon, chosen in Appearance settings, before signing | `sakura_signer/src/icon.rs` |
 | Apple ID sign-in, app ID and profile, signing, install | the [`isideload`](https://github.com/nab138/isideload) crate, driven from `sakura_signer/src/lib.rs` |
 | Signing certificate | only the user's own Apple Development certificate, imported from a .p12; the team is the certificate's, and it must be a current development certificate of that team |
 | Anisette data Apple requires at sign-in | public anisette v3 servers (SideStore's, or one the user enters), tried in order until one answers |

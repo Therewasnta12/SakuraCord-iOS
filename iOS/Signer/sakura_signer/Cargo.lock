@@ -2414,6 +2414,7 @@ dependencies = [
  "idevice",
  "isideload",
  "libc",
+ "plist",
  "reqwest",
  "rustls",
  "serde",
