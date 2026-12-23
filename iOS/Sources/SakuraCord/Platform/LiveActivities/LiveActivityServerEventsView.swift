@@ -40,7 +40,6 @@ struct LiveActivityServerEventsView: View {
             .disabled(!store.settings.scheduledEventsEnabled)
         }
         .navigationTitle("Server events")
-        .containerBackground(for: .navigation) { SakuraCordThemeBackground() }
         .tint(PadAccent.vivid)
     }
 
