@@ -116,37 +116,47 @@ private struct PadStatusEditorSheet: View {
 
     var body: some View {
         NavigationStack {
-            Form {
-                Group {
-                    Section {
+            ScrollView {
+                GlassEffectContainer(spacing: 4) {
+                    VStack(alignment: .leading, spacing: 20) {
                         inputRow
-                    } footer: {
+                            .padding(.horizontal, 14)
+                            .padding(.vertical, 10)
+                            .glassEffect(.regular.interactive(), in: RoundedRectangle(cornerRadius: 26))
                         let remaining = Self.characterLimit - status.text.utf16.count
-                        if remaining <= 20 { Text("\(remaining) characters left") }
-                    }
-                    Section {
-                        Picker("Clear after", selection: $clearAfter) {
-                            ForEach(PadStatusClearAfter.allCases, id: \.self) { Text($0.label).tag(Optional($0)) }
+                        if remaining <= 20 { footnote("\(remaining) characters left") }
+
+                        VStack(alignment: .leading, spacing: 10) {
+                            Text("Clear after").font(.subheadline.weight(.semibold)).foregroundStyle(.secondary)
+                                .padding(.horizontal, 4)
+                                .accessibilityAddTraits(.isHeader)
+                            LazyVGrid(columns: [GridItem(.adaptive(minimum: 104), spacing: 8)], spacing: 8) {
+                                ForEach(PadStatusClearAfter.allCases, id: \.self, content: clearAfterChip)
+                            }
+                            if clearAfter == nil, let date = initial?.expiresAt {
+                                footnote("Clears \(date.formatted(date: .omitted, time: .shortened))")
+                            }
                         }
-                        .pickerStyle(.inline)
-                        .labelsHidden()
-                    } header: {
-                        Text("Clear after")
-                    } footer: {
-                        if clearAfter == nil, let date = initial?.expiresAt {
-                            Text("Clears \(date.formatted(date: .omitted, time: .shortened))")
+
+                        if initial != nil {
+                            Button(role: .destructive) {
+                                save(nil)
+                                dismiss()
+                            } label: {
+                                Label("Clear Status", systemImage: "trash")
+                                    .font(.body.weight(.semibold))
+                                    .foregroundStyle(.red)
+                                    .frame(maxWidth: .infinity, minHeight: 50)
+                                    .contentShape(Capsule())
+                            }
+                            .buttonStyle(.plain)
+                            .glassEffect(.regular.interactive(), in: Capsule())
                         }
-                    }
-                    if initial != nil {
-                        Button("Clear Status", role: .destructive) {
-                            save(nil)
-                            dismiss()
-                        }
-                        .frame(maxWidth: .infinity)
                     }
                 }
-                .padSettingsRow()
+                .padding(20)
             }
+            .scrollBounceBehavior(.basedOnSize)
             .padThemedPage()
             .navigationTitle("Set Status")
             .navigationBarTitleDisplayMode(.inline)
@@ -165,7 +175,7 @@ private struct PadStatusEditorSheet: View {
                 }
             }
         }
-        .presentationDetents([.large])
+        .presentationDetents([.medium, .large])
         .presentationDragIndicator(.visible)
         .task { isTextFocused = true }
         .sheet(isPresented: $showsEmojiPicker) {
@@ -177,6 +187,26 @@ private struct PadStatusEditorSheet: View {
         .alert("Custom status emojis require Nitro.", isPresented: $nitroNotice) {
             Button("OK", role: .cancel) {}
         }
+    }
+
+    private func footnote(_ text: LocalizedStringKey) -> some View {
+        Text(text).font(.footnote).foregroundStyle(.secondary).padding(.horizontal, 4)
+    }
+
+    private func clearAfterChip(_ option: PadStatusClearAfter) -> some View {
+        let isSelected = clearAfter == option
+        return Button { clearAfter = option } label: {
+            Text(option.label)
+                .font(.subheadline.weight(isSelected ? .semibold : .regular))
+                .foregroundStyle(isSelected ? .white : .primary)
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
+                .frame(maxWidth: .infinity, minHeight: 44)
+                .contentShape(Capsule())
+        }
+        .buttonStyle(.plain)
+        .glassEffect(isSelected ? .regular.tint(SakuraCordAccentColor.color).interactive() : .regular.interactive(), in: Capsule())
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 
     private var inputRow: some View {
