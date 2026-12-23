@@ -13,11 +13,13 @@ enum PadBugReportDiagnostics {
         device.isBatteryMonitoringEnabled = true
         let battery = device.batteryLevel < 0 ? "unknown" : device.batteryLevel.formatted(.percent.precision(.fractionLength(0)))
         device.isBatteryMonitoringEnabled = monitored
-        return await report(screen: screen, system: "iOS \(device.systemVersion)", battery: battery)
+        // Read here: the release helpers belong to the main actor.
+        let release = PadRelease.installedTag.map(PadRelease.versionName)
+        return await report(screen: screen, system: "iOS \(device.systemVersion)", battery: battery, release: release)
     }
 
     @concurrent
-    private nonisolated static func report(screen: String, system: String, battery: String) async -> String {
+    private nonisolated static func report(screen: String, system: String, battery: String, release: String?) async -> String {
         let process = ProcessInfo.processInfo
         let info = Bundle.main.infoDictionary
         let free = try? URL(fileURLWithPath: NSHomeDirectory())
@@ -33,7 +35,7 @@ enum PadBugReportDiagnostics {
         var text = """
         Model: \(model)
         System: \(system)
-        App: \(info?["CFBundleShortVersionString"] ?? "?") (\(info?["CFBundleVersion"] ?? "?"))
+        App: \(release ?? info?["CFBundleShortVersionString"] as? String ?? "?") (\(info?["CFBundleVersion"] ?? "?"))
         Language: \(Locale.preferredLanguages.first ?? "?"), region: \(Locale.current.region?.identifier ?? "?")
         Free storage: \(free.map { $0.formatted(.byteCount(style: .file)) } ?? "unknown")
         Total memory: \(Int64(process.physicalMemory).formatted(.byteCount(style: .memory)))
