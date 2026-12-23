@@ -380,6 +380,12 @@ pub const FILE_RULES: &[(&str, &[Rule])] = &[
     ]),
     // With no Form to see through, the empty Changelog and Acknowledgements pages showed the sheet's plain white.
     ("AboutDocumentPages.swift", &[
+        // Release notes and licenses are pushed pages with no form to carry the theme.
+        text(
+            r"([.]frame\(maxWidth: InterfaceScale[.]metric\(784\)\)\n +[.]frame\(maxWidth: [.]infinity\)\n        [}]\n)",
+            r"\g<1>        .padThemedPage()
+",
+        ),
         text(
             r#"(\n        [.]navigationTitle\("(?:Changelog|Third-Party Acknowledgements)"\))"#,
             r"\g<1>
@@ -496,6 +502,17 @@ pub const FILE_RULES: &[(&str, &[Rule])] = &[
     // Grouped form cells are opaque white, hiding the theme the Settings list lets through.
     ("SettingsPageComponents.swift", &[
         text(r"(        Form [{]\n            content)(\n)", r"\g<1>.padSettingsRow()\g<2>"),
+        // A page's own navigation stack paints an opaque system background over the sheet's theme.
+        text(r"[.]scrollContentBackground\([.]hidden\)", ".padThemedPage()"),
+    ]),
+    // A bare form skips the themed rows and background every other settings page gets.
+    ("SensitiveContentSettingsPage.swift", &[
+        text(r"\bForm [{]\n", "SettingsForm {\n"),
+    ]),
+    // Opaque system cards sit on the theme like the Settings rows do.
+    ("GuildGuideView.swift", &[
+        text(r"[.]background\([.]background, in:", ".background(.ultraThinMaterial, in:"),
+        text(r"AnyShapeStyle\([.]background\)", "AnyShapeStyle(.ultraThinMaterial)"),
     ]),
     // A phone's Messages tile opens the conversation list; reopening the last DM would skip it.
     // A phone's side chat covers the whole screen, so opening a voice channel's chat by default hid its call
@@ -1739,6 +1756,11 @@ import AppKit
         ),
     ]),
     ("ForumChannelView.swift", &[
+        text(
+            r"minHeight: InterfaceScale[.]metric\(300\)\)\n",
+            r"\g<0>                .presentationBackground { SakuraCordThemeBackground() }
+",
+        ),
         // A custom emoji drawn by a layer-backed view inside a chip's glass leaves its slot blank; SwiftUI drawing shows it.
         text(
             r"(maximumPixelDimension: max\(1, Int\(\(\(size [+] 4\) [*] 2\)[.]rounded\(\.up\)\)\),\n)(\s+\)\n\s+[.]frame\(width: size, height: size\))",
@@ -2937,6 +2959,10 @@ import AppKit
         ),
     ]),
     ("MessageSearchPanelView.swift", &[
+        text(
+            r"[.]background\(\n +Color\(nsColor: [.]windowBackgroundColor\),\n +in: (ConcentricRectangle\(cornerRadius: InterfaceScale[.]metric\(16\), style: [.]continuous\))\n +\)",
+            r".background { SakuraCordThemeBackground().clipShape(\g<1>) }",
+        ),
         // Fixed widths from the Mac overflow a phone-width screen.
         text(
             r"contentWidth: CGFloat [{] InterfaceScale[.]metric\(464\) [}]",
@@ -3089,6 +3115,10 @@ import AppKit
         text(r"(let shape = )RoundedRectangle\(cornerRadius: ", r"\g<1>RoundedRectangle__KEEP(cornerRadius: "),
     ]),
     ("InboxPopoverView.swift", &[
+        text(
+            r"InboxEventDetailsView\(event: event, model: model\)",
+            r"\g<0>.presentationBackground { SakuraCordThemeBackground() }",
+        ),
         // A large segmented control overfills a phone-width popover.
         text(
             r"(        [.]pickerStyle\()[.]tabs\)\n        [.]controlSize\([.]large\)",

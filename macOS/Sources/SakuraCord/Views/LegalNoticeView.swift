@@ -26,7 +26,7 @@ struct LegalNoticeView: View {
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(.background)
+        .background { SakuraCordThemeBackground().ignoresSafeArea() }
         .accessibilityAddTraits(onAccept == nil ? [] : .isModal)
     }
 
