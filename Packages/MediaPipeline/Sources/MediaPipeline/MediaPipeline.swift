@@ -46,6 +46,9 @@ public actor MediaCache {
 
     public private(set) var maximumBytes: Int64
     private static let maximumEntryBytes = 32 * 1024 * 1024
+    private static let maximumUnusedAge: TimeInterval = 30 * 24 * 60 * 60
+    /// How stale a file's own date may get, so showing a picture again does not write to flash.
+    private static let accessDateGranularity: TimeInterval = 24 * 60 * 60
     private let directory: URL
     private let beforeIndexLoad: @Sendable () async -> Void
     private let removeCachedFile: @Sendable (URL) throws -> Void
@@ -142,10 +145,7 @@ public actor MediaCache {
             }
             do {
                 let data = try Data(contentsOf: fileURL, options: .mappedIfSafe)
-                try? FileManager.default.setAttributes(
-                    [.modificationDate: accessDate],
-                    ofItemAtPath: fileURL.path
-                )
+                Self.recordAccess(to: fileURL, at: accessDate)
                 return data
             } catch {
                 try? FileManager.default.removeItem(at: fileURL)
@@ -171,7 +171,7 @@ public actor MediaCache {
         let accessDate = Date()
         let exists = try await performFileOperation {
             guard FileManager.default.fileExists(atPath: fileURL.path) else { return false }
-            try? FileManager.default.setAttributes([.modificationDate: accessDate], ofItemAtPath: fileURL.path)
+            Self.recordAccess(to: fileURL, at: accessDate)
             return true
         }
         guard exists, generation == storageGeneration, !isRemovingAll else { return nil }
@@ -241,12 +241,31 @@ public actor MediaCache {
     public func setMaximumBytes(_ value: Int64) async throws {
         maximumBytes = max(1, value)
         try await loadCachedFileIndexIfNeeded()
-        await enforceByteLimit(generation: storageGeneration)
+        await enforceByteLimit(generation: storageGeneration, expiresUnusedFiles: true)
     }
 
     private func cachedFileURL(for url: URL) -> URL {
-        let digest = SHA256.hash(data: Data(url.absoluteString.utf8)).hexString
+        let digest = SHA256.hash(data: Data(Self.cacheIdentity(of: url).utf8)).hexString
         return directory.appending(path: digest, directoryHint: .notDirectory)
+    }
+
+    /// Discord signs attachment links again every day or so; the signature says nothing about the file.
+    private static func cacheIdentity(of url: URL) -> String {
+        guard let host = url.host(), ["cdn.discordapp.com", "media.discordapp.net"].contains(host),
+              url.path().hasPrefix("/attachments/") || url.path().hasPrefix("/ephemeral-attachments/"),
+              var components = URLComponents(url: url, resolvingAgainstBaseURL: false),
+              let items = components.percentEncodedQueryItems
+        else { return url.absoluteString }
+        let unsigned = items.filter { !["ex", "is", "hm"].contains($0.name) }
+        components.percentEncodedQueryItems = unsigned.isEmpty ? nil : unsigned
+        return components.string ?? url.absoluteString
+    }
+
+    nonisolated private static func recordAccess(to file: URL, at date: Date) {
+        // Built anew, as a URL keeps the values it has already read.
+        let values = try? URL(filePath: file.path).resourceValues(forKeys: [.contentModificationDateKey])
+        if let last = values?.contentModificationDate, date.timeIntervalSince(last) < accessDateGranularity { return }
+        try? FileManager.default.setAttributes([.modificationDate: date], ofItemAtPath: file.path)
     }
 
     private func loadCachedFileIndexIfNeeded() async throws {
@@ -288,13 +307,14 @@ public actor MediaCache {
         }
     }
 
-    private func enforceByteLimit(generation: UInt64) async {
+    private func enforceByteLimit(generation: UInt64, expiresUnusedFiles: Bool = false) async {
         guard generation == storageGeneration, !isRemovingAll else { return }
         guard var index = cachedFileIndex else { return }
         var byteCount = index.values.reduce(into: Int64(0)) {
             $0 += $1.byteCount
         }
-        guard byteCount > maximumBytes else {
+        let expiry = Date(timeIntervalSinceNow: -Self.maximumUnusedAge)
+        guard byteCount > maximumBytes || expiresUnusedFiles else {
             failedEvictionCount = 0
             return
         }
@@ -307,7 +327,9 @@ public actor MediaCache {
             return $0.lastAccess < $1.lastAccess
         }
         var evictedFiles: [CachedFile] = []
-        for oldest in files where byteCount > maximumBytes {
+        // Room to spare, so a full cache does not sort its whole index again for every new file.
+        let target = byteCount > maximumBytes ? maximumBytes - maximumBytes / 20 : maximumBytes
+        for oldest in files where byteCount > target || (expiresUnusedFiles && oldest.lastAccess < expiry) {
             index[oldest.url] = nil
             evictedFiles.append(oldest)
             byteCount -= oldest.byteCount

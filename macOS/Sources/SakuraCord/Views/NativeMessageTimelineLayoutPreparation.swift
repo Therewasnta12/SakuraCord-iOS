@@ -24,9 +24,13 @@ extension NativeMessageTimelineCoordinator {
         }
 
         func matches(_ parent: NativeMessageTimelineView, width: CGFloat) -> Bool {
+            rowsRevision == parent.rowsRevision && matchesPresentation(parent, width: width)
+        }
+
+        /// Whether rows that have not changed would still be laid out the same way.
+        func matchesPresentation(_ parent: NativeMessageTimelineView, width: CGFloat) -> Bool {
             self.parent.model === parent.model
                 && self.parent.conversation == parent.conversation
-                && rowsRevision == parent.rowsRevision
                 && presentationRevision == parent.presentationRevision
                 && fontRevision == ProfileNameFontCache.revision
                 && inviteRevision == parent.model.serverInvites.revision
@@ -65,6 +69,7 @@ extension NativeMessageTimelineCoordinator {
             preparation.parent = newParent
             return !preparation.isComplete
         }
+        let superseded = layoutPreparation
         cancelLayoutPreparation()
         guard canvas?.suppressesHoverPresentation == true else { return false }
 
@@ -91,6 +96,11 @@ extension NativeMessageTimelineCoordinator {
         // recent-conversation cache, it must hold a complete presentation
         // update even when the timeline has more rows than that cache's limit.
         let preparation = LayoutPreparation(parent: newParent, width: width)
+        // Messages can arrive faster than a long timeline can be prepared. Starting
+        // over for each would lay out the same rows again and never finish.
+        if let superseded, superseded.matchesPresentation(newParent, width: width) {
+            swap(&preparation.layouts, &superseded.layouts)
+        }
         preparation.layouts.reserveCapacity(pendingItems.count)
         layoutPreparation = preparation
         layoutPreparationTask = Task { @MainActor [weak self, weak scrollView] in
@@ -106,23 +116,26 @@ extension NativeMessageTimelineCoordinator {
                 ), abs(self.layoutWidth - width) < 0.5
                 else {
                     self.layoutPreparationTask = nil
-                    self.layoutPreparation = nil
                     self.applyUpdate(parent: preparation.parent, scrollView: scrollView)
                     return
                 }
-                let prepared = AppPerformanceSignposts.measureSync(
-                    "TimelineLayoutPreparation"
-                ) {
-                    self.cachedItemLayout(
-                        for: item, width: width,
-                        presentationRevision: preparation.presentationRevision
-                    ) ?? NativeTimelineRowLayout.make(
-                        item: item, width: width, source: preparation.parent.model
+                let finished = preparation.layouts[item.identifier]
+                if finished?.item != item
+                    || finished?.layout.matchesAuthorPrimaryGuild(for: item, source: preparation.parent.model) != true {
+                    let prepared = AppPerformanceSignposts.measureSync(
+                        "TimelineLayoutPreparation"
+                    ) {
+                        self.cachedItemLayout(
+                            for: item, width: width,
+                            presentationRevision: preparation.presentationRevision
+                        ) ?? NativeTimelineRowLayout.make(
+                            item: item, width: width, source: preparation.parent.model
+                        )
+                    }
+                    preparation.layouts[item.identifier] = CachedItemLayout(
+                        item: item, layout: prepared
                     )
                 }
-                preparation.layouts[item.identifier] = CachedItemLayout(
-                    item: item, layout: prepared
-                )
                 if ProcessInfo.processInfo.systemUptime - sliceStart >= 0.0015 {
                     // Let AppKit service its display link; yielding alone can
                     // resume the same job before the run loop services drawing.

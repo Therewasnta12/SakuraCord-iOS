@@ -879,10 +879,7 @@ extension NativeTimelineCanvasView {
            let image = reactionTransitionBitmap(for: item, width: rowFrame.width)
         {
             enqueueVisibleMediaRequests(identifier: item.identifier, keys: preparedMediaKeys)
-            image.draw(
-                in: CGRect(origin: rowFrame.origin, size: image.size), from: .zero, operation: .sourceOver,
-                fraction: 1, respectFlipped: true, hints: nil
-            )
+            drawRowBitmap(image, at: rowFrame.origin)
         } else if timelineRowRequiresDirectPresentation(
             item: item, index: index, revealState: revealState
         ) {
@@ -1005,15 +1002,6 @@ extension NativeTimelineCanvasView {
             let exposed = rowFrame.intersection(dirtyRect)
             let firstTile = max(0, Int(floor((exposed.minY - rowFrame.minY) / Self.bitmapTileHeight)))
             let lastTile = max(firstTile, Int(ceil((exposed.maxY - rowFrame.minY) / Self.bitmapTileHeight)) - 1)
-            // Strips meet on whole device pixels: at a fractional row origin each strip's edge pixel is
-            // blended with transparency, and the shared edge shows through as a dark line.
-            let context = NSGraphicsContext.current?.cgContext
-            func pixelSnapped(_ rect: CGRect) -> CGRect {
-                guard let context else { return rect }
-                let device = context.convertToDeviceSpace(rect)
-                let minX = device.minX.rounded(), minY = device.minY.rounded()
-                return context.convertToUserSpace(CGRect(x: minX, y: minY, width: device.maxX.rounded() - minX, height: device.maxY.rounded() - minY))
-            }
             for tileIndex in firstTile ... lastTile {
                 let offset = CGFloat(tileIndex) * Self.bitmapTileHeight
                 let tileFrame = CGRect(
@@ -1025,10 +1013,7 @@ extension NativeTimelineCanvasView {
                         for: item, at: index, layout: layouts[index], width: rowFrame.width,
                         preparedMediaKeys: preparedMediaKeys, tileIndex: tileIndex
                     )
-                image.draw(
-                    in: pixelSnapped(tileFrame), from: .zero, operation: .sourceOver,
-                    fraction: 1, respectFlipped: true, hints: nil
-                )
+                drawRowBitmap(image, at: tileFrame.origin)
             }
             return
         }
@@ -1054,14 +1039,26 @@ extension NativeTimelineCanvasView {
                 )
             }
         } else {
-            (cached ?? bitmap(
+            drawRowBitmap(cached ?? bitmap(
                 for: item, at: index, layout: layouts[index], width: rowFrame.width,
                 preparedMediaKeys: preparedMediaKeys
-            )).draw(
-                in: rowFrame, from: .zero, operation: .sourceOver,
-                fraction: 1, respectFlipped: true, hints: nil
-            )
+            ), at: rowFrame.origin)
         }
+    }
+
+    /// Copies a bitmap onto whole device pixels. Anywhere else CoreGraphics resamples all of it, which costs most of a
+    /// redraw, and blends its edges with transparency, which shows as a dark line where two strips of a tall row meet.
+    /// Halves always round the same way, so strips and neighboring tiles agree on either side of a tile's origin.
+    private func drawRowBitmap(_ image: NSImage, at origin: CGPoint) {
+        guard let context = NSGraphicsContext.current?.cgContext else { return }
+        let device = context.convertToDeviceSpace(CGRect(origin: origin, size: image.size))
+        image.draw(
+            in: context.convertToUserSpace(CGRect(
+                x: (device.minX + 0.5).rounded(.down), y: (device.minY + 0.5).rounded(.down),
+                width: device.width.rounded(), height: device.height.rounded()
+            )),
+            from: .zero, operation: .sourceOver, fraction: 1, respectFlipped: true, hints: nil
+        )
     }
 
     override func draw(_ dirtyRect: NSRect) {
@@ -1346,6 +1343,7 @@ extension NativeTimelineCanvasView {
         )
         let pixelWidth = max(1, Int(ceil(width * scale)))
         let pixelHeight = max(1, Int(ceil(size.height * scale)))
+        let bitmapSize = NSSize(width: CGFloat(pixelWidth) / scale, height: CGFloat(pixelHeight) / scale)
         guard let representation = NSBitmapImageRep(
             bitmapDataPlanes: nil,
             pixelsWide: pixelWidth,
@@ -1363,7 +1361,7 @@ extension NativeTimelineCanvasView {
         }
         NSGraphicsContext.saveGraphicsState()
         graphics.cgContext.scaleBy(x: scale, y: scale)
-        graphics.cgContext.translateBy(x: 0, y: size.height)
+        graphics.cgContext.translateBy(x: 0, y: bitmapSize.height)
         graphics.cgContext.scaleBy(x: 1, y: -1)
         graphics.cgContext.translateBy(x: 0, y: -tileOrigin)
         let flippedGraphics = NSGraphicsContext(
@@ -1384,8 +1382,8 @@ extension NativeTimelineCanvasView {
         }
         flippedGraphics.flushGraphics()
         NSGraphicsContext.restoreGraphicsState()
-        representation.size = size
-        let image = NSImage(size: size)
+        representation.size = bitmapSize
+        let image = NSImage(size: bitmapSize)
         image.addRepresentation(representation)
         let rasterDuration =
             ProcessInfo.processInfo.systemUptime - rasterStart
@@ -1490,6 +1488,10 @@ extension NativeTimelineCanvasView {
                 )
             }
         }
+    }
+
+    @objc func releaseBitmaps(_: Notification) {
+        clearBitmapCache(keepingCapacity: false)
     }
 
     func clearBitmapCache(keepingCapacity: Bool) {

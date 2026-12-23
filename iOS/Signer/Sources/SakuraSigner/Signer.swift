@@ -24,6 +24,8 @@ public struct SignerRequest: Encodable, Sendable {
     public var deviceAddress: String
     /// Public anisette v3 servers, tried in order; empty runs the signer's own on this device.
     public var anisetteURLs: [String]
+    /// Holds the user's own app icon, added to the release before it is signed.
+    public var iconDir: String?
     /// Only checks the Apple ID; nothing is downloaded, signed or installed.
     private var signInOnly = false
 
@@ -40,7 +42,7 @@ public struct SignerRequest: Encodable, Sendable {
 
     public init(
         appleID: String, password: String, ipaURL: URL, title: String, pairing: Data, certificate: Data, privateKey: Data,
-        libraryDir: String, stateDir: String, installedTeam: String?, deviceAddress: String, anisetteURLs: [String]
+        libraryDir: String, stateDir: String, installedTeam: String?, deviceAddress: String, anisetteURLs: [String], iconDir: String? = nil
     ) {
         self.appleID = appleID
         self.password = password
@@ -54,11 +56,12 @@ public struct SignerRequest: Encodable, Sendable {
         self.installedTeam = installedTeam
         self.deviceAddress = deviceAddress
         self.anisetteURLs = anisetteURLs
+        self.iconDir = iconDir
     }
 
     private enum CodingKeys: String, CodingKey {
         case appleID = "apple_id", password, ipaURL = "ipa_url", title, pairing, certificate, privateKey = "private_key"
-        case libraryDir = "library_dir", stateDir = "state_dir", installedTeam = "installed_team", deviceAddress = "device_address", anisetteURLs = "anisette_urls", signInOnly = "sign_in_only"
+        case libraryDir = "library_dir", stateDir = "state_dir", installedTeam = "installed_team", deviceAddress = "device_address", anisetteURLs = "anisette_urls", signInOnly = "sign_in_only", iconDir = "icon_dir"
     }
 }
 

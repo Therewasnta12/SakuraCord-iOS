@@ -39,6 +39,40 @@ private struct PadSidebarShape: Shape {
     }
 }
 
+/// Sets a server's buttons beside its name when both fit whole, and centred beneath it otherwise.
+private nonisolated struct PadSidebarTitleLayout: Layout {
+    let spacing: CGFloat
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let fitted = sizes(in: proposal.width, subviews: subviews)
+        let gaps = spacing * CGFloat(fitted.count - 1)
+        let widths = fitted.map(\.width), heights = fitted.map(\.height)
+        return fitsBeside(in: proposal.width, subviews: subviews)
+            ? CGSize(width: widths.reduce(gaps, +), height: heights.max() ?? 0)
+            : CGSize(width: widths.max() ?? 0, height: heights.reduce(gaps, +))
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        let beside = fitsBeside(in: proposal.width, subviews: subviews)
+        var origin = bounds.origin
+        for (subview, size) in zip(subviews, sizes(in: proposal.width, subviews: subviews)) {
+            let x = beside ? origin.x : bounds.midX - size.width / 2
+            subview.place(at: CGPoint(x: x, y: origin.y), proposal: ProposedViewSize(size))
+            if beside { origin.x += size.width + spacing } else { origin.y += size.height + spacing }
+        }
+    }
+
+    private func fitsBeside(in width: CGFloat?, subviews: Subviews) -> Bool {
+        let gaps = spacing * CGFloat(subviews.count - 1)
+        return subviews.map { $0.sizeThatFits(.unspecified).width }.reduce(gaps, +) <= width ?? .infinity
+    }
+
+    private func sizes(in width: CGFloat?, subviews: Subviews) -> [CGSize] {
+        let proposal = fitsBeside(in: width, subviews: subviews) ? .unspecified : ProposedViewSize(width: width, height: nil)
+        return subviews.map { $0.sizeThatFits(proposal) }
+    }
+}
+
 extension View {
     /// The sidebar list style's concentric selection shape is cut off by the phone's full-width sidebar,
     /// and the list's own top margin repeats the space the navigation bar already leaves.
@@ -104,14 +138,11 @@ extension View {
                     // One row for both, so the search keeps its identity: it closes when it leaves the screen.
                     HStack(alignment: .top, spacing: 8) {
                         if !PadDirectMessageSearchState.shared.isActive {
-                            if isServer {
-                                ViewThatFits(in: .horizontal) {
-                                    HStack(spacing: 8) { name; actions }
-                                    VStack(spacing: 8) { name; actions }
-                                }
-                            } else {
-                                leading
+                            if !isServer { leading }
+                            // The one name for every width and page: a second copy would blink out and in instead of morphing.
+                            PadSidebarTitleLayout(spacing: 8) {
                                 name
+                                if isServer { actions }
                             }
                         }
                         trailing

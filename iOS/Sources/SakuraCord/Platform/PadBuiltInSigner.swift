@@ -386,7 +386,8 @@ final class PadBuiltInSigner {
             let request = SignerRequest(
                 appleID: appleID, password: password, ipaURL: source, title: release.title, pairing: pairing, certificate: certificate, privateKey: key,
                 libraryDir: libraries.path, stateDir: anisette.state.path, installedTeam: PadSigning.teamID,
-                deviceAddress: Self.deviceAddress, anisetteURLs: anisette.urls
+                deviceAddress: Self.deviceAddress, anisetteURLs: anisette.urls,
+                iconDir: PadCustomIcon.isSaved ? PadCustomIcon.directory.path : nil
             )
             try await Signer.run(request) { [self] event in handle(event) }
             finished = purpose
