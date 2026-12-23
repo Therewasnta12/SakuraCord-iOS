@@ -48,22 +48,29 @@ struct PadProfileCard: ViewModifier {
 
     private func actions(for user: User) -> some View {
         let relationship = model.relationships.first { $0.id == user.id }?.type ?? .none
-        return HStack(spacing: 10) {
-            Button("Message", systemImage: "bubble.left.fill") {
-                PadLayout.forModel(model).profileRequestID = nil
-                model.openDirectMessage(with: user)
+        return VStack(alignment: .leading, spacing: 8) {
+            HStack(spacing: 10) {
+                Button("Message", systemImage: "bubble.left.fill") {
+                    PadLayout.forModel(model).profileRequestID = nil
+                    model.openDirectMessage(with: user)
+                }
+                .buttonStyle(.glassProminent)
+                if relationship == .none || relationship == .implicit, !user.username.isEmpty, !user.isBot {
+                    Button("Add Friend", systemImage: "person.badge.plus") { model.sendFriendRequest(to: user, location: .profile) }
+                        .buttonStyle(.glass)
+                } else if relationship == .outgoingRequest {
+                    Label("Request Sent", systemImage: "clock").foregroundStyle(.secondary)
+                }
             }
-            .buttonStyle(.glassProminent)
-            if relationship == .none || relationship == .implicit, !user.username.isEmpty, !user.isBot {
-                Button("Add Friend", systemImage: "person.badge.plus") { model.sendFriendRequest(to: user, location: .profile) }
-                    .buttonStyle(.glass)
-            } else if relationship == .outgoingRequest {
-                Label("Request Sent", systemImage: "clock").foregroundStyle(.secondary)
+            // The root's alert cannot present over this full screen card, so a refused request is explained here.
+            if let failure = model.friends.requestFailure {
+                Text(failure).font(.footnote).foregroundStyle(.red)
             }
         }
         .controlSize(.large)
         .tint(PadAccent.vivid)
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.horizontal, 16)
+        .onDisappear { model.friends.requestFailure = nil }
     }
 }
