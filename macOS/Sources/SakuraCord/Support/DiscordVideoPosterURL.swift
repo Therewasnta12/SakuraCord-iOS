@@ -1,9 +1,9 @@
 import Foundation
 import SakuraCordModels
 
-/// Discord's media proxy renders a video's first frame when a still format is
-/// requested. Only that proxy can do so; the origin URL would deliver the whole
-/// video, so other hosts get no poster.
+/// Discord's media proxy scales a picture, and renders a video's first frame,
+/// when a still format is requested. Only that proxy can do so; the origin URL
+/// would deliver the whole file, so other hosts get no still.
 nonisolated enum DiscordVideoPosterURL {
     static let maximumRequestedPixelDimension = 1_024
 
@@ -37,6 +37,21 @@ nonisolated enum DiscordVideoPosterURL {
 }
 
 extension Attachment {
+    /// A still picture at the size it is shown rather than the size it was
+    /// uploaded. Animated pictures keep their own URL: a still format would
+    /// freeze them.
+    nonisolated func displayImageURL(maximumPixelDimension: Int) -> URL {
+        let still = mediaKind == .image
+            ? DiscordVideoPosterURL.url(
+                proxyURL: proxyURL,
+                width: width,
+                height: height,
+                maximumPixelDimension: maximumPixelDimension
+            )
+            : nil
+        return still ?? proxyURL ?? url
+    }
+
     nonisolated func videoPosterURL(maximumPixelDimension: Int) -> URL? {
         guard mediaKind == .video else { return nil }
         return DiscordVideoPosterURL.url(

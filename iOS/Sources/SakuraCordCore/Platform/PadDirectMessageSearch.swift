@@ -1,15 +1,15 @@
 import SakuraCordModels
 import SwiftUI
 
-/// Whether the Messages header's search field is open; the title steps aside for it.
+/// Whether the sidebar header's search field is open; the title steps aside for it.
 @MainActor @Observable
 final class PadDirectMessageSearchState {
     static let shared = PadDirectMessageSearchState()
     var isActive = false
 }
 
-/// The Messages header's search: a glass button that grows into a field, finding
-/// conversations and friends by name as on iOS, without leaving the list.
+/// The sidebar header's search: a glass button that grows into a field, finding conversations
+/// and friends on Messages, or channels in a server, by name without leaving the list.
 struct PadDirectMessageSearch: View {
     let model: AppModel
     @State private var query = ""
@@ -39,7 +39,7 @@ struct PadDirectMessageSearch: View {
                     .buttonStyle(.plain)
                     .glassEffect(.regular.interactive(), in: Circle())
                     .glassEffectID("search", in: glass)
-                    .accessibilityLabel("Search Messages")
+                    .accessibilityLabel(model.selectedGuildID == nil ? "Search Messages" : "Search Channels")
                 }
             }
         }
@@ -52,6 +52,7 @@ struct PadDirectMessageSearch: View {
                     .transition(.opacity.combined(with: .scale(scale: 0.96, anchor: .top)))
             }
         }
+        .onChange(of: model.selectedGuildID) { if state.isActive { close() } }
         .onDisappear { state.isActive = false }
     }
 
@@ -84,7 +85,11 @@ struct PadDirectMessageSearch: View {
                 ForEach(results) { result in
                     Button { activate(result) } label: {
                         HStack(spacing: 12) {
-                            AvatarView(name: result.name, url: result.avatarURL, size: 32)
+                            if let symbol = result.symbol {
+                                Image(systemName: symbol).foregroundStyle(.secondary).frame(width: 32, height: 32)
+                            } else {
+                                AvatarView(name: result.name, url: result.avatarURL, size: 32)
+                            }
                             VStack(alignment: .leading, spacing: 1) {
                                 Text(result.name).lineLimit(1)
                                 Text(result.detail).font(.caption).foregroundStyle(.secondary)
@@ -111,13 +116,25 @@ struct PadDirectMessageSearch: View {
         let id: String
         let name: String
         let detail: String
-        let avatarURL: URL?
+        var avatarURL: URL?
+        var symbol: String?
         let target: Target
     }
 
     private var results: [Result] {
         let needle = query.trimmingCharacters(in: .whitespaces)
         guard !needle.isEmpty else { return [] }
+        if model.selectedGuildID != nil {
+            return model.visibleChannels.filter { $0.name.localizedStandardContains(needle) }.prefix(20).map { channel in
+                let symbol = switch channel.kind {
+                case .voice: "speaker.wave.2"
+                case .forum: "bubble.left.and.text.bubble.right"
+                case .announcement: "megaphone"
+                default: "number"
+                }
+                return Result(id: "c\(channel.id)", name: channel.name, detail: channel.category ?? "Channel", symbol: symbol, target: .channel(channel.id))
+            }
+        }
         let conversations = DirectMessageInboxPolicy.conversations(
             in: model.visibleChannels, pinnedChannelIDs: model.pinnedDirectMessageIDs
         ).filter { $0.name.localizedStandardContains(needle) }

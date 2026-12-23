@@ -1506,6 +1506,23 @@ func `benchmark run finalization does not require coordinator lifetime`() {
     #expect(NativeTimelineMediaKey.attachment(video) == nil)
 }
 
+@Test func `still attachments load at display size and animated ones keep their file`() throws {
+    let source = try #require(URL(string: "https://cdn.discordapp.com/attachments/1/2/a.png?ex=1"))
+    let proxy = try #require(URL(string: "https://media.discordapp.net/attachments/1/2/a.png?ex=1"))
+    func attachment(_ mediaType: String) -> Attachment {
+        Attachment(
+            id: "a", filename: "a", url: source, proxyURL: proxy,
+            mediaType: mediaType, width: 4_096, height: 2_048
+        )
+    }
+
+    #expect(
+        attachment("image/png").displayImageURL(maximumPixelDimension: 1_024).absoluteString
+            == "https://media.discordapp.net/attachments/1/2/a.png?ex=1&format=webp&width=1024&height=512"
+    )
+    #expect(attachment("image/gif").displayImageURL(maximumPixelDimension: 1_024) == proxy)
+}
+
 @MainActor
 @Test func `updating a visible media lease keeps shared images pinned`() throws {
     let firstKey = NativeTimelineMediaKey.media(try #require(URL(

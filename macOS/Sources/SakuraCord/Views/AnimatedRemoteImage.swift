@@ -1099,7 +1099,7 @@ nonisolated struct MediaLoadRetry: Sendable {
 
 nonisolated enum SharedMediaRequestSchedulingPolicy {
     static let maximumConcurrentRemoteLoads = 8
-    static let maximumConcurrentPrefetchLoads = 2
+    static let maximumConcurrentPrefetchLoads = 4
     static let maximumPendingRemoteLoads = 64
     static let maximumPendingPrefetchLoads = 24
 

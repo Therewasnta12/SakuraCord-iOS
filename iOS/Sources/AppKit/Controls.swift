@@ -459,6 +459,8 @@ open class NSPopover: NSObject {
         controller.view.backgroundColor = .clear
         controller.view.translatesAutoresizingMaskIntoConstraints = true
         controller.view.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+        // Only pickers have an arrow. On a phone they nearly fill the screen, where glass alone leaves the chat readable through them.
+        container.effect.contentView.backgroundColor = showsArrow ? .secondarySystemBackground : nil
         container.effect.contentView.addSubview(controller.view)
         host.view.addSubview(container)
         // SwiftUI keeps re-ordering the toolbar's glass above later siblings; a popover belongs over it.

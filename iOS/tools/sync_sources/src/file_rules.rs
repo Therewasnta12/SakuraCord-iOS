@@ -1271,11 +1271,21 @@ pub const FILE_RULES: &[(&str, &[Rule])] = &[
         ),
         text(
             r"(        [.]onChange\(of: presentation[.]title\) [{] isTopicPresented = false [}]\n)",
-            r"\g<1>        .popover(isPresented: $topicPresentation.isMembers, attachmentAnchor: .rect(.bounds), arrowEdge: .top) {
+            r#"\g<1>        .popover(isPresented: $topicPresentation.isMembers, attachmentAnchor: .rect(.bounds), arrowEdge: .top) {
             ScrollView {
                 LazyVStack(spacing: 0) {
                     ForEach(presentation.thread.map { model?.threadMembersByID[$0.id] ?? [] } ?? model?.directMessageInspectorSections.flatMap(\.members) ?? []) { member in
                         MemberRow(member: member, isSelected: false) { showProfile(member.user) }
+                            .contextMenu {
+                                if let model, let channelID = presentation.avatarChannel?.id,
+                                   model.canRemoveFromGroupDirectMessage(member.id, channelID: channelID) {
+                                    Button("Remove From Group", systemImage: "person.badge.minus", role: .destructive) {
+                                        // A failure alert can't present over the open member list.
+                                        topicPresentation.isMembers = false
+                                        model.removeFromGroupDirectMessage(member.user, channelID: channelID)
+                                    }
+                                }
+                            }
                     }
                 }
                 .padding(8)
@@ -1285,7 +1295,7 @@ pub const FILE_RULES: &[(&str, &[Rule])] = &[
             .task { if let thread = presentation.thread { try? await model?.loadThreadMembers(thread) } }
             .presentationCompactAdaptation(.popover)
         }
-",
+"#,
         ),
         text(
             r"(    private var isGroup: Bool [{][^\n]*[}]\n)",
@@ -1633,20 +1643,7 @@ pub const FILE_RULES: &[(&str, &[Rule])] = &[
                     .accessibilityLabel("Inbox")
                 }
             } trailing: {
-                // Messages searches its conversations in place; a server keeps the Quick Switcher.
-                if selectedGuild == nil {
-                    PadDirectMessageSearch(model: model)
-                } else {
-                    Button { model.presentQuickSwitcher() } label: {
-                        Image(systemName: "magnifyingglass")
-                            .font(.title3)
-                            .frame(width: 44, height: 44)
-                            .contentShape(Circle())
-                    }
-                    .buttonStyle(.plain)
-                    .glassEffect(.regular.interactive(), in: Circle())
-                    .accessibilityLabel("Quick Search")
-                }
+                PadDirectMessageSearch(model: model)
             } actions: {
                 PadServerAdminButtons(model: model)
             }
@@ -3964,8 +3961,9 @@ nonisolated enum MediaSaveDestination: Sendable {
         text(
             r"        case [.]defaultFolder:\n",
             r#"        case .photos:
+            // Photos reads a video's type from its extension, and a title such as "Clip at 20.30.46" hides the real one.
             destination = FileManager.default.temporaryDirectory.appendingPathComponent(
-                "\(UUID().uuidString)-" + MediaViewerFilePolicy.suggestedFilename(title: item.title, sourceURL: item.url, contentType: item.contentType)
+                "\(UUID().uuidString)-" + MediaViewerFilePolicy.suggestedFilename(title: "", sourceURL: item.url, contentType: item.contentType)
             )
         case .defaultFolder:
 "#,
@@ -3974,13 +3972,14 @@ nonisolated enum MediaSaveDestination: Sendable {
             r"        if settings[.]revealsCompletedDownloads [{]\n",
             r"        if saveDestination == .photos {
             defer { try? FileManager.default.removeItem(at: destination) }
-            let isVideo = item.kind == .video
+            // Photos identifies image data by its contents, so a missing or wrong extension can't make it refuse the image.
+            let imageData = item.kind == .video ? nil : try Data(contentsOf: destination)
             try await PHPhotoLibrary.shared().performChanges { @Sendable in
                 // Photos runs this on its own queue, so it can't be main-actor isolated.
-                if isVideo {
-                    _ = PHAssetChangeRequest.creationRequestForAssetFromVideo(atFileURL: destination)
+                if let imageData {
+                    PHAssetCreationRequest.forAsset().addResource(with: .photo, data: imageData, options: nil)
                 } else {
-                    _ = PHAssetChangeRequest.creationRequestForAssetFromImage(atFileURL: destination)
+                    _ = PHAssetChangeRequest.creationRequestForAssetFromVideo(atFileURL: destination)
                 }
             }
             return destination

@@ -68,6 +68,8 @@ final class FocusSync {
 
     /// Re-reads the system Focus and schedules a debounced reconcile.
     func refresh() {
+        // Every preference write lands here. While the feature is off, only a status it still has to restore needs work.
+        guard d.bool(forKey: Key.enabled) || d.string(forKey: Key.savedStatus) != nil else { return }
         let center = INFocusStatusCenter.default
         let focused = center.authorizationStatus == .authorized && center.focusStatus.isFocused == true
         if d.bool(forKey: Key.systemFocused) != focused { d.set(focused, forKey: Key.systemFocused) }

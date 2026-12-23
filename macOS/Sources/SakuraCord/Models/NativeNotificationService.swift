@@ -652,7 +652,7 @@ final class MacNativeNotificationService: NSObject, NativeNotificationService {
         let attachment = NotificationMedia.imageAttachment(in: message, style: style)
         // A message without a picture of its own shows who sent it.
         let imageData = if let attachment {
-            await preparePreviewImage(attachment.proxyURL ?? attachment.url, 1_280)
+            await preparePreviewImage(attachment.displayImageURL(maximumPixelDimension: 1_024), 1_280)
         } else {
             await preparePreviewImage(style == .hidden ? nil : message.author.avatarURL, 256)
         }
