@@ -104,8 +104,7 @@ targets:
   # iOS/tools/sync_sources/src/modules.rs decides which generated files go where.
   SakuraCordCore:
     templates: [SwiftModule]
-    # Not a framework: XcodeGen would link the packages below into its archive, and the app links them too.
-    type: library.static
+    type: framework
     sources: [Sources/SakuraCordCore]
     dependencies:
       - target: AppKitShim

@@ -62,8 +62,8 @@ signed in to an account: you sign in to Discord inside the app after installing 
 
 ### With Xcode (Mac)
 
-You need a Mac with the newest Xcode and iOS 27 SDK, [XcodeGen](https://github.com/yonaskolb/XcodeGen)
-(`brew install xcodegen`), [Rust](https://rustup.rs) and Git.
+You need a Mac with the newest Xcode and iOS 27 SDK, [XcodeGen 2.46.0](https://github.com/yonaskolb/XcodeGen/releases/tag/2.46.0)
+(2.49 and newer break the link), [Rust](https://rustup.rs) and Git.
 
 ```sh
 git clone https://github.com/Therewasnta12/SakuraCord-iOS.git
