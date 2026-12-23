@@ -187,6 +187,11 @@ struct PadDrawerHost<Sidebar: View>: ViewModifier {
         DragGesture(minimumDistance: 24)
             .updating($isDragging) { _, state, _ in state = true }
             .onChanged { value in
+                guard !PadLayout.forModel(model).isPagingAttachments else {
+                    // The drawer may have moved before the stack claimed the drag.
+                    if dragOffset != 0 { setOpen(isOpen) }
+                    return
+                }
                 // With the drawer closed a leftward drag is a message's reply swipe, not a pull on the screen.
                 guard abs(value.translation.width) > abs(value.translation.height) * 1.5,
                       isOpen || value.translation.width > 0 else { return }
@@ -194,6 +199,8 @@ struct PadDrawerHost<Sidebar: View>: ViewModifier {
                 syncToolbar(open: isOpen, dragging: dragOffset)
             }
             .onEnded { value in
+                // A drag that never moved the drawer belonged to something else, such as a stack of attachments.
+                guard dragOffset != 0 else { return }
                 // The offset settles in the same animation as the drawer, not by snapping back first.
                 let isHorizontal = abs(value.translation.width) > abs(value.translation.height) * 1.5
                 let projected = (isOpen ? openOffset : 0) + value.predictedEndTranslation.width

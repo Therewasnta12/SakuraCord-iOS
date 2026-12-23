@@ -153,6 +153,7 @@ final class PadTimelineSwipe: NSObject, UIGestureRecognizerDelegate {
         view.isUserInteractionEnabled = false
         canvas.addSubview(view)
         card = (view, page.message.id, page.region.index, page.step)
+        setPagingAttachments(true)
         canvas.model?.updateAttachmentStack(page.message.id) { $0.top = page.region.index + page.step }
     }
 
@@ -233,8 +234,14 @@ final class PadTimelineSwipe: NSObject, UIGestureRecognizerDelegate {
         }
     }
 
+    private func setPagingAttachments(_ isPaging: Bool) {
+        guard let model = canvas?.model else { return }
+        PadLayout.forModel(model).isPagingAttachments = isPaging
+    }
+
     private func finish() {
         isSwiping = false
+        setPagingAttachments(false)
         if let row = slide?.row {
             slide = nil
             redraw(row: row)
