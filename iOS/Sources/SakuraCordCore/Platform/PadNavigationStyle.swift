@@ -2,6 +2,19 @@ import SakuraCordModels
 import SwiftUI
 import UIKit
 
+/// Where the phone's navigation lives: the sidebar, or a bar along the bottom.
+enum PadNavigationLayout: String, CaseIterable, Identifiable {
+    case classic, tabs
+
+    static let storageKey = "pad.navigationLayout"
+    /// The height the floating server switcher takes above the bottom bar.
+    static let switcherHeight: CGFloat = 84
+
+    var id: Self { self }
+    var title: LocalizedStringKey { self == .classic ? "Classic" : "Tabs" }
+    static var isTabs: Bool { UserDefaults.standard.string(forKey: storageKey) == tabs.rawValue }
+}
+
 /// How a phone moves between the channel list and a conversation.
 enum PadNavigationStyle: String, CaseIterable, Identifiable {
     /// The channel list pushes the conversation, with a back button.
@@ -26,24 +39,35 @@ enum PadNavigationStyle: String, CaseIterable, Identifiable {
     /// The back-button style pushes whichever channel is selected, so a server's tile opens its
     /// channel list; the drawer keeps the list in front and the last channel ready beneath it.
     static var opensServersOnList: Bool {
-        UserDefaults.standard.string(forKey: storageKey).flatMap(Self.init(rawValue:)) ?? .drawer == .stack
+        PadNavigationLayout.isTabs || UserDefaults.standard.string(forKey: storageKey).flatMap(Self.init(rawValue:)) ?? .drawer == .stack
     }
 }
 
 /// The phone's own Appearance settings, ahead of the shared ones.
 struct PadAppearanceSections: View {
     @AppStorage(PadNavigationStyle.storageKey) private var style = PadNavigationStyle.drawer
+    @AppStorage(PadNavigationLayout.storageKey) private var layout = PadNavigationLayout.classic
 
     var body: some View {
         Section {
-            Picker("Navigation Style", selection: $style) {
-                ForEach(PadNavigationStyle.allCases) { Text($0.title).tag($0) }
+            Picker("Navigation style", selection: $layout) {
+                ForEach(PadNavigationLayout.allCases) { Text($0.title).tag($0) }
             }
             .pickerStyle(.menu)
+            if layout == .classic {
+                Picker("Channel list", selection: $style) {
+                    ForEach(PadNavigationStyle.allCases) { Text($0.title).tag($0) }
+                }
+                .pickerStyle(.menu)
+            }
         } header: {
             Text("Navigation")
         } footer: {
-            Text("With the drawer, swipe right or tap \(Image(systemName: "line.3.horizontal")) to show your servers and channels.")
+            if layout == .tabs {
+                Text("Servers, Messages and Notifications sit in a bar at the bottom.")
+            } else {
+                Text("With the drawer, swipe right or tap \(Image(systemName: "line.3.horizontal")) to show your servers and channels.")
+            }
         }
     }
 }
@@ -55,6 +79,7 @@ struct PadDrawerHost<Sidebar: View>: ViewModifier {
     @Binding var compactColumn: NavigationSplitViewColumn
     @ViewBuilder let sidebar: Sidebar
     @AppStorage(PadNavigationStyle.storageKey) private var style = PadNavigationStyle.drawer
+    @AppStorage(PadNavigationLayout.storageKey) private var layout = PadNavigationLayout.classic
     @State private var dragOffset: CGFloat = 0
     @GestureState private var isDragging = false
     @State private var prefetchTask: Task<Void, Never>?
@@ -63,7 +88,7 @@ struct PadDrawerHost<Sidebar: View>: ViewModifier {
     private static var peekWidth: CGFloat { 56 }
 
     func body(content: Content) -> some View {
-        let usesDrawer = style == .drawer
+        let usesDrawer = style == .drawer && layout == .classic
         Group {
             if usesDrawer {
                 drawer(content)
@@ -272,6 +297,7 @@ private struct PadDrawerCardBackground: ViewModifier {
 struct PadDrawerDetailChrome: ViewModifier {
     let model: AppModel
     @AppStorage(PadNavigationStyle.storageKey) private var style = PadNavigationStyle.drawer
+    @AppStorage(PadNavigationLayout.storageKey) private var layout = PadNavigationLayout.classic
 
     func body(content: Content) -> some View {
         // Much of the conversation is native views that SwiftUI transitions can't reach, so the
@@ -357,7 +383,7 @@ struct PadDrawerDetailChrome: ViewModifier {
                         Button("Back", systemImage: "chevron.left", action: close)
                     }
                 }
-        } else if style == .drawer {
+        } else if style == .drawer, layout == .classic {
             // Some bar items float in a layer of their own that the sliding conversation leaves behind.
             content
                 .navigationBarBackButtonHidden()
