@@ -125,6 +125,7 @@ private extension ServerRailPresentationItem {
 private struct PadTabsBar<Root: View>: View {
     let model: AppModel
     @Binding var selection: PadTabsRoot<Root>.Destination
+    @Namespace private var pill
 
     var body: some View {
         GlassEffectContainer(spacing: 8) {
@@ -145,13 +146,20 @@ private struct PadTabsBar<Root: View>: View {
 
     private func item(_ title: LocalizedStringKey, _ symbol: String, _ destination: PadTabsRoot<Root>.Destination) -> some View {
         let isSelected = selection == destination
-        return Button { selection = destination } label: {
+        return Button { withAnimation(.bouncy) { selection = destination } } label: {
             VStack(spacing: 2) {
                 Image(systemName: symbol).font(.title3).frame(height: 26)
                 Text(title).font(.caption2.weight(.medium)).lineLimit(1).minimumScaleFactor(0.8)
             }
             .frame(maxWidth: .infinity, minHeight: 52)
-            .background(isSelected ? Color.primary.opacity(0.1) : .clear, in: Capsule())
+            .background {
+                if isSelected {
+                    // The tint keeps the lens visible on the bar's own glass over a plain page.
+                    Color.clear
+                        .glassEffect(.regular.tint(.primary.opacity(0.08)).interactive(), in: Capsule())
+                        .matchedGeometryEffect(id: "selection", in: pill)
+                }
+            }
             .foregroundStyle(isSelected ? AnyShapeStyle(PadAccent.vivid) : AnyShapeStyle(.primary))
             .contentShape(Capsule())
         }
