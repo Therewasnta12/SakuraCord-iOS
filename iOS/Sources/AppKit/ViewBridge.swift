@@ -945,9 +945,9 @@ public final class NSViewportBackingView: UIView {
             if tileFrame.intersects(visible) {
                 display(row)
             } else {
-                // Draws blank for now, which also clears a reused tile's pixels from its last place.
+                // Drops a reused tile's pixels from its last place without rasterizing a blank tile mid-scroll.
                 tile.awaitsDisplay = true
-                tile.setNeedsDisplay()
+                tile.layer.contents = nil
                 deferred.insert(row)
             }
         }
@@ -1023,6 +1023,8 @@ public final class NSViewportBackingView: UIView {
             backgroundColor = .clear
             contentMode = .redraw
             layer.drawsAsynchronously = backing.drawsAsynchronously()
+            // Rows arrive as 8-bit bitmaps, so a wide-color backing would double each tile's memory for nothing.
+            layer.contentsFormat = .RGBA8Uint
             isUserInteractionEnabled = false
             backing.addSubview(self)
         }
