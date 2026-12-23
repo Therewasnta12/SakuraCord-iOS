@@ -110,6 +110,9 @@ struct PadTabsMessages: View {
 
     private func row(_ channel: Channel) -> some View {
         let member = DirectMessageInboxPolicy.recipientMember(for: channel, membersByID: model.membersByID)
+        // The member store follows the selected server, so a friend's presence comes from the same place as their card.
+        let presence = channel.kind == .directMessage
+            ? channel.recipients.first.flatMap { model.friends.row(for: $0.id)?.presence } : nil
         let isMuted = model.isChannelMuted(channel)
         let isPinned = model.pinnedDirectMessageIDs.contains(channel.id)
         return Button {
@@ -120,8 +123,8 @@ struct PadTabsMessages: View {
             HStack(spacing: 12) {
                 DirectMessageAvatar(
                     channel: channel, size: 40,
-                    status: channel.kind == .directMessage ? member?.status ?? .offline : nil,
-                    isMobile: member?.showsMobileIndicator ?? false,
+                    status: channel.kind == .directMessage ? presence?.status ?? member?.status ?? .offline : nil,
+                    isMobile: presence?.showsMobileIndicator ?? member?.showsMobileIndicator ?? false,
                     animates: false
                 )
                 VStack(alignment: .leading, spacing: 2) {

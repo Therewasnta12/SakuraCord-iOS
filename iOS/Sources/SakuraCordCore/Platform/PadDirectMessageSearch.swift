@@ -6,6 +6,8 @@ import SwiftUI
 final class PadDirectMessageSearchState {
     static let shared = PadDirectMessageSearchState()
     var isActive = false
+    /// The Tabs server list's own search, which would otherwise lift the tab bar into the keyboard.
+    var isSearchingServers = false
 }
 
 /// The sidebar header's search: a glass button that grows into a field, finding conversations
@@ -51,6 +53,8 @@ struct PadDirectMessageSearch: View {
         .overlay(alignment: .topLeading) {
             if state.isActive, !results.isEmpty {
                 resultsPanel
+                    // The field's row is inset from the edge on the Tabs pages, and the results end with it.
+                    .padding(.trailing, PadNavigationLayout.isTabs ? 12 : 0)
                     .offset(y: 52)
                     .transition(.opacity.combined(with: .scale(scale: 0.96, anchor: .top)))
             }

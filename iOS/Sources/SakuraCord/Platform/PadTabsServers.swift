@@ -152,6 +152,9 @@ struct PadServerSwitcher: View {
             }
             .frame(maxHeight: .infinity, alignment: .bottom)
         }
+        // Only the expanded list types, so the strip stays behind the keyboard with the tab bar.
+        .ignoresSafeArea(isExpanded ? [] : .keyboard, edges: .bottom)
+        .onChange(of: isSearching) { PadDirectMessageSearchState.shared.isSearchingServers = isSearching }
         .environment(drag)
     }
 
@@ -202,6 +205,7 @@ struct PadServerSwitcher: View {
                     }
                 }
                 AddServerRailButton(createServer: rail.createServer, joinServer: rail.joinServer)
+                    .frame(width: 60)
                 PadServerDiscoveryRailButton()
             }
             .frame(height: 60)

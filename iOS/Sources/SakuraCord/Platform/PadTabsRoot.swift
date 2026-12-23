@@ -83,7 +83,8 @@ struct PadTabsRoot<Servers: View>: View {
     }
 
     @ViewBuilder private var bottom: some View {
-        if !PadDirectMessageSearchState.shared.isActive {
+        let search = PadDirectMessageSearchState.shared
+        if !search.isActive, !(page == .servers && search.isSearchingServers) {
             VStack(spacing: 8) {
                 if page != .servers { callControls }
                 HStack(spacing: 0) {
@@ -124,7 +125,7 @@ struct PadTabsRoot<Servers: View>: View {
             if model.selectedGuildID == nil, let guildID = lastGuildID ?? first { model.selectGuild(guildID) }
             if model.selectedGuildID != nil { page = .servers }
         case .messages:
-            // The server stays selected: leaving it reloads the chat, which stutters this switch and the one back.
+            // The server stays selected: leaving it would reload the chat on the way out and back.
             page = .messages
         case .notifications:
             page = .notifications
