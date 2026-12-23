@@ -107,23 +107,38 @@ private struct PadServerAbout: View {
                     ) { channelID = channel.id }
                 }
             }
-            GlassEffectContainer(spacing: 24) {
-                HStack(spacing: 24) {
-                    // shortcut: neither button does anything yet, wire them up when server administration lands.
-                    action("Moderation", image: Image(systemName: "gavel"))
-                    action("Settings", image: Image(systemName: "gearshape"))
+            let moderates = PadServerAdmin.Kind.moderation.isAvailable(in: guild.id, model: model)
+            let manages = PadServerAdmin.Kind.settings.isAvailable(in: guild.id, model: model)
+            if moderates || manages {
+                GlassEffectContainer(spacing: 24) {
+                    HStack(spacing: 24) {
+                        if moderates { action("Moderation", opens: .moderation) { PadGavelIcon() } }
+                        if manages { action("Settings", opens: .settings) { Image(systemName: "gearshape") } }
+                    }
                 }
             }
         }
     }
 
-    private func action(_ title: String, image: Image) -> some View {
+    private func action(
+        _ title: String, opens kind: PadServerAdmin.Kind, @ViewBuilder icon: () -> some View
+    ) -> some View {
         VStack(spacing: 6) {
-            Button {} label: { image.font(.title2).frame(width: 36, height: 36) }
+            Button { leave { administer(kind) } } label: { icon().font(.title2).frame(width: 36, height: 36) }
                 .buttonStyle(.glass)
                 .buttonBorderShape(.circle)
                 .accessibilityLabel(title)
             Text(title).font(.caption).foregroundStyle(.secondary).accessibilityHidden(true)
+        }
+    }
+
+    /// Administration reads the open server's roles and channels, so this server is opened first.
+    private func administer(_ kind: PadServerAdmin.Kind) {
+        model.selectGuild(guild.id)
+        Task {
+            await model.guildActivationTask?.value
+            guard model.selectedGuildID == guild.id else { return }
+            PadServerAdminPresentation.shared.session = PadServerAdmin(model: model, guildID: guild.id, kind: kind)
         }
     }
 
