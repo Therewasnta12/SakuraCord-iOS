@@ -407,6 +407,7 @@ final class NativeTimelineAnimatedMedia {
 @MainActor
 final class NativeTimelineMediaStore {
     static let shared = NativeTimelineMediaStore()
+    static let shouldReleaseBitmaps = Notification.Name("NativeTimelineMediaStore.shouldReleaseBitmaps")
     static let shouldRetryFailedLoads = Notification.Name("NativeTimelineMediaStore.shouldRetryFailedLoads")
 
     typealias DecodedImageLoad = (
@@ -900,6 +901,14 @@ final class NativeTimelineMediaStore {
     private func nextImageCacheUse() -> UInt64 {
         imageCacheUseCount += 1
         return imageCacheUseCount
+    }
+
+    /// These caches are not `NSCache`s, so nothing else shrinks them when the system wants memory back.
+    func releaseOffscreenMedia() {
+        let visibleKeys = visibleKeysByOwner.values.reduce(into: Set()) { $0.formUnion($1) }
+        cachedImages = cachedImages.filter { visibleKeys.contains($0.key) }
+        imageCacheCost = cachedImages.values.reduce(0) { $0 + $1.cost }
+        NotificationCenter.default.post(name: Self.shouldReleaseBitmaps, object: self)
     }
 
     func evictCachedImagesIfNeeded() {

@@ -1492,6 +1492,10 @@ extension NativeTimelineCanvasView {
         }
     }
 
+    @objc func releaseBitmaps(_: Notification) {
+        clearBitmapCache(keepingCapacity: false)
+    }
+
     func clearBitmapCache(keepingCapacity: Bool) {
         for cached in bitmapCache.values {
             NativeTimelineMediaStore.shared.releasePinnedImages(

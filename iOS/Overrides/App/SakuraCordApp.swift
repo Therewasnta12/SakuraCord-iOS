@@ -19,9 +19,7 @@ struct SakuraCordApp: App {
         _ = NSApplication.shared
         // The default category silences other apps' music as soon as the app plays any sound or video, such as a sent GIF.
         try? AVAudioSession.sharedInstance().setCategory(.ambient)
-        ComposerPromisedFileStorage.removeAbandonedFilesAtStartup()
-        SharedMediaDataLoader.removeAbandonedDownloadsAtStartup()
-        MediaViewerPreviewFile.removeAbandonedFilesAtStartup()
+        Self.removeAbandonedTemporaryFiles()
         DiagnosticsPreferences.restore()
         let configuration = AppLaunchConfiguration(arguments: ProcessInfo.processInfo.arguments)
         let mockProvider = configuration.mode == .offlineTesting ? MockChatProvider() : nil
@@ -70,6 +68,23 @@ struct SakuraCordApp: App {
         }
     }
 
+    /// Uploads, previews and signed updates are cleaned up by the code that made them, which a killed app never runs.
+    /// Moving everything aside first means the deletion cannot reach a file made by this launch.
+    private static func removeAbandonedTemporaryFiles() {
+        let manager = FileManager.default
+        let root = manager.temporaryDirectory
+        // Without an App Group, running Live Activities read their pictures from here.
+        let kept = ActivityAssetStore.directory.lastPathComponent
+        // The system keeps files of its own here too.
+        let names = ((try? manager.contentsOfDirectory(atPath: root.path())) ?? [])
+            .filter { $0 != kept && !$0.hasPrefix("com.apple.") }
+        guard !names.isEmpty else { return }
+        let abandoned = root.appending(path: "Abandoned-\(UUID().uuidString)", directoryHint: .isDirectory)
+        try? manager.createDirectory(at: abandoned, withIntermediateDirectories: true)
+        for name in names { try? manager.moveItem(at: root.appending(path: name), to: abandoned.appending(path: name)) }
+        Task.detached(priority: .background) { try? FileManager.default.removeItem(at: abandoned) }
+    }
+
     var body: some Scene {
         WindowGroup("SakuraCord", id: "main") {
             PadWindowRoot(primary: model, appDelegate: appDelegate)
@@ -97,6 +112,7 @@ struct SakuraCordApp: App {
                 // Conversations may have changed, or an account signed in, since Siri last learned their names.
                 SakuraCordShortcuts.updateAppShortcutParameters()
                 Task { await PadReleaseWatcher.schedule() }
+                NativeTimelineMediaStore.shared.releaseOffscreenMedia()
             }
         }
     }
@@ -265,6 +281,9 @@ private struct PadWindowRoot: View {
                     if let eventsGuildID {
                         PadServerEventsView(model: model, guildID: eventsGuildID) { chosenEvent = $0; self.eventsGuildID = nil }
                     }
+                }
+                .onReceive(NotificationCenter.default.publisher(for: UIApplication.didReceiveMemoryWarningNotification)) { _ in
+                    NativeTimelineMediaStore.shared.releaseOffscreenMedia()
                 }
                 .onDisappear { PadWindowModels.release(model, primary: primary) }
                 .onChange(of: scenePhase, initial: true) { _, phase in
