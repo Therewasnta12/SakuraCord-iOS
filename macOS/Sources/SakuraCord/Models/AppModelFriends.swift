@@ -216,9 +216,6 @@ extension AppModel {
     func confirmFriendsAction(_ confirmation: FriendsConfirmation) {
         friends.confirmation = nil
         switch confirmation {
-        case .removeFriend(let user):
-            guard isFriend(user.id) else { return }
-            removeRelationship(with: user.id, as: .removeFriend)
         case .ignore(let user, let location):
             setUserIgnored(user, ignored: true, location: location)
         case .block(let user):

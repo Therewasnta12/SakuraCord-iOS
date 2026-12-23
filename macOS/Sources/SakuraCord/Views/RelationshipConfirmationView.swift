@@ -11,7 +11,7 @@ struct RelationshipConfirmationPresentation: Identifiable {
         guard let confirmation else { return nil }
         switch confirmation {
         case .ignore(let user, _), .block(let user): self.user = user
-        case .removeFriend, .acceptStranger: return nil
+        case .acceptStranger: return nil
         }
         self.confirmation = confirmation
     }

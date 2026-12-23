@@ -146,12 +146,7 @@ extension AppModel {
                 guard model.relationships.first(where: { $0.id == user.id })?.type == .outgoingRequest else { return }
                 model.removeRelationship(with: user.id, as: .cancelOutgoingRequest)
             }
-        case .friend:
-            add("remove-friend", "Remove Friend…", "person.badge.minus", .destructive, !pending) { model in
-                guard model.isFriend(user.id) else { return }
-                model.friends.confirmation = .removeFriend(user)
-            }
-        case .blocked:
+        case .friend, .blocked:
             break
         }
         if relationship?.type == .blocked {
