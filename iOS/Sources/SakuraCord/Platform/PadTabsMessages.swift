@@ -18,8 +18,10 @@ struct PadTabsMessages: View {
     var body: some View {
         List {
                 PadFriendActivityRow(model: model, calls: voiceCards)
-                if !model.messageRequestChannels.isEmpty {
-                    Button("Message Requests (\(model.messageRequestChannels.count))", systemImage: "envelope") {
+                // From every channel: the model's own list is empty while a server is still selected.
+                let requests = model.snapshot?.channels.count { $0.messageRequest != nil } ?? 0
+                if requests > 0 {
+                    Button("Message Requests (\(requests))", systemImage: "envelope") {
                         model.openMessageRequests()
                         openDetail()
                     }
@@ -51,7 +53,7 @@ struct PadTabsMessages: View {
                 .padding(.vertical, 6)
                 .background { PadEdgeBlur(edge: .top, hold: 0.8).padding(.bottom, -6).ignoresSafeArea() }
         }
-        .modifier(PadInviteMenuHost(model: model))
+        .modifier(PadInviteMenuHost(model: model, isMessagesPage: true))
     }
 
     /// Calls and voice channels with someone to join, from the voice states already held.

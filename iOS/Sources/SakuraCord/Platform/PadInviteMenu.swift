@@ -6,13 +6,16 @@ import SwiftUI
 /// so nothing beneath the open menu can be tapped by accident.
 struct PadInviteMenuHost: ViewModifier {
     let model: AppModel
+    var isMessagesPage = false
     @State private var page: PadInviteMenu.Page?
     @State private var target: PadInviteTarget?
     /// Set when the friend sheet is left for the server's invite links, which open once it is gone.
     @State private var linksGuild: Guild?
 
     private var isAvailable: Bool {
-        model.selectedGuildID == nil && !model.showsFavorites && !model.isSwitchingAccounts
+        // Tabs shows it on its Messages page, which stands before the model has left the server.
+        (PadNavigationLayout.isTabs ? isMessagesPage : model.selectedGuildID == nil && !model.showsFavorites)
+            && !model.isSwitchingAccounts
             && !PadDirectMessageSearchState.shared.isActive
     }
 
