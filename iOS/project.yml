@@ -143,6 +143,8 @@ targets:
         buildPhase: resources
       - path: "../macOS/Packaging/SakuraCord Debug.icon"
         buildPhase: resources
+      - path: "../macOS/Packaging/SakuraCord Christmas.icon"
+        buildPhase: resources
       - path: Releases
         type: folder
         buildPhase: resources
