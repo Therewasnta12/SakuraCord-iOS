@@ -22,17 +22,26 @@ struct PadTabsServerHeader: View {
                     .clipped()
                     .padding(.top, -PadSafeArea.top)
             }
-            HStack(spacing: 8) {
-                if !PadDirectMessageSearchState.shared.isActive {
-                    title(guild)
-                    Spacer(minLength: 0)
-                    actions(guild)
+            VStack(spacing: 10) {
+                HStack(spacing: 10) {
+                    if !PadDirectMessageSearchState.shared.isActive {
+                        title(guild)
+                        Spacer(minLength: 0)
+                    }
+                    if isCurrent { PadDirectMessageSearch(model: model) }
                 }
-                if isCurrent { PadDirectMessageSearch(model: model) }
+                .frame(minHeight: 48)
+                if let guild, !PadDirectMessageSearchState.shared.isActive { actions(guild) }
             }
-            .frame(minHeight: 44)
             .padding(.horizontal, 12)
-            .padding(.vertical, 8)
+            .padding(.vertical, 10)
+            // Over a banner the server's name and actions sit on a panel that laps the picture.
+            .background {
+                if guild?.bannerURL != nil {
+                    UnevenRoundedRectangle(topLeadingRadius: 24, topTrailingRadius: 24).fill(.regularMaterial)
+                }
+            }
+            .padding(.top, guild?.bannerURL == nil ? 0 : -20)
         }
         .task(id: model.selectedGuildID) {
             if let guildID = model.selectedGuildID { model.loadServerTagCard(guildID) }
@@ -41,44 +50,48 @@ struct PadTabsServerHeader: View {
 
     @ViewBuilder private func title(_ guild: Guild?) -> some View {
         if let guild {
-            GuildIconView(name: guild.name, iconURL: guild.iconURL, size: 40, cornerRadius: 12)
-                .clipShape(.rect(cornerRadius: 12))
+            GuildIconView(name: guild.name, iconURL: guild.iconURL, size: 48, cornerRadius: 14)
+                .clipShape(.rect(cornerRadius: 14))
         }
         VStack(alignment: .leading, spacing: 0) {
-            Text(guild?.name ?? "Favorites").font(.headline)
+            Text(guild?.name ?? "Favorites").font(.title3.bold())
             if let guild, let count = model.serverTagCards.entries[guild.id]?.profile?.memberCount {
-                Text("\(count) Members").font(.caption).foregroundStyle(.secondary)
+                Text("\(count) Members").font(.footnote).foregroundStyle(.secondary)
             }
         }
         .lineLimit(1)
         .layoutPriority(1)
     }
 
-    /// Moderation and Settings share a menu, so the server's name keeps its room.
-    @ViewBuilder private func actions(_ guild: Guild?) -> some View {
-        if let guild {
-            if model.serverInviteChannel(for: guild.id) != nil {
-                Button { model.presentServerInviteCreation(for: guild) } label: { circle("person.badge.plus") }
-                    .buttonStyle(.plain)
-                    .glassEffect(.regular.interactive(), in: Circle())
-                    .accessibilityLabel("Invite People")
-            }
-            let moderates = PadServerAdmin.Kind.moderation.isAvailable(in: guild.id, model: model)
-            let manages = PadServerAdmin.Kind.settings.isAvailable(in: guild.id, model: model)
-            if moderates || manages {
-                Menu {
-                    if moderates { Button("Moderation", systemImage: "shield") { open(.moderation, in: guild.id) } }
-                    if manages { Button("Server Settings", systemImage: "gearshape") { open(.settings, in: guild.id) } }
-                } label: { circle("ellipsis") }
-                    .buttonStyle(.plain)
-                    .glassEffect(.regular.interactive(), in: Circle())
-                    .accessibilityLabel("Manage Server")
+    /// Named buttons on their own row, sharing its width, so none squeezes the server's name.
+    @ViewBuilder private func actions(_ guild: Guild) -> some View {
+        let invites = model.serverInviteChannel(for: guild.id) != nil
+        let moderates = PadServerAdmin.Kind.moderation.isAvailable(in: guild.id, model: model)
+        let manages = PadServerAdmin.Kind.settings.isAvailable(in: guild.id, model: model)
+        if invites || moderates || manages {
+            GlassEffectContainer(spacing: 8) {
+                HStack(spacing: 8) {
+                    if invites {
+                        action("Invite") { Image(systemName: "person.badge.plus") } perform: { model.presentServerInviteCreation(for: guild) }
+                    }
+                    if moderates { action("Moderate") { PadGavelIcon() } perform: { open(.moderation, in: guild.id) } }
+                    if manages { action("Settings") { Image(systemName: "gearshape") } perform: { open(.settings, in: guild.id) } }
+                }
             }
         }
     }
 
-    private func circle(_ symbol: String) -> some View {
-        Image(systemName: symbol).font(.title3).frame(width: 44, height: 44).contentShape(Circle())
+    private func action(_ title: LocalizedStringKey, @ViewBuilder icon: () -> some View, perform: @escaping () -> Void) -> some View {
+        Button(action: perform) {
+            VStack(spacing: 3) {
+                icon().font(.title3).frame(height: 24)
+                Text(title).font(.caption.weight(.medium)).lineLimit(1)
+            }
+            .frame(maxWidth: .infinity, minHeight: 52)
+            .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .glassEffect(.regular.interactive(), in: .rect(cornerRadius: 16))
     }
 
     private func open(_ kind: PadServerAdmin.Kind, in guildID: GuildID) {
