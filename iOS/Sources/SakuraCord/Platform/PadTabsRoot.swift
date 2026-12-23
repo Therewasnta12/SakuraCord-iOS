@@ -124,9 +124,8 @@ struct PadTabsRoot<Servers: View>: View {
             if model.selectedGuildID == nil, let guildID = lastGuildID ?? first { model.selectGuild(guildID) }
             if model.selectedGuildID != nil { page = .servers }
         case .messages:
-            withAnimation(.smooth(duration: 0.28)) { page = .messages } completion: {
-                if page == .messages, model.selectedGuildID != nil || model.showsFavorites { model.selectGuild(nil) }
-            }
+            // The server stays selected: leaving it reloads the chat, which stutters this switch and the one back.
+            page = .messages
         case .notifications:
             page = .notifications
         }

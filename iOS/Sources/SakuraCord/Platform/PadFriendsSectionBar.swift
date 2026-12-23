@@ -32,7 +32,8 @@ struct PadFriendsSectionBar: View {
         .padding(.horizontal, 16)
         .padding(.vertical, 8)
         // Rows scroll beneath the bar, so they blur out toward it instead of being cut by its edge.
-        .overlay(alignment: .bottom) { PadEdgeBlur(edge: .top).frame(height: 28).offset(y: 28) }
+        // No deeper than the gap above the first heading, which would otherwise sit blurred at rest.
+        .overlay(alignment: .bottom) { PadEdgeBlur(edge: .top).frame(height: 12).offset(y: 12) }
     }
 
     private func title(_ section: FriendsSection) -> String {

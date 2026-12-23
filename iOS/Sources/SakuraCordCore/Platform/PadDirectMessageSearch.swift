@@ -12,10 +12,13 @@ final class PadDirectMessageSearchState {
 /// and friends on Messages, or channels in a server, by name without leaving the list.
 struct PadDirectMessageSearch: View {
     let model: AppModel
+    /// Set where only conversations belong, whichever server is still selected.
+    var messagesOnly = false
     @State private var query = ""
     @FocusState private var isFocused: Bool
     @Namespace private var glass
     private var state: PadDirectMessageSearchState { .shared }
+    private var searchesMessages: Bool { messagesOnly || model.selectedGuildID == nil }
 
     var body: some View {
         GlassEffectContainer(spacing: 8) {
@@ -39,7 +42,7 @@ struct PadDirectMessageSearch: View {
                     .buttonStyle(.plain)
                     .glassEffect(.regular.interactive(), in: Circle())
                     .glassEffectID("search", in: glass)
-                    .accessibilityLabel(model.selectedGuildID == nil ? "Search Messages" : "Search Channels")
+                    .accessibilityLabel(searchesMessages ? "Search Messages" : "Search Channels")
                 }
             }
         }
@@ -109,6 +112,8 @@ struct PadDirectMessageSearch: View {
         .frame(maxHeight: 360)
         .fixedSize(horizontal: false, vertical: true)
         .glassEffect(.regular, in: RoundedRectangle(cornerRadius: 24))
+        // The Tabs pages have glass cards under these results, whose text would read through them.
+        .background { if PadNavigationLayout.isTabs { RoundedRectangle(cornerRadius: 24).fill(.thickMaterial) } }
     }
 
     private struct Result: Identifiable {
@@ -124,7 +129,7 @@ struct PadDirectMessageSearch: View {
     private var results: [Result] {
         let needle = query.trimmingCharacters(in: .whitespaces)
         guard !needle.isEmpty else { return [] }
-        if model.selectedGuildID != nil {
+        if !searchesMessages {
             return model.visibleChannels.filter { $0.name.localizedStandardContains(needle) }.prefix(20).map { channel in
                 let symbol = switch channel.kind {
                 case .voice: "speaker.wave.2"
@@ -136,7 +141,7 @@ struct PadDirectMessageSearch: View {
             }
         }
         let conversations = DirectMessageInboxPolicy.conversations(
-            in: model.visibleChannels, pinnedChannelIDs: model.pinnedDirectMessageIDs
+            in: model.snapshot?.channels ?? [], pinnedChannelIDs: model.pinnedDirectMessageIDs
         ).filter { $0.name.localizedStandardContains(needle) }
         let dmUserIDs = Set(conversations.compactMap { $0.kind == .directMessage ? $0.recipients.first?.id : nil })
         let friends = model.friendUserIDs.compactMap(model.friends.row(for:))

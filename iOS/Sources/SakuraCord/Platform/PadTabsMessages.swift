@@ -88,7 +88,7 @@ struct PadTabsMessages: View {
                     }
                     Spacer()
                 }
-                if isCurrent { PadDirectMessageSearch(model: model) }
+                if isCurrent { PadDirectMessageSearch(model: model, messagesOnly: true) }
                 if !isSearching {
                     circle("New Message", "square.and.pencil") { model.presentQuickSwitcher() }
                 }
@@ -114,7 +114,7 @@ struct PadTabsMessages: View {
         let isPinned = model.pinnedDirectMessageIDs.contains(channel.id)
         return Button {
             model.recordForwardDestinationVisit(channel.id)
-            model.channelSidebarSelection = channel.id
+            model.navigate(to: channel.id)
             openDetail()
         } label: {
             HStack(spacing: 12) {
