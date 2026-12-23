@@ -1,5 +1,6 @@
 import AppKit
 import Foundation
+import Intents
 import MessageRendering
 import Observation
 import OSLog
@@ -650,16 +651,18 @@ final class MacNativeNotificationService: NSObject, NativeNotificationService {
         ).userInfo
         let attachment = NotificationMedia.imageAttachment(in: message, style: style)
         // A message without a picture of its own shows who sent it.
-        let imageData = await preparePreviewImage(
-            attachment?.displayImageURL(maximumPixelDimension: 1_024) ?? (style == .hidden ? nil : message.author.avatarURL), 1_280
-        )
+        let imageData = if let attachment {
+            await preparePreviewImage(attachment.displayImageURL(maximumPixelDimension: 1_024), 1_280)
+        } else {
+            await preparePreviewImage(style == .hidden ? nil : message.author.avatarURL, 256)
+        }
         guard pendingRequests[identifier] == token, !Task.isCancelled,
               preferences.isEnabled, preferences.previewStyle == style
         else { return }
         let temporaryDirectory = FileManager.default.temporaryDirectory
             .appendingPathComponent("notification-\(token.uuidString)", isDirectory: true)
         defer { try? FileManager.default.removeItem(at: temporaryDirectory) }
-        if let imageData {
+        if let imageData, attachment != nil {
             do {
                 try FileManager.default.createDirectory(at: temporaryDirectory, withIntermediateDirectories: true)
                 let url = temporaryDirectory.appendingPathComponent("image.png")
@@ -674,7 +677,43 @@ final class MacNativeNotificationService: NSObject, NativeNotificationService {
         guard pendingRequests[identifier] == token, !Task.isCancelled,
               preferences.isEnabled, preferences.previewStyle == style
         else { return }
-        await add(content, identifier: identifier, sound: sound, kind: "Message", preferences: preferences)
+        let avatar = attachment == nil ? imageData : nil
+        await add(
+            avatar.map { Self.showing(avatar: $0, of: message, in: content) } ?? content,
+            identifier: identifier, sound: sound, kind: "Message", preferences: preferences
+        )
+    }
+
+    /// Shows the avatar as the sender's icon. As an attachment it would fill the screen of an Apple Watch.
+    private static func showing(
+        avatar: Data,
+        of message: Message,
+        in content: UNNotificationContent
+    ) -> UNNotificationContent {
+        let senderID = String(message.author.id.rawValue)
+        let intent = INSendMessageIntent(
+            recipients: nil,
+            outgoingMessageType: .outgoingMessageText,
+            content: content.body,
+            speakableGroupName: nil,
+            conversationIdentifier: String(message.channelID.rawValue),
+            serviceName: nil,
+            sender: INPerson(
+                personHandle: INPersonHandle(value: senderID, type: .unknown),
+                nameComponents: nil,
+                displayName: content.title,
+                image: INImage(imageData: avatar),
+                contactIdentifier: nil,
+                customIdentifier: senderID
+            ),
+            attachments: nil
+        )
+        do {
+            return try content.updating(from: intent)
+        } catch {
+            logger.error("Notification avatar could not be added: \(error)")
+            return content
+        }
     }
 
     func cancel(accountID: String, channelID: ChannelID) async {
