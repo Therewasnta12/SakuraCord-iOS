@@ -1559,7 +1559,8 @@ pub const FILE_RULES: &[(&str, &[Rule])] = &[
         return ZStack(alignment: .topTrailing) {
             StableAnchoredPopoverPresenter(
                 isPresented: !usesWorkspaceTitlebar && model.inbox.isPresented
-                    && (padNavigationLayout == .classic || padCompactColumn == .detail),
+                    && (padNavigationLayout == .classic
+                        || (padCompactColumn == .detail && !PadLayout.forModel(model).drawerIsOpen)),
                 configuration: .toolbarPanel,
                 onDismiss: model.dismissInbox,
                 // Cleared as the panel starts closing, so an update during its fade does not reopen it.
@@ -1591,14 +1592,16 @@ pub const FILE_RULES: &[(&str, &[Rule])] = &[
             r"    private var padSidebar: some View {
 \g<2>    }
 
+    @ViewBuilder private var padNavigationSidebar: some View {
+        if padNavigationLayout == .tabs {
+            PadTabsRoot(model: model, compactColumn: $padCompactColumn) { padSidebar }
+        } else {
+            padSidebar
+        }
+    }
+
 \g<1>, preferredCompactColumn: $padCompactColumn) {
-            Group {
-                if padNavigationLayout == .tabs {
-                    PadTabsRoot(model: model, compactColumn: $padCompactColumn) { padSidebar }
-                } else {
-                    padSidebar
-                }
-            }
+            padNavigationSidebar
 ",
         ),
         text(
@@ -1621,8 +1624,11 @@ pub const FILE_RULES: &[(&str, &[Rule])] = &[
         ),
         text(
             r"(        [.]modifier\(PadConversationFollower\(model: model\)\))",
-            r"        .modifier(PadDrawerHost(model: model, compactColumn: $padCompactColumn) { padSidebar })
-\g<1>",
+            r#"        .modifier(PadDrawerHost(model: model, compactColumn: $padCompactColumn) { padNavigationSidebar })
+        .onReceive(NotificationCenter.default.publisher(for: Notification.Name("PadOpenAccountSwitcher"))) { _ in
+            showAccountSwitcher = true
+        }
+\g<1>"#,
         ),
         // The workspace titlebar sits in the window, so it fades out as the drawer slides the conversation away.
         // It stays mounted, since rebuilding it on every close made the title pills appear late.
@@ -3769,6 +3775,22 @@ import AppKit
         text(
             r"cornerRadius: InterfaceScale[.]metric[(]13[)],(\n +animates: isHovering,)",
             r"cornerRadius: InterfaceScale.metric(PadNavigationLayout.isTabs ? 22 : 13),\g<1>",
+        ),
+        // The strip marks a server under its icon, so the side indicator gives up its room there.
+        text(
+            r"HStack[(]spacing: InterfaceScale[.]metric[(]4[)][)] [{](\n +ServerRailSelectionIndicator[(]\n +isSelected: isSelected,\n +isHovering: isHovering,\n +hasNotification: guild[.]unreadCount > 0\n +[)])",
+            r"HStack(spacing: PadNavigationLayout.isTabs ? 0 : InterfaceScale.metric(4)) {\g<1>
+                .frame(width: PadNavigationLayout.isTabs ? 0 : nil)
+                .clipped()",
+        ),
+        text(
+            r"([.]frame[(]width: ChatChromeMetrics[.]serverRailWidth, height: InterfaceScale[.]metric[(]46[)], alignment: )[.]topLeading[)](\n +[.]contentShape[(]Rectangle[(][)][)]\n +[}]\n +[.]buttonStyle[(]ServerRailButtonStyle[(][)][)]\n +[.]overlay [{]\n +ServerContextMenuBridge)",
+            r"\g<1>PadNavigationLayout.isTabs ? .top : .topLeading)
+            .overlay(alignment: .bottom) {
+                if PadNavigationLayout.isTabs, !hidesIndicator {
+                    PadStripMarker(isSelected: isSelected, isUnread: guild.unreadCount > 0)
+                }
+            }\g<2>",
         ),
         // The server menu's About page is a phone sheet; the Mac has none.
         text(

@@ -8,10 +8,10 @@ enum PadNavigationLayout: String, CaseIterable, Identifiable {
 
     static let storageKey = "pad.navigationLayout"
     /// The height the floating server switcher takes above the bottom bar.
-    static let switcherHeight: CGFloat = 84
+    static let switcherHeight: CGFloat = 90
 
     var id: Self { self }
-    var title: LocalizedStringKey { self == .classic ? "Classic" : "Tabs" }
+    var title: LocalizedStringKey { self == .classic ? "Classic" : "Tabs V2" }
     static var isTabs: Bool { UserDefaults.standard.string(forKey: storageKey) == tabs.rawValue }
 }
 
@@ -39,7 +39,7 @@ enum PadNavigationStyle: String, CaseIterable, Identifiable {
     /// The back-button style pushes whichever channel is selected, so a server's tile opens its
     /// channel list; the drawer keeps the list in front and the last channel ready beneath it.
     static var opensServersOnList: Bool {
-        PadNavigationLayout.isTabs || UserDefaults.standard.string(forKey: storageKey).flatMap(Self.init(rawValue:)) ?? .drawer == .stack
+        UserDefaults.standard.string(forKey: storageKey).flatMap(Self.init(rawValue:)) ?? .drawer == .stack
     }
 }
 
@@ -54,16 +54,14 @@ struct PadAppearanceSections: View {
                 ForEach(PadNavigationLayout.allCases) { Text($0.title).tag($0) }
             }
             .pickerStyle(.menu)
-            if layout == .classic {
-                Picker("Channel list", selection: $style) {
-                    ForEach(PadNavigationStyle.allCases) { Text($0.title).tag($0) }
-                }
-                .pickerStyle(.menu)
+            Picker("Channel list", selection: $style) {
+                ForEach(PadNavigationStyle.allCases) { Text($0.title).tag($0) }
             }
+            .pickerStyle(.menu)
         } header: {
             Text("Navigation")
         } footer: {
-            if layout == .tabs {
+            if layout == .tabs, style == .stack {
                 Text("Servers, Messages and Notifications sit in a bar at the bottom.")
             } else {
                 Text("With the drawer, swipe right or tap \(Image(systemName: "line.3.horizontal")) to show your servers and channels.")
@@ -79,7 +77,6 @@ struct PadDrawerHost<Sidebar: View>: ViewModifier {
     @Binding var compactColumn: NavigationSplitViewColumn
     @ViewBuilder let sidebar: Sidebar
     @AppStorage(PadNavigationStyle.storageKey) private var style = PadNavigationStyle.drawer
-    @AppStorage(PadNavigationLayout.storageKey) private var layout = PadNavigationLayout.classic
     @State private var dragOffset: CGFloat = 0
     @GestureState private var isDragging = false
     @State private var prefetchTask: Task<Void, Never>?
@@ -88,7 +85,7 @@ struct PadDrawerHost<Sidebar: View>: ViewModifier {
     private static var peekWidth: CGFloat { 56 }
 
     func body(content: Content) -> some View {
-        let usesDrawer = style == .drawer && layout == .classic
+        let usesDrawer = style == .drawer
         Group {
             if usesDrawer {
                 drawer(content)
@@ -297,7 +294,6 @@ private struct PadDrawerCardBackground: ViewModifier {
 struct PadDrawerDetailChrome: ViewModifier {
     let model: AppModel
     @AppStorage(PadNavigationStyle.storageKey) private var style = PadNavigationStyle.drawer
-    @AppStorage(PadNavigationLayout.storageKey) private var layout = PadNavigationLayout.classic
 
     func body(content: Content) -> some View {
         // Much of the conversation is native views that SwiftUI transitions can't reach, so the
@@ -383,7 +379,7 @@ struct PadDrawerDetailChrome: ViewModifier {
                         Button("Back", systemImage: "chevron.left", action: close)
                     }
                 }
-        } else if style == .drawer, layout == .classic {
+        } else if style == .drawer {
             // Some bar items float in a layer of their own that the sliding conversation leaves behind.
             content
                 .navigationBarBackButtonHidden()
@@ -442,5 +438,19 @@ struct PadConnectedComposerToggle: View {
             Text("Puts the attach and send buttons inside the text box.")
         }
         .tint(PadAccent.vivid)
+    }
+}
+
+/// The server strip's selection and unread marker, under the icon where the rail has it at the side.
+struct PadStripMarker: View {
+    let isSelected: Bool
+    var isUnread = false
+
+    var body: some View {
+        Capsule()
+            .fill(.primary)
+            .frame(width: isSelected ? 24 : isUnread ? 8 : 0, height: 4)
+            .offset(y: 6)
+            .accessibilityHidden(true)
     }
 }

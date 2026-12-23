@@ -99,6 +99,10 @@ struct PadServerSwitcher: View {
         .glassEffect(.regular, in: .rect(cornerRadius: 28))
         .padding(.horizontal, 10)
         .padding(.bottom, 6)
+        // Runs on past the strip to the screen's edge, so the list blurs out behind it and the bar.
+        .background {
+            PadEdgeBlur(edge: .bottom, hold: 0.6).padding(.top, -28).padding(.bottom, -110)
+        }
         .simultaneousGesture(DragGesture(minimumDistance: 20).onEnded { value in
             let travel = value.translation
             guard abs(travel.height) > abs(travel.width), abs(travel.height) > 40 else { return }
@@ -133,6 +137,7 @@ struct PadServerSwitcher: View {
                     }
                     .buttonStyle(.plain)
                     .accessibilityLabel("Favorites")
+                    .overlay(alignment: .bottom) { PadStripMarker(isSelected: favorites.isSelected) }
                 }
                 ForEach(entries) { entry in
                     if let presentation = entry.presentation {
@@ -147,7 +152,7 @@ struct PadServerSwitcher: View {
                 AddServerRailButton(createServer: rail.createServer, joinServer: rail.joinServer)
                 PadServerDiscoveryRailButton()
             }
-            .frame(height: 50)
+            .frame(height: 60)
         }
         .contentMargins(.horizontal, 6, for: .scrollContent)
         .scrollIndicators(.never)

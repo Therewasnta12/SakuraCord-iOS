@@ -9,16 +9,15 @@ struct PadTabsRoot<Servers: View>: View {
     @ViewBuilder let servers: Servers
     @State private var showsNotifications = false
     @State private var lastGuildID: GuildID?
-    @State private var avatar: UIImage?
 
-    private enum Destination { case servers, messages, notifications, you }
+    enum Destination { case servers, messages, notifications }
 
     /// The Servers tab has these under its channel list; a call stays controllable from the other pages.
     @ViewBuilder private var callControls: some View {
         if let channel = model.activeVoiceChannel {
             VoiceSidebarControlPanel(model: model) {
                 model.navigate(to: channel.id)
-                compactColumn = .detail
+                openDetail()
             }
             .padding(.horizontal, 10)
         }
@@ -26,36 +25,27 @@ struct PadTabsRoot<Servers: View>: View {
 
     var body: some View {
         TabView(selection: selection) {
-            Tab("Servers", systemImage: "square.stack.3d.up.fill", value: Destination.servers) {
-                VStack(spacing: 0) {
-                    PadTabsServerHeader(model: model).zIndex(1)
-                    servers
+            Tab(value: Destination.servers) {
+                page {
+                    VStack(spacing: 0) {
+                        PadTabsServerHeader(model: model).zIndex(1)
+                        servers
+                    }
                 }
             }
-            Tab("Messages", systemImage: "message.fill", value: Destination.messages) {
-                PadTabsMessages(model: model) { compactColumn = .detail }
-                    .safeAreaInset(edge: .bottom) { callControls }
+            Tab(value: Destination.messages) {
+                page(showsCall: true, blurs: true) { PadTabsMessages(model: model, openDetail: openDetail) }
             }
-            Tab("Notifications", systemImage: "bell.fill", value: Destination.notifications) {
-                VStack(spacing: 8) {
-                    Text("Notifications").font(.title3.bold()).frame(height: 44)
-                    InboxPopoverView(model: model, padFillsSpace: true).frame(maxWidth: .infinity, maxHeight: .infinity)
+            Tab(value: Destination.notifications) {
+                page(showsCall: true, blurs: true) {
+                    VStack(spacing: 8) {
+                        Text("Notifications").font(.title3.bold()).frame(height: 44)
+                        InboxPopoverView(model: model, padFillsSpace: true).frame(maxWidth: .infinity, maxHeight: .infinity)
+                    }
+                    .background { SakuraCordThemeBackground() }
+                    .toolbarVisibility(.hidden, for: .navigationBar)
+                    .onAppear { model.presentInbox() }
                 }
-                .background { SakuraCordThemeBackground() }
-                .toolbarVisibility(.hidden, for: .navigationBar)
-                .safeAreaInset(edge: .bottom) { callControls }
-                .onAppear { model.presentInbox() }
-            }
-            // The prominent role is the circle apart from the bar; choosing it opens the profile, not a page.
-            Tab(value: Destination.you, role: .prominent) {
-                Color.clear
-            } label: {
-                if let avatar {
-                    Image(uiImage: avatar)
-                } else {
-                    Image(systemName: "person.crop.circle")
-                }
-                Text("You")
             }
         }
         .onChange(of: model.selectedGuildID, initial: true) { _, guildID in
@@ -63,7 +53,39 @@ struct PadTabsRoot<Servers: View>: View {
             lastGuildID = guildID
             showsNotifications = false
         }
-        .task(id: model.currentUser?.avatarURL) { avatar = await Self.circle(model.currentUser?.avatarURL) }
+        // Under the drawer the page never disappears, so picking a notification and coming back are followed here.
+        .onChange(of: model.inbox.isPresented) { _, isPresented in
+            if !isPresented, showsNotifications, PadLayout.forModel(model).drawerIsOpen { closeDrawer() }
+        }
+        .onChange(of: PadLayout.forModel(model).drawerIsOpen) { _, isOpen in
+            if isOpen, showsNotifications { model.presentInbox() }
+        }
+    }
+
+    /// A page with the bar under it, in place of the system's, which has no room for Settings beside the avatar.
+    private func page(showsCall: Bool = false, blurs: Bool = false, @ViewBuilder content: () -> some View) -> some View {
+        content()
+            .toolbarVisibility(.hidden, for: .tabBar)
+            .safeAreaInset(edge: .bottom, spacing: 0) {
+                if !PadDirectMessageSearchState.shared.isActive {
+                    VStack(spacing: 8) {
+                        if showsCall { callControls }
+                        PadTabsBar(model: model, selection: selection)
+                    }
+                    .background {
+                        if blurs { PadEdgeBlur(edge: .bottom, hold: 0.6).padding(.top, -28).ignoresSafeArea() }
+                    }
+                }
+            }
+    }
+
+    private func openDetail() {
+        compactColumn = .detail
+        closeDrawer()
+    }
+
+    private func closeDrawer() {
+        withAnimation(PadNavigationStyle.drawerAnimation) { PadLayout.forModel(model).drawerIsOpen = false }
     }
 
     /// Follows the model, so a notification tap or a link lands on the matching tab.
@@ -73,9 +95,6 @@ struct PadTabsRoot<Servers: View>: View {
             return model.selectedGuildID == nil && !model.showsFavorites ? .messages : .servers
         } set: { destination in
             switch destination {
-            case .you:
-                if let user = model.currentUser { model.padShowProfile(user) }
-                return
             case .servers:
                 let first = model.serverRailPresentation.items.lazy.compactMap(\.firstGuildID).first
                 if model.selectedGuildID == nil, !model.showsFavorites, let guildID = lastGuildID ?? first {
@@ -89,17 +108,6 @@ struct PadTabsRoot<Servers: View>: View {
             showsNotifications = destination == .notifications
         }
     }
-
-    /// Tab bar items take a plain image, so the avatar is cut round and kept in its own colors.
-    private static func circle(_ url: URL?) async -> UIImage? {
-        guard let url, let data = try? await SharedMediaDataLoader.shared.data(for: url),
-              let image = UIImage(data: data) else { return nil }
-        let bounds = CGRect(x: 0, y: 0, width: 28, height: 28)
-        return UIGraphicsImageRenderer(size: bounds.size).image { _ in
-            UIBezierPath(ovalIn: bounds).addClip()
-            image.draw(in: bounds)
-        }.withRenderingMode(.alwaysOriginal)
-    }
 }
 
 private extension ServerRailPresentationItem {
@@ -108,5 +116,67 @@ private extension ServerRailPresentationItem {
         case .guild(let entry): entry.id
         case .folder(let folder): folder.guildEntries.first?.id
         }
+    }
+}
+
+/// The floating bar: the three pages in one capsule, Settings and your profile in the other.
+private struct PadTabsBar<Root: View>: View {
+    let model: AppModel
+    @Binding var selection: PadTabsRoot<Root>.Destination
+
+    var body: some View {
+        GlassEffectContainer(spacing: 8) {
+            HStack(spacing: 8) {
+                HStack(spacing: 0) {
+                    item("Servers", "square.stack.3d.up.fill", .servers)
+                    item("Messages", "message.fill", .messages)
+                    item("Notifications", "bell.fill", .notifications)
+                }
+                .padding(4)
+                .glassEffect(.regular.interactive(), in: Capsule())
+                account
+            }
+        }
+        .padding(.horizontal, 12)
+        .dynamicTypeSize(...DynamicTypeSize.xxLarge)
+    }
+
+    private func item(_ title: LocalizedStringKey, _ symbol: String, _ destination: PadTabsRoot<Root>.Destination) -> some View {
+        let isSelected = selection == destination
+        return Button { selection = destination } label: {
+            VStack(spacing: 2) {
+                Image(systemName: symbol).font(.title3).frame(height: 26)
+                Text(title).font(.caption2.weight(.medium)).lineLimit(1).minimumScaleFactor(0.8)
+            }
+            .frame(maxWidth: .infinity, minHeight: 52)
+            .background(isSelected ? Color.primary.opacity(0.1) : .clear, in: Capsule())
+            .foregroundStyle(isSelected ? AnyShapeStyle(PadAccent.vivid) : AnyShapeStyle(.primary))
+            .contentShape(Capsule())
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
+    }
+
+    private var account: some View {
+        HStack(spacing: 0) {
+            Button {
+                // NSOpenSettingsAction's notification.
+                NotificationCenter.default.post(name: Notification.Name("SakuraCordOpenSettings"), object: nil)
+            } label: {
+                Image(systemName: "gearshape.fill").font(.title3).frame(width: 44, height: 52).contentShape(.rect)
+            }
+            .accessibilityLabel("Settings")
+            Button {
+                if let user = model.currentUser { model.padShowProfile(user) }
+            } label: {
+                AvatarView(name: model.currentUser?.displayName ?? "", url: model.currentUser?.avatarURL, size: 36, animates: false)
+                    .frame(width: 48, height: 52)
+                    .contentShape(.rect)
+            }
+            .accessibilityLabel("Your Profile")
+        }
+        .buttonStyle(.plain)
+        .padding(4)
+        .glassEffect(.regular.interactive(), in: Capsule())
     }
 }

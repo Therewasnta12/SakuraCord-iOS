@@ -82,7 +82,8 @@ struct PadProfileCard: ViewModifier {
 
 private struct PadOwnAccountActions: View {
     let model: AppModel
-    @State private var opensSettings = false
+    /// Posted once the card is gone, since nothing can present while it covers the screen.
+    @State private var opensOnDismiss: String?
 
     private static let statuses: [(status: PresenceStatus, name: String)] = [
         (.online, "Online"), (.idle, "Idle"), (.dnd, "Do Not Disturb"), (.invisible, "Invisible"),
@@ -95,30 +96,36 @@ private struct PadOwnAccountActions: View {
                     Button(choice.name) { Task { await model.updateStatus(choice.status) } }
                 }
             }
-            if model.savedAccounts.count > 1 {
-                Menu("Accounts", systemImage: "person.2") {
-                    ForEach(model.savedAccounts) { account in
-                        Button(account.displayName ?? account.username ?? account.accountID) {
-                            PadLayout.forModel(model).profileRequestID = nil
+            Menu("Accounts", systemImage: "person.2") {
+                ForEach(model.savedAccounts) { account in
+                    Button(account.resolvedDisplayName) {
+                        if account.requiresSignIn {
+                            dismiss(opening: "PadOpenAccountSwitcher")
+                        } else {
+                            dismiss()
                             Task { _ = await model.switchAccount(to: account.accountID) }
                         }
-                        .disabled(account.accountID == model.activeAccountID)
                     }
+                    .disabled(account.accountID == model.activeAccountID)
                 }
+                Divider()
+                Button("Manage Accounts…", systemImage: "person.crop.circle") { dismiss(opening: "PadOpenAccountSwitcher") }
             }
-            Button("Settings", systemImage: "gearshape") {
-                opensSettings = true
-                PadLayout.forModel(model).profileRequestID = nil
-            }
+            .disabled(model.isOfflineTesting)
+            // NSOpenSettingsAction's notification; its AppKit stand-in is out of this module's reach.
+            Button("Settings", systemImage: "gearshape") { dismiss(opening: "SakuraCordOpenSettings") }
         }
         .buttonStyle(.glass)
         .controlSize(.large)
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.horizontal, 16)
-        // Settings cannot present while the card still covers the screen.
         .onDisappear {
-            // NSOpenSettingsAction's notification; its AppKit stand-in is out of this module's reach.
-            if opensSettings { NotificationCenter.default.post(name: Notification.Name("SakuraCordOpenSettings"), object: nil) }
+            if let opensOnDismiss { NotificationCenter.default.post(name: Notification.Name(opensOnDismiss), object: nil) }
         }
+    }
+
+    private func dismiss(opening notification: String? = nil) {
+        opensOnDismiss = notification
+        PadLayout.forModel(model).profileRequestID = nil
     }
 }

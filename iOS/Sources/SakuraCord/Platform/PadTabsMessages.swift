@@ -7,34 +7,25 @@ struct PadTabsMessages: View {
     let model: AppModel
     /// Shows the conversation column, which a row that is already selected would not do by itself.
     let openDetail: () -> Void
-    @State private var query = ""
 
     private var conversations: [Channel] {
-        let all = DirectMessageInboxPolicy.conversations(
+        DirectMessageInboxPolicy.conversations(
             in: model.snapshot?.channels ?? [], pinnedChannelIDs: model.pinnedDirectMessageIDs
         )
-        return query.isEmpty ? all : all.filter { $0.name.localizedStandardContains(query) }
     }
 
     var body: some View {
         VStack(spacing: 8) {
-            header
-            TextField("\(Image(systemName: "magnifyingglass")) Search", text: $query)
-                .autocorrectionDisabled()
-                .padding(.horizontal, 16)
-                .frame(height: 44)
-                .glassEffect(.regular.interactive(), in: Capsule())
-                .padding(.horizontal, 16)
+            // Above the list, which the search's results fall over.
+            header.zIndex(1)
             List {
-                if query.isEmpty {
-                    PadFriendActivityRow(model: model, calls: voiceCards)
-                    if !model.messageRequestChannels.isEmpty {
-                        Button("Message Requests (\(model.messageRequestChannels.count))", systemImage: "envelope") {
-                            model.openMessageRequests()
-                            openDetail()
-                        }
-                        .listRowBackground(Color.clear)
+                PadFriendActivityRow(model: model, calls: voiceCards)
+                if !model.messageRequestChannels.isEmpty {
+                    Button("Message Requests (\(model.messageRequestChannels.count))", systemImage: "envelope") {
+                        model.openMessageRequests()
+                        openDetail()
                     }
+                    .listRowBackground(Color.clear)
                 }
                 ForEach(conversations) { row($0) }
             }
@@ -67,18 +58,25 @@ struct PadTabsMessages: View {
     }
 
     private var header: some View {
-        ZStack {
-            Text("Messages").font(.title3.bold())
-            HStack {
-                circle("Friends", "person.2.fill", badge: model.incomingFriendRequestCount) {
-                    model.openFriends()
-                    openDetail()
+        let isSearching = PadDirectMessageSearchState.shared.isActive
+        return ZStack {
+            if !isSearching { Text("Messages").font(.title3.bold()) }
+            HStack(alignment: .top, spacing: 8) {
+                if !isSearching {
+                    circle("Friends", "person.2.fill", badge: model.incomingFriendRequestCount) {
+                        model.openFriends()
+                        openDetail()
+                    }
+                    Spacer()
                 }
-                Spacer()
-                circle("New Message", "square.and.pencil") { model.presentQuickSwitcher() }
+                PadDirectMessageSearch(model: model)
+                if !isSearching {
+                    circle("New Message", "square.and.pencil") { model.presentQuickSwitcher() }
+                }
             }
         }
-        .padding(.horizontal, 16)
+        .padding(.leading, 16)
+        .padding(.trailing, isSearching ? 4 : 16)
     }
 
     private func circle(_ label: String, _ symbol: String, badge: Int = 0, action: @escaping () -> Void) -> some View {
