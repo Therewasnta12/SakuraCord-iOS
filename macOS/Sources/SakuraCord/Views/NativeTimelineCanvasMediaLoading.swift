@@ -201,17 +201,15 @@ extension NativeTimelineCanvasView {
             self.refreshVisibleMediaPins()
             // A video's poster is drawn by its overlay, not the row bitmap.
             self.startVisibleInlineVideosImmediately()
-            var dirtyRect = CGRect.null
             for identifier in identifiers {
                 self.invalidateBitmap(identifier)
+                // Row by row: one rect around them all would repaint every
+                // row between two pictures that finished together.
                 if let index = self.items.firstIndex(where: {
                     $0.identifier == identifier
                 }) {
-                    dirtyRect = dirtyRect.union(self.rowFrame(at: index))
+                    self.setNeedsDisplay(self.rowFrame(at: index))
                 }
-            }
-            if !dirtyRect.isNull {
-                self.setNeedsDisplay(dirtyRect)
             }
             self.refreshSendTransitionContent(for: identifiers)
         }

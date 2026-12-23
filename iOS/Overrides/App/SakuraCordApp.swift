@@ -263,6 +263,7 @@ private struct PadWindowRoot: View {
                 .onDisappear { PadWindowModels.release(model, primary: primary) }
                 .onChange(of: scenePhase, initial: true) { _, phase in
                     model.reportApplicationActive(phase == .active)
+                    model.suspendsUnreadPresentation = phase == .background
                     if phase != .inactive { PadBackgroundKeepAlive.shared.setRunning(phase == .background) }
                 }
     }

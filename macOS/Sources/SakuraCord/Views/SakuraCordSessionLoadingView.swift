@@ -263,7 +263,8 @@ struct SakuraCordSessionLoadingView: View {
 
     private var messageTimeline: some View {
         MessageTimelineLoadingSkeleton(
-            bottomContentInset: ChatDetailLayoutPolicy.defaultFloatingFooterHeight
+            bottomContentInset: ChatDetailLayoutPolicy.defaultFloatingFooterHeight,
+            appearsAfterDelay: false
         )
         .overlay(alignment: .bottom) {
             composerLoadingSkeleton

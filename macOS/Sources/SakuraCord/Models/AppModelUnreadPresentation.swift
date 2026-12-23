@@ -295,6 +295,10 @@ extension AppModel {
         guard snapshot != nil else {
             return
         }
+        guard !suspendsUnreadPresentation else {
+            hasDeferredUnreadPresentationRefresh = true
+            return
+        }
         beginUnreadPresentationPreparationIfNeeded()
     }
 

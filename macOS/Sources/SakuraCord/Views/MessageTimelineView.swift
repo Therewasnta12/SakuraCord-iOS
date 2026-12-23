@@ -88,10 +88,8 @@ struct MessageTimelineView: View {
                 MessageTimelineLoadingSkeleton(
                     bottomContentInset: bottomContentInset
                 )
-                .transition(.opacity)
             }
         }
-        .animation(.easeOut(duration: 0.2), value: showsLoadingSkeleton)
         .overlay(alignment: .top) {
             VStack(spacing: InterfaceScale.metric(8)) {
                 if let error = model.messageLoadError {
@@ -810,6 +808,10 @@ nonisolated enum TimelineUnreadBoundaryPolicy {
 
 struct MessageTimelineLoadingSkeleton: View {
     var bottomContentInset: CGFloat = 0
+    /// Most conversations load before the delay ends, and a skeleton that
+    /// flashes past makes them feel slower.
+    var appearsAfterDelay = true
+    @State private var isRevealed = false
 
     private static let patterns = [
         MessageTimelineSkeletonRow(id: 0, firstLineWidth: 132, secondLineWidth: 330),
@@ -849,6 +851,9 @@ struct MessageTimelineLoadingSkeleton: View {
             }
         }
         .blur(radius: InterfaceScale.metric(10))
+        .opacity(isRevealed || !appearsAfterDelay ? 1 : 0)
+        .animation(.easeOut(duration: 0.2).delay(0.25), value: isRevealed)
+        .onAppear { isRevealed = true }
         // The timeline itself extends through the top scroll-edge safe area so
         // messages can flow beneath the translucent channel toolbar. Cover
         // that same complete viewport during an initial load. The native

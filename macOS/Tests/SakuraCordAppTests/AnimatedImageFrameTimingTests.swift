@@ -119,7 +119,7 @@ import Testing
 @Test func `timeline media declares every byte limited memory cache`() {
     #expect(
         NativeTimelineMediaMemoryPolicy.decodedImageCacheBytes
-            == 176 * 1_024 * 1_024
+            == 304 * 1_024 * 1_024
     )
     #expect(
         SharedMediaDataMemoryPolicy.retainedBytes
@@ -127,7 +127,7 @@ import Testing
     )
     #expect(
         NativeTimelineMediaMemoryPolicy.declaredMemoryCacheBytes
-            == 232 * 1_024 * 1_024
+            == 360 * 1_024 * 1_024
     )
 }
 

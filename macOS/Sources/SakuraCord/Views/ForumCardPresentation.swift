@@ -166,7 +166,7 @@ extension ForumCardPresentation.Media {
     init(attachment: Attachment) {
         switch attachment.mediaKind {
         case .image, .animatedImage:
-            let url = attachment.proxyURL ?? attachment.url
+            let url = attachment.displayImageURL(maximumPixelDimension: 640)
             self = .image(.media(url, fallbackURL: url == attachment.url ? nil : attachment.url, maximumPixelDimension: 640))
         case .video:
             self = .video(

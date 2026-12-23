@@ -920,6 +920,13 @@ final class AppModel {
         [MessageID: NativeTimelineTextPlan] = [:]
     @ObservationIgnored var batchedUnreadPresentationNeedsRefresh = false
     @ObservationIgnored var hasDeferredUnreadPresentationRefresh = false
+    /// Nobody sees the sidebar while the app is in the background, so its
+    /// projection waits for the return. The badge still updates.
+    @ObservationIgnored var suspendsUnreadPresentation = false {
+        didSet {
+            if !suspendsUnreadPresentation { flushUnreadPresentationRefresh() }
+        }
+    }
     @ObservationIgnored var unreadPresentationRefreshTask: Task<Void, Never>?
     @ObservationIgnored var unreadPresentationPreparationTask: Task<Void, Never>?
     @ObservationIgnored var unreadPresentationPreparationGeneration: UInt64 = 0

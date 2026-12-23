@@ -186,6 +186,27 @@ struct GatewayLifecycleEventTests {
         ).map(\.count) == [3])
     }
 
+    @Test func `member list updates publish search indexes only when their members change`() async throws {
+        let provider = makeProvider()
+        await provider.receiveGatewayDispatchForTesting(
+            name: "GUILD_CREATE", data: guildCreatePayload()
+        )
+        let events = await provider.eventStream()
+        for userIDs in [["2", "3"], ["2", "3"], ["2", "3", "4"]] {
+            await provider.receiveGatewayDispatchForTesting(
+                name: "GUILD_MEMBER_LIST_UPDATE",
+                data: memberListUpdate(id: "everyone", userIDs: userIDs, groupCount: userIDs.count)
+            )
+        }
+        await provider.continuation?.finish()
+        var publications = 0
+        for await event in events {
+            if case .userSearchAliasesChanged = event { publications += 1 }
+        }
+        #expect(publications == 2)
+        await provider.disconnect()
+    }
+
     @Test func `INVALIDATE keeps rows and renews only the selected member list`() async throws {
         let fixture = try await makeMemberListProvider()
         let (provider, socket) = (fixture.provider, fixture.socket)
