@@ -1,4 +1,5 @@
 import AppKit
+import DiscordProtocol
 import MediaPipeline
 import SwiftUI
 
@@ -17,6 +18,7 @@ struct StorageDownloadsSettingsPage: View {
     @State private var defaultFolderPath: String?
     @State private var cacheStatus: MediaCache.Status?
     @State private var draftSummary: LocalDraftStorageSummary?
+    @State private var diagnosticLogBytes: Int64 = 0
     @State private var confirmation: Confirmation?
     @State private var isClearingCache = false
     @State private var cacheClearTask: Task<Void, Never>?
@@ -83,6 +85,12 @@ struct StorageDownloadsSettingsPage: View {
                 }
             }
             .settingsControlAnchor(.localStorageUsage, state: state)
+
+            // Listed apart from the usage above: logs don't count toward the maximum size.
+            LabeledContent("Diagnostic logs") {
+                Text(diagnosticLogBytes, format: .byteCount(style: .file))
+                    .foregroundStyle(.secondary)
+            }
 
             HStack {
                 Button("Clear Media Cache…", role: .destructive) {
@@ -200,6 +208,9 @@ struct StorageDownloadsSettingsPage: View {
     }
 
     private func loadStorageStatus() async {
+        diagnosticLogBytes = DiagnosticsManagedFolder.byteCount(
+            at: DiscordAPIDiagnosticStore.shared.diskDirectoryURL
+        )
         do {
             draftSummary = try await model.applyLocalStorageLimit(value.localStorageLimit)
         } catch {
