@@ -35,9 +35,11 @@ open class NSHostingView<Content: View>: _UIHostingView<Content> {
         set {}
     }
 
-    public var safeAreaRegions: SafeAreaRegions {
-        get { .all }
-        set {}
+    public var safeAreaRegions: SafeAreaRegions = .all
+
+    /// A row scrolling under the toolbar must not have its hosted content pushed back below it.
+    override open var safeAreaInsets: UIEdgeInsets {
+        safeAreaRegions.isEmpty ? .zero : super.safeAreaInsets
     }
 }
 

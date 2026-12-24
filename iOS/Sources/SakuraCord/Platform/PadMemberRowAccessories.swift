@@ -21,6 +21,7 @@ extension NativeMemberListCanvasView {
             let host = padRowAccessories[id]?.host ?? spare.popLast() ?? {
                 let host = NSHostingView(rootView: AnyView(EmptyView()))
                 host.sizingOptions = []
+                host.safeAreaRegions = []
                 host.layer.zPosition = 11
                 addSubview(host)
                 return host
