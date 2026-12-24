@@ -421,6 +421,16 @@ pub const FILE_RULES: &[(&str, &[Rule])] = &[
     ]),
     // The split view's own background is opaque white; the themed gradient has to be its background.
     ("SakuraCordSessionLoadingView.swift", &[
+        // A phone has no room for macOS's three columns, so switching accounts shows only the list, over the theme.
+        text(
+            r"(?s)(    private var embeddedChrome: some View [{]\n).*?\n(    [}]\n\n    private var serverRail)",
+            r"\g<1>        HStack(spacing: 0) {
+            serverRail
+            channelSidebar
+        }
+        .background { SakuraCordThemeBackground().ignoresSafeArea() }
+\g<2>",
+        ),
         text(
             r"(        [}]\n)(        [.]toolbar [{]\n            if !isAccountSwitch)",
             r"\g<1>        .containerBackground(for: .navigationSplitView) { SakuraCordThemeBackground() }
@@ -3258,6 +3268,13 @@ import AppKit
         ),
     ]),
     ("ChannelSidebarView.swift", &[
+        // The profile card empties as the old account is torn down, so it closes before the switch starts.
+        text(
+            r"(                    switchAccount: [{] accountID in\n)                        (await model[.]switchAccount)",
+            r"\g<1>                        isYouPopoverPresented = false
+                        try? await Task.sleep(for: .milliseconds(450))
+                        return \g<2>",
+        ),
         // A server's banner tops its channel list, as in Discord's own phone app.
         text(
             r"(    let guildID: GuildID[?]\n)(    var customizationTitle: String = )",
