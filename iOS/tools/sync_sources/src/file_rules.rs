@@ -2777,6 +2777,12 @@ import AppKit
     ]),
     // Glass drawn as a background view joins the panel's glass container and covers the panel's content.
     ("WindowModalPanel.swift", &[
+        // The anchor only finds the window. On iOS it is a touch-taking view, and over the Tabs
+        // channel list, which the full-height server switcher overlaps, it swallows scrolling.
+        text(
+            r"([.]environment\([\\][.]locale, locale\)\n +[}]\))(\n +[}]\n +[}]\n[}]\n\nprivate struct WindowModalPanelSurface)",
+            "\\g<1>\n            .allowsHitTesting(false)\\g<2>",
+        ),
         text(
             r"return background\(Color\(nsColor: [.]windowBackgroundColor\), in: shape\)",
             r"return background(Color.clear, in: shape)
