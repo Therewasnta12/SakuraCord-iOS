@@ -23,13 +23,11 @@ struct PadTabsServerHeader: View {
                     .padding(.top, -PadSafeArea.top)
             }
             VStack(spacing: 10) {
-                if !PadDirectMessageSearchState.shared.isActive {
-                    HStack(spacing: 10) {
-                        title(guild)
-                        Spacer(minLength: 0)
-                    }
-                    .frame(minHeight: 48)
+                HStack(spacing: 10) {
+                    title(guild)
+                    Spacer(minLength: 0)
                 }
+                .frame(minHeight: 48)
                 HStack(spacing: 8) {
                     if isCurrent { PadDirectMessageSearch(model: model) }
                     if let guild, !PadDirectMessageSearchState.shared.isActive { actions(guild) }
