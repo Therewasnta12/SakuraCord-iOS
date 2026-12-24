@@ -942,6 +942,12 @@ pub const FILE_RULES: &[(&str, &[Rule])] = &[
             r"        if let accessory = rowAccessory[?]\(member\) [{]",
             "        if UIDevice.current.userInterfaceIdiom != .phone, let accessory = rowAccessory?(member) {",
         ),
+        // Hosted avatars and emoji must scroll with their painted rows, past the top safe area too.
+        text(
+            r"(?m)^( *)value[.]sizingOptions = \[\]$",
+            r"\g<0>
+\g<1>value.safeAreaRegions = []",
+        ),
     ]),
     ("DiscordCaptchaPresentation.swift", &[
         // A fixed 520-point panel is wider than a phone, and widens the sign-in screen behind it even while hidden.
