@@ -301,7 +301,10 @@ struct PadDrawerDetailChrome: ViewModifier {
         // Opening a thread or guide page slides in from the trailing edge; backing out of one slides in from the leading edge.
         let presentation = model.workspacePresentation
         let isPaneOpen = presentation.primary == .fullWidthThread || presentation.paneSideConversation != nil
-        let start: CGFloat = pageDirection.start(channelID: model.selectedChannelID, isPaneOpen: isPaneOpen)
+        let slide = pageDirection.start(channelID: model.selectedChannelID, isPaneOpen: isPaneOpen)
+        // Tabs opens a row by sliding the card shut, and a second slide inside it reads as a jolt.
+        let isCardMoving = pageDirection.isCardMoving(drawerIsOpen: PadLayout.forModel(model).drawerIsOpen)
+        let start = isCardMoving && PadNavigationLayout.isTabs ? 0 : slide
         return chrome(content).toolbarBackgroundVisibility(.hidden, for: .navigationBar).scrollEdgeEffectHidden(true, for: .top).keyframeAnimator(initialValue: CGFloat.zero, trigger: Destination(channelID: model.selectedChannelID, requests: model.isMessageRequestsPresented, isPaneOpen: isPaneOpen)) { page, x in
             // No fade: partial opacity makes the glass-heavy page render offscreen every frame.
             page.offset(x: x)
@@ -347,6 +350,15 @@ struct PadDrawerDetailChrome: ViewModifier {
         private var channelID: ChannelID?
         private var isPaneOpen = false
         private var isBackward = false
+        private var wasDrawerOpen = false
+        private var drawerClosedAt: ContinuousClock.Instant?
+
+        /// Server rows select the channel before the drawer closes; Messages rows close it first and select a moment later.
+        func isCardMoving(drawerIsOpen: Bool) -> Bool {
+            if wasDrawerOpen, !drawerIsOpen { drawerClosedAt = .now }
+            wasDrawerOpen = drawerIsOpen
+            return drawerIsOpen || drawerClosedAt.map { ContinuousClock.now - $0 < .seconds(0.4) } ?? false
+        }
 
         func start(channelID: ChannelID?, isPaneOpen: Bool) -> CGFloat {
             if channelID != self.channelID || isPaneOpen { isBackward = false }

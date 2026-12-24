@@ -11,6 +11,7 @@ struct PadTabsRoot<Servers: View>: View {
     /// Its own state, so the page never passes through another while the model catches up with a choice.
     @State private var page = Destination.servers
     @State private var lastGuildID: GuildID?
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     enum Destination: Int { case servers, messages, notifications }
 
@@ -47,8 +48,9 @@ struct PadTabsRoot<Servers: View>: View {
                 }
             }
         }
-        .animation(.smooth(duration: 0.28), value: page)
         .safeAreaInset(edge: .bottom, spacing: 0) { bottom }
+        // Outside the inset, so the call controls and bar blur change with the page instead of popping.
+        .animation(.smooth(duration: 0.28), value: page)
         .background { SakuraCordThemeBackground().ignoresSafeArea() }
         .toolbarVisibility(.hidden, for: .navigationBar)
         .onChange(of: model.selectedGuildID, initial: true) { _, guildID in
@@ -76,8 +78,11 @@ struct PadTabsRoot<Servers: View>: View {
     private func screen(_ destination: Destination, @ViewBuilder content: () -> some View) -> some View {
         let isCurrent = page == destination
         return content()
-            .opacity(isCurrent ? 1 : 0)
-            .offset(x: isCurrent ? 0 : destination.rawValue < page.rawValue ? -28 : 28)
+            // The old page is mostly gone before the new one shows, so two lists don't ghost over each other.
+            .animation(isCurrent ? .easeOut(duration: 0.22).delay(0.06) : .easeIn(duration: 0.1)) {
+                $0.opacity(isCurrent ? 1 : 0)
+            }
+            .offset(x: isCurrent || reduceMotion ? 0 : destination.rawValue < page.rawValue ? -28 : 28)
             .allowsHitTesting(isCurrent)
             .accessibilityHidden(!isCurrent)
     }

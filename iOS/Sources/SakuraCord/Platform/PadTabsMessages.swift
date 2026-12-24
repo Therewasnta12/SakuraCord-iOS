@@ -91,7 +91,8 @@ struct PadTabsMessages: View {
                     }
                     Spacer()
                 }
-                if isCurrent { PadDirectMessageSearch(model: model, messagesOnly: true) }
+                // The button's room stays while the page is away, so its neighbours don't shift during a switch.
+                if isCurrent { PadDirectMessageSearch(model: model, messagesOnly: true) } else { Color.clear.frame(width: 44, height: 44) }
                 if !isSearching {
                     circle("New Message", "square.and.pencil") { model.presentQuickSwitcher() }
                 }

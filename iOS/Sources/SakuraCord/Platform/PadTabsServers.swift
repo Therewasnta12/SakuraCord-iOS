@@ -31,7 +31,8 @@ struct PadTabsServerHeader: View {
                     .frame(minHeight: 48)
                 }
                 HStack(spacing: 8) {
-                    if isCurrent { PadDirectMessageSearch(model: model) }
+                    // The button's room stays while the page is away, so the actions don't stretch during a switch.
+                    if isCurrent { PadDirectMessageSearch(model: model) } else { Color.clear.frame(width: 44, height: 44) }
                     if let guild, !PadDirectMessageSearchState.shared.isActive { actions(guild) }
                 }
                 // Not a Spacer, which would take half the row from the buttons or the search field.
