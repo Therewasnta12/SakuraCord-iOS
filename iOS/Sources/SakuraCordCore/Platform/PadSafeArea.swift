@@ -388,3 +388,20 @@ extension UIScreen {
         return Thread.isMainThread ? MainActor.assumeIsolated(read) : DispatchQueue.main.sync(execute: read)
     }
 }
+
+/// Keeps a top-anchored modal panel clear of the keyboard. It measures the keyboard itself, since a modal's
+/// window-level host can't be relied on to make room.
+struct PadAboveKeyboard: ViewModifier {
+    @State private var overlap: CGFloat = 0
+
+    func body(content: Content) -> some View {
+        content
+            .padding(.bottom, overlap + 8)
+            .frame(maxHeight: .infinity, alignment: .top)
+            .ignoresSafeArea(.keyboard)
+            .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillChangeFrameNotification)) { note in
+                guard let frame = note.userInfo?[UIResponder.keyboardFrameEndUserInfoKey] as? CGRect else { return }
+                withAnimation(.easeOut(duration: 0.25)) { overlap = max(0, UIScreen.appBounds.height - frame.minY) }
+            }
+    }
+}

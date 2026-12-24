@@ -2955,15 +2955,16 @@ import AppKit
 \g<1>        .blur(radius: animationState.isVisible ? 0 : 8)
 \g<1>        .animation(.spring(duration: 0.35, bounce: 0.2), value: animationState.isVisible)
 \g<1>        .padding(.top, PadSafeArea.top + 8)
-\g<1>        .frame(maxHeight: .infinity, alignment: .top)
+\g<1>        .modifier(PadAboveKeyboard())
 \g<1>} else {
 \g<1>    QuickSwitcherView(model: model, animationState: animationState)
 \g<1>}
 ",
         ),
+        // A fixed height can't shrink, leaving the lower results under the keyboard on a shorter phone.
         text(
-            r"frame\(width: InterfaceScale[.]metric\(570\)",
-            "frame(width: min(InterfaceScale.metric(570), UIScreen.appBounds.width - 24)",
+            r"frame\(width: InterfaceScale[.]metric\(570\), height: InterfaceScale[.]metric\(460\)\)",
+            "frame(width: min(InterfaceScale.metric(570), UIScreen.appBounds.width - 24))\n            .frame(maxHeight: InterfaceScale.metric(460))",
         ),
     ]),
     ("MessagePeoplePopover.swift", &[
