@@ -95,11 +95,6 @@ public final class DiscordClientMetadata: @unchecked Sendable {
     func gatewayProperties() -> [String: JSONValue] {
         var value = baseProperties
         value.removeValue(forKey: "launch_signature")
-        #if os(iOS)
-            // Discord shows the mobile indicator based on the Gateway Identify only.
-            value["os"] = .string("iOS")
-            value["browser"] = .string("Discord iOS")
-        #endif
         value["is_fast_connect"] = .bool(false)
         if let installationID {
             value["installation_id"] = .string(installationID)
