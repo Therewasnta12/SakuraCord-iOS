@@ -3312,7 +3312,7 @@ import AppKit
         // The drawer covers the call's channel, so opening it from the voice panel also slides the drawer away.
         text(
             r"(                        voiceModel[.]navigate[(]to: channelID[)]\n)",
-            r"\g<1>                        withAnimation(.spring(duration: 0.35, bounce: 0.12)) { PadLayout.forModel(voiceModel).drawerIsOpen = false }
+            r"\g<1>                        withAnimation(PadNavigationStyle.drawerAnimation) { PadLayout.forModel(voiceModel).drawerIsOpen = false }
 ",
         ),
         // The list's own divider and row padding would cut the thread branch between two threads of one channel.
@@ -3350,7 +3350,7 @@ import AppKit
         text(
             r"(        [.]mentionBadgeMotion\(channel[.]mentionCount\)\n)",
             r"\g<1>        .padSelectedRow(isSelected)
-        .simultaneousGesture(TapGesture().onEnded { withAnimation(.spring(duration: 0.35, bounce: 0.12)) { PadLayout.forModel(model).drawerIsOpen = false } }, isEnabled: isSelected)
+        .simultaneousGesture(TapGesture().onEnded { withAnimation(PadNavigationStyle.drawerAnimation) { PadLayout.forModel(model).drawerIsOpen = false } }, isEnabled: isSelected)
 ",
         ),
         text(
