@@ -86,7 +86,7 @@ extension View {
             .listSectionSeparator(.hidden)
             .environment(\.defaultMinListRowHeight, 36)
             // Tabs stands the server's header above the list, so nothing floats over its top.
-            .contentMargins(.top, PadNavigationLayout.isTabs ? 4 : hasBanner ? 0 : PadSafeArea.top + PadSidebarTitleMetrics.shared.height + 16, for: .scrollContent)
+            .contentMargins(.top, PadNavigationLayout.isTabs ? 0 : hasBanner ? 0 : PadSafeArea.top + PadSidebarTitleMetrics.shared.height + 16, for: .scrollContent)
     }
 
     /// The macOS sidebar card's mask would cut the channel list off at the navigation bar, where
@@ -386,5 +386,22 @@ extension UIScreen {
             UIApplication.shared.connectedScenes.lazy.compactMap { $0 as? UIWindowScene }.first?.screen.bounds ?? .zero
         }
         return Thread.isMainThread ? MainActor.assumeIsolated(read) : DispatchQueue.main.sync(execute: read)
+    }
+}
+
+/// Keeps a top-anchored modal panel clear of the keyboard. It measures the keyboard itself, since a modal's
+/// window-level host can't be relied on to make room.
+struct PadAboveKeyboard: ViewModifier {
+    @State private var overlap: CGFloat = 0
+
+    func body(content: Content) -> some View {
+        content
+            .padding(.bottom, overlap + 8)
+            .frame(maxHeight: .infinity, alignment: .top)
+            .ignoresSafeArea(.keyboard)
+            .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillChangeFrameNotification)) { note in
+                guard let frame = note.userInfo?[UIResponder.keyboardFrameEndUserInfoKey] as? CGRect else { return }
+                withAnimation(.easeOut(duration: 0.25)) { overlap = max(0, UIScreen.appBounds.height - frame.minY) }
+            }
     }
 }

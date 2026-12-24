@@ -421,6 +421,16 @@ pub const FILE_RULES: &[(&str, &[Rule])] = &[
     ]),
     // The split view's own background is opaque white; the themed gradient has to be its background.
     ("SakuraCordSessionLoadingView.swift", &[
+        // A phone has no room for macOS's three columns, so switching accounts shows only the list, over the theme.
+        text(
+            r"(?s)(    private var embeddedChrome: some View [{]\n).*?\n(    [}]\n\n    private var serverRail)",
+            r"\g<1>        HStack(spacing: 0) {
+            serverRail
+            channelSidebar
+        }
+        .background { SakuraCordThemeBackground().ignoresSafeArea() }
+\g<2>",
+        ),
         text(
             r"(        [}]\n)(        [.]toolbar [{]\n            if !isAccountSwitch)",
             r"\g<1>        .containerBackground(for: .navigationSplitView) { SakuraCordThemeBackground() }
@@ -1755,14 +1765,6 @@ import AppKit
 ",
         ),
     ]),
-    // Staying connected in the background is what delivers notifications on iOS, and what they cost in battery.
-    ("NotificationsSettingsPage.swift", &[
-        text(
-            "(?m)^( +)NotificationSoundSettingsSection[(]$",
-            r"\g<1>PadBackgroundConnectionSection()
-\g<0>",
-        ),
-    ]),
     ("NativeTimelineModels.swift", &[
         text(r"fullRate\(on screen: NSScreen[?]\)", "fullRate(on screen: UIScreen?)"),
     ]),
@@ -2785,6 +2787,12 @@ import AppKit
     ]),
     // Glass drawn as a background view joins the panel's glass container and covers the panel's content.
     ("WindowModalPanel.swift", &[
+        // The anchor only finds the window. On iOS it is a touch-taking view, and over the Tabs
+        // channel list, which the full-height server switcher overlaps, it swallows scrolling.
+        text(
+            r"([.]environment\([\\][.]locale, locale\)\n +[}]\))(\n +[}]\n +[}]\n[}]\n\nprivate struct WindowModalPanelSurface)",
+            "\\g<1>\n            .allowsHitTesting(false)\\g<2>",
+        ),
         text(
             r"return background\(Color\(nsColor: [.]windowBackgroundColor\), in: shape\)",
             r"return background(Color.clear, in: shape)
@@ -2963,15 +2971,16 @@ import AppKit
 \g<1>        .blur(radius: animationState.isVisible ? 0 : 8)
 \g<1>        .animation(.spring(duration: 0.35, bounce: 0.2), value: animationState.isVisible)
 \g<1>        .padding(.top, PadSafeArea.top + 8)
-\g<1>        .frame(maxHeight: .infinity, alignment: .top)
+\g<1>        .modifier(PadAboveKeyboard())
 \g<1>} else {
 \g<1>    QuickSwitcherView(model: model, animationState: animationState)
 \g<1>}
 ",
         ),
+        // A fixed height can't shrink, leaving the lower results under the keyboard on a shorter phone.
         text(
-            r"frame\(width: InterfaceScale[.]metric\(570\)",
-            "frame(width: min(InterfaceScale.metric(570), UIScreen.appBounds.width - 24)",
+            r"frame\(width: InterfaceScale[.]metric\(570\), height: InterfaceScale[.]metric\(460\)\)",
+            "frame(width: min(InterfaceScale.metric(570), UIScreen.appBounds.width - 24))\n            .frame(maxHeight: InterfaceScale.metric(460))",
         ),
     ]),
     ("MessagePeoplePopover.swift", &[
@@ -3259,6 +3268,13 @@ import AppKit
         ),
     ]),
     ("ChannelSidebarView.swift", &[
+        // The profile card empties as the old account is torn down, so it closes before the switch starts.
+        text(
+            r"(                    switchAccount: [{] accountID in\n)                        (await model[.]switchAccount)",
+            r"\g<1>                        isYouPopoverPresented = false
+                        try? await Task.sleep(for: .milliseconds(450))
+                        return \g<2>",
+        ),
         // A server's banner tops its channel list, as in Discord's own phone app.
         text(
             r"(    let guildID: GuildID[?]\n)(    var customizationTitle: String = )",
@@ -3319,7 +3335,7 @@ import AppKit
         // The drawer covers the call's channel, so opening it from the voice panel also slides the drawer away.
         text(
             r"(                        voiceModel[.]navigate[(]to: channelID[)]\n)",
-            r"\g<1>                        withAnimation(.spring(duration: 0.35, bounce: 0.12)) { PadLayout.forModel(voiceModel).drawerIsOpen = false }
+            r"\g<1>                        withAnimation(PadNavigationStyle.drawerAnimation) { PadLayout.forModel(voiceModel).drawerIsOpen = false }
 ",
         ),
         // The list's own divider and row padding would cut the thread branch between two threads of one channel.
@@ -3357,7 +3373,7 @@ import AppKit
         text(
             r"(        [.]mentionBadgeMotion\(channel[.]mentionCount\)\n)",
             r"\g<1>        .padSelectedRow(isSelected)
-        .simultaneousGesture(TapGesture().onEnded { withAnimation(.spring(duration: 0.35, bounce: 0.12)) { PadLayout.forModel(model).drawerIsOpen = false } }, isEnabled: isSelected)
+        .simultaneousGesture(TapGesture().onEnded { withAnimation(PadNavigationStyle.drawerAnimation) { PadLayout.forModel(model).drawerIsOpen = false } }, isEnabled: isSelected)
 ",
         ),
         text(
@@ -3366,8 +3382,10 @@ import AppKit
         .padSidebarContentClip(SidebarContentClip(",
         ),
         text(
-            r"(        [.]padding\([.]top, ChatChromeMetrics[.]channelListTopPadding\)\n        )[.]clipped\(\)",
-            r"\g<1>.padSidebarContentClip(Rectangle())",
+            r"[.]padding\([.]top, ChatChromeMetrics[.]channelListTopPadding\)\n        [.]clipped\(\)",
+            // Tabs stands the server's header right above the list, which needs no gap of its own.
+            ".padding(.top, PadNavigationLayout.isTabs ? 0 : ChatChromeMetrics.channelListTopPadding)
+        .padSidebarContentClip(Rectangle())",
         ),
         text(
             r"[.]stableMemberProfilePopover\(isPresented: [$]isYouPopoverPresented\)",
