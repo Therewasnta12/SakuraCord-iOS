@@ -166,7 +166,13 @@ private struct PadBugReportForm: View {
                         .autocorrectionDisabled()
                     Toggle("Include diagnostics", isOn: $includesDiagnostics)
                 }
-                Section("What will be sent") { preview }
+                Section {
+                    preview
+                } header: {
+                    Text("What will be sent")
+                } footer: {
+                    Text("Sent through ntfy.sh, encrypted so only the developer can read it.")
+                }
             }
             .listRowBackground(Color.primary.opacity(0.06))
             .disabled(delivery == .sending)
