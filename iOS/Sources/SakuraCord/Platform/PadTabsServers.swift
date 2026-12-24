@@ -115,6 +115,8 @@ struct PadServerSwitcher: View {
     @AppStorage("pad.tabs.serversByName") private var sortsByName = false
 
     private static let collapsedHeight: CGFloat = 90
+    /// The grab handle and the gap under it.
+    private static let handleSpace: CGFloat = 22
 
     private var entries: [ServerRailGuildEntry] {
         rail.items.flatMap { item in
@@ -129,7 +131,18 @@ struct PadServerSwitcher: View {
         GeometryReader { proxy in
             let full = max(proxy.size.height - 32, Self.collapsedHeight)
             let height = min(max((isExpanded ? full : Self.collapsedHeight) - pull, Self.collapsedHeight), full)
-            VStack(spacing: 2) {
+            ZStack(alignment: .top) {
+                if isExpanded || height > Self.collapsedHeight + 24 {
+                    list.transition(.asymmetric(
+                        insertion: .opacity, removal: .opacity.animation(.easeIn(duration: 0.25))
+                    ))
+                } else {
+                    // Late, so the icons don't show in a panel that is still tall.
+                    strip.padding(.top, Self.handleSpace).transition(.asymmetric(
+                        insertion: .opacity.animation(.easeOut(duration: 0.2).delay(0.15)), removal: .opacity
+                    ))
+                }
+                // Over the list, so its header blur reaches the panel's top edge.
                 Capsule().fill(.tertiary).frame(width: 36, height: 5)
                     .frame(maxWidth: .infinity, minHeight: 20)
                     .contentShape(.rect)
@@ -137,11 +150,8 @@ struct PadServerSwitcher: View {
                     .gesture(pulling)
                     .accessibilityLabel(isExpanded ? "Collapse Server List" : "Expand Server List")
                     .accessibilityAddTraits(.isButton)
-                if isExpanded || height > Self.collapsedHeight + 24 {
-                    list
-                } else {
-                    strip
-                }
+                    // It draws last but still reads first.
+                    .accessibilitySortPriority(1)
             }
             .frame(height: height, alignment: .top)
             // On the container, which outlives the strip and list swapping inside it.
@@ -176,11 +186,14 @@ struct PadServerSwitcher: View {
     }
 
     private func expand(_ expands: Bool) {
-        if !expands {
-            isSearching = false
-            query = ""
+        withAnimation(.snappy) {
+            isExpanded = expands
+            // In the same animation, as the list is still on screen while it closes.
+            if !expands {
+                isSearching = false
+                query = ""
+            }
         }
-        withAnimation(.snappy) { isExpanded = expands }
     }
 
     private func select(_ guildID: GuildID) {
@@ -265,6 +278,9 @@ struct PadServerSwitcher: View {
         .scrollDismissesKeyboard(.immediately)
         .scrollEdgeEffectStyle(.soft, for: .all)
         .safeAreaBar(edge: .top) { listHeader }
+        // No bar stands at the bottom, so the system draws no edge effect there.
+        .contentMargins(.bottom, 24, for: .scrollContent)
+        .overlay(alignment: .bottom) { PadEdgeBlur(edge: .bottom).frame(height: 32) }
     }
 
     private var listHeader: some View {
@@ -308,6 +324,7 @@ struct PadServerSwitcher: View {
             }
         }
         .padding(.horizontal, 12)
+        .padding(.top, Self.handleSpace)
         .padding(.bottom, 4)
     }
 
