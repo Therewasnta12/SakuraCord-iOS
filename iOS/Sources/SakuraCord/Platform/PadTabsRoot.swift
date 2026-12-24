@@ -33,7 +33,17 @@ struct PadTabsRoot<Servers: View>: View {
                 // Stacked, as the sidebar's list takes no inset from outside its own column.
                 VStack(spacing: 0) {
                     PadTabsServerHeader(model: model, isCurrent: page == .servers).zIndex(1)
-                    servers.overlay(alignment: .top) { PadEdgeBlur(edge: .top).frame(height: 24) }
+                    // The sidebar's clip is open above, so rows would otherwise show behind the header's buttons.
+                    servers
+                        .mask {
+                            VStack(spacing: 0) {
+                                LinearGradient(colors: [.clear, .black], startPoint: .top, endPoint: .bottom).frame(height: 18)
+                                Color.black
+                            }
+                            .ignoresSafeArea(.container, edges: .bottom)
+                        }
+                        // Starts under the header, so the blur's full-strength edge is never seen.
+                        .overlay(alignment: .top) { PadEdgeBlur(edge: .top).frame(height: 32).padding(.top, -8) }
                 }
             }
             screen(.messages) {
