@@ -38,8 +38,8 @@ struct PadTabsServerHeader: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
             .padding(.horizontal, 12)
-            .padding(.vertical, 10)
-            .padding(.top, guild?.bannerURL == nil ? 0 : -20)
+            .padding(.top, guild?.bannerURL == nil ? 18 : -10)
+            .padding(.bottom, 4)
         }
         .task(id: model.selectedGuildID) {
             if let guildID = model.selectedGuildID { model.loadServerTagCard(guildID) }

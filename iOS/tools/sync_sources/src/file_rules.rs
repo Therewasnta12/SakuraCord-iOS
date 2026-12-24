@@ -3366,8 +3366,10 @@ import AppKit
         .padSidebarContentClip(SidebarContentClip(",
         ),
         text(
-            r"(        [.]padding\([.]top, ChatChromeMetrics[.]channelListTopPadding\)\n        )[.]clipped\(\)",
-            r"\g<1>.padSidebarContentClip(Rectangle())",
+            r"[.]padding\([.]top, ChatChromeMetrics[.]channelListTopPadding\)\n        [.]clipped\(\)",
+            // Tabs stands the server's header right above the list, which needs no gap of its own.
+            ".padding(.top, PadNavigationLayout.isTabs ? 0 : ChatChromeMetrics.channelListTopPadding)
+        .padSidebarContentClip(Rectangle())",
         ),
         text(
             r"[.]stableMemberProfilePopover\(isPresented: [$]isYouPopoverPresented\)",
