@@ -60,31 +60,36 @@ struct PadTabsServerHeader: View {
         .layoutPriority(1)
     }
 
-    /// Named buttons sharing the rest of the search button's row.
+    /// Moderate takes the rest of the search button's row, and Settings is a circle like it.
     @ViewBuilder private func actions(_ guild: Guild) -> some View {
         let moderates = PadServerAdmin.Kind.moderation.isAvailable(in: guild.id, model: model)
         let manages = PadServerAdmin.Kind.settings.isAvailable(in: guild.id, model: model)
         if moderates || manages {
             GlassEffectContainer(spacing: 8) {
                 HStack(spacing: 8) {
-                    if moderates { action("Moderate") { PadGavelIcon() } perform: { open(.moderation, in: guild.id) } }
-                    if manages { action("Settings") { Image(systemName: "gearshape") } perform: { open(.settings, in: guild.id) } }
+                    if moderates {
+                        Button { open(.moderation, in: guild.id) } label: {
+                            HStack(spacing: 6) {
+                                PadGavelIcon()
+                                Text("Moderate").font(.subheadline.weight(.medium)).lineLimit(1)
+                            }
+                            .frame(maxWidth: .infinity, minHeight: 44)
+                            .contentShape(Capsule())
+                        }
+                        .buttonStyle(.plain)
+                        .glassEffect(.regular.interactive(), in: Capsule())
+                    }
+                    if manages {
+                        Button { open(.settings, in: guild.id) } label: {
+                            Image(systemName: "gearshape").font(.title3).frame(width: 44, height: 44).contentShape(Circle())
+                        }
+                        .buttonStyle(.plain)
+                        .glassEffect(.regular.interactive(), in: Circle())
+                        .accessibilityLabel("Settings")
+                    }
                 }
             }
         }
-    }
-
-    private func action(_ title: LocalizedStringKey, @ViewBuilder icon: () -> some View, perform: @escaping () -> Void) -> some View {
-        Button(action: perform) {
-            VStack(spacing: 3) {
-                icon().font(.title3).frame(height: 24)
-                Text(title).font(.caption.weight(.medium)).lineLimit(1)
-            }
-            .frame(maxWidth: .infinity, minHeight: 52)
-            .contentShape(.rect)
-        }
-        .buttonStyle(.plain)
-        .glassEffect(.regular.interactive(), in: .rect(cornerRadius: 16))
     }
 
     private func open(_ kind: PadServerAdmin.Kind, in guildID: GuildID) {
