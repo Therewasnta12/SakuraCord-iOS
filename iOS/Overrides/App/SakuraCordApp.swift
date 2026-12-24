@@ -101,6 +101,7 @@ struct SakuraCordApp: App {
         }
         .backgroundTask(.appRefresh(PadReleaseWatcher.taskIdentifier)) {
             await PadReleaseWatcher.schedule()
+            await appDelegate.refreshMentions(for: model)
             await PadReleaseWatcher.notifyIfNewer()
             await FocusSync.shared.refresh()
         }
@@ -142,6 +143,37 @@ final class AppDelegate: NSObject {
         await sessionStartTask?.value
         // Phrases that name a conversation match nothing until Siri is told the names.
         SakuraCordShortcuts.updateAppShortcutParameters()
+    }
+
+    static let mentionCountKey = "dev.sakuracord.background-refresh.mention-count"
+
+    /// Unread mentions and DMs of the kinds the person wants to be told about.
+    static func alertableMentions(_ model: AppModel) -> Int {
+        let preferences = model.notificationPreferences
+        let direct = model.readState.directMessageMentions
+        return (preferences.notifiesDirectMessages ? direct : 0)
+            + (preferences.notifiesMentions ? model.readState.totalMentions - direct : 0)
+    }
+
+    /// Gives the Gateway most of a background refresh's ~30 seconds to catch up. Messages missed while suspended
+    /// may only come back as unread counts rather than events, so a higher count is what gets announced.
+    func refreshMentions(for model: AppModel) async {
+        // Not awaited, so a slow cold launch cannot use up the whole window.
+        Task { await startSession(for: model) }
+        do { try await Task.sleep(for: .seconds(20)) } catch { return }
+        // An unfinished connection would save a count too low, and old mentions would look new next time.
+        guard model.connectionState == .ready, model.snapshot != nil else { return }
+        let count = Self.alertableMentions(model)
+        if count > UserDefaults.standard.integer(forKey: Self.mentionCountKey),
+           model.notificationPreferences.isEnabled, model.currentStatus != .dnd {
+            let content = UNMutableNotificationContent()
+            content.title = "SakuraCord"
+            content.body = count == 1 ? "You have 1 unread message for you." : "You have \(count) unread messages for you."
+            content.sound = model.notificationPreferences.playsSound ? .default : nil
+            let request = UNNotificationRequest(identifier: "unread-mentions", content: content, trigger: nil)
+            guard (try? await UNUserNotificationCenter.current().add(request)) != nil else { return }
+        }
+        UserDefaults.standard.set(count, forKey: Self.mentionCountKey)
     }
 }
 
@@ -296,7 +328,10 @@ private struct PadWindowRoot: View {
                 .onChange(of: scenePhase, initial: true) { _, phase in
                     model.reportApplicationActive(phase == .active)
                     model.suspendsUnreadPresentation = phase == .background
-                    if phase != .inactive { PadBackgroundKeepAlive.shared.setRunning(phase == .background) }
+                    // What the next background refresh compares against.
+                    if phase == .background, model === primary, model.snapshot != nil {
+                        UserDefaults.standard.set(AppDelegate.alertableMentions(model), forKey: AppDelegate.mentionCountKey)
+                    }
                 }
     }
 }

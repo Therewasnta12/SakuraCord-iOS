@@ -106,7 +106,7 @@ enum PadReleaseWatcher {
 
     static func schedule() async {
         let request = BGAppRefreshTaskRequest(identifier: taskIdentifier)
-        request.earliestBeginDate = .now.addingTimeInterval(6 * 60 * 60)
+        request.earliestBeginDate = .now.addingTimeInterval(60 * 60)
         try? await BGTaskScheduler.shared.submitTaskRequest(request)
     }
 

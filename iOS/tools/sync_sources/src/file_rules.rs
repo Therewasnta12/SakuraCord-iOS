@@ -1755,14 +1755,6 @@ import AppKit
 ",
         ),
     ]),
-    // Staying connected in the background is what delivers notifications on iOS, and what they cost in battery.
-    ("NotificationsSettingsPage.swift", &[
-        text(
-            "(?m)^( +)NotificationSoundSettingsSection[(]$",
-            r"\g<1>PadBackgroundConnectionSection()
-\g<0>",
-        ),
-    ]),
     ("NativeTimelineModels.swift", &[
         text(r"fullRate\(on screen: NSScreen[?]\)", "fullRate(on screen: UIScreen?)"),
     ]),
