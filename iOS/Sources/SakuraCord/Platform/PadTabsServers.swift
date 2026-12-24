@@ -23,13 +23,11 @@ struct PadTabsServerHeader: View {
                     .padding(.top, -PadSafeArea.top)
             }
             VStack(spacing: 10) {
-                if !PadDirectMessageSearchState.shared.isActive {
-                    HStack(spacing: 10) {
-                        title(guild)
-                        Spacer(minLength: 0)
-                    }
-                    .frame(minHeight: 48)
+                HStack(spacing: 10) {
+                    title(guild)
+                    Spacer(minLength: 0)
                 }
+                .frame(minHeight: 48)
                 HStack(spacing: 8) {
                     // The button's room stays while the page is away, so the actions don't stretch during a switch.
                     if isCurrent { PadDirectMessageSearch(model: model) } else { Color.clear.frame(width: 44, height: 44) }
