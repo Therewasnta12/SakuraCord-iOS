@@ -86,7 +86,7 @@ extension View {
             .listSectionSeparator(.hidden)
             .environment(\.defaultMinListRowHeight, 36)
             // Tabs stands the server's header above the list, so nothing floats over its top.
-            .contentMargins(.top, PadNavigationLayout.isTabs ? 4 : hasBanner ? 0 : PadSafeArea.top + PadSidebarTitleMetrics.shared.height + 16, for: .scrollContent)
+            .contentMargins(.top, PadNavigationLayout.isTabs ? 0 : hasBanner ? 0 : PadSafeArea.top + PadSidebarTitleMetrics.shared.height + 16, for: .scrollContent)
     }
 
     /// The macOS sidebar card's mask would cut the channel list off at the navigation bar, where
