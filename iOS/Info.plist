@@ -30,7 +30,7 @@
 		<string>INSendMessageIntent</string>
 	</array>
 	<key>SakuraCordReleaseDisplayVersion</key>
-	<string>Beta 5</string>
+	<string>Beta 6</string>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>
