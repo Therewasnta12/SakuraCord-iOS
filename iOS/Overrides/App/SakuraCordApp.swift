@@ -95,6 +95,7 @@ struct SakuraCordApp: App {
                 // Every scroll view, Settings included, fades into a progressive blur at its edges unless it picks its own style.
                 .scrollEdgeEffectStyle(.soft, for: .all)
                 .scrollIndicators(.hidden)
+                .modifier(PadNewYearSplash())
         }
         .commands {
             SakuraCordCommands(updateController: appDelegate.updateController, model: model)

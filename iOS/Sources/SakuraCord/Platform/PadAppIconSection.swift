@@ -37,9 +37,56 @@ enum PadCustomIcon {
     }
 }
 
+/// Asks once, on open, whether to use the New Year icon.
+struct PadNewYearSplash: ViewModifier {
+    private static let key = "askedNewYearIcon"
+    @State private var shown = !UserDefaults.standard.bool(forKey: key)
+    @State private var failure: String?
+
+    func body(content: Content) -> some View {
+        content.fullScreenCover(isPresented: $shown) {
+            VStack(spacing: 16) {
+                Spacer()
+                Image("SakuraCord New Year Preview", bundle: .main)
+                    .resizable()
+                    .frame(width: 120, height: 120)
+                    .clipShape(.rect(cornerRadius: 27, style: .continuous))
+                    .accessibilityHidden(true)
+                Text("Happy 2027!").font(.largeTitle.bold())
+                Text("Do you want the new 2027 New Year icon?").multilineTextAlignment(.center)
+                if let failure { Text(failure).foregroundStyle(.red) }
+                Spacer()
+                Button { choose(newYear: true) } label: {
+                    Text("Use New Year Icon").frame(maxWidth: .infinity)
+                }
+                .buttonStyle(.borderedProminent)
+                Button("Keep My Icon") { choose(newYear: false) }
+            }
+            .controlSize(.large)
+            .padding(24)
+        }
+    }
+
+    private func choose(newYear: Bool) {
+        Task {
+            // New Year is the default icon, so keeping the old default means picking Nightly.
+            let name = newYear ? nil : UIApplication.shared.alternateIconName ?? "SakuraCord Nightly"
+            do {
+                if name != UIApplication.shared.alternateIconName {
+                    try await UIApplication.shared.setAlternateIconName(name)
+                }
+                UserDefaults.standard.set(true, forKey: Self.key)
+                shown = false
+            } catch {
+                failure = error.localizedDescription
+            }
+        }
+    }
+}
+
 /// Switches between the icons in the app, and picks the user's own.
 struct PadAppIconSection: View {
-    private static let defaultName = "SakuraCord Nightly"
+    private static let defaultName = "SakuraCord New Year"
     // The asset compiler lists every alternate icon here, so adding one needs no code.
     private static let alternates: [String] = {
         let icons = Bundle.main.infoDictionary?["CFBundleIcons"] as? [String: Any]

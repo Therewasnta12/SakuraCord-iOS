@@ -145,6 +145,8 @@ targets:
         buildPhase: resources
       - path: "../macOS/Packaging/SakuraCord Christmas.icon"
         buildPhase: resources
+      - path: "../macOS/Packaging/SakuraCord New Year.icon"
+        buildPhase: resources
       - path: Releases
         type: folder
         buildPhase: resources
@@ -179,7 +181,7 @@ targets:
         SWIFT_VERSION: 6
         SWIFT_STRICT_CONCURRENCY: complete
         SWIFT_DEFAULT_ACTOR_ISOLATION: MainActor
-        ASSETCATALOG_COMPILER_APPICON_NAME: "SakuraCord Nightly"
+        ASSETCATALOG_COMPILER_APPICON_NAME: "SakuraCord New Year"
         ASSETCATALOG_COMPILER_INCLUDE_ALL_APPICON_ASSETS: YES
         SWIFT_OBJC_INTEROP_MODE: objcxx
         GENERATE_INFOPLIST_FILE: YES
