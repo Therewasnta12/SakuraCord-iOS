@@ -1,6 +1,6 @@
 # SakuraCord for iOS: Privacy Policy
 
-Last updated: 2026-12-23
+Last updated: 2026-12-31
 
 SakuraCord for iOS ("SakuraCord", "the app") is an unofficial, open-source
 (GPL-3.0) Discord client. It is ported from SakuraCord for macOS, the original
@@ -62,6 +62,9 @@ The app connects to the following, and only for the reasons given:
   use of Discord is governed by Discord's Terms of Service.
 - **GitHub** (github.com). The app checks the project's GitHub releases for
   updates and downloads updates from there.
+- **ntfy.sh**. The app fetches the developer's announcements from this relay
+  when you open it and during background refresh. It sends no information about
+  you, though ntfy.sh sees your IP address, as any server you connect to does.
 - **GIF providers** (Tenor, Klipy). When you use the GIF picker, your search
   terms are sent to the provider to fetch results.
 - **Link and media previews.** Links in messages can cause the app to load

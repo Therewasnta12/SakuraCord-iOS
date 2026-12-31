@@ -101,12 +101,16 @@ struct SakuraCordApp: App {
         }
         .backgroundTask(.appRefresh(PadReleaseWatcher.taskIdentifier)) {
             await PadReleaseWatcher.schedule()
+            // Alongside, because the mention refresh uses most of the background window.
+            async let announcements: Void = PadAnnouncements.check()
             await appDelegate.refreshMentions(for: model)
             await PadReleaseWatcher.notifyIfNewer()
+            await announcements
             await FocusSync.shared.refresh()
         }
         .onChange(of: scenePhase) { _, phase in
             if phase == .active {
+                Task { await PadAnnouncements.check() }
                 Task {
                     await PadReleaseWatcher.notifyIfNewer()
                     await PadSigning.scheduleReminder()
