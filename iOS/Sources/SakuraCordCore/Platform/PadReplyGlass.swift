@@ -83,6 +83,20 @@ enum PadReplyGlass {
         }
     }
 
+    /// Swaps every glass view for a new one in the same place, as one left blurry does not recover (see PadGlassRefresh).
+    @MainActor static func rebuild() {
+        for case let pool as Pool in pools.objectEnumerator() ?? NSEnumerator() {
+            pool.views = pool.views.map { old in
+                let view = makeView()
+                view.frame = old.frame
+                view.isHidden = old.isHidden
+                pool.container.insertSubview(view, aboveSubview: old)
+                old.removeFromSuperview()
+                return view
+            }
+        }
+    }
+
     @MainActor private static func makeView() -> UIVisualEffectView {
         // The clear style blurs the wallpaper far less than the regular one, which smeared it into a dark band.
         // No layer shadow: it is drawn beneath translucent glass too, so it showed through as a dark fill.
