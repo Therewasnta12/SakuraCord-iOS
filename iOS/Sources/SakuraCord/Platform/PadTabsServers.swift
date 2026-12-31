@@ -17,17 +17,27 @@ struct PadTabsServerHeader: View {
                 Color.clear
                     .frame(height: 96 + PadSafeArea.top)
                     .overlay {
-                        AsyncImage(url: banner) { $0.resizable().scaledToFill() } placeholder: { Color.primary.opacity(0.06) }
+                        AsyncImage(url: banner, transaction: Transaction(animation: .smooth(duration: 0.3))) { phase in
+                            if let image = phase.image {
+                                image.resizable().scaledToFill()
+                            } else {
+                                Color.primary.opacity(0.06)
+                            }
+                        }
                     }
                     .clipShape(PanelCut())
                     .padding(.top, -PadSafeArea.top)
             }
             VStack(spacing: 10) {
-                HStack(spacing: 10) {
-                    title(guild)
-                    Spacer(minLength: 0)
+                ZStack(alignment: .leading) {
+                    HStack(spacing: 10) { title(guild) }
+                        .id(guild?.id)
+                        .transition(.opacity)
                 }
-                .frame(minHeight: 48)
+                .frame(maxWidth: .infinity, minHeight: 48, alignment: .leading)
+                .animation(.smooth(duration: 0.25), value: guild?.id)
+                // Only the names crossfade: the row moves at once with the channel list when a banner comes or goes.
+                .geometryGroup()
                 HStack(spacing: 8) {
                     // The button's room stays while the page is away, so the actions don't stretch during a switch.
                     if isCurrent { PadDirectMessageSearch(model: model) } else { Color.clear.frame(width: 44, height: 44) }
@@ -135,16 +145,19 @@ struct PadServerSwitcher: View {
         GeometryReader { proxy in
             let full = max(proxy.size.height - 32, Self.collapsedHeight)
             let height = min(max((isExpanded ? full : Self.collapsedHeight) - pull, Self.collapsedHeight), full)
+            let travel = height - Self.collapsedHeight
             ZStack(alignment: .top) {
-                if isExpanded || height > Self.collapsedHeight + 24 {
-                    list.transition(.asymmetric(
-                        insertion: .opacity, removal: .opacity.animation(.easeIn(duration: 0.25))
-                    ))
-                } else {
-                    // Late, so the icons don't show in a panel that is still tall.
-                    strip.padding(.top, Self.handleSpace).transition(.asymmetric(
-                        insertion: .opacity.animation(.easeOut(duration: 0.2).delay(0.15)), removal: .opacity
-                    ))
+                // Always there, so it keeps its scroll position; gone before the list shows, on the way up and down.
+                strip.padding(.top, Self.handleSpace)
+                    .modifier(PadRampFade(value: travel, clear: 24, opaque: 0))
+                    .allowsHitTesting(!isExpanded)
+                    .accessibilityHidden(isExpanded)
+                if isExpanded || travel > 24 {
+                    list
+                        .modifier(PadRampFade(value: travel, clear: 24, opaque: 140))
+                        .transition(.asymmetric(
+                            insertion: .opacity, removal: .opacity.animation(.easeIn(duration: 0.2))
+                        ))
                 }
                 // Over the list, so its header blur reaches the panel's top edge.
                 Capsule().fill(.tertiary).frame(width: 36, height: 5)
@@ -172,7 +185,9 @@ struct PadServerSwitcher: View {
         }
         // Only the expanded list types, so the strip stays behind the keyboard with the tab bar.
         .ignoresSafeArea(isExpanded ? [] : .keyboard, edges: .bottom)
-        .onChange(of: isSearching) { PadDirectMessageSearchState.shared.isSearchingServers = isSearching }
+        .onChange(of: isSearching) {
+            withAnimation(.snappy) { PadDirectMessageSearchState.shared.isSearchingServers = isSearching }
+        }
         .environment(drag)
     }
 
@@ -222,7 +237,11 @@ struct PadServerSwitcher: View {
                         }
                         .buttonStyle(.plain)
                         .accessibilityLabel(folder.folder.name ?? "Folder")
-                        if isOpen { ForEach(folder.guildEntries) { stripButton($0) } }
+                        if isOpen {
+                            ForEach(folder.guildEntries) {
+                                stripButton($0).transition(.scale(scale: 0.6, anchor: .leading).combined(with: .opacity))
+                            }
+                        }
                     }
                 }
                 AddServerRailButton(createServer: rail.createServer, joinServer: rail.joinServer)
@@ -297,11 +316,11 @@ struct PadServerSwitcher: View {
                     .contentShape(.rect)
                     .gesture(pulling)
                 Menu {
-                    Picker("View", selection: $showsGrid) {
+                    Picker("View", selection: $showsGrid.animation(.snappy)) {
                         Label("List", systemImage: "list.bullet").tag(false)
                         Label("Grid", systemImage: "square.grid.2x2").tag(true)
                     }
-                    Picker("Order", selection: $sortsByName) {
+                    Picker("Order", selection: $sortsByName.animation(.snappy)) {
                         Text("Your Order").tag(false)
                         Text("Name").tag(true)
                     }
@@ -422,7 +441,8 @@ struct PadServerSwitcher: View {
                 Text(folder.folder.name ?? "Folder").lineLimit(1)
                 Spacer(minLength: 0)
                 if folder.mentionCount > 0 { SidebarMentionBadge(count: folder.mentionCount) }
-                Image(systemName: isOpen ? "chevron.down" : "chevron.right").font(.caption).foregroundStyle(.secondary)
+                Image(systemName: "chevron.right").font(.caption).foregroundStyle(.secondary)
+                    .rotationEffect(.degrees(isOpen ? 90 : 0))
             }
             .padding(8)
             .contentShape(.rect)

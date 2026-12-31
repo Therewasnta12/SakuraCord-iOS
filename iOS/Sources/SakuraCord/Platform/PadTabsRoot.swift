@@ -60,7 +60,7 @@ struct PadTabsRoot<Servers: View>: View {
         }
         .safeAreaInset(edge: .bottom, spacing: 0) { bottom }
         // Outside the inset, so the call controls and bar blur change with the page instead of popping.
-        .animation(.smooth(duration: 0.28), value: page)
+        .animation(.smooth(duration: 0.35), value: page)
         .background { SakuraCordThemeBackground().ignoresSafeArea() }
         .toolbarVisibility(.hidden, for: .navigationBar)
         .onChange(of: model.selectedGuildID, initial: true) { _, guildID in
@@ -88,10 +88,8 @@ struct PadTabsRoot<Servers: View>: View {
     private func screen(_ destination: Destination, @ViewBuilder content: () -> some View) -> some View {
         let isCurrent = page == destination
         return content()
-            // The old page is mostly gone before the new one shows, so two lists don't ghost over each other.
-            .animation(isCurrent ? .easeOut(duration: 0.22).delay(0.06) : .easeIn(duration: 0.1)) {
-                $0.opacity(isCurrent ? 1 : 0)
-            }
+            // The old page is gone before the new one shows, so two lists don't ghost over each other.
+            .modifier(PadRampFade(value: isCurrent ? 1 : 0, clear: 0.5, opaque: 1))
             .offset(x: isCurrent || reduceMotion ? 0 : destination.rawValue < page.rawValue ? -28 : 28)
             .allowsHitTesting(isCurrent)
             .accessibilityHidden(!isCurrent)
@@ -101,7 +99,7 @@ struct PadTabsRoot<Servers: View>: View {
         let search = PadDirectMessageSearchState.shared
         if !search.isActive, !(page == .servers && search.isSearchingServers) {
             VStack(spacing: 8) {
-                if page != .servers { callControls }
+                if page != .servers { callControls.transition(.opacity) }
                 HStack(spacing: 0) {
                     // The system's own tab bar, standing alone: it brings the glass selector that follows a finger,
                     // and leaves room for Settings and the avatar beside it.
@@ -113,6 +111,7 @@ struct PadTabsRoot<Servers: View>: View {
                     PadTabsAccount(model: model).padding(.trailing, 10)
                 }
             }
+            .animation(.smooth(duration: 0.35), value: model.activeVoiceChannel?.id)
             // Sits down beside the home indicator, as the system's tab bar does.
             .padding(.bottom, -14)
             .background {
@@ -121,6 +120,8 @@ struct PadTabsRoot<Servers: View>: View {
                     PadEdgeBlur(edge: .bottom, hold: 0.5).padding(.top, -8).ignoresSafeArea()
                 }
             }
+            // Drops out of the keyboard's way as a search opens, and rises back after it.
+            .transition(reduceMotion ? .opacity : .move(edge: .bottom).combined(with: .opacity))
         }
     }
 
@@ -145,6 +146,23 @@ struct PadTabsRoot<Servers: View>: View {
         case .notifications:
             page = .notifications
         }
+    }
+}
+
+/// Fades by where an animated value is rather than by time, so a fade reverses with a spring or follows a finger.
+struct PadRampFade: ViewModifier, Animatable {
+    var value: CGFloat
+    /// The values the content is fully clear and fully opaque at, in either order.
+    let clear: CGFloat
+    let opaque: CGFloat
+
+    var animatableData: CGFloat {
+        get { value }
+        set { value = newValue }
+    }
+
+    func body(content: Content) -> some View {
+        content.opacity(min(1, max(0, (value - clear) / (opaque - clear))))
     }
 }
 

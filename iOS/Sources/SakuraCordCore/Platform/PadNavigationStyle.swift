@@ -462,6 +462,8 @@ struct PadStripMarker: View {
         Capsule()
             .fill(.primary)
             .frame(width: isSelected ? 24 : isUnread ? 8 : 0, height: 4)
+            .animation(.snappy, value: isSelected)
+            .animation(.snappy, value: isUnread)
             .offset(y: 6)
             .accessibilityHidden(true)
     }
