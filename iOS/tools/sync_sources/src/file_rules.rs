@@ -377,6 +377,18 @@ pub const FILE_RULES: &[(&str, &[Rule])] = &[
 
 \g<1>",
         ),
+        // Glass left blurry by a closed picker is dropped for a moment and built anew (PadGlassRefresh).
+        text(
+            r"([.]glassEffect\(\s*)[.]regular",
+            r"\g<1>glass",
+        ),
+        text(
+            r"(    var body: some View [{]\n)",
+            r"    @Environment(\.isRebuildingGlass) private var isRebuildingGlass
+    private var glass: Glass { isRebuildingGlass ? .identity : .regular }
+
+\g<1>",
+        ),
     ]),
     // The connected option only applies to the default input bar.
     ("InputBarSettingsSection.swift", &[
@@ -664,7 +676,7 @@ pub const FILE_RULES: &[(&str, &[Rule])] = &[
         text(
             r"(?s)(        [.]modifier\(ComposerPhotosPicker\(\n.*?\n        \)\)\n)",
             r"\g<1>        .modifier(PadCameraCapture(model: model, destination: conversation, isPresented: $showCamera))
-        .modifier(PadGlassRefresh(isPickerOpen: showPhotosPicker || showCamera || showEmojiPicker || showGIFPicker || showStickerPicker))
+        .modifier(PadGlassRefresh(isPickerOpen: showPhotosPicker || showFileImporter || showCamera || showEmojiPicker || showGIFPicker || showStickerPicker))
 ",
         ),
         // A phone's + button is a native menu, which UIKit grows out of the button; the popover stays for the other states.
