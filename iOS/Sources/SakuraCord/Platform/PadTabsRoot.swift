@@ -11,6 +11,8 @@ struct PadTabsRoot<Servers: View>: View {
     /// Its own state, so the page never passes through another while the model catches up with a choice.
     @State private var page = Destination.servers
     @State private var lastGuildID: GuildID?
+    /// Once visited, the inbox stays mounted so it doesn't build mid-transition or vanish on leaving.
+    @State private var hasShownNotifications = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     enum Destination: Int { case servers, messages, notifications }
@@ -20,7 +22,7 @@ struct PadTabsRoot<Servers: View>: View {
         if let channel = model.activeVoiceChannel {
             VoiceSidebarControlPanel(model: model) {
                 model.navigate(to: channel.id)
-                openDetail()
+                openDetail(channel.id)
             }
             .padding(.horizontal, 10)
         }
@@ -50,7 +52,7 @@ struct PadTabsRoot<Servers: View>: View {
                 PadTabsMessages(model: model, isCurrent: page == .messages, openDetail: openDetail)
             }
             screen(.notifications) {
-                if page == .notifications {
+                if page == .notifications || hasShownNotifications {
                     VStack(spacing: 8) {
                         Text("Notifications").font(.title3.bold()).frame(height: 44)
                         InboxPopoverView(model: model, padFillsSpace: true).frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -60,7 +62,7 @@ struct PadTabsRoot<Servers: View>: View {
         }
         .safeAreaInset(edge: .bottom, spacing: 0) { bottom }
         // Outside the inset, so the call controls and bar blur change with the page instead of popping.
-        .animation(.smooth(duration: 0.35), value: page)
+        .animation(.snappy(duration: 0.4), value: page)
         .background { SakuraCordThemeBackground().ignoresSafeArea() }
         .toolbarVisibility(.hidden, for: .navigationBar)
         .onChange(of: model.selectedGuildID, initial: true) { _, guildID in
@@ -72,11 +74,19 @@ struct PadTabsRoot<Servers: View>: View {
             }
         }
         .onChange(of: page) { old, new in
+            if new == .notifications { hasShownNotifications = true }
             if new == .notifications { model.presentInbox() } else if old == .notifications { model.dismissInbox() }
         }
         // Under the drawer the page never disappears, so picking a notification and coming back are followed here.
         .onChange(of: model.inbox.isPresented) { _, isPresented in
-            if !isPresented, page == .notifications, PadLayout.forModel(model).drawerIsOpen { closeDrawer() }
+            guard !isPresented, page == .notifications, PadLayout.forModel(model).drawerIsOpen else { return }
+            // The pick's channel isn't selected yet; if it is a new one, the drawer host takes over and waits for it.
+            let layout = PadLayout.forModel(model)
+            layout.pendingOpen?.cancel()
+            layout.pendingOpen = Task {
+                guard (try? await Task.sleep(for: .milliseconds(150))) != nil else { return }
+                closeDrawer()
+            }
         }
         .onChange(of: PadLayout.forModel(model).drawerIsOpen) { _, isOpen in
             guard page == .notifications else { return }
@@ -111,7 +121,7 @@ struct PadTabsRoot<Servers: View>: View {
                     PadTabsAccount(model: model).padding(.trailing, 10)
                 }
             }
-            .animation(.smooth(duration: 0.35), value: model.activeVoiceChannel?.id)
+            .animation(.snappy(duration: 0.4), value: model.activeVoiceChannel?.id)
             // Sits down beside the home indicator, as the system's tab bar does.
             .padding(.bottom, -14)
             .background {
@@ -125,9 +135,11 @@ struct PadTabsRoot<Servers: View>: View {
         }
     }
 
-    private func openDetail() {
-        compactColumn = .detail
-        closeDrawer()
+    private func openDetail(_ channelID: ChannelID? = nil) {
+        PadNavigationStyle.open(model, showing: channelID) {
+            compactColumn = .detail
+            closeDrawer()
+        }
     }
 
     private func closeDrawer() {

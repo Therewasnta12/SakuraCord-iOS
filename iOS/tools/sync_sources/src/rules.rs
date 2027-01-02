@@ -2,6 +2,8 @@
 use crate::rule::{Rule, text, with};
 
 pub const RULES: &[Rule] = &[
+    // The phone's motion is springs: short timed curves keep their length. Long ones, loops and Reduce Motion fallbacks stay.
+    text(r"(?<![?] )[.]ease(?:In|Out|InOut)\(duration: (0[.][0-3][0-9]*)\)", r".snappy(duration: \g<1>)"),
     // Every drawn corner follows its container's curve, never tighter than the Mac's radius.
     text(r"\bRoundedRectangle\(cornerRadius: (?!(?:[^\n]*\n){0,2}[^\n]*[.]strokeBorder)", "ConcentricRectangle.curve("),
     text(r"containerShape\(ConcentricRectangle[.]curve\(", "containerShape(RoundedRectangle(cornerRadius: "),

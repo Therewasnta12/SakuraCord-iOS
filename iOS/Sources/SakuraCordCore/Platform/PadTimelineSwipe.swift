@@ -174,14 +174,14 @@ final class PadTimelineSwipe: NSObject, UIGestureRecognizerDelegate {
         if turned {
             self.card = nil
             let distance = UIAccessibility.isReduceMotionEnabled ? 0 : toward * view.bounds.width
-            UIView.animate(withDuration: 0.22, delay: 0, options: .curveEaseOut) {
+            UIView.animate(springDuration: 0.35, bounce: 0.2) {
                 view.transform = CGAffineTransform(translationX: distance, y: 0)
                 view.alpha = 0
             } completion: { _ in view.removeFromSuperview() }
             return
         }
         isReturningCard = true
-        UIView.animate(withDuration: 0.22, delay: 0, options: .curveEaseOut) {
+        UIView.animate(springDuration: 0.35, bounce: 0.2) {
             view.transform = .identity
         } completion: { [weak self] _ in
             canvas.model?.updateAttachmentStack(card.message) { $0.top = card.from }

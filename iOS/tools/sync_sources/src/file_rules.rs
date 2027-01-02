@@ -1,6 +1,14 @@
 //! Rules for single files, run before the shared ones.
 use crate::rule::{Rule, text, with};
 
+// Messages fade in over their placeholder instead of popping in.
+const SKELETON_FADE: Rule = text(
+    r"(if showsLoadingSkeleton [{]\n +MessageTimelineLoadingSkeleton\(\n +bottomContentInset: bottomContentInset\n +\)\n)( +[}]\n +[}]\n)",
+    r"\g<1>                    .transition(.opacity)
+\g<2>        .animation(.snappy(duration: 0.25), value: showsLoadingSkeleton)
+",
+);
+
 pub const FILE_RULES: &[(&str, &[Rule])] = &[
     ("MediaSaveMenu.swift", &[
         text(
@@ -3353,7 +3361,7 @@ import AppKit
         // The drawer covers the call's channel, so opening it from the voice panel also slides the drawer away.
         text(
             r"(                        voiceModel[.]navigate[(]to: channelID[)]\n)",
-            r"\g<1>                        withAnimation(PadNavigationStyle.drawerAnimation) { PadLayout.forModel(voiceModel).drawerIsOpen = false }
+            r"\g<1>                        PadNavigationStyle.open(voiceModel, showing: channelID) { withAnimation(PadNavigationStyle.drawerAnimation) { PadLayout.forModel(voiceModel).drawerIsOpen = false } }
 ",
         ),
         // The list's own divider and row padding would cut the thread branch between two threads of one channel.
@@ -3468,7 +3476,8 @@ import AppKit
         ),
         text(
             r"(            set: [{] newSelection in\n)(                switch newSelection [{]\n                case [.]friends:)",
-            r"\g<1>                if newSelection != nil { hasChosenDirectMessage = true; PadLayout.forModel(voiceModel).drawerIsOpen = false }
+            r"\g<1>                if newSelection != nil { hasChosenDirectMessage = true }
+                if let newSelection, newSelection == .friends || newSelection == .messageRequests || newSelection == voiceModel.selectedChannelID.map(DirectMessageSidebarSelection.channel) { PadLayout.forModel(voiceModel).drawerIsOpen = false }
 \g<2>",
         ),
         text(
@@ -3648,6 +3657,7 @@ import AppKit
     ]),
     // The side column draws the channel's wallpaper; a layer looked up by the thread's ID would hide it.
     ("ThreadConversationView.swift", &[
+        SKELETON_FADE,
         text(r"\n *[.]background [{] ChatWallpaperLayer[(]model: model, channelID: thread[.]id[)] [}]", ""),
     ]),
     // A touch menu ends at the point it is given; from a toolbar button's leading corner it hung off to the button's left.
@@ -3702,6 +3712,7 @@ import AppKit
     ]),
     // A phone's timeline runs on under the composer to the screen's edge, rather than ending in a hard line above it.
     ("MessageTimelineView.swift", &[
+        SKELETON_FADE,
         text(
             r"([.]scrollEdgeEffectStyle\([.]soft, for: [.]top\)\n +[.]ignoresSafeArea\([.]container, edges: )[.]top\)",
             r"\g<1>UIDevice.current.userInterfaceIdiom == .phone ? [.top, .bottom] : .top)",

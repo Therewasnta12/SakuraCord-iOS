@@ -339,7 +339,7 @@ private struct PadServerAbout: View {
 
     private func open(_ message: Message) {
         leave {
-            closeDrawer()
+            PadNavigationStyle.open(model, showing: message.channelID, closeDrawer)
             model.navigate(to: guild.id, channelID: message.channelID, messageID: message.id)
         }
     }
