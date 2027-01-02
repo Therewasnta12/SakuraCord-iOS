@@ -54,10 +54,12 @@ struct PadAppearanceSections: View {
                 ForEach(PadNavigationLayout.allCases) { Text($0.title).tag($0) }
             }
             .pickerStyle(.menu)
+            .padSettingsAnchor(.padNavigationLayout)
             Picker("Channel list", selection: $style) {
                 ForEach(PadNavigationStyle.allCases) { Text($0.title).tag($0) }
             }
             .pickerStyle(.menu)
+            .padSettingsAnchor(.padChannelList)
         } header: {
             Text("Navigation")
         } footer: {
@@ -438,6 +440,7 @@ struct PadTypingStyleRow: View {
             Text("Typing indicator")
             Text("The bubble shows only in chats that use message bubbles.")
         }
+        .padSettingsAnchor(.padTypingStyle)
     }
 }
 

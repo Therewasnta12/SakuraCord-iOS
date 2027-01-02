@@ -16,6 +16,7 @@ struct FocusSyncSection: View {
     var body: some View {
         Section {
             Toggle("Sync status with Focus", isOn: $syncsFocus)
+                .padSettingsAnchor(.padFocusSync)
                 .disabled(isDenied)
                 .onChange(of: syncsFocus) { _, on in
                     if on, focusAuthorization == .notDetermined {

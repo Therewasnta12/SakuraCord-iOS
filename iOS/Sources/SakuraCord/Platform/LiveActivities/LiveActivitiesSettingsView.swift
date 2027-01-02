@@ -1,6 +1,5 @@
 @testable import SakuraCordCore
 import ActivityKit
-import MediaPlayer
 import SakuraCordLiveActivityKit
 import SakuraCordModels
 import SwiftUI
@@ -11,7 +10,6 @@ struct LiveActivitiesSettingsView: View {
     let state: SettingsViewState
     @State private var activitiesEnabled = ActivityAuthorizationInfo().areActivitiesEnabled
     @Environment(\.openURL) private var openURL
-    @AppStorage(AppleMusicPresence.enabledKey) private var sharesAppleMusic = false
 
     var body: some View {
         @Bindable var store = LiveActivitySettingsStore.shared
@@ -38,19 +36,9 @@ struct LiveActivitiesSettingsView: View {
 
             Section {
                 Toggle("Live Activities", isOn: $store.settings.liveActivitiesEnabled)
+                    .padSettingsAnchor(.padLiveActivities)
             } footer: {
                 Text("Shows calls and scheduled server events on the Lock Screen and in the Dynamic Island.")
-            }
-
-            Section {
-                Toggle("Share Apple Music", isOn: $sharesAppleMusic)
-                    .onChange(of: sharesAppleMusic) { _, on in
-                        if on { MPMediaLibrary.requestAuthorization { _ in } }
-                    }
-            } header: {
-                Text("Listening Status")
-            } footer: {
-                Text("Shows the song playing in Apple Music as your Discord status. iOS doesn't let apps see Spotify or other music apps.")
             }
 
             Section("Calls") {
@@ -58,10 +46,12 @@ struct LiveActivitiesSettingsView: View {
                     Text("Ongoing call")
                     Text("Shows the server, who's talking and your call time, with mute, deafen, camera, speaker and hang up.")
                 }
+                .padSettingsAnchor(.padOngoingCall)
                 Toggle(isOn: $store.settings.incomingCallEnabled) {
                     Text("Incoming call")
                     Text("Shows who is calling with Accept and Decline.")
                 }
+                .padSettingsAnchor(.padIncomingCall)
             }
             .disabled(!store.settings.liveActivitiesEnabled)
 
@@ -71,6 +61,7 @@ struct LiveActivitiesSettingsView: View {
                 } label: {
                     LabeledContent("Scheduled server events", value: eventsSummary)
                 }
+                .padSettingsAnchor(.padServerEvents)
             } footer: {
                 Text("Calls always come first. Choose which servers' events show and in what order.")
             }
