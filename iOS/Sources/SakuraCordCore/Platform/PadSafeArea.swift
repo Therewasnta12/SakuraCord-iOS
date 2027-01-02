@@ -124,7 +124,7 @@ extension View {
             .font(.title3.weight(.semibold))
             .lineLimit(1)
             .padding(.horizontal, 20)
-            .frame(height: 44)
+            .frame(minHeight: 44)
             .glassEffect(.regular.interactive(), in: Capsule())
             // Text alone takes no touches, so a drag on the title scrolled the list beneath it.
             .contentShape(Capsule())
