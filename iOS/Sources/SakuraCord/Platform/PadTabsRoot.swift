@@ -84,7 +84,8 @@ struct PadTabsRoot<Servers: View>: View {
             let layout = PadLayout.forModel(model)
             layout.pendingOpen?.cancel()
             layout.pendingOpen = Task {
-                guard (try? await Task.sleep(for: .milliseconds(150))) != nil else { return }
+                guard (try? await Task.sleep(for: .milliseconds(150))) != nil,
+                      !model.inbox.isPresented, page == .notifications, layout.drawerIsOpen else { return }
                 closeDrawer()
             }
         }
