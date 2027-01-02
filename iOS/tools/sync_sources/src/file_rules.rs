@@ -339,16 +339,27 @@ pub const FILE_RULES: &[(&str, &[Rule])] = &[
             r"[.]regular[.]interactive\(\),(\n *in: RoundedRectangle\(cornerRadius: ChatChromeMetrics[.]composerCornerRadius)",
             r".regular,\g<1>",
         ),
-        // The connected option draws one box around the buttons and the field instead of three separate ones.
+        // Setup previews a style without choosing it.
+        text(
+            r"(    let appearance: ComposerBarAppearance\n)",
+            r"    var padStyle: PadComposerStyle? = nil
+\g<1>",
+        ),
+        // The standard and expanded styles draw one box around the buttons and the field.
         text(
             r"(    var body: some View [{]\n)",
-            r"    @AppStorage(PadComposerStyle.connectedKey) private var connected = false
+            r"    @AppStorage(PadComposerStyle.storageKey) private var storedStyle = PadComposerStyle.current
+    private var style: PadComposerStyle { padStyle ?? storedStyle }
 
 \g<1>",
         ),
         text(
             r"(            case [.]defaultStyle:\n)                defaultLayout\n",
-            r"\g<1>                if connected { connectedLayout } else { defaultLayout }
+            r"\g<1>                switch style {
+                case .standard: connectedLayout
+                case .expanded: expandedLayout
+                case .compact, .floating: defaultLayout
+                }
 ",
         ),
         text(
@@ -375,6 +386,27 @@ pub const FILE_RULES: &[(&str, &[Rule])] = &[
         .composerOverlay(overlay)
     }
 
+    private var expandedLayout: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            header
+            input
+                .frame(minHeight: InterfaceScale.metric(48), alignment: .top)
+                .padding(.horizontal, InterfaceScale.metric(14))
+                .padding(.top, InterfaceScale.metric(4))
+            HStack(alignment: .bottom, spacing: InterfaceScale.metric(6)) {
+                leading.background(.primary.opacity(0.08), in: Circle())
+                Spacer(minLength: 0)
+                accessories
+                send.background(.primary.opacity(0.08), in: Circle())
+            }
+            .padding(InterfaceScale.metric(6))
+        }
+        .frame(maxWidth: .infinity)
+        .background { ComposerFocusSurface(focus: focus) }
+        .glassEffect(.regular, in: RoundedRectangle(cornerRadius: InterfaceScale.metric(26), style: .continuous))
+        .composerOverlay(overlay)
+    }
+
 \g<1>",
         ),
         // Glass left blurry by a closed picker is dropped for a moment and built anew (PadGlassRefresh).
@@ -390,11 +422,25 @@ pub const FILE_RULES: &[(&str, &[Rule])] = &[
 \g<1>",
         ),
     ]),
-    // The connected option only applies to the default input bar.
+    ("ChatChromeMetrics.swift", &[
+        text(
+            r"(composerControlHeight: CGFloat [{] InterfaceScale[.]metric\()36\)",
+            r"\g<1>PadComposerStyle.current == .compact ? 32 : 36)",
+        ),
+    ]),
+    // The input bar rebuilds its buttons when the layout changes their size.
+    ("ComposerView.swift", &[
+        text(
+            r"(struct ComposerView: View [{]\n)",
+            r"\g<1>    @AppStorage(PadComposerStyle.storageKey) private var padStyle = PadComposerStyle.current
+",
+        ),
+    ]),
+    // The layout choice only applies to the default input bar.
     ("InputBarSettingsSection.swift", &[
         text(
             r"(            [.]settingsControlAnchor\([.]composerBarAppearance, state: state\)\n)",
-            r"\g<1>            if value.composerBarAppearance == .defaultStyle { PadConnectedComposerToggle() }
+            r"\g<1>            if value.composerBarAppearance == .defaultStyle { PadComposerStylePicker() }
 ",
         ),
     ]),
@@ -1229,12 +1275,33 @@ pub const FILE_RULES: &[(&str, &[Rule])] = &[
         ),
     ]),
     ("RootView.swift", &[
+        // One cover holds the legal notice and then setup, so nothing else can present in between.
+        text(
+            r"    @State private var needsLegalNotice = SakuraCordOnboardingStore[.]needsLegalAcknowledgement\n",
+            r"    @State private var needsLegalNotice = SakuraCordOnboardingStore.needsLegalAcknowledgement
+        || SakuraCordOnboardingStore.isSetupPending
+    @State private var showsSetup = !SakuraCordOnboardingStore.needsLegalAcknowledgement
+",
+        ),
         // An overlay draws under the navigation bar, whose buttons then cover the legal notice. It is acknowledged
         // once the cover has gone, because What's New opens its own cover on that.
         text(
             r"[.]overlay [{]\n +if needsLegalNotice [{]\n(?:.*\n){4} +[.]transition\(.*\n +[}]\n +[}]\n",
             r".fullScreenCover(isPresented: $needsLegalNotice, onDismiss: SakuraCordOnboardingStore.acknowledgeLegalNotice) {
-            LegalNoticeView { needsLegalNotice = false }
+            if showsSetup {
+                PadSetupView(model: model) {
+                    SakuraCordOnboardingStore.isSetupPending = false
+                    needsLegalNotice = false
+                }
+            } else {
+                LegalNoticeView {
+                    if SakuraCordOnboardingStore.isSetupPending {
+                        withAnimation(.smooth) { showsSetup = true }
+                    } else {
+                        needsLegalNotice = false
+                    }
+                }
+            }
         }
 ",
         ),

@@ -11,7 +11,7 @@ enum PadNavigationLayout: String, CaseIterable, Identifiable {
     static let switcherHeight: CGFloat = 90
 
     var id: Self { self }
-    var title: LocalizedStringKey { self == .classic ? "Classic" : "Tabs V2" }
+    var title: LocalizedStringKey { self == .classic ? "Default" : "Tabs V2" }
     static var isTabs: Bool { UserDefaults.standard.string(forKey: storageKey) == tabs.rawValue }
 }
 
@@ -47,6 +47,8 @@ enum PadNavigationStyle: String, CaseIterable, Identifiable {
 struct PadAppearanceSections: View {
     @AppStorage(PadNavigationStyle.storageKey) private var style = PadNavigationStyle.drawer
     @AppStorage(PadNavigationLayout.storageKey) private var layout = PadNavigationLayout.classic
+    /// SakuraCordOnboardingStore's flag; that store is in the app target, which this module cannot see.
+    @AppStorage("dev.sakuracord.setup-pending") private var setupPending = false
 
     var body: some View {
         Section {
@@ -66,6 +68,10 @@ struct PadAppearanceSections: View {
             } else {
                 Text("With the drawer, swipe right or tap \(Image(systemName: "line.3.horizontal")) to show your servers and channels.")
             }
+        }
+        Section {
+            Button("Run Setup Again at Next Launch") { setupPending = true }
+                .disabled(setupPending)
         }
     }
 }
@@ -418,9 +424,31 @@ struct PadDrawerDetailChrome: ViewModifier {
     }
 }
 
-/// The default input bar can draw its buttons inside the text box.
-enum PadComposerStyle {
-    static let connectedKey = "pad.connectedComposer"
+/// The shapes the default input bar can take.
+nonisolated enum PadComposerStyle: String, CaseIterable, Identifiable {
+    case standard, compact, expanded, floating
+
+    static let storageKey = "pad.composerStyle"
+    /// The switch this setting replaced; still read for anyone who had turned it on.
+    private static let connectedKey = "pad.connectedComposer"
+
+    var id: Self { self }
+
+    static var current: Self {
+        UserDefaults.standard.string(forKey: storageKey).flatMap(Self.init(rawValue:))
+            ?? (UserDefaults.standard.bool(forKey: connectedKey) ? .standard : .floating)
+    }
+
+    var title: String { rawValue.capitalized }
+
+    var detail: String {
+        switch self {
+        case .standard: "One conventional box with the buttons inside."
+        case .compact: "Smaller pieces that leave more room for the chat."
+        case .expanded: "A roomy text field with the controls on their own row."
+        case .floating: "Separate buttons and text field floating over the chat."
+        }
+    }
 }
 
 enum PadTypingStyle {
@@ -441,15 +469,17 @@ struct PadTypingStyleRow: View {
     }
 }
 
-struct PadConnectedComposerToggle: View {
-    @AppStorage(PadComposerStyle.connectedKey) private var connected = false
+struct PadComposerStylePicker: View {
+    @AppStorage(PadComposerStyle.storageKey) private var style = PadComposerStyle.current
 
     var body: some View {
-        Toggle(isOn: $connected) {
-            Text("Connected text box")
-            Text("Puts the attach and send buttons inside the text box.")
+        Picker(selection: $style) {
+            ForEach(PadComposerStyle.allCases) { Text($0.title).tag($0) }
+        } label: {
+            Text("Layout")
+            Text(style.detail)
         }
-        .tint(PadAccent.vivid)
+        .pickerStyle(.menu)
     }
 }
 
