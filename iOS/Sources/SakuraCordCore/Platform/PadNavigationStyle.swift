@@ -458,6 +458,11 @@ struct PadStripMarker: View {
     let isSelected: Bool
     var isUnread = false
 
+    /// One width for every tile in the strip, so servers, folders and the actions after them are evenly spaced.
+    static var tileWidth: CGFloat { InterfaceScale.metric(60) }
+    /// Keeps a mention count above the marker, where the rail's side marker leaves it room to hang lower.
+    static let badgeOffset: CGFloat = 1
+
     var body: some View {
         Capsule()
             .fill(.primary)
