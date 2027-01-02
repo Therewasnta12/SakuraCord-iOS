@@ -3838,6 +3838,10 @@ import AppKit
             r"cornerRadius: InterfaceScale[.]metric[(]13[)],(\n +animates: isHovering,)",
             r"cornerRadius: InterfaceScale.metric(PadNavigationLayout.isTabs ? 22 : 13),\g<1>",
         ),
+        text(
+            r"ServerRailBadgedIcon\(mentionCount: guild[.]mentionCount\) [{]",
+            "ServerRailBadgedIcon(mentionCount: guild.mentionCount, badgeOffset: PadNavigationLayout.isTabs ? PadStripMarker.badgeOffset : 4) {",
+        ),
         // The strip marks a server under its icon, so the side indicator gives up its room there.
         text(
             r"HStack[(]spacing: InterfaceScale[.]metric[(]4[)][)] [{](\n +ServerRailSelectionIndicator[(]\n +isSelected: isSelected,\n +isHovering: isHovering,\n +hasNotification: guild[.]unreadCount > 0\n +[)])",
@@ -3846,13 +3850,13 @@ import AppKit
                 .clipped()",
         ),
         text(
-            r"([.]frame[(]width: ChatChromeMetrics[.]serverRailWidth, height: InterfaceScale[.]metric[(]46[)], alignment: )[.]topLeading[)](\n +[.]contentShape[(]Rectangle[(][)][)]\n +[}]\n +[.]buttonStyle[(]ServerRailButtonStyle[(][)][)]\n +[.]overlay [{]\n +ServerContextMenuBridge)",
-            r"\g<1>PadNavigationLayout.isTabs ? .top : .topLeading)
+            r"([.]frame[(]width: )ChatChromeMetrics[.]serverRailWidth(, height: InterfaceScale[.]metric[(]46[)], alignment: )[.]topLeading[)](\n +[.]contentShape[(]Rectangle[(][)][)]\n +[}]\n +[.]buttonStyle[(]ServerRailButtonStyle[(][)][)]\n +[.]overlay [{]\n +ServerContextMenuBridge)",
+            r"\g<1>PadNavigationLayout.isTabs ? PadStripMarker.tileWidth : ChatChromeMetrics.serverRailWidth\g<2>PadNavigationLayout.isTabs ? .top : .topLeading)
             .overlay(alignment: .bottom) {
                 if PadNavigationLayout.isTabs, !hidesIndicator {
                     PadStripMarker(isSelected: isSelected, isUnread: guild.unreadCount > 0)
                 }
-            }\g<2>",
+            }\g<3>",
         ),
         // The server menu's About page is a phone sheet; the Mac has none.
         text(
