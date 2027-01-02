@@ -101,7 +101,7 @@ struct PadAppIconSection: View {
     var body: some View {
         if UIApplication.shared.supportsAlternateIcons, !Self.alternates.isEmpty {
             Section {
-                row(nil)
+                row(nil).padSettingsAnchor(.padAppIcon)
                 ForEach(Self.alternates, id: \.self) { row($0) }
                 PhotosPicker(selection: $selection, matching: .images) { [saved] in
                     HStack(spacing: 12) {

@@ -56,6 +56,7 @@ struct PadAccentColorRow: View {
                 .font(.caption)
                 .foregroundStyle(.secondary)
         }
+        .padSettingsAnchor(.padAccentColor)
     }
 
     private func swatch(_ choice: PadAccentChoice) -> some View {

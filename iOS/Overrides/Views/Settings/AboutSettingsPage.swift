@@ -283,6 +283,7 @@ struct RustNetworkingSection: View {
                 "Rust Networking (Beta)",
                 isOn: Binding(get: { RustNetworking.isEnabled }, set: { pending = $0 })
             )
+            .padSettingsAnchor(.padRustNetworking)
         } header: {
             Text("Networking", bundle: #bundle)
         } footer: {
@@ -313,6 +314,7 @@ struct StackedTypingAvatarsSection: View {
     var body: some View {
         Section {
             Toggle("Stacked Typing Avatars", isOn: $stacksTypingAvatars)
+                .padSettingsAnchor(.padStackedTyping)
         } header: {
             Text("Typing Indicator")
         } footer: {
@@ -343,6 +345,7 @@ struct SpatialAudioSection: View {
     var body: some View {
         Section {
             Toggle("Spatial Audio on AirPods", isOn: $spatializesOnAirPods)
+                .padSettingsAnchor(.padSpatialAudio)
         } header: {
             Text("Audio")
         } footer: {
@@ -386,8 +389,6 @@ struct ExperimentalSettingsView: View {
             FocusSyncSection()
             StackedTypingAvatarsSection()
             StackedAttachmentsSection(state: state)
-            SpatialAudioSection()
-            MetalTimelineSection(state: state)
         }
     }
 }

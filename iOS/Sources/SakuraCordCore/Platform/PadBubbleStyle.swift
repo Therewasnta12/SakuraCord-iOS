@@ -54,5 +54,6 @@ struct PadBubbleStylePicker: View {
             ForEach(PadBubbleStyle.allCases) { Text($0.title).tag($0) }
         }
         .onChange(of: style) { PadBubbleStyle.apply(style) }
+        .padSettingsAnchor(.padBubbleStyle)
     }
 }

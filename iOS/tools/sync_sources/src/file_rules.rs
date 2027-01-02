@@ -29,6 +29,10 @@ pub const FILE_RULES: &[(&str, &[Rule])] = &[
             r"(?s)        control\(\n            [.]replyShadow, page: [.]interface, section: [.]interfaceMessages,\n.*?\n        \),\n",
             "",
         ),
+        text(
+            r##"title: "Appearance""##,
+            r##"title: "Chat Appearance""##,
+        ),
     ]),
     ("InterfaceSettingsServices.swift", &[
         // The glass shadow is a reply style of its own, not a toggle that only works with the glass style.
@@ -672,6 +676,11 @@ pub const FILE_RULES: &[(&str, &[Rule])] = &[
             r"(\n        [}]\n        [.]settingsResetConfirmation\()",
             r"
             PadAppIconSection()\g<1>",
+        ),
+        text(
+            r##"( +SettingsPageForm\(page: [.]appearance, state: state\) [{]\n)"##,
+            r##"\g<1>            PadAppearanceSections()
+"##,
         ),
     ]),
     // The floating dropdown positions itself from scroll and window-resize notifications that never
@@ -2960,6 +2969,85 @@ import AppKit
     ("SettingsCatalog+Experiments.swift", &[
         // The phone's Experimental page holds the toggle, so search opens it there and the Mac's Experiments page is not listed.
         text("page: [.]experiments, section", "page: .experimental, section"),
+        text(
+            r##"([.]timelineGPUDrawing, page: )[.]experimental"##,
+            r##"\g<1>.storageDownloads"##,
+        ),
+    ]),
+    ("SettingsCatalog+Appearance.swift", &[
+        text(
+            r##"title: "Theme""##,
+            r##"title: "Appearance""##,
+        ),
+        // A phone window has no opacity, so search would find a row that isn't there.
+        text(
+            r##"(?s)        control\(\n            [.]windowOpacity,.*?\n        \),\n"##,
+            r##""##,
+        ),
+    ]),
+    ("SettingsCatalog+Features.swift", &[
+        text(
+            r##"title: "Features", image: "square[.]stack[.]3d[.]up[.]fill""##,
+            r##"title: "Chats & Messaging", image: "text.bubble.fill""##,
+        ),
+        text(
+            r##"("channels", "hidden", "FakeNitro",)"##,
+            r##""typing", "spelling", "startup", "launch", \g<1>"##,
+        ),
+    ]),
+    ("SettingsCatalog+StorageDownloads.swift", &[
+        text(
+            r##"title: "Storage & Downloads""##,
+            r##"title: "Performance & Storage""##,
+        ),
+        text(
+            r##"("cache", "disk",)"##,
+            r##""performance", "Metal", "GPU", \g<1>"##,
+        ),
+    ]),
+    ("SettingsCatalog+General.swift", &[
+        // Opening at login and confirming a quit are Mac behaviour: nothing on a phone reads them.
+        text(
+            r##"(?s)        control\(\n            [.]launchAtLogin,.*?\n        \),\n"##,
+            r##""##,
+        ),
+        text(
+            r##"(?s)        control\(\n            [.]confirmQuitActiveWork,.*?\n        \),\n"##,
+            r##""##,
+        ),
+        // The rest of the General page is on Chats & Messaging.
+        text(
+            r##"page: [.]general,(\s+section)"##,
+            r##"page: .features,\g<1>"##,
+        ),
+    ]),
+    ("FeaturesSettingsPage.swift", &[
+        text(
+            r##"( +SettingsPageForm\(page: [.]features, state: state\) [{]\n)"##,
+            r##"\g<1>            PadChatInputSections(model: model, state: state)
+"##,
+        ),
+    ]),
+    ("ContentSocialSettingsPage.swift", &[
+        text(
+            r##"( +SettingsPageForm\(page: [.]contentSocial, state: state\) [{]\n)"##,
+            r##"\g<1>                PadListeningStatusSection()
+"##,
+        ),
+    ]),
+    ("VoiceVideoSettingsPage.swift", &[
+        text(
+            r##"( +SettingsPageForm\(page: [.]voiceVideo, state: state\) [{]\n)"##,
+            r##"\g<1>            SpatialAudioSection()
+"##,
+        ),
+    ]),
+    ("StorageDownloadsSettingsPage.swift", &[
+        text(
+            r##"(\n            downloadsSection\n)"##,
+            r##"\g<1>            MetalTimelineSection(state: state)
+"##,
+        ),
     ]),
     ("SettingsCatalog.swift", &[
         text(
@@ -2980,7 +3068,7 @@ import AppKit
         ),
         text(
             "pages[.]filter [{] [$]0[.]group == group [}]",
-            "pages.filter { $0.group == group && $0.id != .keyboardShortcuts }",
+            "pages.filter { $0.group == group && $0.id != .keyboardShortcuts && $0.id != .general }",
         ),
         text(
             r"(\n    case about\n)",
@@ -3004,9 +3092,14 @@ import AppKit
         page(
             .experimental, group: .preferences, title: "Experimental", image: "flask.fill",
             help: "Try features that are still in beta, such as Rust networking, Focus Sync and stacked typing avatars.",
-            keywords: ["Rust", "networking", "beta", "network stack", "experimental", "labs", "Focus", "Do Not Disturb", "status", "typing", "typing indicator", "avatars", "Metal", "GPU", "hardware acceleration", "animations", "profile effects", "decorations"]
+            keywords: ["Rust", "networking", "beta", "network stack", "experimental", "labs", "Focus", "Do Not Disturb", "status", "typing", "typing indicator", "avatars"]
         ),
 "#,
+        ),
+        text(
+            r##"(controls: SettingsCatalog[.]foundationControls)\n"##,
+            r##"\g<1> + SettingsCatalog.padControls
+"##,
         ),
     ]),
     ("DirectMessageInboxView.swift", &[
@@ -3047,7 +3140,7 @@ import AppKit
     ("SettingsViewState.swift", &[
         text(
             r"(        [}]\n)        return entries\n",
-            r"\g<1>        return entries.filter { $0.result.destination.page != .keyboardShortcuts }
+            r"\g<1>        return entries.filter { ![SettingsPageID.keyboardShortcuts, .general].contains($0.result.destination.page) }
 ",
         ),
     ]),
@@ -4582,11 +4675,6 @@ nonisolated enum MediaSaveDestination: Sendable {
             PadBubbleStylePicker()
 ",
         ),
-        text(
-            r"(        SettingsPageForm\(page: [.]interface, state: state\) [{]\n)",
-            r"\g<1>            PadAppearanceSections()
-",
-        ),
     ]),
     ("DiscordLoginView.swift", &[
         // The keyboard opens only when a field is tapped.
@@ -4672,9 +4760,9 @@ nonisolated enum MediaSaveDestination: Sendable {
         with(r"( +[.]foregroundStyle\([.]secondary\)\n)( +\} else \{\n +ForEach\(state[.]searchResults\))", |m| format!("{}{}{}", &m[1], m[1].replace(".foregroundStyle(.secondary)", ".padSettingsRow()"), &m[2])),
         text(
             r"(?s)ForEach\(SettingsSidebarGroupID[.]allCases.*?(?=\n                [}] else [{])",
-            r"ForEach(PadSettingsLayout.sections(of: state.catalog), id: \.first?.id) { pages in
-                        Section {
-                            ForEach(pages) { page in
+            r"ForEach(PadSettingsLayout.sections(of: state.catalog), id: \.pages.first?.id) { group in
+                        Section(group.title) {
+                            ForEach(group.pages) { page in
                                 SettingsSidebarPageRow(page: page, isSelected: state.selectedPage == page.id)
                             }
                         }
@@ -4752,6 +4840,20 @@ nonisolated enum MediaSaveDestination: Sendable {
             r"(    @State private var selection: SettingsPageID = [.]myAccount\n)",
             r"\g<1>    @State private var hasChosen = UIDevice.current.userInterfaceIdiom != .phone
 ",
+        ),
+        text(
+            r##"Label\(page[.]title, systemImage: page[.]systemImage\)\n +[.]lineLimit\(1\)"##,
+            r##"Label {
+            VStack(alignment: .leading, spacing: 1) {
+                Text(page.title)
+                if let subtitle = PadSettingsLayout.subtitle(page.id) {
+                    Text(subtitle).font(.interface(.caption)).foregroundStyle(.secondary)
+                }
+            }
+        } icon: {
+            Image(systemName: page.systemImage)
+        }
+            .lineLimit(1)"##,
         ),
     ]),
     ("ProfileRichTextView.swift", &[
