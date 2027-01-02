@@ -312,7 +312,7 @@ struct PadServerSwitcher: View {
                 button("Close", "xmark") { expand(false) }
                     .gesture(pulling)
                 Text("Servers").font(.headline).lineLimit(1)
-                    .frame(maxWidth: .infinity, minHeight: 40)
+                    .frame(maxWidth: .infinity, minHeight: 44)
                     .contentShape(.rect)
                     .gesture(pulling)
                 Menu {
@@ -325,7 +325,7 @@ struct PadServerSwitcher: View {
                         Text("Name").tag(true)
                     }
                 } label: {
-                    Image(systemName: "line.3.horizontal.decrease").frame(width: 40, height: 40).contentShape(Circle())
+                    Image(systemName: "line.3.horizontal.decrease").frame(width: 44, height: 44).contentShape(Circle())
                 }
                 .buttonStyle(.plain)
                 .glassEffect(.regular.interactive(), in: Circle())
@@ -341,7 +341,7 @@ struct PadServerSwitcher: View {
                     TextField("Search Servers", text: $query).autocorrectionDisabled()
                 }
                 .padding(.horizontal, 14)
-                .frame(height: 40)
+                .frame(minHeight: 44)
                 .glassEffect(.regular.interactive(), in: Capsule())
                 .transition(.move(edge: .top).combined(with: .opacity))
             }
@@ -362,7 +362,7 @@ struct PadServerSwitcher: View {
 
     private func button(_ label: String, _ symbol: String, action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            Image(systemName: symbol).frame(width: 40, height: 40).contentShape(Circle())
+            Image(systemName: symbol).frame(width: 44, height: 44).contentShape(Circle())
         }
         .buttonStyle(.plain)
         .glassEffect(.regular.interactive(), in: Circle())

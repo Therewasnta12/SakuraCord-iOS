@@ -195,9 +195,17 @@ open class NSGlassEffectView: UIView {
 
     private let effect = UIVisualEffectView(effect: UIGlassEffect())
     public var style: Style = .regular {
-        didSet { effect.effect = UIGlassEffect(style: style == .clear ? .clear : .regular) }
+        didSet { updateEffect() }
     }
-    public var effectIsInteractive = false
+    public var effectIsInteractive = false {
+        didSet { updateEffect() }
+    }
+
+    private func updateEffect() {
+        let glass = UIGlassEffect(style: style == .clear ? .clear : .regular)
+        glass.isInteractive = effectIsInteractive
+        effect.effect = glass
+    }
 
     public var contentView: UIView? {
         didSet {
@@ -211,9 +219,7 @@ open class NSGlassEffectView: UIView {
 
     public var cornerRadius: CGFloat = 0 {
         didSet {
-            effect.layer.cornerRadius = cornerRadius
-            effect.layer.cornerCurve = .continuous
-            effect.clipsToBounds = cornerRadius > 0
+            effect.cornerConfiguration = .corners(radius: .fixed(cornerRadius))
         }
     }
 
