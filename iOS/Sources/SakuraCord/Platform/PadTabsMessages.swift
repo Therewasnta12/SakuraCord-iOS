@@ -7,7 +7,7 @@ struct PadTabsMessages: View {
     let model: AppModel
     let isCurrent: Bool
     /// Shows the conversation column, which a row that is already selected would not do by itself.
-    let openDetail: () -> Void
+    let openDetail: (ChannelID?) -> Void
     @Environment(\.scenePhase) private var scenePhase
 
     private var conversations: [Channel] {
@@ -24,7 +24,7 @@ struct PadTabsMessages: View {
                 if requests > 0 {
                     Button("Message Requests (\(requests))", systemImage: "envelope") {
                         model.openMessageRequests()
-                        openDetail()
+                        openDetail(nil)
                     }
                     .listRowBackground(Color.clear)
                 }
@@ -34,7 +34,7 @@ struct PadTabsMessages: View {
                         ForEach(model.favoriteChannelRows, id: \.channel.id) { favorite in
                             Button(favorite.title, systemImage: "star.fill") {
                                 model.navigate(to: favorite.channel.id)
-                                openDetail()
+                                openDetail(favorite.channel.id)
                             }
                             .listRowBackground(Color.clear)
                             .listRowSeparator(.hidden)
@@ -74,7 +74,7 @@ struct PadTabsMessages: View {
                 avatarURL: present.first?.user.avatarURL ?? channel.recipients.first?.avatarURL
             ) {
                 model.navigate(to: channel.id)
-                openDetail()
+                openDetail(channel.id)
             }
         }
     }
@@ -87,7 +87,7 @@ struct PadTabsMessages: View {
                 if !isSearching {
                     circle("Friends", "person.2.fill", badge: model.incomingFriendRequestCount) {
                         model.openFriends()
-                        openDetail()
+                        openDetail(nil)
                     }
                     Spacer()
                 }
@@ -122,7 +122,7 @@ struct PadTabsMessages: View {
         return Button {
             model.recordForwardDestinationVisit(channel.id)
             model.navigate(to: channel.id)
-            openDetail()
+            openDetail(channel.id)
         } label: {
             HStack(spacing: 12) {
                 DirectMessageAvatar(

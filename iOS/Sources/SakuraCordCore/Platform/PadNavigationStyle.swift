@@ -24,8 +24,22 @@ enum PadNavigationStyle: String, CaseIterable, Identifiable {
 
     static let storageKey = "pad.navigationStyle"
 
-    /// Eases in and out: a spring peaks in acceleration on its first frame, which threw the card across in about 100 ms.
-    static let drawerAnimation = Animation.easeInOut(duration: 0.4)
+    /// A long spring: a short one threw the card across in about 100 ms. No bounce, which would bare the window behind.
+    static let drawerAnimation = Animation.spring(duration: 0.5, bounce: 0)
+
+    /// Runs `open` once the chat has loaded, or after a moment, so a page doesn't slide in empty.
+    @MainActor static func open(_ model: AppModel, showing channelID: ChannelID?, _ open: @escaping @MainActor () -> Void) {
+        let layout = PadLayout.forModel(model)
+        layout.pendingOpen?.cancel()
+        layout.pendingOpen = Task {
+            let deadline = ContinuousClock.now + .milliseconds(300)
+            while let channelID, model.selectedChannelID != channelID || model.isLoadingMessages, ContinuousClock.now < deadline {
+                guard (try? await Task.sleep(for: .milliseconds(16))) != nil else { return }
+            }
+            guard !Task.isCancelled else { return }
+            open()
+        }
+    }
 
     var id: Self { self }
 
@@ -125,11 +139,12 @@ struct PadDrawerHost<Sidebar: View>: ViewModifier {
             withAnimation(PadNavigationStyle.drawerAnimation) { syncToolbar(open: isOpen) }
             prefetchTask?.cancel()
             guard isOpen else { return }
+            PadLayout.forModel(model).pendingOpen?.cancel()
             endEditing()
             // Starting the requests during the spring's first frames caused a hitch; wait for it to settle.
             // A close or reopen cancels the wait, so only the latest opening starts them.
             prefetchTask = Task {
-                try? await Task.sleep(for: .milliseconds(450))
+                try? await Task.sleep(for: .milliseconds(600))
                 guard !Task.isCancelled else { return }
                 PadHistoryPrefetch.forModel(model).start(model: model)
             }
@@ -143,9 +158,11 @@ struct PadDrawerHost<Sidebar: View>: ViewModifier {
             let layout = PadLayout.forModel(model)
             defer { layout.restoredChannelID = nil }
             if let channelID, channelID != layout.restoredChannelID {
-                close()
-                // The split view only reports a push it made itself, so say that the conversation is showing.
-                if !usesDrawer { compactColumn = .detail }
+                PadNavigationStyle.open(model, showing: channelID) {
+                    close()
+                    // The split view only reports a push it made itself, so say that the conversation is showing.
+                    if !usesDrawer { compactColumn = .detail }
+                }
             }
         }
     }
@@ -217,6 +234,7 @@ struct PadDrawerHost<Sidebar: View>: ViewModifier {
                 // With the drawer closed a leftward drag is a message's reply swipe, not a pull on the screen.
                 guard abs(value.translation.width) > abs(value.translation.height) * 1.5,
                       isOpen || value.translation.width > 0 else { return }
+                PadLayout.forModel(model).pendingOpen?.cancel()
                 dragOffset = value.translation.width
                 syncToolbar(open: isOpen, dragging: dragOffset)
             }
@@ -230,7 +248,7 @@ struct PadDrawerHost<Sidebar: View>: ViewModifier {
                 // A released drag hands its speed to a spring, so the card carries on instead of restarting from rest.
                 let remaining = (opens ? openOffset : 0) - ((isOpen ? openOffset : 0) + dragOffset)
                 let velocity = isHorizontal && abs(remaining) > 1 ? min(10, max(0, value.velocity.width / remaining)) : 0
-                setOpen(opens, animation: .interpolatingSpring(duration: 0.4, bounce: 0, initialVelocity: velocity))
+                setOpen(opens, animation: .interpolatingSpring(duration: 0.45, bounce: 0, initialVelocity: velocity))
             }
     }
 
@@ -302,9 +320,9 @@ struct PadDrawerDetailChrome: ViewModifier {
         let presentation = model.workspacePresentation
         let isPaneOpen = presentation.primary == .fullWidthThread || presentation.paneSideConversation != nil
         let slide = pageDirection.start(channelID: model.selectedChannelID, isPaneOpen: isPaneOpen)
-        // Tabs opens a row by sliding the card shut, and a second slide inside it reads as a jolt.
+        // A row opens by sliding the card shut, and a second slide inside it reads as a jolt.
         let isCardMoving = pageDirection.isCardMoving(drawerIsOpen: PadLayout.forModel(model).drawerIsOpen)
-        let start = isCardMoving && PadNavigationLayout.isTabs ? 0 : slide
+        let start = isCardMoving || !model.animates(.sidebar) ? 0 : slide
         return chrome(content).toolbarBackgroundVisibility(.hidden, for: .navigationBar).scrollEdgeEffectHidden(true, for: .top).keyframeAnimator(initialValue: CGFloat.zero, trigger: Destination(channelID: model.selectedChannelID, requests: model.isMessageRequestsPresented, isPaneOpen: isPaneOpen)) { page, x in
             // No fade: partial opacity makes the glass-heavy page render offscreen every frame.
             page.offset(x: x)
@@ -357,7 +375,7 @@ struct PadDrawerDetailChrome: ViewModifier {
         func isCardMoving(drawerIsOpen: Bool) -> Bool {
             if wasDrawerOpen, !drawerIsOpen { drawerClosedAt = .now }
             wasDrawerOpen = drawerIsOpen
-            return drawerIsOpen || drawerClosedAt.map { ContinuousClock.now - $0 < .seconds(0.4) } ?? false
+            return drawerIsOpen || drawerClosedAt.map { ContinuousClock.now - $0 < .seconds(0.55) } ?? false
         }
 
         func start(channelID: ChannelID?, isPaneOpen: Bool) -> CGFloat {

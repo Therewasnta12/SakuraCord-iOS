@@ -22,6 +22,8 @@ final class PadLayout {
     var expandedSearchWidth = ChatChromeMetrics.toolbarSearchMaximumFieldWidth
     /// Whether the drawer navigation style shows the channel list beside the conversation.
     var drawerIsOpen = false
+    /// The one page waiting to open, so a newer pick or a drag replaces it.
+    @ObservationIgnored var pendingOpen: Task<Void, Never>?
     /// Set when a launch reopens the last conversation, so the channel list doesn't cover it.
     var opensRestoredConversation = false
     /// The account panel's height, call controls included, which the sidebar's Invite button sits above.

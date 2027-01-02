@@ -156,7 +156,7 @@ struct PadServerSwitcher: View {
                     list
                         .modifier(PadRampFade(value: travel, clear: 24, opaque: 140))
                         .transition(.asymmetric(
-                            insertion: .opacity, removal: .opacity.animation(.easeIn(duration: 0.2))
+                            insertion: .opacity, removal: .opacity.animation(.snappy(duration: 0.2))
                         ))
                 }
                 // Over the list, so its header blur reaches the panel's top edge.
