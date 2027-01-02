@@ -200,6 +200,8 @@ struct AnimatedRemoteImage: View {
     var onFailure: (() -> Void)?
     var usesSwiftUIRendering = false
     var resetsWhenStopped = false
+    /// For media the person opened themselves, which is not autoplay.
+    var playsInLowPower = false
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.accessibilityPlayAnimatedImages) private var playsAnimatedImages
@@ -221,6 +223,7 @@ struct AnimatedRemoteImage: View {
         contentMode: ContentMode = .fit,
         usesSwiftUIRendering: Bool = false,
         resetsWhenStopped: Bool = false,
+        playsInLowPower: Bool = false,
         onFailure: (() -> Void)? = nil
     ) {
         self.url = url
@@ -234,6 +237,7 @@ struct AnimatedRemoteImage: View {
         self.contentMode = contentMode
         self.usesSwiftUIRendering = usesSwiftUIRendering
         self.resetsWhenStopped = resetsWhenStopped
+        self.playsInLowPower = playsInLowPower
         self.onFailure = onFailure
 
         let loadID = AnimatedRemoteImageRequestIdentity(
@@ -348,7 +352,7 @@ struct AnimatedRemoteImage: View {
     }
 
     private var accessibilityReducesAnimation: Bool {
-        reduceMotion || !playsAnimatedImages
+        reduceMotion || !playsAnimatedImages || (!playsInLowPower && MediaPowerState.shared.isLowPower)
     }
 }
 
@@ -1485,6 +1489,25 @@ enum AnimatedImageFrameTiming {
     nonisolated private static func normalizedWebP(_ value: TimeInterval) -> TimeInterval {
         guard value.isFinite, value > 0.01 else { return 0.1 }
         return value
+    }
+}
+
+/// Autoplaying media is held still in Low Power Mode, like under Reduce Motion.
+@MainActor @Observable
+final class MediaPowerState {
+    static let shared = MediaPowerState()
+    private(set) var isLowPower = ProcessInfo.processInfo.isLowPowerModeEnabled
+
+    private init() {
+        NotificationCenter.default.addObserver(
+            forName: .NSProcessInfoPowerStateDidChange, object: nil, queue: .main
+        ) { [weak self] _ in
+            MainActor.assumeIsolated {
+                self?.isLowPower = ProcessInfo.processInfo.isLowPowerModeEnabled
+                // AppKit-backed media only re-reads playback on a visibility change.
+                NotificationCenter.default.post(name: NSWindow.didChangeOcclusionStateNotification, object: nil)
+            }
+        }
     }
 }
 

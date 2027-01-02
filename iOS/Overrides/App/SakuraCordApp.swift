@@ -12,6 +12,7 @@ import UserNotifications
 @main
 struct SakuraCordApp: App {
     @Environment(\.scenePhase) private var scenePhase
+    @State private var lastWebCheck = Date.distantPast
     @State private var model: AppModel
     private let appDelegate: AppDelegate
 
@@ -111,9 +112,15 @@ struct SakuraCordApp: App {
         }
         .onChange(of: scenePhase) { _, phase in
             if phase == .active {
-                Task { await PadAnnouncements.check() }
+                // Closing Control Center or a system alert also lands here, so the two web checks are spaced out.
+                let checksWeb = Date.now.timeIntervalSince(lastWebCheck) > 300
+                if checksWeb {
+                    // Before the terms are accepted the announcement check does nothing, so the next activation must retry.
+                    if !SakuraCordOnboardingStore.needsLegalAcknowledgement { lastWebCheck = .now }
+                    Task { await PadAnnouncements.check() }
+                }
                 Task {
-                    await PadReleaseWatcher.notifyIfNewer()
+                    if checksWeb { await PadReleaseWatcher.notifyIfNewer() }
                     await PadSigning.scheduleReminder()
                     PadBuiltInSigner.shared.runAutomaticIfDue()
                 }

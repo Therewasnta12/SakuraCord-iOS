@@ -271,7 +271,8 @@ private struct MediaViewerZoomableImage: View {
                 AnimatedRemoteImage(
                     url: url,
                     isLooping: isAnimated,
-                    previewImage: previewImage
+                    previewImage: previewImage,
+                    playsInLowPower: true
                 )
                 .id(url)
                 .frame(width: fittedSize.width, height: fittedSize.height)
@@ -506,7 +507,8 @@ private struct MediaViewerTransitionImage: View, Animatable {
                     AnimatedRemoteImage(
                         url: url,
                         isLooping: isAnimated,
-                        contentMode: .fit
+                        contentMode: .fit,
+                        playsInLowPower: true
                     )
                     .opacity(remoteImageOpacity)
                     .transition(.opacity)
