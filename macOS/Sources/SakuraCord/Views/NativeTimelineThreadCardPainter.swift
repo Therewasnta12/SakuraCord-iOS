@@ -24,7 +24,7 @@ extension NativeTimelineThreadCard {
         }
     }
 
-    fileprivate static var cornerRadius: CGFloat { InterfaceScale.metric(10) }
+    fileprivate static var cornerRadius: CGFloat { InterfaceScale.metric(12) }
     fileprivate static var horizontalPadding: CGFloat { InterfaceScale.metric(12) }
     /// Below this width the activity time gives way to the message preview.
     private static var minimumWidthForActivity: CGFloat { InterfaceScale.metric(280) }

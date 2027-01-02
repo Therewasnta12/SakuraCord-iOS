@@ -1,6 +1,7 @@
 import AppKit
 import CoreText
 import SakuraCordModels
+import SwiftUI
 
 struct NativeTimelineBubbleRegion {
     let frame: CGRect
@@ -281,6 +282,14 @@ enum NativeTimelineBubbleDrawing {
         region.isOutgoing ? OutgoingBubbleColor.current.nsColor : incomingFillColor
     }
 
+    /// A row without a bubble highlights as a rounded strip clear of the screen's edges.
+    static func classicHighlightPath(in frame: CGRect) -> NSBezierPath {
+        NSBezierPath(
+            concentricRoundedRect: frame.insetBy(dx: InterfaceScale.metric(6), dy: 0),
+            cornerRadius: InterfaceScale.metric(10)
+        )
+    }
+
     static func fill(_ region: NativeTimelineBubbleRegion) {
         fillColor(for: region).setFill()
         path(for: region).fill()
@@ -297,10 +306,19 @@ enum NativeTimelineBubbleDrawing {
     static func bodyPath(
         for region: NativeTimelineBubbleRegion
     ) -> NSBezierPath {
-        NSBezierPath(
-            concentricRoundedRect: region.frame,
-            cornerRadius: cornerRadius
+        // A bubble that another follows tightens its lower outer corner, so a group reads as one stack.
+        guard !region.showsTail else {
+            return NSBezierPath(concentricRoundedRect: region.frame, cornerRadius: cornerRadius)
+        }
+        let full = min(cornerRadius, region.frame.height / 2)
+        let tight = min(full, InterfaceScale.metric(6))
+        let radii = RectangleCornerRadii(
+            topLeading: full,
+            bottomLeading: region.isOutgoing ? full : tight,
+            bottomTrailing: region.isOutgoing ? tight : full,
+            topTrailing: full
         )
+        return NSBezierPath(cgPath: UnevenRoundedRectangle(cornerRadii: radii, style: .continuous).path(in: region.frame).cgPath)
     }
 
     /// Fills only the part of the tail that extends past the body, for
