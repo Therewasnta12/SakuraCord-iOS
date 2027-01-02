@@ -22,7 +22,7 @@ struct ProfileDisplayName: View {
     }
 
     private var animatesEffect: Bool {
-        guard showsEffects, !reduceMotion, let style,
+        guard showsEffects, !reduceMotion, !MediaPowerState.shared.isLowPower, let style,
               let effect = ProfileNameEffect(rawValue: style.effectID) else { return false }
         switch effect {
         case .solid, .gradient: return false

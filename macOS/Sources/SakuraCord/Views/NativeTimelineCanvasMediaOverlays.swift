@@ -17,6 +17,10 @@ extension NativeTimelineCanvasView {
         )
     }
 
+    var reducesMediaMotion: Bool {
+        NSWorkspace.shared.accessibilityDisplayShouldReduceMotion || MediaPowerState.shared.isLowPower
+    }
+
     @objc
     func mediaPlaybackVisibilityDidChange(_ notification: Notification) {
         if let changedWindow = notification.object as? NSWindow,
@@ -33,7 +37,7 @@ extension NativeTimelineCanvasView {
         }
         reconcileAnimatedMedia(allowsScrolling: true)
         let reduceMotion =
-            NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
+            reducesMediaMotion
             || !permitsAnimatedMediaPlayback
         reconcileInlineVideoOverlays(
             plays: !reduceMotion
@@ -74,7 +78,7 @@ extension NativeTimelineCanvasView {
 
     func startVisibleInlineVideosImmediately() {
         let reduceMotion =
-            NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
+            reducesMediaMotion
             || !permitsAnimatedMediaPlayback
         guard !items.isEmpty,
               var index = rowIndex(at: max(0, visibleRect.minY))
@@ -775,9 +779,7 @@ extension NativeTimelineCanvasView {
 
     func positionAnimatedMediaOverlays() {
         guard !animatedMediaOverlays.isEmpty else { return }
-        let reduceMotion =
-            NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
-        reconcileAnimatedMediaOverlays(reduceMotion: reduceMotion)
+        reconcileAnimatedMediaOverlays(reduceMotion: reducesMediaMotion)
     }
 
     /// The row's live reactions, stickers and button emoji, whose still
