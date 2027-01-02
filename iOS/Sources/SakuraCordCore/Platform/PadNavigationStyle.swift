@@ -8,7 +8,7 @@ enum PadNavigationLayout: String, CaseIterable, Identifiable {
 
     static let storageKey = "pad.navigationLayout"
     /// The height the floating server switcher takes above the bottom bar.
-    static let switcherHeight: CGFloat = 90
+    static var switcherHeight: CGFloat { 30 + PadStripMarker.tileWidth }
 
     var id: Self { self }
     var title: LocalizedStringKey { self == .classic ? "Classic" : "Tabs V2" }

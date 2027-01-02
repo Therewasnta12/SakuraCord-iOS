@@ -128,8 +128,7 @@ struct PadServerSwitcher: View {
     @AppStorage("pad.tabs.serverGrid") private var showsGrid = false
     @AppStorage("pad.tabs.serversByName") private var sortsByName = false
 
-    /// The strip under the grab handle, which grows with the interface scale.
-    private static var collapsedHeight: CGFloat { handleSpace + PadStripMarker.tileWidth + 8 }
+    private static var collapsedHeight: CGFloat { PadNavigationLayout.switcherHeight }
     /// The grab handle and the gap under it.
     private static let handleSpace: CGFloat = 22
 
@@ -478,7 +477,9 @@ struct PadServerSwitcher: View {
             .overlay(alignment: .leading) { unreadPill(!isOpen && folder.hasUnreadGuild) }
         }
         .buttonStyle(.plain)
-        .accessibilityValue(!isOpen && folder.hasUnreadGuild && folder.mentionCount == 0 ? "Unread" : "")
+        .accessibilityValue(
+            folder.mentionCount > 0 ? "\(folder.mentionCount) unread mentions" : !isOpen && folder.hasUnreadGuild ? "Unread" : ""
+        )
         if isOpen {
             ForEach(folder.guildEntries) { row($0).padding(.leading, 24) }
         }
