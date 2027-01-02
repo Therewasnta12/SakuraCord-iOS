@@ -18,7 +18,7 @@ extension NativeTimelineCanvasView {
                 showsTail: bubble.showsTail
             )).fill()
         } else {
-            presentation.frame.fill()
+            NativeTimelineBubbleDrawing.classicHighlightPath(in: presentation.frame).fill()
         }
     }
 }

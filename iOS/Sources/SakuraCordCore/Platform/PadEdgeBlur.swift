@@ -42,6 +42,8 @@ private struct PadVariableBlur: UIViewRepresentable {
 /// UIKit has no public variable blur, so this hands the effect view's backdrop Core Animation's private
 /// `variableBlur` filter. Where a future iOS drops it, the edge is left clear.
 private final class PadVariableBlurView: UIVisualEffectView {
+    /// Building a CIContext is costly, and several edges blur on one screen.
+    private static let context = CIContext()
     private let filter: NSObject?
 
     init(edge: VerticalEdge, hold: CGFloat) {
@@ -58,7 +60,7 @@ private final class PadVariableBlurView: UIVisualEffectView {
         gradient.point0 = CGPoint(x: 0, y: edge == .top ? 0 : size)
         gradient.point1 = CGPoint(x: 0, y: edge == .top ? size * (1 - hold) : size * hold)
         let mask = gradient.outputImage.flatMap {
-            CIContext().createCGImage($0, from: CGRect(x: 0, y: 0, width: size, height: size))
+            Self.context.createCGImage($0, from: CGRect(x: 0, y: 0, width: size, height: size))
         }
         filter?.setValue(12, forKey: "inputRadius")
         filter?.setValue(mask, forKey: "inputMaskImage")

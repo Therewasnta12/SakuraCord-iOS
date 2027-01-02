@@ -17,7 +17,9 @@ struct FavoritesSidebarView: View {
                             model.navigate(to: favorite.channel.id)
                         }
                         // The drawer only closes itself when the selection changes, so reopening the current chat closes it here.
-                        withAnimation(.spring(duration: 0.35, bounce: 0.12)) { PadLayout.forModel(model).drawerIsOpen = false }
+                        PadNavigationStyle.open(model, showing: favorite.channel.id) {
+                            withAnimation(PadNavigationStyle.drawerAnimation) { PadLayout.forModel(model).drawerIsOpen = false }
+                        }
                     } label: {
                         FavoriteRow(model: model, channel: favorite.channel, title: favorite.title)
                     }

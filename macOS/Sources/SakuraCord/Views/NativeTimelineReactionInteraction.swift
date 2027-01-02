@@ -133,8 +133,7 @@ extension NativeTimelineCanvasView {
         // Keep the paused compositor layers and their clocks while occluded.
         // Discarding them here would restart decorations when the window returns.
         guard permitsAnimatedMediaPlayback else { return }
-        let reduceMotion =
-            NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
+        let reduceMotion = reducesMediaMotion
 
         var rows:
             [NativeMessageTimelineItem.Identifier: Set<NativeTimelineMediaKey>] = [:]
@@ -176,7 +175,7 @@ extension NativeTimelineCanvasView {
                         self.invalidateBitmap(identifier)
                         self.setNeedsDisplay(self.rowFrame(at: currentIndex))
                         self.reconcileAnimatedMediaOverlays(
-                            reduceMotion: false
+                            reduceMotion: self.reducesMediaMotion
                         )
                     }
                 }

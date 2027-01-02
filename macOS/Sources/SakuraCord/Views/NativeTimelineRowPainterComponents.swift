@@ -853,7 +853,8 @@ extension NativeTimelineRowPainter {
         return BubbleIntegratedSectionGeometry(
             frame: sectionFrame,
             cornerRadius: min(
-                NativeTimelineBubbleDrawing.cornerRadius,
+                // No rounder than the tightened corner of a bubble that another follows.
+                ownsBottomEdge && !bubbleRegion.showsTail ? InterfaceScale.metric(6) : NativeTimelineBubbleDrawing.cornerRadius,
                 sectionFrame.height / 2
             ),
             ownsTopEdge: ownsTopEdge,
@@ -907,8 +908,8 @@ extension NativeTimelineRowPainter {
     ) {
         let shape = NSBezierPath(
             roundedRect: frame,
-            xRadius: InterfaceScale.metric(9),
-            yRadius: InterfaceScale.metric(9)
+            xRadius: MessageReactionMetrics.pillCornerRadius,
+            yRadius: MessageReactionMetrics.pillCornerRadius
         )
         (
             selected
@@ -1006,7 +1007,7 @@ extension NativeTimelineRowPainter {
     ) {
         let shape = NSBezierPath(
             concentricRoundedRect: frame,
-            cornerRadius: InterfaceScale.metric(9)
+            cornerRadius: MessageReactionMetrics.pillCornerRadius
         )
         NSColor.labelColor.withAlphaComponent(
             isHovered ? 0.14 : 0.09

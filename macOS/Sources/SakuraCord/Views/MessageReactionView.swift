@@ -4,6 +4,7 @@ import SwiftUI
 
 nonisolated enum MessageReactionMetrics {
     static var pillHeight: CGFloat { InterfaceScale.metric(28) }
+    static var pillCornerRadius: CGFloat { pillHeight / 2 }
     static var emojiSize: CGFloat { InterfaceScale.metric(18) }
     static var avatarSize: CGFloat { InterfaceScale.metric(16) }
     static let maximumAvatarCount = 4
@@ -273,15 +274,15 @@ struct MessageReactionPill: View {
             .padding(.horizontal, MessageReactionMetrics.horizontalPadding)
             .frame(height: MessageReactionMetrics.pillHeight)
             .background(
-                ConcentricRectangle(cornerRadius: InterfaceScale.metric(9), style: .continuous)
+                Capsule()
                     .fill(backgroundColor)
             )
             .overlay {
-                ConcentricRectangle(cornerRadius: InterfaceScale.metric(9), style: .continuous)
+                Capsule()
                     .stroke(borderColor, lineWidth: 1)
                     .padding(0.5)
             }
-            .contentShape(ConcentricRectangle(cornerRadius: InterfaceScale.metric(9), style: .continuous))
+            .contentShape(Capsule())
         }
         .buttonStyle(.plain)
         .task(

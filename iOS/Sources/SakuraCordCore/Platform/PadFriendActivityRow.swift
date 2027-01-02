@@ -113,7 +113,7 @@ private struct PadFriendActivityCard: View {
             }
         }
         .padding(10)
-        .frame(height: 84)
+        .frame(minHeight: 84)
         .glassEffect(.regular.interactive(), in: .rect(cornerRadius: 24))
         .accessibilityElement(children: .combine)
         .task(id: activity?.applicationID) { model.requestActivityArtwork(activity) }
@@ -149,7 +149,7 @@ private struct PadVoiceCardLabel: View {
             .frame(maxWidth: 160, alignment: .leading)
         }
         .padding(10)
-        .frame(height: 84)
+        .frame(minHeight: 84)
         .glassEffect(.regular.interactive(), in: .rect(cornerRadius: 24))
         .accessibilityElement(children: .combine)
     }

@@ -19,7 +19,10 @@ struct PadServerDiscoveryRailButton: View {
                     .foregroundStyle(PadAccent.vivid)
                     .frame(width: InterfaceScale.metric(44), height: InterfaceScale.metric(44))
                     .glassEffect(.regular.interactive(), in: .rect(cornerRadius: InterfaceScale.metric(13), style: .continuous))
-                    .frame(width: ChatChromeMetrics.serverRailWidth, height: InterfaceScale.metric(46))
+                    .frame(
+                        width: PadNavigationLayout.isTabs ? PadStripMarker.tileWidth : ChatChromeMetrics.serverRailWidth,
+                        height: InterfaceScale.metric(46)
+                    )
                     .contentShape(.rect)
             }
             .buttonStyle(ServerRailButtonStyle())

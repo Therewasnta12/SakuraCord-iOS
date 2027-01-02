@@ -48,9 +48,17 @@ struct ComposerReplyHeader: View {
             )
         }
         .font(.interface(.callout))
-        .padding(.leading, InterfaceScale.metric(12))
+        .padding(.leading, InterfaceScale.metric(20))
         .padding(.trailing, InterfaceScale.metric(8))
         .padding(.vertical, InterfaceScale.metric(2))
+        .overlay(alignment: .leading) {
+            Capsule()
+                .fill(SakuraCordAccentColor.color)
+                .frame(width: InterfaceScale.metric(3))
+                .padding(.vertical, InterfaceScale.metric(7))
+                .padding(.leading, InterfaceScale.metric(10))
+                .accessibilityHidden(true)
+        }
         .background(.primary.opacity(0.035))
     }
 

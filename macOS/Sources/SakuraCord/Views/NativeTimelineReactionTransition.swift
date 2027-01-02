@@ -598,7 +598,7 @@ extension NativeTimelineCanvasView {
             pill.contents = picture.image
             pill.contentsScale = window?.backingScaleFactor ?? 2
             // A chip changing width stretches only between its rounded ends.
-            let cap = (InterfaceScale.metric(9) + 2 * Self.reactionPictureInset) / picture.frame.width
+            let cap = min(0.49, (MessageReactionMetrics.pillCornerRadius + 2 * Self.reactionPictureInset) / picture.frame.width)
             pill.contentsCenter = CGRect(x: cap, y: 0, width: 1 - 2 * cap, height: 1)
         }
     }

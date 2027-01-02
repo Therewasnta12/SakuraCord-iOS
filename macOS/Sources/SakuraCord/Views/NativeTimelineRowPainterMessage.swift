@@ -1448,32 +1448,16 @@ extension NativeTimelineRowPainter {
             labelFrame.origin.x = max(frame.minX, pillLineEnd - labelFrame.width)
             labelFrame.size.width = pillLineEnd - labelFrame.minX
         }
-        let ruleEnd = isUnread ? pillLineEnd : frame.maxX
-        if isUnread { drawNewMessagesPill(pill) }
-        (isUnread ? MentionRed.nsColor : NSColor.labelColor.withAlphaComponent(0.16)).setFill()
-        CGRect(
-            x: frame.minX,
-            y: frame.midY,
-            width: max(
-                0,
-                labelFrame.minX
-                    - NativeTimelineDateSeparatorMetrics.lineSpacing
-                    - frame.minX
-            ),
-            height: 1
-        ).fill()
-        CGRect(
-            x: labelFrame.maxX
-                + NativeTimelineDateSeparatorMetrics.lineSpacing,
-            y: frame.midY,
-            width: max(
-                0,
-                ruleEnd
-                    - labelFrame.maxX
-                    - NativeTimelineDateSeparatorMetrics.lineSpacing
-            ),
-            height: 1
-        ).fill()
+        if isUnread {
+            drawNewMessagesPill(pill)
+            MentionRed.nsColor.setFill()
+            drawDateRules(beside: labelFrame, in: frame, endingAt: pillLineEnd)
+        } else {
+            // Opaque, so the date stays legible over a wallpaper.
+            let chip = labelFrame.insetBy(dx: -InterfaceScale.metric(10), dy: -InterfaceScale.metric(4))
+            NativeTimelineBubbleDrawing.incomingFillColor.setFill()
+            NSBezierPath(roundedRect: chip, xRadius: chip.height / 2, yRadius: chip.height / 2).fill()
+        }
         text(
             label,
             in: labelFrame,
@@ -1482,6 +1466,12 @@ extension NativeTimelineRowPainter {
             alignment: .center,
             lineBreakMode: .byClipping
         )
+    }
+
+    private static func drawDateRules(beside labelFrame: CGRect, in frame: CGRect, endingAt ruleEnd: CGFloat) {
+        let spacing = NativeTimelineDateSeparatorMetrics.lineSpacing
+        CGRect(x: frame.minX, y: frame.midY, width: max(0, labelFrame.minX - spacing - frame.minX), height: 1).fill()
+        CGRect(x: labelFrame.maxX + spacing, y: frame.midY, width: max(0, ruleEnd - labelFrame.maxX - spacing), height: 1).fill()
     }
 
     static func newMessagesSeparator(frame: CGRect) {

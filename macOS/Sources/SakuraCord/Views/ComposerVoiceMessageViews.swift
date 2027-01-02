@@ -47,7 +47,7 @@ struct ComposerSendSlot: View {
 
     private var symbolView: some View {
         Image(systemName: symbol)
-            .font(.interfaceSystem(size: 19, weight: .medium))
+            .font(.interfaceSystem(size: isReadyToSend ? 17 : 19, weight: isReadyToSend ? .bold : .medium))
             .foregroundStyle(foreground)
             .contentTransition(.symbolEffect(.replace.magic(fallback: .downUp.byLayer)))
             .frame(width: ChatChromeMetrics.composerControlHeight, height: ChatChromeMetrics.composerControlHeight)
@@ -63,6 +63,15 @@ struct ComposerSendSlot: View {
                         .transition(.scale(scale: 0.4).combined(with: .opacity))
                 }
             }
+            .background {
+                if isReadyToSend {
+                    Circle()
+                        .fill(SakuraCordAccentColor.color)
+                        .padding(InterfaceScale.metric(3))
+                        .transition(.scale(scale: 0.6).combined(with: .opacity))
+                }
+            }
+            .animation(.snappy(duration: 0.22), value: isReadyToSend)
             .background(hoverColor, in: shape)
             .contentShape(shape)
     }
@@ -99,7 +108,7 @@ struct ComposerSendSlot: View {
 
     private var symbol: String {
         switch mode {
-        case .send, .sendVoice: "paperplane"
+        case .send, .sendVoice: appearance == .defaultStyle ? "arrow.up" : "paperplane"
         case .voice: "waveform"
         case .stop: "stop.circle"
         }
@@ -117,7 +126,12 @@ struct ComposerSendSlot: View {
     private var foreground: Color {
         if mode == .stop { return .red }
         guard isEnabled, !isSlowmodeBlocked else { return Color.gray.opacity(0.62) }
+        if isReadyToSend { return .white }
         return colorScheme == .dark ? .white : .black
+    }
+
+    private var isReadyToSend: Bool {
+        appearance == .defaultStyle && (mode == .send || mode == .sendVoice) && isEnabled && !isSlowmodeBlocked
     }
 
     private var shape: AnyShape {

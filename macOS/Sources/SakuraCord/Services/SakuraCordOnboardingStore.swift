@@ -24,6 +24,20 @@ enum SakuraCordOnboardingStore {
         !PRBuildProfile.defaults.bool(forKey: completionKey)
     }
 
+    private static let setupPendingKey = "dev.sakuracord.setup-pending"
+
+    /// Decided on first read and kept, so a new install that quits halfway is asked again
+    /// while an existing one never is.
+    static var isSetupPending: Bool {
+        get {
+            if let pending = PRBuildProfile.defaults.object(forKey: setupPendingKey) as? Bool { return pending }
+            let pending = needsThemeSetup
+            PRBuildProfile.defaults.set(pending, forKey: setupPendingKey)
+            return pending
+        }
+        set { PRBuildProfile.defaults.set(newValue, forKey: setupPendingKey) }
+    }
+
     private static let legalAcknowledgedKey = "dev.sakuracord.legal-notice-acknowledged-version"
 
     /// Differs for every install, so each one asks again. Dev and nightly builds

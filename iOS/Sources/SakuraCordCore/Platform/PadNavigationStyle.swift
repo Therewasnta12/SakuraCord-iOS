@@ -8,10 +8,10 @@ enum PadNavigationLayout: String, CaseIterable, Identifiable {
 
     static let storageKey = "pad.navigationLayout"
     /// The height the floating server switcher takes above the bottom bar.
-    static let switcherHeight: CGFloat = 90
+    static var switcherHeight: CGFloat { 30 + PadStripMarker.tileWidth }
 
     var id: Self { self }
-    var title: LocalizedStringKey { self == .classic ? "Classic" : "Tabs V2" }
+    var title: LocalizedStringKey { self == .classic ? "Default" : "Tabs V2" }
     static var isTabs: Bool { UserDefaults.standard.string(forKey: storageKey) == tabs.rawValue }
 }
 
@@ -24,8 +24,22 @@ enum PadNavigationStyle: String, CaseIterable, Identifiable {
 
     static let storageKey = "pad.navigationStyle"
 
-    /// Eases in and out: a spring peaks in acceleration on its first frame, which threw the card across in about 100 ms.
-    static let drawerAnimation = Animation.easeInOut(duration: 0.4)
+    /// A long spring: a short one threw the card across in about 100 ms. No bounce, which would bare the window behind.
+    static let drawerAnimation = Animation.spring(duration: 0.5, bounce: 0)
+
+    /// Runs `open` once the chat has loaded, or after a moment, so a page doesn't slide in empty.
+    @MainActor static func open(_ model: AppModel, showing channelID: ChannelID?, _ open: @escaping @MainActor () -> Void) {
+        let layout = PadLayout.forModel(model)
+        layout.pendingOpen?.cancel()
+        layout.pendingOpen = Task {
+            let deadline = ContinuousClock.now + .milliseconds(300)
+            while let channelID, model.selectedChannelID != channelID || model.isLoadingMessages, ContinuousClock.now < deadline {
+                guard (try? await Task.sleep(for: .milliseconds(16))) != nil else { return }
+            }
+            guard !Task.isCancelled else { return }
+            open()
+        }
+    }
 
     var id: Self { self }
 
@@ -47,6 +61,8 @@ enum PadNavigationStyle: String, CaseIterable, Identifiable {
 struct PadAppearanceSections: View {
     @AppStorage(PadNavigationStyle.storageKey) private var style = PadNavigationStyle.drawer
     @AppStorage(PadNavigationLayout.storageKey) private var layout = PadNavigationLayout.classic
+    /// SakuraCordOnboardingStore's flag; that store is in the app target, which this module cannot see.
+    @AppStorage("dev.sakuracord.setup-pending") private var setupPending = false
 
     var body: some View {
         Section {
@@ -68,6 +84,10 @@ struct PadAppearanceSections: View {
             } else {
                 Text("With the drawer, swipe right or tap \(Image(systemName: "line.3.horizontal")) to show your servers and channels.")
             }
+        }
+        Section {
+            Button("Run Setup Again at Next Launch") { setupPending = true }
+                .disabled(setupPending)
         }
     }
 }
@@ -127,11 +147,12 @@ struct PadDrawerHost<Sidebar: View>: ViewModifier {
             withAnimation(PadNavigationStyle.drawerAnimation) { syncToolbar(open: isOpen) }
             prefetchTask?.cancel()
             guard isOpen else { return }
+            PadLayout.forModel(model).pendingOpen?.cancel()
             endEditing()
             // Starting the requests during the spring's first frames caused a hitch; wait for it to settle.
             // A close or reopen cancels the wait, so only the latest opening starts them.
             prefetchTask = Task {
-                try? await Task.sleep(for: .milliseconds(450))
+                try? await Task.sleep(for: .milliseconds(600))
                 guard !Task.isCancelled else { return }
                 PadHistoryPrefetch.forModel(model).start(model: model)
             }
@@ -145,9 +166,11 @@ struct PadDrawerHost<Sidebar: View>: ViewModifier {
             let layout = PadLayout.forModel(model)
             defer { layout.restoredChannelID = nil }
             if let channelID, channelID != layout.restoredChannelID {
-                close()
-                // The split view only reports a push it made itself, so say that the conversation is showing.
-                if !usesDrawer { compactColumn = .detail }
+                PadNavigationStyle.open(model, showing: channelID) {
+                    close()
+                    // The split view only reports a push it made itself, so say that the conversation is showing.
+                    if !usesDrawer { compactColumn = .detail }
+                }
             }
         }
     }
@@ -219,6 +242,7 @@ struct PadDrawerHost<Sidebar: View>: ViewModifier {
                 // With the drawer closed a leftward drag is a message's reply swipe, not a pull on the screen.
                 guard abs(value.translation.width) > abs(value.translation.height) * 1.5,
                       isOpen || value.translation.width > 0 else { return }
+                PadLayout.forModel(model).pendingOpen?.cancel()
                 dragOffset = value.translation.width
                 syncToolbar(open: isOpen, dragging: dragOffset)
             }
@@ -232,7 +256,7 @@ struct PadDrawerHost<Sidebar: View>: ViewModifier {
                 // A released drag hands its speed to a spring, so the card carries on instead of restarting from rest.
                 let remaining = (opens ? openOffset : 0) - ((isOpen ? openOffset : 0) + dragOffset)
                 let velocity = isHorizontal && abs(remaining) > 1 ? min(10, max(0, value.velocity.width / remaining)) : 0
-                setOpen(opens, animation: .interpolatingSpring(duration: 0.4, bounce: 0, initialVelocity: velocity))
+                setOpen(opens, animation: .interpolatingSpring(duration: 0.45, bounce: 0, initialVelocity: velocity))
             }
     }
 
@@ -304,9 +328,9 @@ struct PadDrawerDetailChrome: ViewModifier {
         let presentation = model.workspacePresentation
         let isPaneOpen = presentation.primary == .fullWidthThread || presentation.paneSideConversation != nil
         let slide = pageDirection.start(channelID: model.selectedChannelID, isPaneOpen: isPaneOpen)
-        // Tabs opens a row by sliding the card shut, and a second slide inside it reads as a jolt.
+        // A row opens by sliding the card shut, and a second slide inside it reads as a jolt.
         let isCardMoving = pageDirection.isCardMoving(drawerIsOpen: PadLayout.forModel(model).drawerIsOpen)
-        let start = isCardMoving && PadNavigationLayout.isTabs ? 0 : slide
+        let start = isCardMoving || !model.animates(.sidebar) ? 0 : slide
         return chrome(content).toolbarBackgroundVisibility(.hidden, for: .navigationBar).scrollEdgeEffectHidden(true, for: .top).keyframeAnimator(initialValue: CGFloat.zero, trigger: Destination(channelID: model.selectedChannelID, requests: model.isMessageRequestsPresented, isPaneOpen: isPaneOpen)) { page, x in
             // No fade: partial opacity makes the glass-heavy page render offscreen every frame.
             page.offset(x: x)
@@ -359,7 +383,7 @@ struct PadDrawerDetailChrome: ViewModifier {
         func isCardMoving(drawerIsOpen: Bool) -> Bool {
             if wasDrawerOpen, !drawerIsOpen { drawerClosedAt = .now }
             wasDrawerOpen = drawerIsOpen
-            return drawerIsOpen || drawerClosedAt.map { ContinuousClock.now - $0 < .seconds(0.4) } ?? false
+            return drawerIsOpen || drawerClosedAt.map { ContinuousClock.now - $0 < .seconds(0.55) } ?? false
         }
 
         func start(channelID: ChannelID?, isPaneOpen: Bool) -> CGFloat {
@@ -420,9 +444,31 @@ struct PadDrawerDetailChrome: ViewModifier {
     }
 }
 
-/// The default input bar can draw its buttons inside the text box.
-enum PadComposerStyle {
-    static let connectedKey = "pad.connectedComposer"
+/// The shapes the default input bar can take.
+nonisolated enum PadComposerStyle: String, CaseIterable, Identifiable {
+    case standard, compact, expanded, floating
+
+    static let storageKey = "pad.composerStyle"
+    /// The switch this setting replaced; still read for anyone who had turned it on.
+    private static let connectedKey = "pad.connectedComposer"
+
+    var id: Self { self }
+
+    static var current: Self {
+        UserDefaults.standard.string(forKey: storageKey).flatMap(Self.init(rawValue:))
+            ?? (UserDefaults.standard.bool(forKey: connectedKey) ? .standard : .floating)
+    }
+
+    var title: String { rawValue.capitalized }
+
+    var detail: String {
+        switch self {
+        case .standard: "One conventional box with the buttons inside."
+        case .compact: "Smaller pieces that leave more room for the chat."
+        case .expanded: "A roomy text field with the controls on their own row."
+        case .floating: "Separate buttons and text field floating over the chat."
+        }
+    }
 }
 
 enum PadTypingStyle {
@@ -444,15 +490,17 @@ struct PadTypingStyleRow: View {
     }
 }
 
-struct PadConnectedComposerToggle: View {
-    @AppStorage(PadComposerStyle.connectedKey) private var connected = false
+struct PadComposerStylePicker: View {
+    @AppStorage(PadComposerStyle.storageKey) private var style = PadComposerStyle.current
 
     var body: some View {
-        Toggle(isOn: $connected) {
-            Text("Connected text box")
-            Text("Puts the attach and send buttons inside the text box.")
+        Picker(selection: $style) {
+            ForEach(PadComposerStyle.allCases) { Text($0.title).tag($0) }
+        } label: {
+            Text("Layout")
+            Text(style.detail)
         }
-        .tint(PadAccent.vivid)
+        .pickerStyle(.menu)
     }
 }
 
@@ -460,6 +508,11 @@ struct PadConnectedComposerToggle: View {
 struct PadStripMarker: View {
     let isSelected: Bool
     var isUnread = false
+
+    /// One width for every tile in the strip, so servers, folders and the actions after them are evenly spaced.
+    static var tileWidth: CGFloat { InterfaceScale.metric(60) }
+    /// Keeps a mention count above the marker, where the rail's side marker leaves it room to hang lower.
+    static let badgeOffset: CGFloat = 1
 
     var body: some View {
         Capsule()

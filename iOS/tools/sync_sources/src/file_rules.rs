@@ -1,6 +1,14 @@
 //! Rules for single files, run before the shared ones.
 use crate::rule::{Rule, text, with};
 
+// Messages fade in over their placeholder instead of popping in.
+const SKELETON_FADE: Rule = text(
+    r"(if showsLoadingSkeleton [{]\n +MessageTimelineLoadingSkeleton\(\n +bottomContentInset: bottomContentInset\n +\)\n)( +[}]\n +[}]\n)",
+    r"\g<1>                    .transition(.opacity)
+\g<2>        .animation(.snappy(duration: 0.25), value: showsLoadingSkeleton)
+",
+);
+
 pub const FILE_RULES: &[(&str, &[Rule])] = &[
     ("MediaSaveMenu.swift", &[
         text(
@@ -343,16 +351,27 @@ pub const FILE_RULES: &[(&str, &[Rule])] = &[
             r"[.]regular[.]interactive\(\),(\n *in: RoundedRectangle\(cornerRadius: ChatChromeMetrics[.]composerCornerRadius)",
             r".regular,\g<1>",
         ),
-        // The connected option draws one box around the buttons and the field instead of three separate ones.
+        // Setup previews a style without choosing it.
+        text(
+            r"(    let appearance: ComposerBarAppearance\n)",
+            r"    var padStyle: PadComposerStyle? = nil
+\g<1>",
+        ),
+        // The standard and expanded styles draw one box around the buttons and the field.
         text(
             r"(    var body: some View [{]\n)",
-            r"    @AppStorage(PadComposerStyle.connectedKey) private var connected = false
+            r"    @AppStorage(PadComposerStyle.storageKey) private var storedStyle = PadComposerStyle.current
+    private var style: PadComposerStyle { padStyle ?? storedStyle }
 
 \g<1>",
         ),
         text(
             r"(            case [.]defaultStyle:\n)                defaultLayout\n",
-            r"\g<1>                if connected { connectedLayout } else { defaultLayout }
+            r"\g<1>                switch style {
+                case .standard: connectedLayout
+                case .expanded: expandedLayout
+                case .compact, .floating: defaultLayout
+                }
 ",
         ),
         text(
@@ -379,6 +398,27 @@ pub const FILE_RULES: &[(&str, &[Rule])] = &[
         .composerOverlay(overlay)
     }
 
+    private var expandedLayout: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            header
+            input
+                .frame(minHeight: InterfaceScale.metric(48), alignment: .top)
+                .padding(.horizontal, InterfaceScale.metric(14))
+                .padding(.top, InterfaceScale.metric(4))
+            HStack(alignment: .bottom, spacing: InterfaceScale.metric(6)) {
+                leading.background(.primary.opacity(0.08), in: Circle())
+                Spacer(minLength: 0)
+                accessories
+                send.background(.primary.opacity(0.08), in: Circle())
+            }
+            .padding(InterfaceScale.metric(6))
+        }
+        .frame(maxWidth: .infinity)
+        .background { ComposerFocusSurface(focus: focus) }
+        .glassEffect(.regular, in: RoundedRectangle(cornerRadius: InterfaceScale.metric(26), style: .continuous))
+        .composerOverlay(overlay)
+    }
+
 \g<1>",
         ),
         // Glass left blurry by a closed picker is dropped for a moment and built anew (PadGlassRefresh).
@@ -394,11 +434,25 @@ pub const FILE_RULES: &[(&str, &[Rule])] = &[
 \g<1>",
         ),
     ]),
-    // The connected option only applies to the default input bar.
+    ("ChatChromeMetrics.swift", &[
+        text(
+            r"(composerControlHeight: CGFloat [{] InterfaceScale[.]metric\()36\)",
+            r"\g<1>PadComposerStyle.current == .compact ? 32 : 36)",
+        ),
+    ]),
+    // The input bar rebuilds its buttons when the layout changes their size.
+    ("ComposerView.swift", &[
+        text(
+            r"(struct ComposerView: View [{]\n)",
+            r"\g<1>    @AppStorage(PadComposerStyle.storageKey) private var padStyle = PadComposerStyle.current
+",
+        ),
+    ]),
+    // The layout choice only applies to the default input bar.
     ("InputBarSettingsSection.swift", &[
         text(
             r"(            [.]settingsControlAnchor\([.]composerBarAppearance, state: state\)\n)",
-            r"\g<1>            if value.composerBarAppearance == .defaultStyle { PadConnectedComposerToggle() }
+            r"\g<1>            if value.composerBarAppearance == .defaultStyle { PadComposerStylePicker() }
 ",
         ),
     ]),
@@ -1238,12 +1292,33 @@ pub const FILE_RULES: &[(&str, &[Rule])] = &[
         ),
     ]),
     ("RootView.swift", &[
+        // One cover holds the legal notice and then setup, so nothing else can present in between.
+        text(
+            r"    @State private var needsLegalNotice = SakuraCordOnboardingStore[.]needsLegalAcknowledgement\n",
+            r"    @State private var needsLegalNotice = SakuraCordOnboardingStore.needsLegalAcknowledgement
+        || SakuraCordOnboardingStore.isSetupPending
+    @State private var showsSetup = !SakuraCordOnboardingStore.needsLegalAcknowledgement
+",
+        ),
         // An overlay draws under the navigation bar, whose buttons then cover the legal notice. It is acknowledged
         // once the cover has gone, because What's New opens its own cover on that.
         text(
             r"[.]overlay [{]\n +if needsLegalNotice [{]\n(?:.*\n){4} +[.]transition\(.*\n +[}]\n +[}]\n",
             r".fullScreenCover(isPresented: $needsLegalNotice, onDismiss: SakuraCordOnboardingStore.acknowledgeLegalNotice) {
-            LegalNoticeView { needsLegalNotice = false }
+            if showsSetup {
+                PadSetupView(model: model) {
+                    SakuraCordOnboardingStore.isSetupPending = false
+                    needsLegalNotice = false
+                }
+            } else {
+                LegalNoticeView {
+                    if SakuraCordOnboardingStore.isSetupPending {
+                        withAnimation(.smooth) { showsSetup = true }
+                    } else {
+                        needsLegalNotice = false
+                    }
+                }
+            }
         }
 ",
         ),
@@ -3446,7 +3521,7 @@ import AppKit
         // The drawer covers the call's channel, so opening it from the voice panel also slides the drawer away.
         text(
             r"(                        voiceModel[.]navigate[(]to: channelID[)]\n)",
-            r"\g<1>                        withAnimation(PadNavigationStyle.drawerAnimation) { PadLayout.forModel(voiceModel).drawerIsOpen = false }
+            r"\g<1>                        PadNavigationStyle.open(voiceModel, showing: channelID) { withAnimation(PadNavigationStyle.drawerAnimation) { PadLayout.forModel(voiceModel).drawerIsOpen = false } }
 ",
         ),
         // The list's own divider and row padding would cut the thread branch between two threads of one channel.
@@ -3561,7 +3636,8 @@ import AppKit
         ),
         text(
             r"(            set: [{] newSelection in\n)(                switch newSelection [{]\n                case [.]friends:)",
-            r"\g<1>                if newSelection != nil { hasChosenDirectMessage = true; PadLayout.forModel(voiceModel).drawerIsOpen = false }
+            r"\g<1>                if newSelection != nil { hasChosenDirectMessage = true }
+                if let newSelection, newSelection == .friends || newSelection == .messageRequests || newSelection == voiceModel.selectedChannelID.map(DirectMessageSidebarSelection.channel) { PadLayout.forModel(voiceModel).drawerIsOpen = false }
 \g<2>",
         ),
         text(
@@ -3741,6 +3817,7 @@ import AppKit
     ]),
     // The side column draws the channel's wallpaper; a layer looked up by the thread's ID would hide it.
     ("ThreadConversationView.swift", &[
+        SKELETON_FADE,
         text(r"\n *[.]background [{] ChatWallpaperLayer[(]model: model, channelID: thread[.]id[)] [}]", ""),
     ]),
     // A touch menu ends at the point it is given; from a toolbar button's leading corner it hung off to the button's left.
@@ -3795,6 +3872,7 @@ import AppKit
     ]),
     // A phone's timeline runs on under the composer to the screen's edge, rather than ending in a hard line above it.
     ("MessageTimelineView.swift", &[
+        SKELETON_FADE,
         text(
             r"([.]scrollEdgeEffectStyle\([.]soft, for: [.]top\)\n +[.]ignoresSafeArea\([.]container, edges: )[.]top\)",
             r"\g<1>UIDevice.current.userInterfaceIdiom == .phone ? [.top, .bottom] : .top)",
@@ -3920,6 +3998,10 @@ import AppKit
             r"cornerRadius: InterfaceScale[.]metric[(]13[)],(\n +animates: isHovering,)",
             r"cornerRadius: InterfaceScale.metric(PadNavigationLayout.isTabs ? 22 : 13),\g<1>",
         ),
+        text(
+            r"ServerRailBadgedIcon\(mentionCount: guild[.]mentionCount\) [{]",
+            "ServerRailBadgedIcon(mentionCount: guild.mentionCount, badgeOffset: PadNavigationLayout.isTabs ? PadStripMarker.badgeOffset : 4) {",
+        ),
         // The strip marks a server under its icon, so the side indicator gives up its room there.
         text(
             r"HStack[(]spacing: InterfaceScale[.]metric[(]4[)][)] [{](\n +ServerRailSelectionIndicator[(]\n +isSelected: isSelected,\n +isHovering: isHovering,\n +hasNotification: guild[.]unreadCount > 0\n +[)])",
@@ -3928,13 +4010,13 @@ import AppKit
                 .clipped()",
         ),
         text(
-            r"([.]frame[(]width: ChatChromeMetrics[.]serverRailWidth, height: InterfaceScale[.]metric[(]46[)], alignment: )[.]topLeading[)](\n +[.]contentShape[(]Rectangle[(][)][)]\n +[}]\n +[.]buttonStyle[(]ServerRailButtonStyle[(][)][)]\n +[.]overlay [{]\n +ServerContextMenuBridge)",
-            r"\g<1>PadNavigationLayout.isTabs ? .top : .topLeading)
+            r"([.]frame[(]width: )ChatChromeMetrics[.]serverRailWidth(, height: InterfaceScale[.]metric[(]46[)], alignment: )[.]topLeading[)](\n +[.]contentShape[(]Rectangle[(][)][)]\n +[}]\n +[.]buttonStyle[(]ServerRailButtonStyle[(][)][)]\n +[.]overlay [{]\n +ServerContextMenuBridge)",
+            r"\g<1>PadNavigationLayout.isTabs ? PadStripMarker.tileWidth : ChatChromeMetrics.serverRailWidth\g<2>PadNavigationLayout.isTabs ? .top : .topLeading)
             .overlay(alignment: .bottom) {
                 if PadNavigationLayout.isTabs, !hidesIndicator {
                     PadStripMarker(isSelected: isSelected, isUnread: guild.unreadCount > 0)
                 }
-            }\g<2>",
+            }\g<3>",
         ),
         // The server menu's About page is a phone sheet; the Mac has none.
         text(

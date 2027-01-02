@@ -8,8 +8,8 @@ enum DiscordRichMessageMetrics {
     static var maximumWidth: CGFloat { InterfaceScale.metric(520) }
     /// Discord lays Components V2 out up to 600 pixels wide.
     static var componentsMaximumWidth: CGFloat { px(600) }
-    static var cardCornerRadius: CGFloat { px(8) }
-    static var embedCornerRadius: CGFloat { px(4) }
+    static var cardCornerRadius: CGFloat { px(12) }
+    static var embedCornerRadius: CGFloat { px(10) }
     /// A container's 16-pixel padding inside its 1-point border.
     static var cardPadding: CGFloat { px(16) + InterfaceScale.metric(1) }
 

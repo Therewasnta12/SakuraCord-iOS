@@ -685,13 +685,11 @@ enum NativeTimelineRowPainter {
               let frame
         else { return }
         NSGraphicsContext.saveGraphicsState()
-        if let bubbleRegion {
-            NativeTimelineBubbleDrawing.path(for: bubbleRegion).addClip()
-        }
+        let shape = bubbleRegion.map { NativeTimelineBubbleDrawing.path(for: $0) }
+            ?? NativeTimelineBubbleDrawing.classicHighlightPath(in: frame)
+        shape.addClip()
         defer { NSGraphicsContext.restoreGraphicsState() }
-        let drawFrame = bubbleRegion.map {
-            NativeTimelineBubbleDrawing.path(for: $0).bounds
-        } ?? frame
+        let drawFrame = shape.bounds
         if isHighlighted {
             drawStripedHighlight(
                 in: drawFrame,

@@ -908,6 +908,8 @@ final class NativeTimelineMediaStore {
         let visibleKeys = visibleKeysByOwner.values.reduce(into: Set()) { $0.formUnion($1) }
         cachedImages = cachedImages.filter { visibleKeys.contains($0.key) }
         imageCacheCost = cachedImages.values.reduce(0) { $0 + $1.cost }
+        // Not an NSCache; views on screen hold their own decoded images.
+        AnimatedRemoteImageDisplayCache.shared.removeAll()
         NotificationCenter.default.post(name: Self.shouldReleaseBitmaps, object: self)
     }
 

@@ -1597,7 +1597,7 @@ nonisolated enum NativeTimelineMarkdownChromeMetrics {
         8 * em(in: value, at: location)
     }
 
-    static var codeBlockCornerRadius: CGFloat { InterfaceScale.metric(4) }
+    static var codeBlockCornerRadius: CGFloat { InterfaceScale.metric(10) }
 
     /// Discord's 4 px quote bar, at the quote's text size.
     static func quoteBarWidth(in value: NSAttributedString, at location: Int) -> CGFloat {
@@ -1901,7 +1901,7 @@ extension NativeTimelineRowLayout {
         }
 
         init(settings: InterfaceSettingsSnapshot) {
-            authorFont = .interfaceSystemFont(ofSize: NSFont.preferredFont(forTextStyle: .headline).pointSize + 1, weight: .medium)
+            authorFont = .interfaceSystemFont(ofSize: NSFont.preferredFont(forTextStyle: .headline).pointSize + 1, weight: .semibold)
             timestampFont = .interfaceSystemFont(ofSize: NSFont.preferredFont(forTextStyle: .caption1).pointSize + 1)
             timestampGutterWidth = NativeTimelineCompactTimestampMetrics.width(settings: settings)
         }

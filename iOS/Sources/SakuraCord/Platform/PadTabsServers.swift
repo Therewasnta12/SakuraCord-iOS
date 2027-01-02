@@ -128,7 +128,7 @@ struct PadServerSwitcher: View {
     @AppStorage("pad.tabs.serverGrid") private var showsGrid = false
     @AppStorage("pad.tabs.serversByName") private var sortsByName = false
 
-    private static let collapsedHeight: CGFloat = 90
+    private static var collapsedHeight: CGFloat { PadNavigationLayout.switcherHeight }
     /// The grab handle and the gap under it.
     private static let handleSpace: CGFloat = 22
 
@@ -156,7 +156,7 @@ struct PadServerSwitcher: View {
                     list
                         .modifier(PadRampFade(value: travel, clear: 24, opaque: 140))
                         .transition(.asymmetric(
-                            insertion: .opacity, removal: .opacity.animation(.easeIn(duration: 0.2))
+                            insertion: .opacity, removal: .opacity.animation(.snappy(duration: 0.2))
                         ))
                 }
                 // Over the list, so its header blur reaches the panel's top edge.
@@ -228,15 +228,23 @@ struct PadServerSwitcher: View {
                     case .guild(let entry): stripButton(entry)
                     case .folder(let folder):
                         let isOpen = openFolders.contains(folder.id)
+                        // Closed, the folder speaks for its servers; open, each shows its own count.
+                        let mentions = isOpen ? 0 : folder.mentionCount
                         Button { toggle(folder) } label: {
-                            folderIcon(folder, size: 44)
-                                .frame(width: 60, height: 46)
+                            ServerRailBadgedIcon(mentionCount: mentions, badgeOffset: PadStripMarker.badgeOffset) {
+                                folderIcon(folder, size: InterfaceScale.metric(44))
+                                    .frame(width: InterfaceScale.metric(46), height: InterfaceScale.metric(46))
+                            }
+                                .frame(width: PadStripMarker.tileWidth, height: InterfaceScale.metric(46))
                                 .overlay(alignment: .bottom) {
-                                    PadStripMarker(isSelected: !isOpen && folder.containsSelectedGuild, isUnread: folder.hasUnreadGuild)
+                                    PadStripMarker(isSelected: !isOpen && folder.containsSelectedGuild, isUnread: !isOpen && folder.hasUnreadGuild)
                                 }
                         }
                         .buttonStyle(.plain)
                         .accessibilityLabel(folder.folder.name ?? "Folder")
+                        .accessibilityValue(
+                            mentions > 0 ? "\(mentions) unread mentions" : !isOpen && folder.hasUnreadGuild ? "Unread" : ""
+                        )
                         if isOpen {
                             ForEach(folder.guildEntries) {
                                 stripButton($0).transition(.scale(scale: 0.6, anchor: .leading).combined(with: .opacity))
@@ -245,12 +253,12 @@ struct PadServerSwitcher: View {
                     }
                 }
                 AddServerRailButton(createServer: rail.createServer, joinServer: rail.joinServer)
-                    .frame(width: 60)
+                    .frame(width: PadStripMarker.tileWidth)
                 PadServerDiscoveryRailButton()
             }
-            .frame(height: 60)
+            .frame(height: PadStripMarker.tileWidth)
         }
-        .contentMargins(.horizontal, 12, for: .scrollContent)
+        .contentMargins(.horizontal, 14, for: .scrollContent)
         .scrollIndicators(.never)
         // Icons fade out at the strip's ends instead of being sliced by them.
         .mask {
@@ -262,15 +270,14 @@ struct PadServerSwitcher: View {
         }
     }
 
-    @ViewBuilder private func stripButton(_ entry: ServerRailGuildEntry) -> some View {
-        if let presentation = entry.presentation {
-            GuildRailButton(
-                presentation: presentation,
-                isSelected: entry.isSelected,
-                contextMenuActions: rail.contextMenuActions,
-                loadsImageWhenOffscreen: true
-            ) { rail.selectGuild(entry.id) }
-        }
+    /// The rail's own row, which watches its server's entry itself.
+    private func stripButton(_ entry: ServerRailGuildEntry) -> some View {
+        ServerRailGuildItemView(
+            entry: entry,
+            selectGuild: rail.selectGuild,
+            contextMenuActions: rail.contextMenuActions,
+            loadsImageWhenOffscreen: true
+        )
     }
 
     private var list: some View {
@@ -312,7 +319,7 @@ struct PadServerSwitcher: View {
                 button("Close", "xmark") { expand(false) }
                     .gesture(pulling)
                 Text("Servers").font(.headline).lineLimit(1)
-                    .frame(maxWidth: .infinity, minHeight: 40)
+                    .frame(maxWidth: .infinity, minHeight: 44)
                     .contentShape(.rect)
                     .gesture(pulling)
                 Menu {
@@ -325,7 +332,7 @@ struct PadServerSwitcher: View {
                         Text("Name").tag(true)
                     }
                 } label: {
-                    Image(systemName: "line.3.horizontal.decrease").frame(width: 40, height: 40).contentShape(Circle())
+                    Image(systemName: "line.3.horizontal.decrease").frame(width: 44, height: 44).contentShape(Circle())
                 }
                 .buttonStyle(.plain)
                 .glassEffect(.regular.interactive(), in: Circle())
@@ -341,7 +348,7 @@ struct PadServerSwitcher: View {
                     TextField("Search Servers", text: $query).autocorrectionDisabled()
                 }
                 .padding(.horizontal, 14)
-                .frame(height: 40)
+                .frame(minHeight: 44)
                 .glassEffect(.regular.interactive(), in: Capsule())
                 .transition(.move(edge: .top).combined(with: .opacity))
             }
@@ -356,13 +363,26 @@ struct PadServerSwitcher: View {
         return sortsByName ? found.sorted { name($0).localizedStandardCompare(name($1)) == .orderedAscending } : found
     }
 
+    /// The rail's unread pill, at a list row's leading edge.
+    private func unreadPill(_ isUnread: Bool) -> some View {
+        ServerRailSelectionIndicator(isSelected: false, isHovering: false, hasNotification: isUnread)
+            .offset(x: -6)
+            .accessibilityHidden(true)
+    }
+
+    private func activity(_ entry: ServerRailGuildEntry) -> String {
+        guard let guild = entry.presentation?.guild else { return "" }
+        if guild.mentionCount > 0 { return "\(guild.mentionCount) unread mentions" }
+        return guild.unreadCount > 0 ? "Unread" : ""
+    }
+
     private func name(_ entry: ServerRailGuildEntry) -> String {
         entry.presentation?.guild.name ?? "Unnamed Server"
     }
 
     private func button(_ label: String, _ symbol: String, action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            Image(systemName: symbol).frame(width: 40, height: 40).contentShape(Circle())
+            Image(systemName: symbol).frame(width: 44, height: 44).contentShape(Circle())
         }
         .buttonStyle(.plain)
         .glassEffect(.regular.interactive(), in: Circle())
@@ -405,8 +425,10 @@ struct PadServerSwitcher: View {
             .padding(8)
             .background(entry.isSelected ? Color.primary.opacity(0.1) : .clear, in: .rect(cornerRadius: 14))
             .contentShape(.rect)
+            .overlay(alignment: .leading) { unreadPill((entry.presentation?.guild.unreadCount ?? 0) > 0) }
         }
         .buttonStyle(.plain)
+        .accessibilityValue(activity(entry))
         .accessibilityAddTraits(entry.isSelected ? .isSelected : [])
         .contextMenu {
             if let guild = entry.presentation?.guild {
@@ -423,13 +445,19 @@ struct PadServerSwitcher: View {
     private func gridCell(_ entry: ServerRailGuildEntry) -> some View {
         Button { select(entry.id) } label: {
             VStack(spacing: 4) {
-                icon(entry, size: 52)
-                    .padding(3)
-                    .overlay { if entry.isSelected { Circle().strokeBorder(PadAccent.vivid, lineWidth: 2) } }
+                ServerRailBadgedIcon(mentionCount: entry.presentation?.guild.mentionCount ?? 0, badgeOffset: 0) {
+                    icon(entry, size: 52)
+                        .padding(3)
+                        .overlay { if entry.isSelected { Circle().strokeBorder(PadAccent.vivid, lineWidth: 2) } }
+                }
                 Text(name(entry)).font(.caption2).lineLimit(1)
+            }
+            .overlay(alignment: .bottom) {
+                PadStripMarker(isSelected: false, isUnread: (entry.presentation?.guild.unreadCount ?? 0) > 0)
             }
         }
         .buttonStyle(.plain)
+        .accessibilityValue(activity(entry))
         .accessibilityAddTraits(entry.isSelected ? .isSelected : [])
     }
 
@@ -446,8 +474,12 @@ struct PadServerSwitcher: View {
             }
             .padding(8)
             .contentShape(.rect)
+            .overlay(alignment: .leading) { unreadPill(!isOpen && folder.hasUnreadGuild) }
         }
         .buttonStyle(.plain)
+        .accessibilityValue(
+            folder.mentionCount > 0 ? "\(folder.mentionCount) unread mentions" : !isOpen && folder.hasUnreadGuild ? "Unread" : ""
+        )
         if isOpen {
             ForEach(folder.guildEntries) { row($0).padding(.leading, 24) }
         }
